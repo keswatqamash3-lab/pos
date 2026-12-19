@@ -49,8 +49,8 @@
   // المحاسبة وحركة المخزون كبيرة، فتُحسب/تُقرأ من القاعدة وقت فتح شاشتها (API.lazy).
   let floor = null; let sb = null, st = null, meRow = null, mark = null, syncing = null, gen = 0;
   const PAGE = 1000, DAYS = 31;
-  const FULL = ['settings', 'branches', 'warehouses', 'staff', 'products', 'stock', 'suppliers', 'accounts', 'expense_categories', 'zatca_devices', 'payment_methods', 'product_aliases'];
-  const KEYS = { stock: ['warehouse_id', 'product_id'], accounts: ['code'], payment_methods: ['code'], product_aliases: ['name'] };
+  const FULL = ['settings', 'branches', 'warehouses', 'staff', 'products', 'stock', 'suppliers', 'accounts', 'expense_categories', 'zatca_devices', 'payment_methods', 'product_aliases', 'registers', 'register_staff'];
+  const KEYS = { register_staff: ['register_id', 'staff_id'], stock: ['warehouse_id', 'product_id'], accounts: ['code'], payment_methods: ['code'], product_aliases: ['name'] };
   // الجدول: [عمود التغيير، كم يوم يُحمَّل]
   const FEED = { shifts: ['updated_at', 120], sales: ['updated_at', DAYS], transfers: ['updated_at', 365], sale_items: ['created_at', DAYS], sale_payments: ['created_at', DAYS], cash_moves: ['created_at', DAYS], expenses: ['created_at', 62], purchases: ['updated_at', 365], purchase_items: ['created_at', 365], transfer_items: ['created_at', 365], supplier_payments: ['created_at', 365] };
   const SORT = { purchases: 'created_at', shifts: 'opened_at', sales: 'at', transfers: 'sent_at' };
@@ -63,7 +63,8 @@
     [/violates check constraint|invalid input|out of range|numeric field overflow/i, 'في قيمة غير صحيحة، راجع البيانات'],
   ];
   function fail(error) {
-    const m = String((error && error.message) || error || ''); const hit = /[\u0600-\u06FF]/.test(m) ? null : AR.find(x => x[0].test(m));
+    // رسائل القاعدة القديمة تسمي الكاشير «الصندوق»
+    const m = String((error && error.message) || error || '').replace(/صندوقه/g, 'الكاشير اللي فتحه').replace(/من الصندوق/g, 'من الدرج').replace(/في الصندوق/g, 'في الدرج').replace(/الصندوق/g, 'الكاشير').replace(/صندوق/g, 'كاشير'); const hit = /[\u0600-\u06FF]/.test(m) ? null : AR.find(x => x[0].test(m));
     const e = new Error(hit ? hit[1] : m || 'صار خطأ'); e.userMessage = /[\u0600-\u06FF]/.test(e.message) ? e.message : 'صار خطأ غير متوقع، حاول مرة ثانية';
     e.network = /fetch|network|load failed/i.test(m); return e;
   }
@@ -113,7 +114,7 @@
   // يسحب التغييرات فقط. التداخل دقيقتين لأن عملية طويلة قد تُحفظ بعد عملية بدأت بعدها.
   async function pull(tables) {
     const my = gen; const feeds = Object.keys(FEED); const iso = mark ? new Date(Date.parse(mark) - 120e3).toISOString() : ago(DAYS);
-    const fullT = tables || ['products', 'stock', 'suppliers', 'settings', 'branches', 'warehouses', 'staff', 'zatca_devices', 'payment_methods'];
+    const fullT = tables || ['products', 'stock', 'suppliers', 'settings', 'branches', 'warehouses', 'staff', 'zatca_devices', 'payment_methods', 'registers', 'register_staff'];
     const [a, b] = await Promise.all([Promise.all(fullT.map(full)), Promise.all(feeds.map(t => since(t, iso)))]);
     if (my !== gen || !st) return false;
     let ch = 0;
@@ -151,7 +152,11 @@
   };
 
   const RPC = {
-    open_shift: (b, r, o) => ({ p_branch_id: b, p_register_name: r, p_opening_cash: o }),
+    open_register: (r, o) => ({ p_register_id: r, p_opening_cash: o }),
+    save_register: p => ({ p_payload: p }),
+    delete_register: id => ({ p_register_id: id }),
+    set_register_staff: (r, l) => ({ p_register_id: r, p_staff_ids: l }),
+    add_seller: p => ({ p_payload: p }),
     close_shift: (s, c, n) => ({ p_shift_id: s, p_counted_cash: c, p_note: n }),
     add_cash_move: (s, t, a, r, k, w) => ({ p_shift_id: s, p_type: t, p_amount: a, p_reason: r, p_kind: k || 'bank', p_receiver: w || null }),
     save_product: p => ({ p_payload: p }),
@@ -163,7 +168,7 @@
     change_stock: (w, p, d, n) => ({ p_warehouse_id: w, p_product_id: p, p_delta: d, p_note: n }),
     void_purchase: (id, r) => ({ p_purchase_id: id, p_reason: r }),
     post_sale: p => ({ p_payload: p }),
-    return_sale: (id, items, m) => ({ p_sale_id: id, p_items: items, p_refund_method: m }),
+    return_sale: (id, items, m, sh) => ({ p_sale_id: id, p_items: items, p_refund_method: m, p_shift_id: sh || null }),
     add_expense: p => ({ p_payload: p }),
     receive_purchase: p => ({ p_payload: p }),
     send_transfer: p => ({ p_payload: p }),
@@ -171,7 +176,7 @@
     pay_supplier: p => ({ p_payload: p }),
     adjust_stock: (w, p, n, t) => ({ p_warehouse_id: w, p_product_id: p, p_counted_qty: n, p_note: t }),
   };
-  const FEEDBACK = { open_shift: 'shifts', close_shift: 'shifts', add_cash_move: 'cash_moves', post_sale: 'sales', return_sale: 'sales', add_expense: 'expenses', receive_purchase: 'purchases', send_transfer: 'transfers', receive_transfer: 'transfers', pay_supplier: 'supplier_payments', void_purchase: 'purchases' };
+  const FEEDBACK = { open_register: 'shifts', close_shift: 'shifts', add_cash_move: 'cash_moves', post_sale: 'sales', return_sale: 'sales', add_expense: 'expenses', receive_purchase: 'purchases', send_transfer: 'transfers', receive_transfer: 'transfers', pay_supplier: 'supplier_payments', void_purchase: 'purchases' };
   async function fn(action, body, name) {
     const { data, error } = await sb.functions.invoke(name || 'accounts', { body: Object.assign({ action }, body) });
     if (!error) return data;
@@ -217,7 +222,7 @@
       if (name === 'zatca_onboard') { const r = await fn('onboard', args[0], 'zatca'); lazy = {}; await sync().catch(() => { }); return r; }
       if (name === 'zatca_flush') { const r = await fn('flush', {}, 'zatca'); lazy = {}; return r; }
       if (name === 'zatca_sign') { const s = st.sales.find(x => x.id === args[0]); await zatcaSign(s); return s; }
-      if (name === 'create_staff' || name === 'set_password') { const r = await fn(name, args[0]); await sync().catch(() => { }); return r; }
+      if (name === 'create_staff' || name === 'set_password' || name === 'create_login') { const r = await fn(name, args[0]); await sync().catch(() => { }); return r; }
       if (name === 'scan_invoice') { const r = await fn('scan', { paths: args[0] }, 'invoice-ai'); lazy = {}; return r; }
       if (name === 'ai_key') { const r = await fn(args[0] ? 'set_key' : 'remove_key', { key: args[0] }, 'invoice-ai'); st.settings.ai_ready = r.ready; lazy = {}; await sync(['settings']).catch(() => { }); return r; }
       if (name === 'save_row') {
@@ -239,7 +244,7 @@
       if (FEEDBACK[name] && st) merge(st, FEEDBACK[name], [row]);
       lazy = {};
       // العملية انحفظت في القاعدة؛ لو فشلت المزامنة بعدها لا نعتبرها فاشلة
-      for (let i = 0; i < 3; i++) { try { await sync(['stock', 'products', 'suppliers'].concat(name === 'receive_purchase' ? ['product_aliases'] : [])); break; } catch (e) { await new Promise(z => setTimeout(z, 800)); } }
+      for (let i = 0; i < 3; i++) { try { await sync(['stock', 'products', 'suppliers'].concat(name === 'receive_purchase' ? ['product_aliases'] : /register|add_seller/.test(name) ? ['registers', 'register_staff', 'staff'] : [])); break; } catch (e) { await new Promise(z => setTimeout(z, 800)); } }
       return row;
     },
     // فترة أقدم من المحمَّل: تُسحب من القاعدة مرة واحدة وتبقى في الذاكرة

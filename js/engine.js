@@ -2,7 +2,7 @@
 // يُستخدم فقط في وضع المعاينة. في التشغيل الحقيقي تنفذ قاعدة البيانات هذه العمليات.
 (function () {
   'use strict';
-  const KEY = 'kiswa-pos-demo-v4';
+  const KEY = 'kiswa-pos-demo-v5';
   const r2 = n => Math.round((+n + Number.EPSILON) * 100) / 100;
   const r3 = n => Math.round((+n + Number.EPSILON) * 1000) / 1000;
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
@@ -94,12 +94,33 @@
   const payAcc = m => m === 'bank' ? '1120' : (S.payment_methods.find(x => x.code === m) || {}).account_code || '1130';
 
   // ---------- العمليات (نفس أسماء RPC) ----------
-  function open_shift(branchId, register, opening, at) {
+  const regLinks = rid => S.register_staff.filter(x => x.register_id === rid);
+  function regOk(rid) { if (me.role === 'cashier' && regLinks(rid).length && !regLinks(rid).some(x => x.staff_id === me.id)) err('غير مصرح: أنت غير مسند لهذا الكاشير'); }
+  function open_register(rid, opening, at) {
+    const r = S.registers.find(x => x.id === rid) || err('الكاشير غير موجود'); need('admin', 'branch_manager', 'cashier'); sameBranch(r.branch_id); if (!r.active) err('الكاشير موقوف: ' + r.name); regOk(rid);
+    const o = S.shifts.find(s => s.register_id === rid && s.status === 'open'); if (o) err('الكاشير مفتوح من قبل: ' + r.name); return open_shift(r.branch_id, r.name, opening, at, rid);
+  }
+  function save_register(v) {
+    need('admin'); const name = (v.name || '').trim(); if (!name) err('اكتب اسم الكاشير'); const x = v.id && S.registers.find(r => r.id === v.id), bid = x ? x.branch_id : v.branch_id; if (!S.branches.some(b => b.id === bid)) err('اختر الفرع');
+    if (S.registers.some(r => r.branch_id === bid && r.name === name && r !== x)) err('فيه كاشير بنفس الاسم في هذا الفرع'); if (!x) { const r = { id: uid(), branch_id: bid, name, active: v.active !== false, created_at: new Date().toISOString() }; S.registers.push(r); return r; }
+    const o = S.shifts.find(s => s.register_id === x.id && s.status === 'open'); if (v.active === false && o) err('أقفل الكاشير أولاً، بعدها أوقفه'); x.name = name; x.active = v.active !== false; if (o) o.register_name = name; return x;
+  }
+  function delete_register(id) { need('admin'); if (S.shifts.some(s => s.register_id === id)) err('الكاشير عليه ورديات سابقة فما ينحذف. أوقفه بدل الحذف'); S.registers = S.registers.filter(r => r.id !== id); S.register_staff = S.register_staff.filter(x => x.register_id !== id); return true; }
+  function moveStaff(s, bid) { if (s.branch_id === bid) return; s.branch_id = bid; S.register_staff = S.register_staff.filter(x => x.staff_id !== s.id || (S.registers.find(r => r.id === x.register_id) || {}).branch_id === bid); }
+  function set_register_staff(rid, ids) {
+    need('admin'); const r = S.registers.find(x => x.id === rid) || err('الكاشير غير موجود'); S.register_staff = S.register_staff.filter(x => x.register_id !== rid);
+    ids.forEach(id => { const s = S.staff.find(x => x.id === id); if (!s || !s.active) err('الموظف موقوف'); if (!['branch_manager', 'cashier', 'salesperson'].includes(s.role)) err('ما يحتاج إسناد: ' + s.full_name); if (s.branch_id !== r.branch_id && S.shifts.some(z => z.opened_by === id && z.status === 'open')) err(s.full_name + ' عنده كاشير مفتوح في فرعه الحالي، أقفله أولاً'); moveStaff(s, r.branch_id); S.register_staff.push({ register_id: rid, staff_id: id }); }); return ids.length;
+  }
+  function add_seller(v) {
+    need('admin'); const r = v.register_id && S.registers.find(x => x.id === v.register_id), bid = r ? r.branch_id : v.branch_id; if (!(v.full_name || '').trim()) err('اكتب اسم الموظف'); if (!bid) err('اختر فرع الموظف'); const c = +v.commission_rate || 0; if (c < 0 || c > 100) err('نسبة العمولة غير صحيحة');
+    const s = { id: uid(), email: null, full_name: v.full_name.trim(), phone: v.phone || '', role: 'salesperson', branch_id: bid, commission_rate: c, active: true }; S.staff.push(s); if (r) S.register_staff.push({ register_id: r.id, staff_id: s.id }); return s;
+  }
+  function open_shift(branchId, register, opening, at, rid) {
     need('admin', 'branch_manager', 'cashier'); sameBranch(branchId);
     register = register || 'الكاشير 1';
-    if (S.shifts.some(s => s.branch_id === branchId && s.register_name === register && s.status === 'open')) err('يوجد صندوق مفتوح على نفس الكاشير');
+    if (S.shifts.some(s => s.branch_id === branchId && s.register_name === register && s.status === 'open')) err('يوجد كاشير مفتوح على نفس الكاشير');
     if (+opening < 0) err('مبلغ الافتتاح غير صحيح');
-    const s = { id: uid(), no: nextDoc('SH'), branch_id: branchId, register_name: register, opened_by: me.id, opened_at: at || new Date().toISOString(), opening_cash: r2(opening), status: 'open', closed_by: null, closed_at: null, expected_cash: null, counted_cash: null, cash_diff: null, totals: null, note: null };
+    const s = { id: uid(), no: nextDoc('SH'), branch_id: branchId, register_id: rid || (S.registers.find(r => r.branch_id === branchId && r.name === register) || {}).id || null, register_name: register, opened_by: me.id, opened_at: at || new Date().toISOString(), opening_cash: r2(opening), status: 'open', closed_by: null, closed_at: null, expected_cash: null, counted_cash: null, cash_diff: null, totals: null, note: null };
     S.shifts.push(s); return s;
   }
   function shiftSummary(sh) {
@@ -126,29 +147,29 @@
   function close_shift(shiftId, counted, note, at) {
     const sh = S.shifts.find(s => s.id === shiftId) || err('الوردية غير موجودة');
     need('admin', 'branch_manager', 'cashier'); sameBranch(sh.branch_id);
-    if (sh.status !== 'open') err('الصندوق مقفل مسبقاً');
-    if (me.role === 'cashier' && sh.opened_by !== me.id) err('الكاشير يقفل الصندوق اللي فتحه فقط');
+    if (sh.status !== 'open') err('الكاشير مقفل مسبقاً');
+    if (me.role === 'cashier' && sh.opened_by !== me.id) err('الكاشير يقفل الكاشير اللي فتحه فقط');
     const t = shiftSummary(sh);
     Object.assign(sh, { status: 'closed', closed_by: me.id, closed_at: at || new Date().toISOString(), expected_cash: t.expected_cash, counted_cash: r2(counted), cash_diff: r2(counted - t.expected_cash), totals: t, note: note || null });
-    if (sh.cash_diff < 0) journal(sh.closed_at, sh.branch_id, 'shift_close', sh.id, 'عجز صندوق ' + sh.no, [['5400', -sh.cash_diff, 0], ['1110', 0, -sh.cash_diff]]);
-    if (sh.cash_diff > 0) journal(sh.closed_at, sh.branch_id, 'shift_close', sh.id, 'زيادة صندوق ' + sh.no, [['1110', sh.cash_diff, 0], ['5400', 0, sh.cash_diff]]);
+    if (sh.cash_diff < 0) journal(sh.closed_at, sh.branch_id, 'shift_close', sh.id, 'عجز كاشير ' + sh.no, [['5400', -sh.cash_diff, 0], ['1110', 0, -sh.cash_diff]]);
+    if (sh.cash_diff > 0) journal(sh.closed_at, sh.branch_id, 'shift_close', sh.id, 'زيادة كاشير ' + sh.no, [['1110', sh.cash_diff, 0], ['5400', 0, sh.cash_diff]]);
     return sh;
   }
   function add_cash_move(shiftId, type, amount, reason, kind, receiver) {
     const sh = S.shifts.find(s => s.id === shiftId) || err('الوردية غير موجودة'); kind = kind || 'bank'; receiver = (receiver || '').trim() || null;
     if (type === 'withdrawal' && kind === 'handover') need('admin', 'branch_manager', 'cashier'); else need('admin', 'branch_manager'); sameBranch(sh.branch_id);
-    if (sh.status !== 'open') err('الصندوق مقفل'); if (type === 'withdrawal' && kind !== 'bank' && !receiver) err('اكتب اسم المستلم'); if (!(+amount > 0)) err('المبلغ غير صحيح');
-    if (type === 'withdrawal' && +amount > shiftSummary(sh).expected_cash) err('المبلغ أكبر من النقد الموجود في الصندوق');
+    if (sh.status !== 'open') err('الكاشير مقفل'); if (type === 'withdrawal' && kind !== 'bank' && !receiver) err('اكتب اسم المستلم'); if (!(+amount > 0)) err('المبلغ غير صحيح');
+    if (type === 'withdrawal' && +amount > shiftSummary(sh).expected_cash) err('المبلغ أكبر من النقد الموجود في الدرج');
     const m = { id: uid(), shift_id: shiftId, at: new Date().toISOString(), move_type: type, amount: r2(amount), reason: reason || null, kind, receiver, created_by: me.id }; S.cash_moves.push(m); const acc = kind === 'handover' ? '1160' : kind === 'owner' ? '3200' : '1120';
-    journal(m.at, sh.branch_id, 'cash_move', m.id, (type === 'withdrawal' ? 'سحب من الصندوق ' : 'إيداع في الصندوق ') + sh.no + (receiver ? ' - استلمه ' + receiver : '') + (reason ? ' - ' + reason : ''), type === 'withdrawal' ? [[acc, m.amount, 0], ['1110', 0, m.amount]] : [['1110', m.amount, 0], [acc, 0, m.amount]]); return m;
+    journal(m.at, sh.branch_id, 'cash_move', m.id, (type === 'withdrawal' ? 'سحب من الدرج ' : 'إيداع في الدرج ') + sh.no + (receiver ? ' - استلمه ' + receiver : '') + (reason ? ' - ' + reason : ''), type === 'withdrawal' ? [[acc, m.amount, 0], ['1110', 0, m.amount]] : [['1110', m.amount, 0], [acc, 0, m.amount]]); return m;
   }
   function post_sale(p, at) {
     need('admin', 'branch_manager', 'cashier'); sameBranch(p.branch_id);
     const sh = S.shifts.find(s => s.id === p.shift_id);
-    if (!sh || sh.status !== 'open' || sh.branch_id !== p.branch_id) err('لا يوجد صندوق مفتوح لهذا الفرع، افتح الصندوق أولاً');
+    if (!sh || sh.status !== 'open' || sh.branch_id !== p.branch_id) err('لا يوجد كاشير مفتوح لهذا الفرع، افتح الكاشير أولاً');
     if (!p.items || !p.items.length) err('الفاتورة فارغة');
     const wh = branchWh(p.branch_id); const br = branch(p.branch_id);
-    if (p.salesperson_id) { const sp = S.staff.find(x => x.id === p.salesperson_id); if (!sp || !sp.active || sp.branch_id !== p.branch_id) err('البائع غير تابع لهذا الفرع'); }
+    regOk(sh.register_id); if (p.salesperson_id) { const sp = S.staff.find(x => x.id === p.salesperson_id); if (!sp || !sp.active || sp.branch_id !== p.branch_id) err('البائع غير تابع لهذا الفرع'); }
     const maxDisc = S.settings.cashier_max_discount_pct || 10;
     const need_qty = {};
     const items = p.items.map(it => {
@@ -196,7 +217,7 @@
     const orig = S.sales.find(s => s.id === saleId && s.kind === 'invoice') || err('الفاتورة غير موجودة');
     sameBranch(orig.branch_id);
     const sh = shiftId ? S.shifts.find(s => s.id === shiftId) : S.shifts.filter(s => s.branch_id === orig.branch_id && s.status === 'open').slice(-1)[0];
-    if (!sh || sh.status !== 'open' || sh.branch_id !== orig.branch_id) err('لازم يكون فيه صندوق مفتوح في الفرع لعمل المرتجع');
+    if (!sh || sh.status !== 'open' || sh.branch_id !== orig.branch_id) err('لازم يكون فيه كاشير مفتوح في الفرع لعمل المرتجع');
     const origItems = S.sale_items.filter(i => i.sale_id === orig.id);
     const returnedOf = id => r3(S.sale_items.filter(i => i.return_of_item_id === id).reduce((a, i) => a + i.qty, 0));
     let req = reqItems && reqItems.length ? reqItems : origItems.map(i => ({ sale_item_id: i.id, qty: r3(i.qty - returnedOf(i.id)) })).filter(x => x.qty > 0);
@@ -213,7 +234,7 @@
     });
     const total = r2(items.reduce((a, i) => a + i.line_total, 0)), vat = r2(items.reduce((a, i) => a + i.vat, 0));
     method = method || 'cash';
-    if (method === 'cash' && total > shiftSummary(sh).expected_cash) err('النقد في الصندوق لا يكفي للاسترداد');
+    if (method === 'cash' && total > shiftSummary(sh).expected_cash) err('النقد في الدرج لا يكفي للاسترداد');
     const br = branch(orig.branch_id); const ctr = S.counters.inv[orig.branch_id];
     const icv = ctr.icv + 1; const no = br.code + '-' + String(icv).padStart(6, '0'); const atIso = new Date().toISOString(); const atZ = isoZ(atIso);
     const hash = b64(sha256(no + '|' + total.toFixed(2) + '|' + atZ + '|' + ctr.hash));
@@ -230,8 +251,8 @@
   }
   function add_expense(p, at) {
     need('admin', 'accountant', 'branch_manager', 'cashier');
-    if (p.shift_id) { const sh = S.shifts.find(s => s.id === p.shift_id); if (!sh || sh.status !== 'open') err('الصندوق مقفل'); if (p.pay_method !== 'cash') err('المصروف من الصندوق لازم يكون نقداً'); p.branch_id = sh.branch_id; if (+p.amount > shiftSummary(sh).expected_cash) err('النقد في الصندوق لا يكفي'); }
-    else if (me.role === 'cashier') err('الكاشير يسجل المصروف من الصندوق فقط');
+    if (p.shift_id) { const sh = S.shifts.find(s => s.id === p.shift_id); if (!sh || sh.status !== 'open') err('الكاشير مقفل'); if (p.pay_method !== 'cash') err('المصروف من الدرج لازم يكون نقداً'); p.branch_id = sh.branch_id; if (+p.amount > shiftSummary(sh).expected_cash) err('النقد في الدرج لا يكفي'); }
+    else if (me.role === 'cashier') err('الكاشير يسجل المصروف من الدرج فقط');
     if (p.branch_id) { if (!isGlobal()) sameBranch(p.branch_id); } else if (!isGlobal()) err('اختر الفرع');
     const cat = S.expense_categories.find(c => c.id === p.category_id) || err('اختر بند المصروف');
     const amount = r2(p.amount), vat = r2(p.vat || 0); if (!(amount > 0) || vat >= amount) err('المبلغ غير صحيح');
@@ -349,8 +370,8 @@
   function save_row(table, row) {
     need('admin');
     const list = S[table]; if (!list) err('جدول غير معروف');
-    if (row.id) { const x = list.find(r => r.id === row.id); if (x) { Object.assign(x, row); return x; } }
-    const n = Object.assign({ id: uid(), active: true }, row); list.push(n); return n;
+    if (row.id) { const x = list.find(r => r.id === row.id); if (x) { if (table === 'staff' && 'branch_id' in row) moveStaff(x, row.branch_id); Object.assign(x, row); return x; } }
+    const n = Object.assign({ active: true }, row, { id: uid() }); list.push(n); if (table === 'branches') save_register({ branch_id: n.id, name: 'الكاشير 1' }); return n;
   }
   function save_method(code, v) { need('admin'); Object.assign(S.payment_methods.find(x => x.code === code) || err('طريقة الدفع غير موجودة'), v); return true; }
   function pay_supplier(p) {
@@ -364,7 +385,7 @@
   // ---------- البيانات الأولية + سجل تجريبي لآخر أسبوعين ----------
   function fresh() {
     const sd = JSON.parse(JSON.stringify(window.SEED));
-    const st = { settings: sd.settings, branches: sd.branches, warehouses: sd.warehouses, products: sd.products, suppliers: sd.suppliers.map(s => Object.assign({ balance: 0 }, s)), accounts: sd.accounts, expense_categories: sd.expense_categories, payment_methods: sd.payment_methods, supplier_payments: [], product_aliases: [], code_seq: 0, stock: {}, staff: [], shifts: [], cash_moves: [], expenses: [], sales: [], sale_items: [], sale_payments: [], purchases: [], purchase_items: [], transfers: [], transfer_items: [], stock_moves: [], journal_entries: [], journal_lines: [], counters: { doc: {}, inv: {} } };
+    const st = { settings: sd.settings, branches: sd.branches, warehouses: sd.warehouses, products: sd.products, suppliers: sd.suppliers.map(s => Object.assign({ balance: 0 }, s)), accounts: sd.accounts, expense_categories: sd.expense_categories, payment_methods: sd.payment_methods, supplier_payments: [], product_aliases: [], code_seq: 0, stock: {}, staff: [], registers: [], register_staff: [], shifts: [], cash_moves: [], expenses: [], sales: [], sale_items: [], sale_payments: [], purchases: [], purchase_items: [], transfers: [], transfer_items: [], stock_moves: [], journal_entries: [], journal_lines: [], counters: { doc: {}, inv: {} } };
     // أصناف التجربة بألوانها ومواصفاتها
     const G = (id, name, specs, l) => l.forEach(([sku, color, hex, size]) => { const p = st.products.find(x => x.sku === sku); if (p) Object.assign(p, { model_id: id, model_name: name, color, color_hex: hex, size: size || null, specs, name: full_(name, color, size) }); });
     const more = (from, sku, i, qx) => { const a = st.products.find(x => x.sku === from), p = Object.assign({}, a, { id: 'demo-' + sku, sku, barcode: '62812340009' + String(i).padStart(2, '0') }); st.products.push(p); sd.stock.filter(x => x.product_id === a.id).forEach(x => sd.stock.push({ warehouse_id: x.warehouse_id, product_id: p.id, qty: Math.round(x.qty * qx) })); };
@@ -375,6 +396,8 @@
     const bcode = by(st.branches, 'code');
     st.staff = STAFF.map(([email, name, role, bc, rate], i) => ({ id: 'staff-' + (i + 1), email, full_name: name, phone: '05000001' + String(i).padStart(2, '0'), role, branch_id: bc ? bcode[bc].id : null, commission_rate: rate, active: true }));
     S = st; me = st.staff[0];
+    S.branches.forEach(b => { const r = save_register({ branch_id: b.id, name: 'الكاشير 1' }); set_register_staff(r.id, S.staff.filter(s => s.branch_id === b.id && ['branch_manager', 'cashier', 'salesperson'].includes(s.role)).map(s => s.id)); });
+    [['SLM1', 'نورة', 2], ['SLM1', 'هند', 2], ['NSM', 'سارة', 3]].forEach(([c, n, r]) => add_seller({ full_name: n + ' (عينة)', commission_rate: r, register_id: S.registers.find(x => x.branch_id === bcode[c].id).id })); save_register({ branch_id: bcode.NSM.id, name: 'الكاشير 2' });
     // رصيد افتتاحي
     const start = new Date(); start.setDate(start.getDate() - 15); start.setHours(6, 0, 0, 0);
     let opening = 0;
@@ -445,7 +468,7 @@
   }
   function reset() { try { localStorage.removeItem(KEY); } catch (e) { /* */ } fresh(); save(); return S; }
 
-  const OPS = { open_shift, close_shift, add_cash_move, post_sale, return_sale, add_expense, receive_purchase, send_transfer, receive_transfer, adjust_stock, save_row, save_settings, save_method, pay_supplier, save_product, save_model, change_stock_many, bulk_products, import_products, delete_product, change_stock, void_purchase, scan_invoice };
+  const OPS = { open_register, save_register, delete_register, set_register_staff, add_seller, open_shift, close_shift, add_cash_move, post_sale, return_sale, add_expense, receive_purchase, send_transfer, receive_transfer, adjust_stock, save_row, save_settings, save_method, pay_supplier, save_product, save_model, change_stock_many, bulk_products, import_products, delete_product, change_stock, void_purchase, scan_invoice };
   function call(name, ...args) {
     const snap = JSON.stringify(S);
     try { const r = OPS[name](...args); save(); return r; } catch (e) { S = JSON.parse(snap); throw e; }

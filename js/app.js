@@ -64,11 +64,11 @@
   const icon = k => '<svg class="i" aria-hidden="true" viewBox="0 0 24 24">' + (I[k] || '') + '</svg>';
   // [الشاشة، الاسم، الصلاحيات، المجموعة]
   const NAV = [
-    ['pos', 'الكاشير', ['admin', 'branch_manager', 'cashier'], ''],
+    ['pos', 'نقطة البيع', ['admin', 'branch_manager', 'cashier'], ''],
     ['dash', 'نظرة عامة', ['admin', 'accountant', 'branch_manager'], ''],
     ['mine', 'مبيعاتي وعمولتي', ['salesperson'], ''],
     ['invoices', 'الفواتير', ['admin', 'accountant', 'branch_manager', 'cashier', 'salesperson'], 'المبيعات'],
-    ['shifts', 'الصناديق', ['admin', 'accountant', 'branch_manager', 'cashier'], 'المبيعات'],
+    ['shifts', 'الكاشيرات', ['admin', 'accountant', 'branch_manager', 'cashier'], 'المبيعات'],
     ['reports', 'التقارير', ['admin', 'accountant', 'branch_manager'], 'المبيعات'],
     ['stock', 'المخزون', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المخزون'],
     ['transfers', 'التحويلات', ['admin', 'branch_manager', 'warehouse'], 'المخزون'],
