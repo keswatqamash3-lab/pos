@@ -47,12 +47,16 @@
   // ---------- Supabase (التشغيل الحقيقي) ----------
   // المزامنة: عند الدخول تُحمَّل الجداول الثابتة + آخر ٣١ يوم من الحركة، وبعدها يُسحب الجديد فقط.
   // المحاسبة وحركة المخزون كبيرة، فتُحسب/تُقرأ من القاعدة وقت فتح شاشتها (API.lazy).
-  let floor = null; let sb = null, st = null, meRow = null, mark = null, syncing = null, gen = 0;
+  let floor = null; let sb = null, st = null, meRow = null, marks = {}, syncing = null, gen = 0, syncedAt = 0, fullAt = 0;
   const PAGE = 1000, DAYS = 31;
   const FULL = ['settings', 'branches', 'warehouses', 'staff', 'products', 'stock', 'suppliers', 'accounts', 'expense_categories', 'zatca_devices', 'payment_methods', 'product_aliases', 'registers', 'register_staff'];
   const KEYS = { register_staff: ['register_id', 'staff_id'], stock: ['warehouse_id', 'product_id'], accounts: ['code'], payment_methods: ['code'], product_aliases: ['name'] };
   // الجدول: [عمود التغيير، كم يوم يُحمَّل]
   const FEED = { shifts: ['updated_at', 120], sales: ['updated_at', DAYS], transfers: ['updated_at', 365], sale_items: ['created_at', DAYS], sale_payments: ['created_at', DAYS], cash_moves: ['created_at', DAYS], expenses: ['created_at', 62], purchases: ['updated_at', 365], purchase_items: ['created_at', 365], transfer_items: ['created_at', 365], supplier_payments: ['created_at', 365] };
+  // جدولان كبيران: يُقرآن كاملين مرة، وبعدها المتغير فقط
+  const INC = { products: 'id', stock: 'product_id' };
+  const PULL = ['products', 'stock', 'suppliers', 'settings', 'branches', 'warehouses', 'staff', 'zatca_devices', 'payment_methods', 'registers', 'register_staff'];
+  const WITH = { sales: ['sales', 'sale_items', 'sale_payments'], purchases: ['purchases', 'purchase_items'], transfers: ['transfers', 'transfer_items'] };
   const SORT = { purchases: 'created_at', shifts: 'opened_at', sales: 'at', transfers: 'sent_at' };
 
   const AR = [
@@ -90,7 +94,11 @@
     else if (t === 'stock') { const m = {}; rows.forEach(s => { (m[s.warehouse_id] = m[s.warehouse_id] || {})[s.product_id] = +s.qty; }); o.stock = m; }
     else o[t] = rows.sort((a, b) => a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : String(a.sku || a.code || a.name || '').localeCompare(String(b.sku || b.code || b.name || '')));
   }
-  function bump(t, rows) { rows.forEach(r => { const v = r[FEED[t][0]]; if (!mark || Date.parse(v) > Date.parse(mark)) mark = v; }); }
+  function bump(t, rows) { const c = FEED[t] ? FEED[t][0] : 'updated_at'; rows.forEach(r => { const v = r[c]; if (v && (!marks[t] || Date.parse(v) > Date.parse(marks[t]))) marks[t] = v; }); }
+  // التداخل دقيقتين لأن عملية طويلة قد تُحفظ بعد عملية بدأت بعدها
+  const back = t => new Date(Date.parse(marks[t]) - 120e3).toISOString();
+  const changedRows = t => readAll(c => (KEYS[t] || ['id']).reduce((x, k) => x.order(k), q(t, c).gte('updated_at', back(t))));
+  function mergeStock(o, rows) { let ch = 0; rows.forEach(s => { const w = o.stock[s.warehouse_id] = o.stock[s.warehouse_id] || {}; if (w[s.product_id] !== +s.qty) { w[s.product_id] = +s.qty; ch++; } }); return ch; }
   function merge(o, t, rows) {
     const list = o[t]; let changed = 0; if (!rows.length) return 0;
     const at = new Map(list.map((r, i) => [r.id, i]));
@@ -99,33 +107,54 @@
     return changed;
   }
   async function loadAll() {
-    const feeds = Object.keys(FEED); const my = ++gen; mark = null; floor = ago(DAYS);
+    const feeds = Object.keys(FEED); const my = ++gen; marks = {}; floor = ago(DAYS);
     const [a, b, open] = await Promise.all([
       Promise.all(FULL.map(full)), Promise.all(feeds.map(t => since(t, ago(FEED[t][1])))),
       readAll(c => q('shifts', c).eq('status', 'open').order('id')),
     ]);
     if (my !== gen) return;
     const o = { stock_moves: [], journal_entries: [], journal_lines: [] };
-    FULL.forEach((t, i) => putFull(o, t, a[i]));
+    FULL.forEach((t, i) => { if (INC[t]) bump(t, a[i]); putFull(o, t, a[i]); });
     feeds.forEach((t, i) => { o[t] = b[i]; bump(t, b[i]); });
     merge(o, 'shifts', open); ['sales', 'transfers'].forEach(t => o[t].sort((x, y) => Date.parse(x[SORT[t]]) - Date.parse(y[SORT[t]])));
-    st = o;
+    st = o; syncedAt = fullAt = Date.now();
   }
-  // يسحب التغييرات فقط. التداخل دقيقتين لأن عملية طويلة قد تُحفظ بعد عملية بدأت بعدها.
-  async function pull(tables) {
-    const my = gen; const feeds = Object.keys(FEED); const iso = mark ? new Date(Date.parse(mark) - 120e3).toISOString() : ago(DAYS);
-    const fullT = tables || ['products', 'stock', 'suppliers', 'settings', 'branches', 'warehouses', 'staff', 'zatca_devices', 'payment_methods', 'registers', 'register_staff'];
-    const [a, b] = await Promise.all([Promise.all(fullT.map(full)), Promise.all(feeds.map(t => since(t, iso)))]);
+  // يسحب التغييرات فقط. fullT: جداول صغيرة تُقرأ كاملة، feeds: جداول الحركة، whole: جداول انحذف منها شي فتُقرأ كاملة
+  async function pull(fullT, feeds, whole) {
+    const my = gen, old = Date.now() - fullAt > 600e3, all = !fullT; fullT = fullT || PULL; feeds = feeds || Object.keys(FEED); whole = whole || [];
+    const inc = fullT.filter(t => INC[t] && marks[t] && !old && !whole.includes(t)), rest = fullT.filter(t => !inc.includes(t));
+    const [a, b, c] = await Promise.all([Promise.all(rest.map(full)), Promise.all(feeds.map(t => since(t, marks[t] ? back(t) : ago(FEED[t][1])))), Promise.all(inc.map(changedRows))]);
     if (my !== gen || !st) return false;
     let ch = 0;
-    fullT.forEach((t, i) => { const was = JSON.stringify(st[t]); putFull(st, t, a[i]); if (JSON.stringify(st[t]) !== was) ch++; });
+    rest.forEach((t, i) => { const was = JSON.stringify(st[t]); if (INC[t]) bump(t, a[i]); putFull(st, t, a[i]); if (JSON.stringify(st[t]) !== was) ch++; });
+    inc.forEach((t, i) => { ch += t === 'stock' ? mergeStock(st, c[i]) : merge(st, t, c[i]); bump(t, c[i]); });
     feeds.forEach((t, i) => { ch += merge(st, t, b[i]); bump(t, b[i]); });
     const mine = st.staff.find(s => s.id === meRow.id); if (mine) meRow = mine;
-    if (ch) lazy = {};
+    if (ch) lazy = {}; syncedAt = Date.now(); if (all && old) fullAt = syncedAt;
     return ch > 0;
   }
   // طلب مزامنة واحد في الوقت نفسه؛ واللي يجي أثناءها ينتظر دورة جديدة عشان يشوف عمليته
-  function sync(tables) { const p = (syncing || Promise.resolve()).catch(() => { }).then(() => pull(tables)); syncing = p; return p; }
+  function sync(...args) { const p = (syncing || Promise.resolve()).catch(() => { }).then(() => pull(...args)); syncing = p; return p; }
+
+  // ---------- المزامنة الفورية ----------
+  // القاعدة ترسل اسم الجدول اللي تغير فقط، والجهاز يسحب الجديد منه حسب صلاحيته
+  let chan = null, joined = false, again = null, wait = null, dirty = new Set(), gone = new Set();
+  function unlisten() { clearTimeout(again); clearTimeout(wait); dirty.clear(); gone.clear(); joined = false; if (chan) { const c = chan; chan = null; sb.removeChannel(c); } }
+  const link = v => { if (joined !== v) { joined = v; if (Live.onLink) Live.onLink(); } };
+  async function listen() {
+    unlisten(); const { data } = await sb.auth.getSession(); if (!data.session || !meRow) return; sb.realtime.setAuth(data.session.access_token);
+    const c = chan = sb.channel('kiswa', { config: { private: true } });
+    c.on('broadcast', { event: 'change' }, m => { const p = m.payload || {}; if (!p.t) return; dirty.add(p.t); if (p.d) gone.add(p.t); clearTimeout(wait); wait = setTimeout(flush, 200 + Math.random() * 200); });
+    let was = false;
+    c.subscribe(s => {
+      if (c !== chan) return; if (s === 'SUBSCRIBED') { link(true); if (was) Live.onRemote && Live.onRemote(sync()); was = true; return; }
+      link(false); if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT' || s === 'CLOSED') { clearTimeout(again); again = setTimeout(() => { if (c === chan && !joined) listen(); }, 8000); }
+    });
+  }
+  function flush() {
+    if (!meRow || !dirty.size) return; const t = [...dirty], g = [...gone]; dirty.clear(); gone.clear(); const ful = t.filter(x => PULL.includes(x)), fd = t.flatMap(x => WITH[x] || (FEED[x] ? [x] : []));
+    const p = sync(ful, fd, g); if (Live.onRemote) Live.onRemote(p); p.catch(() => t.forEach(x => dirty.add(x)));
+  }
 
   let lazy = {};
   const LAZY = {
@@ -196,9 +225,9 @@
     const { data, error } = await sb.from('staff').select('*').eq('id', user.id).maybeSingle();
     if (error) throw fail(error);
     if (!data || !data.active) { await sb.auth.signOut(); throw fail('حسابك غير مفعّل في النظام، راجع المالك'); }
-    meRow = data; lazy = {}; await loadAll(); return meRow;
+    meRow = data; lazy = {}; await loadAll(); listen(); return meRow;
   }
-  function leave() { gen++; meRow = null; st = null; mark = null; lazy = {}; }
+  function leave() { gen++; meRow = null; st = null; marks = {}; lazy = {}; unlisten(); }
   const Live = {
     live: true,
     async init() {
@@ -269,7 +298,8 @@
       if (error) throw fail(/policy|denied|unauthor/i.test(error.message) ? 'رفع فواتير الشراء غير متاح لصلاحيتك' : /size/i.test(error.message) ? 'الملف كبير جداً' : error); return name;
     },
     async fileUrl(p) { const { data, error } = await sb.storage.from('invoices').createSignedUrl(p, 3600); if (error) throw fail(/not found|denied|policy/i.test(error.message) ? 'ليس لديك صلاحية لهذه العملية' : error); return data.signedUrl; },
-    refresh: () => meRow ? sync() : Promise.resolve(false),
+    refresh: all => { if (!meRow) return Promise.resolve(false); if (all) fullAt = 0; return sync(); },
+    link: () => ({ live: joined, at: syncedAt }),
     // يرجع البيانات لو محملة، وإلا يطلبها ويستدعي done بعد وصولها
     lazy(kind, args, done) {
       const k = kind + '|' + args.join('|'); const x = lazy[k];

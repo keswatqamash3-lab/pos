@@ -35,6 +35,7 @@
     accounting: '<path d="M12 5v16"/><path d="m16 12 2 2 4-4"/><path d="M22 6V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2h4.001A2 2 0 0 0 22 17v-1.344"/>',
     reports: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
     settings: '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>',
+    sync: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
     menu: '<path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/>',
     scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 7v10"/><path d="M12 7v10"/><path d="M17 7v10"/>',
     hold: '<rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/>',
@@ -176,7 +177,7 @@
     catch (e) { toast(e.userMessage || e.message || 'صار خطأ', true); throw e; }
     finally { busy[name] = false; document.body.classList.toggle('busy', Object.values(busy).some(Boolean)); }
   }
-  const head = (title, sub, actions) => '<div class="top"><div class="row"><button class="btn menu-btn" id="menuBtn" aria-label="القائمة">' + icon('menu') + '</button><div class="tt"><h1>' + title + '</h1>' + (sub ? '<div class="mute small">' + sub + '</div>' : '') + '</div></div><div class="row">' + (actions || '') + '</div></div>';
+  const head = (title, sub, actions) => '<div class="top"><div class="row"><button class="btn menu-btn" id="menuBtn" aria-label="القائمة">' + icon('menu') + '</button><div class="tt"><h1>' + title + '</h1>' + (sub ? '<div class="mute small">' + sub + '</div>' : '') + '</div></div><div class="row">' + syncBtn() + (actions || '') + '</div></div>';
   const bars = (rows, cls) => { const max = Math.max(1, ...rows.map(r => r[1])); return rows.length ? '<div class="bars">' + rows.map(r => '<div class="bar ' + (cls || '') + '"><span>' + esc(r[0]) + '</span><span class="t"><i style="width:' + (r[1] / max * 100).toFixed(1) + '%"></i></span><b class="num">' + (r[2] != null ? r[2] : money(r[1])) + '</b></div>').join('') + '</div>' : '<div class="empty">ما فيه بيانات في هذي الفترة</div>'; };
   const table = (headers, rows, opts = {}) => rows.length ? '<div class="scroll"><table class="' + (opts.stack ? 'stk' : '') + '"><thead><tr>' + headers.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody>' + (opts.foot || '') + '</table></div>' : '<div class="empty">' + (opts.empty || 'لا توجد بيانات') + '</div>';
   const tr = (cells, attrs, heads) => '<tr ' + (attrs || '') + '>' + cells.map((c, i) => '<td' + (heads ? ' data-l="' + esc(heads[i]) + '"' : '') + '>' + c + '</td>').join('') + '</tr>';
@@ -239,7 +240,7 @@ let g = null;
     const sy = window.scrollY;
     try { main.innerHTML = (API.live || App.view === 'pos' ? '' : '<div class="demo-bar">نسخة تجربة ببيانات وهمية. ' + (window.KISWA_CONFIG.supabaseUrl ? '<a href="./">الدخول للنظام الحقيقي</a> ' : '') + '<button class="btn sm" id="rst">إرجاع البيانات للبداية</button></div>') + Views[App.view](); }
     catch (e) { console.error(e); main.innerHTML = '<div class="card bad">صار خطأ في عرض الصفحة: ' + esc(e.message) + '</div>'; }
-    const mb = $('#menuBtn'); if (mb) mb.onclick = () => drawer();
+    fresh = false; paintSync(); const mb = $('#menuBtn'); if (mb) mb.onclick = () => drawer();
     const rb = $('#rst'); if (rb) rb.onclick = async () => { await API.reset(); toast('رجعت البيانات التجريبية للبداية'); const id = me().id; await API.signIn(id); render(); };
     $$('[data-csv]', main).forEach(b => b.onclick = () => { const t = $$('table', main); if (!t.length) return toast('ما فيه بيانات للتصدير', true); csv(b.dataset.csv, t.flatMap(x => $$('tr', x).map(r => $$('th,td', r).map(plain)).concat([[]]))); });
     if (Views[App.view + '_bind']) Views[App.view + '_bind'](main);
@@ -251,18 +252,33 @@ let g = null;
     if (window.K.resetCart) K.resetCart();
     shell(); go();
   }
-  // تحديث تلقائي: يسحب عمليات الأجهزة الثانية، ويعيد الرسم فقط إذا المستخدم ما يكتب ولا فاتح نافذة
-  async function autoRefresh() {
-    if (!API.live || !me() || document.hidden || !$('#main')) return;
-    let ch = false; try { ch = await API.refresh(); } catch (e) { return; }
-    if (me() && !me().active) { await API.signOut(); loginView(); return toast('تم إيقاف حسابك، راجع المالك', true); }
-    if (ch && App.view === 'pos') return K.posSync();
-    if (ch && !inUse()) { App.keepScroll = true; render(); }
+  // المزامنة: التغيير من أي جهاز يوصل خلال ثواني. لو المستخدم يكتب، ينتظر لين يخلص أو يضغط زر التحديث فوق
+  let fresh = false, spinning = false, newVer = null;
+  const syncBtn = () => API.live ? '<button class="syncb" id="syncB"></button>' : '';
+  function paintSync() {
+    const b = $('#syncB'); if (!b) return; const l = API.link ? API.link() : {}; const off = !navigator.onLine; const k = spinning ? 'spin' : newVer || fresh ? 'new' : off ? 'off' : l.live ? 'ok' : 'slow';
+    const t = { spin: 'جاري التحديث', new: newVer ? 'تحديث جديد، اضغط' : 'بيانات جديدة، اضغط', off: 'بدون إنترنت', ok: 'متزامن', slow: 'تحديث' }[k];
+    if (b.dataset.k !== k + t) { b.dataset.k = k + t; b.className = 'syncb ' + k; b.innerHTML = icon('sync') + '<span>' + t + '</span>'; b.title = 'تحديث البيانات والبرنامج الآن'; } b.onclick = syncNow;
   }
+  async function syncNow() {
+    if (spinning) return; if (newVer) return applyVersion(); spinning = true; paintSync(); let ok = true;
+    try { await API.refresh(true); } catch (e) { ok = false; }
+    spinning = false; fresh = false; if (!await settled()) return; if (ok && App.view !== 'settings' && !dirtyForm()) { App.keepScroll = true; render(); } paintSync(); toast(ok ? 'كل شيء محدّث' : 'ما فيه اتصال، حاول مرة ثانية', !ok); newVersion();
+  }
+  // الموقوف يطلع مباشرة من كل الأجهزة
+  async function settled() { if (me() && me().active) return true; if (!me()) return false; await API.signOut(); loginView(); toast('تم إيقاف حسابك، راجع المالك', true); return false; }
+  function show() {
+    if (!me() || !$('#main')) return; if (App.view === 'pos') { fresh = false; K.posSync(); } else if (!inUse()) { fresh = false; App.keepScroll = true; render(); } else fresh = true; paintSync();
+  }
+  async function autoRefresh(p) {
+    if (!API.live || !me() || !$('#main') || (document.hidden && !p)) return; let ch = false; try { ch = await (p || API.refresh()); } catch (e) { return paintSync(); } if (!await settled()) return; if (ch) show(); else paintSync();
+  }
+  setInterval(() => { if (fresh && me() && !inUse()) show(); }, 1500);
   // المستخدم يكتب أو فاتح نافذة أو عنده إدخال ما انحفظ
+  const dirtyForm = () => (App.view === 'purchases' && !!App.ui.po) || (App.view === 'stock' && (App.ui.stTab === 'count' || !!App.ui.ed || !!App.ui.itMx));
   function inUse() {
     const a = document.activeElement; const typing = a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && (a.id !== 'posQ' || !!a.value);
-    return typing || !!$('.modal') || App.view === 'settings' || (App.view === 'purchases' && !!App.ui.po) || (App.view === 'stock' && (App.ui.stTab === 'count' || !!App.ui.ed));
+    return typing || !!$('.modal') || App.view === 'settings' || dirtyForm();
   }
   // نسخة جديدة من البرنامج: تنزل لحالها إذا الشاشة فاضية، وإلا يظهر شريط والمستخدم يختار الوقت
   const VER = (/[?&]v=([\w-]+)/.exec((document.currentScript || {}).src || '') || [])[1];
@@ -270,19 +286,22 @@ let g = null;
     if (!VER || Object.values(busy).some(Boolean) || document.hidden || !navigator.onLine) return;
     let v; try { v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v; } catch (e) { return; }
     if (!v || v === VER) return;
-    const apply = async () => { try { sessionStorage.setItem('kiswa-upd', v); } catch (e) { /* */ } try { await fetch(location.pathname, { cache: 'reload' }); } catch (e) { /* */ } location.reload(); };
-    let tried = null; try { tried = sessionStorage.getItem('kiswa-upd'); } catch (e) { tried = v; }
+    newVer = v; let tried = null; try { tried = sessionStorage.getItem('kiswa-upd'); } catch (e) { tried = v; }
     const cartOpen = App.view === 'pos' && K.cartBusy && K.cartBusy(), form = !me() && $$('input').some(i => i.value);
-    if (tried !== v && !inUse() && !cartOpen && !form) return apply();
-    if ($('#upd')) return;
-    const b = document.createElement('div'); b.id = 'upd'; b.className = 'upd'; b.setAttribute('role', 'status'); b.innerHTML = '<span>نزل تحديث جديد للبرنامج</span><button class="btn sm">تحديث الآن</button>'; document.body.appendChild(b); $('button', b).onclick = apply;
+    if (tried !== v && !inUse() && !cartOpen && !form) return applyVersion();
+    paintSync(); if ($('#upd')) return;
+    const b = document.createElement('div'); b.id = 'upd'; b.className = 'upd'; b.setAttribute('role', 'status'); b.innerHTML = '<span>نزل تحديث جديد للبرنامج</span><button class="btn sm pri">تحديث الآن</button>'; document.body.appendChild(b); $('button', b).onclick = applyVersion;
   }
-  setInterval(autoRefresh, 45000); setInterval(newVersion, 60000); setTimeout(newVersion, 4000);
+  async function applyVersion() { try { sessionStorage.setItem('kiswa-upd', newVer); } catch (e) { /* */ } try { await fetch(location.pathname, { cache: 'reload' }); } catch (e) { /* */ } location.reload(); }
+  // الاتصال الفوري شغال: فحص احتياطي كل دقيقة. مقطوع: كل 10 ثواني
+  let lastPoll = Date.now(); setInterval(() => { if (Date.now() - lastPoll < (API.live && API.link().live ? 60000 : 10000)) return; lastPoll = Date.now(); autoRefresh(); }, 2000);
+  setInterval(newVersion, 20000); setTimeout(newVersion, 3000);
+  API.onRemote = p => autoRefresh(p); API.onLink = paintSync; window.addEventListener('online', () => { paintSync(); autoRefresh(); }); window.addEventListener('offline', paintSync);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { autoRefresh(); newVersion(); } });
   window.addEventListener('hashchange', () => { if (me() && $('#main')) go(); });
 
   const Views = {};
-  window.K = { $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, inPeriod, periodOf, periodChips, branchSelect, toast, modal, run, head, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, PAL, beep, csv, exportBtn, drawer, render, Views };
+  window.K = { $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, inPeriod, periodOf, periodChips, branchSelect, toast, modal, run, head, syncBtn, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, PAL, beep, csv, exportBtn, drawer, render, Views };
 
   document.addEventListener('DOMContentLoaded', async () => {
     API.onSignedOut = () => { $$('.modal').forEach(m => m.remove()); loginView(); };
