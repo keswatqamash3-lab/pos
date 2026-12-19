@@ -2,7 +2,7 @@
 // يُستخدم فقط في وضع المعاينة. في التشغيل الحقيقي تنفذ قاعدة البيانات هذه العمليات.
 (function () {
   'use strict';
-  const KEY = 'kiswa-pos-demo-v2';
+  const KEY = 'kiswa-pos-demo-v3';
   const r2 = n => Math.round((+n + Number.EPSILON) * 100) / 100;
   const r3 = n => Math.round((+n + Number.EPSILON) * 1000) / 1000;
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
@@ -134,17 +134,13 @@
     if (sh.cash_diff > 0) journal(sh.closed_at, sh.branch_id, 'shift_close', sh.id, 'زيادة صندوق ' + sh.no, [['1110', sh.cash_diff, 0], ['5400', 0, sh.cash_diff]]);
     return sh;
   }
-  function add_cash_move(shiftId, type, amount, reason) {
-    const sh = S.shifts.find(s => s.id === shiftId) || err('الوردية غير موجودة');
-    need('admin', 'branch_manager'); sameBranch(sh.branch_id);
-    if (sh.status !== 'open') err('الصندوق مقفل');
-    if (!(+amount > 0)) err('المبلغ غير صحيح');
+  function add_cash_move(shiftId, type, amount, reason, kind, receiver) {
+    const sh = S.shifts.find(s => s.id === shiftId) || err('الوردية غير موجودة'); kind = kind || 'bank'; receiver = (receiver || '').trim() || null;
+    if (type === 'withdrawal' && kind === 'handover') need('admin', 'branch_manager', 'cashier'); else need('admin', 'branch_manager'); sameBranch(sh.branch_id);
+    if (sh.status !== 'open') err('الصندوق مقفل'); if (type === 'withdrawal' && kind !== 'bank' && !receiver) err('اكتب اسم المستلم'); if (!(+amount > 0)) err('المبلغ غير صحيح');
     if (type === 'withdrawal' && +amount > shiftSummary(sh).expected_cash) err('المبلغ أكبر من النقد الموجود في الصندوق');
-    const m = { id: uid(), shift_id: shiftId, at: new Date().toISOString(), move_type: type, amount: r2(amount), reason: reason || null, created_by: me.id };
-    S.cash_moves.push(m);
-    const lines = type === 'withdrawal' ? [['1120', m.amount, 0], ['1110', 0, m.amount]] : [['1110', m.amount, 0], ['1120', 0, m.amount]];
-    journal(m.at, sh.branch_id, 'cash_move', m.id, (type === 'withdrawal' ? 'سحب من الصندوق ' : 'إيداع في الصندوق ') + sh.no + (reason ? ' - ' + reason : ''), lines);
-    return m;
+    const m = { id: uid(), shift_id: shiftId, at: new Date().toISOString(), move_type: type, amount: r2(amount), reason: reason || null, kind, receiver, created_by: me.id }; S.cash_moves.push(m); const acc = kind === 'handover' ? '1160' : kind === 'owner' ? '3200' : '1120';
+    journal(m.at, sh.branch_id, 'cash_move', m.id, (type === 'withdrawal' ? 'سحب من الصندوق ' : 'إيداع في الصندوق ') + sh.no + (receiver ? ' - استلمه ' + receiver : '') + (reason ? ' - ' + reason : ''), type === 'withdrawal' ? [[acc, m.amount, 0], ['1110', 0, m.amount]] : [['1110', m.amount, 0], [acc, 0, m.amount]]); return m;
   }
   function post_sale(p, at) {
     need('admin', 'branch_manager', 'cashier'); sameBranch(p.branch_id);
@@ -244,22 +240,49 @@
     journal(e.date, e.branch_id, 'expense', e.id, 'مصروف ' + cat.name + ' ' + e.no, [[cat.account_code, r2(amount - vat), 0], ['1300', vat, 0], [payAcc(e.pay_method), 0, amount]]);
     return e;
   }
+  const total_ = pid => r3(Object.values(S.stock).reduce((a, w) => a + (w[pid] || 0), 0));
+  function newBarcode() { for (; ;) { S.code_seq = (S.code_seq || 0) + 1; let v = '200' + String(S.code_seq).padStart(9, '0'); const s = [...v].reduce((a, c, i) => a + +c * (i % 2 ? 3 : 1), 0); v += (10 - s % 10) % 10; if (!S.products.some(p => p.barcode === v)) return v; } }
+  const newSku = () => 'P-' + String(S.code_seq = (S.code_seq || 0) + 1).padStart(5, '0');
+  function checkQty(p, q) { if (!(q > 0)) err('الكمية يجب أن تكون أكبر من صفر: ' + p.name); if (p.unit !== 'متر' && q % 1) err('الكمية يجب أن تكون عدداً صحيحاً للمنتج: ' + p.name); }
   function receive_purchase(p, at) {
-    need('admin', 'accountant', 'warehouse', 'branch_manager');
-    if (me.role !== 'accountant') canWh(p.warehouse_id);
-    const sup = S.suppliers.find(s => s.id === p.supplier_id) || err('اختر المورد');
-    if (!p.items || !p.items.length) err('أضف أصناف الفاتورة');
-    const items = p.items.map(i => { const pr = product(i.product_id); const qty = r3(i.qty), cost = r2(i.unit_cost); if (!(qty > 0) || cost < 0) err('بيانات الصنف غير صحيحة: ' + pr.name); return { id: uid(), product_id: pr.id, qty, unit_cost: cost, line_total: r2(qty * cost) }; });
-    const subtotal = r2(items.reduce((a, i) => a + i.line_total, 0)); const vat = p.vat == null ? r2(subtotal * 0.15) : r2(p.vat); const total = r2(subtotal + vat);
-    const method = p.pay_method || 'credit'; const paid = method === 'credit' ? 0 : (p.paid == null ? total : r2(p.paid));
-    const atIso = at || new Date().toISOString();
-    const po = { id: uid(), no: nextDoc('PO'), supplier_id: sup.id, warehouse_id: p.warehouse_id, supplier_invoice_no: p.supplier_invoice_no || null, date: p.date || atIso.slice(0, 10), subtotal, vat, total, paid, pay_method: method, status: 'received', created_by: me.id, note: p.note || null };
-    S.purchases.push(po);
-    items.forEach(i => { i.purchase_id = po.id; S.purchase_items.push(i); move(atIso, p.warehouse_id, i.product_id, i.qty, 'purchase', 'purchases', po.id, i.unit_cost); product(i.product_id).cost = i.unit_cost; });
-    sup.balance = r2((sup.balance || 0) + total - paid);
-    const wh = S.warehouses.find(w => w.id === p.warehouse_id);
-    journal(po.date, wh.branch_id, 'purchase', po.id, 'فاتورة مشتريات ' + po.no + ' - ' + sup.name, [['1200', subtotal, 0], ['1300', vat, 0], [method === 'cash' ? '1110' : '1120', 0, paid], ['2100', 0, r2(total - paid)]]);
-    return po;
+    need('admin', 'accountant', 'warehouse', 'branch_manager'); if (me.role !== 'accountant') canWh(p.warehouse_id);
+    if (p.client_ref) { const x = S.purchases.find(z => z.client_ref === p.client_ref); if (x) return x; }
+    if (!p.items || !p.items.length) err('أضف أصناف الفاتورة'); const sn = p.supplier && (p.supplier.name || '').trim();
+    let sup = p.supplier_id ? S.suppliers.find(s => s.id === p.supplier_id) : sn && S.suppliers.find(s => s.name === sn || (p.supplier.vat_number && s.vat_number === p.supplier.vat_number)); if (!sup && !sn) err('اختر المورد');
+    if (sup && p.supplier_invoice_no && !p.allow_duplicate) { const x = S.purchases.find(z => z.supplier_id === sup.id && z.supplier_invoice_no === p.supplier_invoice_no && z.status !== 'void'); if (x) err('فاتورة المورد رقم ' + p.supplier_invoice_no + ' مسجلة من قبل في ' + x.no); }
+    p.items.forEach(i => { const u = i.product_id ? product(i.product_id) : { name: i.new.name, unit: i.new.unit }; checkQty(u, r3(i.qty)); if (i.product_id && i.price && r2(i.price) !== r2(u.price) && me.role !== 'admin') err('غير مصرح: تغيير سعر البيع للمالك فقط'); if (!i.product_id && i.new.barcode && S.products.some(z => z.barcode === i.new.barcode)) err('الباركود ' + i.new.barcode + ' مستخدم لصنف ثاني'); });
+    if (!sup) { sup = { id: uid(), name: sn, vat_number: p.supplier.vat_number || null, phone: p.supplier.phone || null, city: p.supplier.city || null, balance: 0 }; S.suppliers.push(sup); }
+    const atIso = at || new Date().toISOString(); const po = { id: uid(), no: nextDoc('PO'), supplier_id: sup.id, warehouse_id: p.warehouse_id, supplier_invoice_no: p.supplier_invoice_no || null, date: p.date || atIso.slice(0, 10), pay_method: p.pay_method || 'credit', status: 'received', created_by: me.id, note: p.note || null, client_ref: p.client_ref, attachments: p.attachments || [], source: p.source || 'manual' };
+    let subtotal = 0; S.product_aliases = S.product_aliases || [];
+    p.items.forEach(i => {
+      let pr = i.product_id ? product(i.product_id) : S.products.find(z => z.name === i.new.name && z.unit === i.new.unit); if (!pr) { pr = { id: uid(), sku: newSku(), barcode: i.new.barcode || newBarcode(), name: i.new.name, category: i.new.category, unit: i.new.unit, cost: 0, price: r2(i.price || 0), active: !!i.price }; S.products.push(pr); }
+      const qty = r3(i.qty), line = i.line_total != null ? r2(i.line_total) : r2(qty * r2(i.unit_cost == null ? pr.cost : i.unit_cost)), cost = r2(line / qty), before = Math.max(0, total_(pr.id)); S.purchase_items.push({ id: uid(), purchase_id: po.id, product_id: pr.id, qty, unit_cost: cost, line_total: line });
+      move(atIso, p.warehouse_id, pr.id, qty, 'purchase', 'purchases', po.id, cost, po.no); pr.cost = r2((before * pr.cost + line) / (before + qty)); pr.last_cost = cost; if (i.price) { if (!pr.price) pr.active = true; pr.price = r2(i.price); } subtotal = r2(subtotal + line);
+      const al = (i.alias || '').trim().replace(/\s+/g, ' ').toLowerCase(); if (al.length > 1) { S.product_aliases = S.product_aliases.filter(z => z.name !== al); S.product_aliases.push({ name: al, product_id: pr.id }); }
+    });
+    const vat = p.vat == null ? r2(subtotal * 0.15) : r2(p.vat), total = r2(subtotal + vat), paid = po.pay_method === 'credit' ? 0 : (p.paid == null ? total : r2(p.paid)); Object.assign(po, { subtotal, vat, total, paid }); S.purchases.push(po); sup.balance = r2((sup.balance || 0) + total - paid);
+    const wh = S.warehouses.find(w => w.id === p.warehouse_id); journal(po.date, wh.branch_id, 'purchase', po.id, 'فاتورة مشتريات ' + po.no + ' - ' + sup.name, [['1200', subtotal, 0], ['1300', vat, 0], [po.pay_method === 'cash' ? '1110' : '1120', 0, paid], ['2100', 0, r2(total - paid)]]); return po;
+  }
+  function void_purchase(id, reason) {
+    need('admin', 'accountant'); const po = S.purchases.find(x => x.id === id) || err('الفاتورة غير موجودة'); if (po.status === 'void') err('الفاتورة ملغاة من قبل'); if (!(reason || '').trim()) err('اكتب سبب الإلغاء'); const its = S.purchase_items.filter(i => i.purchase_id === id);
+    its.forEach(i => { if (stockOf(po.warehouse_id, i.product_id) < i.qty) err('ما يمكن الإلغاء: المتبقي من ' + product(i.product_id).name + ' أقل من كمية الفاتورة'); }); const now = new Date().toISOString();
+    its.forEach(i => { const pr = product(i.product_id), all = total_(pr.id); move(now, po.warehouse_id, pr.id, -i.qty, 'purchase', 'purchases', id, i.unit_cost, 'إلغاء ' + po.no); if (all - i.qty > 0 && all * pr.cost - i.line_total > 0) pr.cost = r2((all * pr.cost - i.line_total) / (all - i.qty)); });
+    const sup = S.suppliers.find(s => s.id === po.supplier_id); sup.balance = r2(sup.balance - (po.total - po.paid)); Object.assign(po, { status: 'void', void_reason: reason.trim(), voided_by: me.id });
+    journal(now, (S.warehouses.find(w => w.id === po.warehouse_id) || {}).branch_id, 'purchase', id, 'إلغاء مشتريات ' + po.no, [['2100', r2(po.total - po.paid), 0], [po.pay_method === 'cash' ? '1110' : '1120', po.paid, 0], ['1200', 0, po.subtotal], ['1300', 0, po.vat]]); return po;
+  }
+  function save_product(v) {
+    need('admin'); const x = v.id && product(v.id); if (!(v.name || '').trim()) err('اكتب اسم الصنف'); let bar = (v.barcode || '').trim() || null; if (bar === 'auto') bar = newBarcode(); const dup = bar && S.products.find(p => p.barcode === bar && p.id !== v.id); if (dup) err('الباركود ' + bar + ' مستخدم للصنف: ' + dup.name);
+    const sku = (v.sku || '').trim() || (x && x.sku) || newSku(); if (S.products.some(p => p.sku === sku && p.id !== v.id)) err('الرمز ' + sku + ' مستخدم لصنف ثاني'); if (x && x.unit !== v.unit && S.stock_moves.some(m => m.product_id === x.id)) err('ما يمكن تغيير الوحدة بعد وجود حركة على الصنف. أضف صنفاً جديداً بالوحدة الصحيحة');
+    const o = { sku, barcode: bar, name: v.name.trim(), category: v.category, unit: v.unit, cost: r2(v.cost || 0), price: r2(v.price || 0), active: v.active !== false, image_url: v.image_url || null, min_qty: v.min_qty === '' || v.min_qty == null ? null : +v.min_qty, note: v.note || null }; if (x) return Object.assign(x, o);
+    (v.opening || []).forEach(w => +w.qty && checkQty(o, +w.qty)); const p = Object.assign({ id: uid() }, o); S.products.push(p); const now = new Date().toISOString();
+    (v.opening || []).filter(w => +w.qty > 0).forEach(w => { move(now, w.warehouse_id, p.id, +w.qty, 'opening', 'stock_moves', null, p.cost, 'رصيد افتتاحي'); const a = r2(w.qty * p.cost); if (a) journal(now, null, 'manual', null, 'رصيد افتتاحي ' + p.name, [['1200', a, 0], ['3100', 0, a]]); }); return p;
+  }
+  function delete_product(id) { need('admin'); if (S.stock_moves.some(m => m.product_id === id) || S.sale_items.some(m => m.product_id === id)) err('الصنف له حركة سابقة فما ينحذف. أخفه من الكاشير بدل الحذف'); S.products.splice(S.products.findIndex(p => p.id === id), 1); return true; }
+  function change_stock(wid, pid, d, note) { const h = stockOf(wid, pid); if (h + +d < 0) err('الرصيد الحالي ' + h + ' فقط'); return adjust_stock(wid, pid, r3(h + +d), note); }
+  // نسخة التجربة: فاتورة مثال ثابتة تمر على نفس شاشة المراجعة
+  function scan_invoice() {
+    const a = S.products.find(p => p.unit === 'متر'), q = 20, c = r2(a.cost + 1), t = r2(q * c); const it = (name, unit, qty, unit_price, x) => Object.assign({ name, code: null, unit, qty, unit_price, discount: null, line_total: r2(qty * unit_price), match: null, unclear: false }, x); const items = [it(a.name, 'متر', q, c), it('جلال صلاة كريب كحلي', 'طقم', 12, 62, {}), it('سجادة جيب سفر', 'قطعة', 30, 14.5, { unclear: true })]; const sub = r2(items.reduce((z, i) => z + i.line_total, 0)), vat = r2(sub * 0.15);
+    return { is_invoice: true, supplier: { name: 'مؤسسة نسيج الرياض (مثال)', vat_number: '310000000000003', phone: '0500000000', city: 'الرياض' }, invoice_no: 'INV-' + (2000 + S.purchases.length), date: new Date().toISOString().slice(0, 10), prices_include_vat: false, items, subtotal: sub, discount: null, vat, total: r2(sub + vat), warnings: ['هذه فاتورة مثال في نسخة التجربة، وليست قراءة لصورتك'] };
   }
   function send_transfer(p, at) {
     need('admin', 'warehouse', 'branch_manager'); canWh(p.from_warehouse_id);
@@ -308,7 +331,7 @@
   // ---------- البيانات الأولية + سجل تجريبي لآخر أسبوعين ----------
   function fresh() {
     const sd = JSON.parse(JSON.stringify(window.SEED));
-    const st = { settings: sd.settings, branches: sd.branches, warehouses: sd.warehouses, products: sd.products, suppliers: sd.suppliers.map(s => Object.assign({ balance: 0 }, s)), accounts: sd.accounts, expense_categories: sd.expense_categories, payment_methods: sd.payment_methods, supplier_payments: [], stock: {}, staff: [], shifts: [], cash_moves: [], expenses: [], sales: [], sale_items: [], sale_payments: [], purchases: [], purchase_items: [], transfers: [], transfer_items: [], stock_moves: [], journal_entries: [], journal_lines: [], counters: { doc: {}, inv: {} } };
+    const st = { settings: sd.settings, branches: sd.branches, warehouses: sd.warehouses, products: sd.products, suppliers: sd.suppliers.map(s => Object.assign({ balance: 0 }, s)), accounts: sd.accounts, expense_categories: sd.expense_categories, payment_methods: sd.payment_methods, supplier_payments: [], product_aliases: [], code_seq: 0, stock: {}, staff: [], shifts: [], cash_moves: [], expenses: [], sales: [], sale_items: [], sale_payments: [], purchases: [], purchase_items: [], transfers: [], transfer_items: [], stock_moves: [], journal_entries: [], journal_lines: [], counters: { doc: {}, inv: {} } };
     const bcode = by(st.branches, 'code');
     st.staff = STAFF.map(([email, name, role, bc, rate], i) => ({ id: 'staff-' + (i + 1), email, full_name: name, phone: '05000001' + String(i).padStart(2, '0'), role, branch_id: bc ? bcode[bc].id : null, commission_rate: rate, active: true }));
     S = st; me = st.staff[0];
@@ -382,7 +405,7 @@
   }
   function reset() { try { localStorage.removeItem(KEY); } catch (e) { /* */ } fresh(); save(); return S; }
 
-  const OPS = { open_shift, close_shift, add_cash_move, post_sale, return_sale, add_expense, receive_purchase, send_transfer, receive_transfer, adjust_stock, save_row, save_settings, save_method, pay_supplier };
+  const OPS = { open_shift, close_shift, add_cash_move, post_sale, return_sale, add_expense, receive_purchase, send_transfer, receive_transfer, adjust_stock, save_row, save_settings, save_method, pay_supplier, save_product, delete_product, change_stock, void_purchase, scan_invoice };
   function call(name, ...args) {
     const snap = JSON.stringify(S);
     try { const r = OPS[name](...args); save(); return r; } catch (e) { S = JSON.parse(snap); throw e; }
