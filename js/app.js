@@ -18,6 +18,13 @@
   const PAY = { cash: 'نقداً', mada: 'مدى', visa: 'فيزا', mastercard: 'ماستركارد', transfer: 'تحويل بنكي', bank: 'بنك', credit: 'آجل' };
   // أيقونات Lucide (ترخيص ISC)
   const I = {
+    minus: '<path d="M5 12h14"/>',
+    filter: '<path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>',
+    all: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/>',
+    vl: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M4 15h16"/>',
+    vm: '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>',
+    vw: '<rect x="3" y="4" width="6" height="6" rx="1.5"/><path d="M13 7h8"/><rect x="3" y="14" width="6" height="6" rx="1.5"/><path d="M13 17h8"/>',
+    vs: '<path d="M4 5h4"/><path d="M4 12h4"/><path d="M4 19h4"/><path d="M12 5h8"/><path d="M12 12h8"/><path d="M12 19h8"/>',
     plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
     camera: '<path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/>',
     spark: '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>',
@@ -107,8 +114,11 @@
   const PAL = [['أسود', '#1f1d1c'], ['أبيض', '#f7f5f0'], ['أوف وايت', '#efe8da'], ['سكري', '#eadfc4'], ['كريمي', '#f0e4c8'], ['بيج', '#d9c6a6'], ['بيج غامق', '#bfa680'], ['جملي', '#b98f62'], ['بني فاتح', '#a07b5b'], ['بني', '#6f4e37'], ['كحلي', '#27344f'], ['أزرق', '#3f6587'], ['سماوي', '#9cbccb'], ['تركواز', '#3f9a9a'], ['نعناعي', '#b9dccb'], ['فستقي', '#b9c48c'], ['أخضر فاتح', '#9db89a'], ['أخضر', '#3f6650'], ['زيتي', '#5d6140'], ['عنابي', '#6d2230'], ['خمري', '#5a1a2b'], ['أحمر', '#97312f'], ['فوشي', '#b8336a'], ['وردي', '#d8a5a4'], ['وردي فاتح', '#ecd0cd'], ['مشمشي', '#e8b08a'], ['برتقالي', '#cf7a3a'], ['خردلي', '#b98a2e'], ['أصفر', '#e3c34f'], ['ذهبي', '#b98d3e'], ['فضي', '#b9babb'], ['رمادي', '#9a958d'], ['رمادي غامق', '#5e5d5c'], ['ليلكي', '#c3b1d2'], ['موف', '#8a6f8f'], ['بنفسجي', '#6c4c82']];
   const COL = PAL.concat([['كريستال', '#c9d3d4'], ['خشب', '#8b6343']]).map(([n, h]) => [n.replace(/[أإآ]/g, 'ا'), h]).sort((a, b) => b[0].length - a[0].length);
   const CAT = { 'أقمشة': 'fabric', 'أطقم صلاة': 'set', 'سجاد': 'rug', 'بوكسات هدايا': 'gift', 'إكسسوارات': 'acc' };
+  // لون الصنف: المكتوب عليه، أو المفهوم من اسمه
+  const hue = p => { const t = ' ' + (p.name || '').replace(/[أإآ]/g, 'ا').replace(/\s+/g, ' ').replace(/ ال/g, ' ') + ' '; return p.color ? [p.color, p.color_hex] : COL.find(x => t.includes(' ' + x[0] + ' ')) || null; };
+  const catIcon = c => CAT[c] || 'stock';
   function swatch(p, inner, style) {
-    const n = p.name || '', t = ' ' + n.replace(/[أإآ]/g, 'ا').replace(/\s+/g, ' ').replace(/ ال/g, ' ') + ' '; const c = p.color_hex || (!p.color && COL.find(x => t.includes(' ' + x[0] + ' ')) || [])[1]; const src = p.image_url || (p.images || [])[0] || '';
+    const n = p.name || ''; const c = p.color_hex || (!p.color && hue(p) || [])[1]; const src = p.image_url || (p.images || [])[0] || '';
     const photo = /^(https:|data:image\/)/.test(src) ? "--img:url('" + esc(src).replace(/[()'\\]/g, '') + "');" : '';
     const plain = !photo && !c;
     return '<span class="swatch ' + (photo ? 'photo' : plain ? 'plain' : /دانتيل|شيفون|تول/.test(n) ? 'sheer' : /مخمل|سجاد/.test(n) ? 'pile' : '') + '" style="' + (c ? '--c:' + c + ';' : '') + photo + (style || '') + '">' + (plain ? icon(CAT[p.category] || 'stock') : '') + (inner || '') + '</span>';
@@ -301,7 +311,7 @@ let g = null;
   window.addEventListener('hashchange', () => { if (me() && $('#main')) go(); });
 
   const Views = {};
-  window.K = { $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, inPeriod, periodOf, periodChips, branchSelect, toast, modal, run, head, syncBtn, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, PAL, beep, csv, exportBtn, drawer, render, Views };
+  window.K = { $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, inPeriod, periodOf, periodChips, branchSelect, toast, modal, run, head, syncBtn, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, hue, catIcon, PAL, beep, csv, exportBtn, drawer, render, Views };
 
   document.addEventListener('DOMContentLoaded', async () => {
     API.onSignedOut = () => { $$('.modal').forEach(m => m.remove()); loginView(); };
