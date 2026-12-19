@@ -297,3 +297,6 @@ details summary{cursor:pointer;font-weight:500;color:var(--brand)}
 .syncb{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line2);background:var(--card);border-radius:99px;min-height:38px;padding:3px 14px;font-size:13px;color:var(--mute);cursor:pointer;white-space:nowrap}.syncb:hover{background:var(--chip);color:var(--ink)}.syncb svg{width:16px;height:16px}.syncb.ok{color:var(--ok)}.syncb.off{color:var(--bad)}.syncb.new{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}.syncb.spin svg{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .pbar .syncb{border-color:#cddae4;background:var(--shell2)}.pbar .syncb.new{background:var(--brand)}
 @media (max-width:1480px){.pbar .syncb:not(.new) span{display:none}.pbar .syncb:not(.new){padding:3px 11px}}@media (prefers-reduced-motion:reduce){.syncb.spin svg{animation:none}}
+
+/* إرسال ملف الفاتورة */
+.pdfc{display:flex;align-items:center;gap:14px;border:1px solid var(--line);background:var(--chip);border-radius:14px;padding:12px 14px}.pdfc b{display:block}.pdfi{display:grid;place-items:center;width:44px;height:52px;border-radius:8px;background:#b04540;color:#fff;font-weight:700;font-size:13px;flex:none}

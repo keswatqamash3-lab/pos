@@ -29,27 +29,24 @@
     const disc = r2(items.reduce((a, i) => a + Math.max(0, gross(i) - +i.line_total), 0));
     return '<div class="rcp' + (size === '58' ? ' w58' : '') + '" id="rcpt">' + (API.live ? '' : '<div class="demo">نسخة تجريبية — ليست فاتورة</div>') +
       (o.logo ? '<img class="logo" src="img/logo.png" alt="' + esc(s.company_name) + '">' : '<div class="c" style="font-size:17px;font-weight:700">' + esc(s.company_name) + '</div>') +
-      '<div class="c"><b>' + esc(br.name || '') + '</b><br>' + esc(br.address || s.address || '') + (br.phone || s.phone ? '<br>' + N(esc(br.phone || s.phone)) : '') + '</div>' +
-      '<div class="ttl">' + (cn ? 'إشعار دائن' : 'فاتورة ضريبية مبسطة') + '<span class="en">' + (cn ? 'Credit Note' : 'Simplified Tax Invoice') + '</span></div>' +
-      '<div class="kv"><span>' + (cn ? 'رقم الإشعار' : 'رقم الفاتورة') + '</span><b class="n">' + esc(sale.no) + '</b><span>التاريخ</span>' + '<span>' + dt(sale.at) + '</span><span>الرقم الضريبي</span>' + N(esc(s.vat_number)) + '<span>السجل التجاري</span>' + N(esc(s.cr_number || '')) +
-      (orig ? '<span>مرجع الفاتورة</span>' + N(esc(orig.no)) : '') + '<span>الكاشير</span><span>' + esc(staffName(sale.cashier_id)) + '</span>' +
-      (o.showSales && sale.salesperson_id ? '<span>البائع</span><span>' + esc(staffName(sale.salesperson_id)) + '</span>' : '') +
-      (sale.customer_name || sale.customer_phone ? '<span>العميل</span><span>' + esc([sale.customer_name, sale.customer_phone].filter(Boolean).join(' ')) + '</span>' : '') + '</div>' +
-      '<table><thead><tr><th>الكمية × السعر</th><th>الإجمالي</th></tr></thead><tbody>' +
-      items.map(i => { const d = r2(gross(i) - +i.line_total); return '<tr class="it"><td colspan="2" style="text-align:start">' + esc(i.name) + '</td></tr><tr class="q"><td>' + N(qtyf(i.qty)) + ' ' + esc(p.unit(i)) + ' × ' + N(money(i.unit_price)) + (d > 0 ? '<br>خصم ' + N(money(d)) : '') + '</td><td>' + N(money(i.line_total)) + '</td></tr>'; }).join('') + '</tbody></table>' +
-      '<div class="sum">' + (disc > 0 ? '<span>مجموع الخصم</span>' + N(money(disc)) : '') + '<span>الإجمالي قبل الضريبة</span>' + N(money(sale.subtotal)) + '<span>ضريبة القيمة المضافة 15%</span>' + N(money(sale.vat)) + '</div>' +
-      '<div class="gt"><span>' + (cn ? 'المبلغ المسترد' : 'الإجمالي شامل الضريبة') + '</span><span><b class="n">' + money(sale.total) + '</b> ر.س</span></div>' +
+      '<div class="c rwho"><b>' + esc(br.name || '') + '</b><span>' + [esc(br.address || s.address || ''), br.phone || s.phone ? N(esc(br.phone || s.phone)) : ''].filter(Boolean).join('، ') + '</span></div>' +
+      '<div class="ttl">' + (cn ? 'إشعار دائن' : 'فاتورة ضريبية مبسطة') + '</div>' +
+      '<div class="kv"><span>' + (cn ? 'رقم الإشعار' : 'رقم الفاتورة') + '</span><b>' + N(esc(sale.no)) + '</b><span>التاريخ</span><b>' + dt(sale.at) + '</b><span>الرقم الضريبي</span><b>' + N(esc(s.vat_number)) + '</b>' +
+      (orig ? '<span>مرجع الفاتورة</span><b>' + N(esc(orig.no)) + '</b>' : '') + (o.showSales && sale.salesperson_id ? '<span>البائع</span><b>' + esc(staffName(sale.salesperson_id)) + '</b>' : '') +
+      (sale.customer_name || sale.customer_phone ? '<span>العميل</span><b>' + [esc(sale.customer_name || ''), sale.customer_phone ? N(esc(sale.customer_phone)) : ''].filter(Boolean).join('، ') + '</b>' : '') + '</div>' +
+      '<div class="its">' + items.map(i => { const d = r2(gross(i) - +i.line_total); return '<div><b>' + esc(i.name) + '</b><b>' + N(money(i.line_total)) + '</b><span>' + N(qtyf(i.qty)) + ' ' + esc(p.unit(i)) + ' × ' + N(money(i.unit_price)) + '</span>' + (d > 0 ? '<span>خصم ' + N(money(d)) + '</span>' : '') + '</div>'; }).join('') + '</div>' +
+      '<div class="sum">' + (disc > 0 ? '<span>مجموع الخصم</span>' + N(money(disc)) : '') + '<span>قبل الضريبة</span>' + N(money(sale.subtotal)) + '<span>ضريبة القيمة المضافة ' + N('15%') + '</span>' + N(money(sale.vat)) + '</div>' +
+      '<div class="gt"><span>' + (cn ? 'المبلغ المسترد' : 'الإجمالي') + '</span><span><b class="n">' + money(sale.total) + '</b> ر.س</span></div>' +
       '<div class="sum">' + pays.map(x => '<span>' + esc(payName(x.method)) + (x.reference ? ' (' + N(esc(x.reference)) + ')' : '') + '</span>' + N(money(x.amount))).join('') + (+sale.change_due ? '<span>الباقي للعميل</span>' + N(money(sale.change_due)) : '') + '</div>' +
-      (sale.note ? '<div style="margin-top:2mm">ملاحظة: ' + esc(sale.note) + '</div>' : '') +
-      '<div class="qr' + (String(sale.qr || '').length > 200 ? ' p2' : '') + '" data-qr></div>' + (o.barcode ? '<div class="bc">' + barcode(sale.no) + '</div><div class="c n">' + esc(sale.no) + '</div>' : '') +
-      '<div class="foot">' + esc(s.invoice_footer || '') + '</div></div>';
+      (sale.note ? '<div class="note">ملاحظة: ' + esc(sale.note) + '</div>' : '') +
+      '<div class="qr' + (String(sale.qr || '').length > 200 ? ' p2' : '') + '" data-qr></div>' + (s.invoice_footer ? '<div class="foot">' + esc(s.invoice_footer) + '</div>' : '') + (o.barcode ? '<div class="bc">' + barcode(sale.no) + '</div>' : '') + '</div>';
   }
   function a4(sale, p) {
     const { s, br, o, items, pays, orig, cn } = p;
-    return '<div class="rcp a4" id="rcpt">' + (API.live ? '' : '<div class="demo">نسخة تجريبية — ليست فاتورة</div>') + '<div class="hd"><div>' + (o.logo ? '<img class="logo" src="img/logo.png" alt="">' : '') + '<b style="font-size:16px">' + esc(s.company_name) + '</b><br>' + esc(br.name || '') + '<br>' + esc([s.street, s.building_no, s.district, s.city, s.postal_code].filter(Boolean).join('، ') || br.address || s.address || '') + '<br>الرقم الضريبي: ' + N(esc(s.vat_number)) + '<br>السجل التجاري: ' + N(esc(s.cr_number || '')) + '</div>' +
-      '<div style="min-width:74mm"><div class="ttl">' + (cn ? 'إشعار دائن' : 'فاتورة ضريبية مبسطة') + '<span class="en">' + (cn ? 'Credit Note' : 'Simplified Tax Invoice') + '</span></div><div class="kv"><span>الرقم</span><b class="n">' + esc(sale.no) + '</b><span>التاريخ</span><span>' + dt(sale.at) + '</span>' + (orig ? '<span>مرجع الفاتورة</span>' + N(esc(orig.no)) : '') + (o.showSales && sale.salesperson_id ? '<span>البائع</span><span>' + esc(staffName(sale.salesperson_id)) + '</span>' : '') + (sale.customer_name ? '<span>العميل</span><span>' + esc(sale.customer_name) + '</span>' : '') + (sale.customer_phone ? '<span>الجوال</span>' + N(esc(sale.customer_phone)) : '') + '</div></div></div>' +
+    return '<div class="rcp a4" id="rcpt">' + (API.live ? '' : '<div class="demo">نسخة تجريبية — ليست فاتورة</div>') + '<div class="hd"><div>' + (o.logo ? '<img class="logo" src="img/logo.png" alt="">' : '') + '<b style="font-size:16px">' + esc(s.company_name) + '</b><br>' + esc(br.name || '') + '<br>' + esc([s.street, s.building_no, s.district, s.city, s.postal_code].filter(Boolean).join('، ') || br.address || s.address || '') + '<br>الرقم الضريبي: ' + N(esc(s.vat_number)) + '</div>' +
+      '<div style="min-width:74mm"><div class="ttl">' + (cn ? 'إشعار دائن' : 'فاتورة ضريبية مبسطة') + '</div><div class="kv"><span>الرقم</span><b class="n">' + esc(sale.no) + '</b><span>التاريخ</span><span>' + dt(sale.at) + '</span>' + (orig ? '<span>مرجع الفاتورة</span>' + N(esc(orig.no)) : '') + (o.showSales && sale.salesperson_id ? '<span>البائع</span><span>' + esc(staffName(sale.salesperson_id)) + '</span>' : '') + (sale.customer_name ? '<span>العميل</span><span>' + esc(sale.customer_name) + '</span>' : '') + (sale.customer_phone ? '<span>الجوال</span>' + N(esc(sale.customer_phone)) : '') + '</div></div></div>' +
       '<table><thead><tr><th>الصنف</th><th>الكمية</th><th>سعر الوحدة شامل الضريبة</th><th>الخصم</th><th>قبل الضريبة</th><th>الضريبة</th><th>الإجمالي</th></tr></thead><tbody>' + items.map(i => '<tr><td>' + esc(i.name) + '</td><td>' + N(qtyf(i.qty)) + ' ' + esc(p.unit(i)) + '</td><td>' + N(money(i.unit_price)) + '</td><td>' + N(money(Math.max(0, gross(i) - +i.line_total))) + '</td><td>' + N(money(i.net)) + '</td><td>' + N(money(i.vat)) + '</td><td>' + N(money(i.line_total)) + '</td></tr>').join('') + '</tbody></table>' +
-      '<div class="end"><div><div class="qr" data-qr></div></div><div><div class="sum"><span>الإجمالي قبل الضريبة</span>' + N(money(sale.subtotal)) + '<span>ضريبة القيمة المضافة 15%</span>' + N(money(sale.vat)) + '</div><div class="gt"><span>' + (cn ? 'المبلغ المسترد' : 'الإجمالي شامل الضريبة') + '</span><span><b class="n">' + money(sale.total) + '</b> ر.س</span></div><div class="sum">' + pays.map(x => '<span>' + esc(payName(x.method)) + '</span>' + N(money(x.amount))).join('') + (+sale.change_due ? '<span>الباقي للعميل</span>' + N(money(sale.change_due)) : '') + '</div></div></div>' +
+      '<div class="end"><div><div class="qr" data-qr></div></div><div><div class="sum"><span>الإجمالي قبل الضريبة</span>' + N(money(sale.subtotal)) + '<span>ضريبة القيمة المضافة ' + N('15%') + '</span>' + N(money(sale.vat)) + '</div><div class="gt"><span>' + (cn ? 'المبلغ المسترد' : 'الإجمالي شامل الضريبة') + '</span><span><b class="n">' + money(sale.total) + '</b> ر.س</span></div><div class="sum">' + pays.map(x => '<span>' + esc(payName(x.method)) + '</span>' + N(money(x.amount))).join('') + (+sale.change_due ? '<span>الباقي للعميل</span>' + N(money(sale.change_due)) : '') + '</div></div></div>' +
       (sale.note ? '<p>ملاحظة: ' + esc(sale.note) + '</p>' : '') + '<div class="foot">' + esc(s.invoice_footer || '') + '</div></div>';
   }
   function paint(root, sale) { makeQR(root.querySelector('[data-qr]'), sale.qr); }
@@ -71,20 +68,61 @@
   }
   const printReceipt = (sale, size) => { size = size || opt().paper; return printHTML(receiptHTML(sale, size), size, b => paint(b, sale)); };
 
-  function waText(sale) {
-    const p = parts(sale); const L = [p.s.company_name + ' — ' + (p.br.name || ''), (p.cn ? 'إشعار دائن ' : 'فاتورة ') + sale.no, dt(sale.at), ''];
-    p.items.forEach(i => L.push('• ' + i.name + ' × ' + qtyf(i.qty) + ' = ' + money(i.line_total)));
-    L.push('', 'الإجمالي شامل الضريبة: ' + money(sale.total) + ' ر.س', 'منها ضريبة: ' + money(sale.vat) + ' ر.س', '', 'شكراً لتسوقكم معنا'); return L.join('\n');
+  // ---------- PDF: نفس الفاتورة المعروضة بالضبط ----------
+  // نرسم كل كلمة وخط ورمز من مكانه في الصفحة على لوحة، ثم نحفظها صفحة PDF بنفس مقاس الفاتورة
+  async function toCanvas(sale, size) {
+    const h = document.createElement('div'); h.style.cssText = 'position:fixed;left:-12000px;top:0;width:820px;background:#fff'; h.setAttribute('aria-hidden', 'true'); h.innerHTML = receiptHTML(sale, size); document.body.appendChild(h);
+    try {
+      const root = h.firstElementChild; root.removeAttribute('id'); root.style.margin = '0'; root.style.maxWidth = 'none'; paint(h, sale);
+      await Promise.all([400, 500, 600, 700].map(w => document.fonts.load(w + ' 14px Readex', 'فاتورة 0123').catch(() => 0))); await Promise.all([...h.querySelectorAll('img.logo')].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 4000); })));
+      const B = root.getBoundingClientRect(), k = size === 'a4' ? 2.5 : 4, cv = document.createElement('canvas'); cv.width = Math.round(B.width * k); cv.height = Math.ceil(B.height * k); const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.scale(k, k); x.translate(-B.left, -B.top);
+      const walk = el => {
+        const s = getComputedStyle(el); if (s.display === 'none') return; const r = el.getBoundingClientRect();
+        if (el.hasAttribute('data-qr')) { const q = el.querySelector('canvas'); if (q) { x.imageSmoothingEnabled = false; x.drawImage(q, r.left, r.top, r.width, r.height); x.imageSmoothingEnabled = true; } return; }
+        if (el.tagName === 'IMG') { if (el.naturalWidth) x.drawImage(el, r.left, r.top, r.width, r.height); return; }
+        if (el.tagName === 'svg') { const v = el.viewBox.baseVal; x.save(); x.translate(r.left, r.top); x.scale(r.width / v.width, r.height / v.height); x.fillStyle = '#000'; x.fill(new Path2D(el.querySelector('path').getAttribute('d'))); x.restore(); return; }
+        if (!/^rgba\(0, 0, 0, 0\)$|transparent/.test(s.backgroundColor)) { x.fillStyle = s.backgroundColor; x.fillRect(r.left, r.top, r.width, r.height); }
+        const W = ['Top', 'Right', 'Bottom', 'Left'].map(n => s['border' + n + 'Style'] === 'none' ? 0 : parseFloat(s['border' + n + 'Width'])), rad = parseFloat(s.borderTopLeftRadius) || 0;
+        const pen = (n, w) => { x.strokeStyle = s['border' + n + 'Color']; x.lineWidth = w; x.setLineDash(/dash|dot/.test(s['border' + n + 'Style']) ? [3, 3] : []); };
+        if (rad && W.every(w => w)) { const w = W[0]; pen('Top', w); x.beginPath(); const a = r.left + w / 2, b = r.top + w / 2, c = r.right - w / 2, d = r.bottom - w / 2, q = rad - w / 2; x.moveTo(a + q, b); x.arcTo(c, b, c, d, q); x.arcTo(c, d, a, d, q); x.arcTo(a, d, a, b, q); x.arcTo(a, b, c, b, q); x.closePath(); x.stroke(); }
+        else [['Top', r.left, r.top + W[0] / 2, r.right, r.top + W[0] / 2], ['Right', r.right - W[1] / 2, r.top, r.right - W[1] / 2, r.bottom], ['Bottom', r.left, r.bottom - W[2] / 2, r.right, r.bottom - W[2] / 2], ['Left', r.left + W[3] / 2, r.top, r.left + W[3] / 2, r.bottom]].forEach(([n, a, b, c, d], i) => { if (!W[i]) return; pen(n, W[i]); x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); });
+        x.setLineDash([]);
+        el.childNodes.forEach(n => {
+          if (n.nodeType === 1) return walk(n); if (n.nodeType !== 3) return; x.font = s.fontStyle + ' ' + s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily; x.fillStyle = s.color; x.direction = s.direction; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; const g = document.createRange();
+          for (const m of n.data.matchAll(/\S+/g)) { g.setStart(n, m.index); g.setEnd(n, m.index + m[0].length); const rs = g.getClientRects(); if (!rs.length) continue; const l = Math.min(...[...rs].map(z => z.left)), mt = x.measureText(m[0]); x.fillText(m[0], l, rs[0].top + (rs[0].height - mt.fontBoundingBoxAscent - mt.fontBoundingBoxDescent) / 2 + mt.fontBoundingBoxAscent); }
+        });
+      };
+      walk(root); return { cv, mm: [B.width / 96 * 25.4, B.height / 96 * 25.4] };
+    } finally { h.remove(); }
   }
+  async function makePDF(sale, size) {
+    const { cv, mm } = await toCanvas(sale, size); const img = new Uint8Array(await (await new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error('pdf')), 'image/jpeg', .94))).arrayBuffer()); const w = (mm[0] / 25.4 * 72).toFixed(2), h = (mm[1] / 25.4 * 72).toFixed(2);
+    const enc = new TextEncoder(), out = [], at = []; let n = 0; const put = v => { const b = typeof v === 'string' ? enc.encode(v) : v; out.push(b); n += b.length; }; const obj = (i, ...v) => { at[i] = n; put(i + ' 0 obj\n'); v.forEach(put); put('\nendobj\n'); };
+    const hex = t => '<FEFF' + [...t].map(c => c.charCodeAt(0).toString(16).padStart(4, '0')).join('') + '>'; const body = 'q ' + w + ' 0 0 ' + h + ' 0 0 cm /I Do Q';
+    put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10])); obj(1, '<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</DisplayDocTitle true>>>>'); obj(2, '<</Type/Pages/Kids[3 0 R]/Count 1>>'); obj(3, '<</Type/Page/Parent 2 0 R/MediaBox[0 0 ' + w + ' ' + h + ']/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>');
+    obj(4, '<</Type/XObject/Subtype/Image/Width ' + cv.width + '/Height ' + cv.height + '/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ' + img.length + '>>stream\n', img, '\nendstream'); obj(5, '<</Length ' + body.length + '>>stream\n' + body + '\nendstream'); obj(6, '<</Title' + hex(pdfName(sale)) + '/Author' + hex(st().settings.company_name || '') + '>>');
+    const x0 = n; put('xref\n0 7\n0000000000 65535 f \n' + [1, 2, 3, 4, 5, 6].map(i => String(at[i]).padStart(10, '0') + ' 00000 n \n').join('') + 'trailer\n<</Size 7/Root 1 0 R/Info 6 0 R>>\nstartxref\n' + x0 + '\n%%EOF');
+    return new File(out, pdfName(sale) + '.pdf', { type: 'application/pdf' });
+  }
+  const pdfName = s => (s.kind === 'credit_note' ? 'إشعار دائن ' : 'فاتورة ') + s.no;
+  const pdfSize = () => opt().paper === 'a4' ? 'a4' : '80';
+  const saveFile = f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+  async function downloadPDF(sale) { try { const f = await makePDF(sale, pdfSize()); saveFile(f); toast('نزلت ' + pdfName(sale) + ' بصيغة PDF'); } catch (e) { toast('تعذر تجهيز ملف PDF، جرّب مرة ثانية', true); } }
   const waPhone = v => { let d = K.digits(v).replace(/\D/g, ''); if (/^05\d{8}$/.test(d)) d = '966' + d.slice(1); else if (/^5\d{8}$/.test(d)) d = '966' + d; return /^\d{10,15}$/.test(d) ? d : ''; };
   function shareWhatsApp(sale) {
-    const go = p => window.open('https://wa.me/' + p + '?text=' + encodeURIComponent(waText(sale)), '_blank', 'noopener');
-    const ph = waPhone(sale.customer_phone || ''); if (ph) return go(ph);
-    const d = modal('<h2>إرسال الفاتورة بالواتساب</h2><label class="f">جوال العميل<input id="wp" inputmode="tel" placeholder="05xxxxxxxx" dir="ltr"></label><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">فتح الواتساب</button></div>');
-    $('#ok', d.el).onclick = () => { const n = waPhone($('#wp', d.el).value); if (!n) return toast('رقم الجوال غير صحيح', true); d.close(); go(n); };
+    let file = null; const touch = window.matchMedia('(pointer:coarse)').matches;
+    const d = modal('<div class="row between"><h2>إرسال الفاتورة بالواتساب</h2><button class="btn sm ghost" data-close>إغلاق</button></div><div class="pdfc"><span class="pdfi">PDF</span><span><b>' + esc(pdfName(sale)) + '.pdf</b><span class="small mute" id="wst">جاري تجهيز الملف…</span></span></div><label class="f">جوال العميل<input id="wp" inputmode="tel" placeholder="05xxxxxxxx" dir="ltr" value="' + esc(sale.customer_phone || '') + '"></label><div class="stack" id="wb" style="gap:8px"></div><p class="small mute" id="wh" style="margin:0"></p>', { noFocus: !!sale.customer_phone || touch });
+    const draw = () => {
+      const can = !!(file && navigator.canShare && navigator.canShare({ files: [file] })), first = can && touch; const A = (id, t, p) => '<button class="btn' + (p ? ' pri' : '') + '" id="' + id + '" style="min-height:50px"' + (file ? '' : ' disabled') + '>' + t + '</button>';
+      $('#wb', d.el).innerHTML = first ? A('wsh', K.icon('wa') + 'إرسال ملف PDF', 1) + A('wop', 'فتح محادثة الرقم') : A('wop', K.icon('wa') + 'تنزيل الملف وفتح محادثة العميل', 1) + (can ? A('wsh', 'مشاركة الملف من الجهاز') : '');
+      $('#wh', d.el).textContent = first ? 'اختر واتساب من القائمة ثم العميل، والملف يوصله كمرفق. إذا الرقم مو محفوظ عندك استخدم «فتح محادثة الرقم»: ينزل الملف وتفتح المحادثة، وترفقه من الملفات.' : 'تفتح محادثة العميل والملف ينزل في التنزيلات. اسحبه للمحادثة واضغط إرسال.';
+      const s = $('#wsh', d.el), o = $('#wop', d.el); if (s) s.onclick = async () => { try { await navigator.share({ files: [file] }); d.close(); } catch (e) { if (e.name !== 'AbortError') { saveFile(file); toast('تعذرت المشاركة من هذا المتصفح، ونزل الملف على الجهاز', true); } } };
+      o.onclick = () => { const n = waPhone($('#wp', d.el).value); if (!n) { toast('اكتب رقم جوال العميل', true); return $('#wp', d.el).focus(); } saveFile(file); window.open('https://wa.me/' + n, '_blank', 'noopener'); $('#wst', d.el).textContent = 'نزل الملف. أرفقه في المحادثة المفتوحة'; };
+    };
+    draw(); makePDF(sale, pdfSize()).then(f => { file = f; if (!d.el.isConnected) return; $('#wst', d.el).textContent = 'جاهز، ' + Math.max(1, Math.round(f.size / 1024)) + ' كيلوبايت'; draw(); }).catch(() => { if (d.el.isConnected) $('#wst', d.el).textContent = 'تعذر تجهيز الملف. أغلق النافذة وجرّب مرة ثانية'; });
   }
-  const actions = () => '<button class="btn pri" data-a="print">' + K.icon('print') + 'طباعة</button><button class="btn" data-a="a4">A4 أو PDF</button><button class="btn" data-a="wa">' + K.icon('wa') + 'واتساب</button>';
-  function bindActions(root, sale) { root.querySelectorAll('[data-a]').forEach(b => b.onclick = () => b.dataset.a === 'wa' ? shareWhatsApp(sale) : printReceipt(sale, b.dataset.a === 'a4' ? 'a4' : null)); }
+  const actions = () => '<button class="btn pri" data-a="print">' + K.icon('print') + 'طباعة</button><button class="btn" data-a="wa">' + K.icon('wa') + 'واتساب</button><button class="btn" data-a="pdf">' + K.icon('down') + 'PDF</button><button class="btn" data-a="a4">طباعة A4</button>';
+  function bindActions(root, sale) { root.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => { const a = b.dataset.a; if (a === 'wa') shareWhatsApp(sale); else if (a === 'pdf') { b.disabled = true; await downloadPDF(sale); b.disabled = false; } else printReceipt(sale, a === 'a4' ? 'a4' : null); }); }
 
   function showReceipt(sale, extra) {
     const dev = zatcaDevice(sale.branch_id); const unsigned = dev && sale.zatca_status === 'not_sent' && Date.parse(sale.at) >= Date.parse(dev.activated_at); const size = opt().paper === 'a4' ? '80' : opt().paper;
@@ -95,5 +133,5 @@
     const zr = $('#zre', m.el); if (zr) zr.onclick = async () => { zr.disabled = true; const s = await run('zatca_sign', sale.id).catch(() => null); if (s && s.zatca_status !== 'not_sent') { m.close(); showReceipt(s, extra); } else { zr.disabled = false; toast('ما اكتمل التوقيع، حاول بعد شوي', true); } };
     return m;
   }
-  Object.assign(K, { receiptHTML, paint, makeQR, barcode, printHTML, printReceipt, showReceipt, shareWhatsApp, receiptActions: actions, bindActions });
+  Object.assign(K, { receiptHTML, paint, makeQR, barcode, printHTML, printReceipt, showReceipt, shareWhatsApp, makePDF, receiptActions: actions, bindActions });
 })();
