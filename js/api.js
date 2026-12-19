@@ -46,7 +46,7 @@
   // المحاسبة وحركة المخزون كبيرة، فتُحسب/تُقرأ من القاعدة وقت فتح شاشتها (API.lazy).
   let sb = null, st = null, meRow = null, mark = null, syncing = null, gen = 0;
   const PAGE = 1000, DAYS = 31;
-  const FULL = ['settings', 'branches', 'warehouses', 'staff', 'products', 'stock', 'suppliers', 'accounts', 'expense_categories'];
+  const FULL = ['settings', 'branches', 'warehouses', 'staff', 'products', 'stock', 'suppliers', 'accounts', 'expense_categories', 'zatca_devices'];
   const KEYS = { stock: ['warehouse_id', 'product_id'], accounts: ['code'] };
   // الجدول: [عمود التغيير، كم يوم يُحمَّل]
   const FEED = { shifts: ['updated_at', 120], sales: ['updated_at', DAYS], transfers: ['updated_at', 365], sale_items: ['created_at', DAYS], sale_payments: ['created_at', DAYS], cash_moves: ['created_at', DAYS], expenses: ['created_at', 62], purchases: ['created_at', 365], purchase_items: ['created_at', 365], transfer_items: ['created_at', 365] };
@@ -110,7 +110,7 @@
   // يسحب التغييرات فقط. التداخل دقيقتين لأن عملية طويلة قد تُحفظ بعد عملية بدأت بعدها.
   async function pull(tables) {
     const my = gen; const feeds = Object.keys(FEED); const iso = mark ? new Date(Date.parse(mark) - 120e3).toISOString() : ago(DAYS);
-    const fullT = tables || ['products', 'stock', 'suppliers', 'settings', 'branches', 'warehouses', 'staff'];
+    const fullT = tables || ['products', 'stock', 'suppliers', 'settings', 'branches', 'warehouses', 'staff', 'zatca_devices'];
     const [a, b] = await Promise.all([Promise.all(fullT.map(full)), Promise.all(feeds.map(t => since(t, iso)))]);
     if (my !== gen || !st) return false;
     let ch = 0;
@@ -136,6 +136,13 @@
       const r = await sb.from('stock_moves').select('*').eq('warehouse_id', wid).order('at', { ascending: false }).limit(200);
       if (r.error) throw fail(r.error); return r.data;
     },
+    async zatca() {
+      const c = (...f) => f.reduce((x, [k, v]) => x.eq(k, v), sb.from('zatca_docs').select('sale_id', { count: 'exact', head: true }));
+      const r = await Promise.all([c(), c(['status', 'signed']), c(['status', 'rejected']),
+        sb.from('zatca_docs').select('sale_id, icv, status, last_error, attempts, signed_at, reported_at, sales(no), zatca_devices(env, branch_id)').order('signed_at', { ascending: false }).limit(50)]);
+      r.forEach(x => { if (x.error) throw fail(x.error); });
+      return { total: r[0].count, waiting: r[1].count, rejected: r[2].count, docs: r[3].data };
+    },
   };
 
   const RPC = {
@@ -151,11 +158,20 @@
     adjust_stock: (w, p, n, t) => ({ p_warehouse_id: w, p_product_id: p, p_counted_qty: n, p_note: t }),
   };
   const FEEDBACK = { open_shift: 'shifts', close_shift: 'shifts', add_cash_move: 'cash_moves', post_sale: 'sales', return_sale: 'sales', add_expense: 'expenses', receive_purchase: 'purchases', send_transfer: 'transfers', receive_transfer: 'transfers' };
-  async function fn(action, body) {
-    const { data, error } = await sb.functions.invoke('accounts', { body: Object.assign({ action }, body) });
+  async function fn(action, body, name) {
+    const { data, error } = await sb.functions.invoke(name || 'accounts', { body: Object.assign({ action }, body) });
     if (!error) return data;
     let m = null; try { m = (await error.context.json()).error; } catch (e) { /* الرد ليس JSON */ }
     throw fail(m || error);
+  }
+  // توقيع الفاتورة لهيئة الزكاة قبل الطباعة (لو الفرع مربوط). الفشل هنا ما يلغي البيع: يعاد من الفاتورة أو من المهمة المجدولة.
+  async function zatcaSign(sale) {
+    const d = (st.zatca_devices || []).find(x => x.branch_id === sale.branch_id && x.status === 'active');
+    if (!d || Date.parse(sale.at) < Date.parse(d.activated_at)) return;
+    try {
+      const r = await Promise.race([fn('submit', { sale_id: sale.id }, 'zatca'), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 15000))]);
+      if (r.env === 'production' && r.qr) { const row = st.sales.find(x => x.id === sale.id) || sale; [row, sale].forEach(x => { x.qr = r.qr; x.zatca_status = r.status; }); }
+    } catch (e) { console.warn('zatca', e); }
   }
   async function enter(user) {
     const { data, error } = await sb.from('staff').select('*').eq('id', user.id).maybeSingle();
@@ -184,6 +200,9 @@
     setupOwner: v => fn('setup_owner', v),
     async changePassword(p) { const { error } = await sb.auth.updateUser({ password: p }); if (error) throw fail(/different|same/i.test(error.message) ? 'اختر كلمة مرور مختلفة عن الحالية' : /password/i.test(error.message) ? 'كلمة المرور ضعيفة، اختر كلمة أقوى' : error); },
     async call(name, ...args) {
+      if (name === 'zatca_onboard') { const r = await fn('onboard', args[0], 'zatca'); lazy = {}; await sync().catch(() => { }); return r; }
+      if (name === 'zatca_flush') { const r = await fn('flush', {}, 'zatca'); lazy = {}; return r; }
+      if (name === 'zatca_sign') { const s = st.sales.find(x => x.id === args[0]); await zatcaSign(s); return s; }
       if (name === 'create_staff' || name === 'set_password') { const r = await fn(name, args[0]); await sync().catch(() => { }); return r; }
       if (name === 'save_row') {
         const [table, row] = args; const { id, ...v } = row;
@@ -199,7 +218,8 @@
         break;
       }
       if (r.error) throw fail(r.error);
-      const row = r.data; if (FEEDBACK[name] && st) merge(st, FEEDBACK[name], [row]);
+      const row = r.data; if (name === 'post_sale' || name === 'return_sale') await zatcaSign(row);
+      if (FEEDBACK[name] && st) merge(st, FEEDBACK[name], [row]);
       lazy = {};
       // العملية انحفظت في القاعدة؛ لو فشلت المزامنة بعدها لا نعتبرها فاشلة
       for (let i = 0; i < 3; i++) { try { await sync(['stock', 'products', 'suppliers']); break; } catch (e) { await new Promise(z => setTimeout(z, 800)); } }

@@ -141,10 +141,14 @@
       '<div class="qr" id="qr"></div><div class="c" style="font-size:11px;color:#555">' + esc(s.invoice_footer || '') + '</div>' +
       '<div class="c" style="font-size:10px;color:#888;margin-top:6px" dir="ltr">ICV ' + sale.icv + ' · ' + esc(String(sale.hash || '').slice(0, 16)) + '…</div></div>';
   }
+  const makeQR = (el, text) => { try { new QRCode(el, { text, width: 260, height: 260, correctLevel: text.length > 200 ? QRCode.CorrectLevel.L : QRCode.CorrectLevel.M }); } catch (e) { el.textContent = 'QR'; } };
+  const zatcaDevice = bid => (st().zatca_devices || []).find(d => d.branch_id === bid && d.status === 'active' && d.env === 'production');
   function showReceipt(sale, extra) {
+    const dev = zatcaDevice(sale.branch_id); const unsigned = dev && sale.zatca_status === 'not_sent' && Date.parse(sale.at) >= Date.parse(dev.activated_at);
     const m = modal('<div class="row between no-print"><h2>' + (sale.kind === 'credit_note' ? 'إشعار دائن' : 'الفاتورة') + ' ' + esc(sale.no) + '</h2><button class="btn sm" data-close>إغلاق</button></div>' + receiptHTML(sale) +
-      '<div class="row end no-print"><button class="btn" id="prt">طباعة</button>' + (extra || '') + '</div><p class="mute small no-print">رمز QR بصيغة المرحلة الأولى لهيئة الزكاة (اسم البائع، الرقم الضريبي، الوقت، الإجمالي، الضريبة). الربط مع منصة فاتورة (المرحلة الثانية) لاحقاً.</p>', { noFocus: true });
-    try { new QRCode($('#qr', m.el), { text: sale.qr, width: 260, height: 260, correctLevel: QRCode.CorrectLevel.M }); } catch (e) { $('#qr', m.el).textContent = 'QR'; }
+      (unsigned ? '<div class="demo-bar no-print">الفاتورة انحفظت، لكن ما اكتمل توقيعها لهيئة الزكاة. <button class="btn sm" id="zre">إعادة المحاولة</button></div>' : '') + '<div class="row end no-print"><button class="btn" id="prt">طباعة</button>' + (extra || '') + '</div><p class="mute small no-print">' + (dev && !unsigned && sale.zatca_status !== 'not_sent' ? 'موقّعة لهيئة الزكاة (المرحلة الثانية).' : 'رمز QR بصيغة المرحلة الأولى لهيئة الزكاة.') + '</p>', { noFocus: true });
+    makeQR($('#qr', m.el), sale.qr);
+    const zr = $('#zre', m.el); if (zr) zr.onclick = async () => { zr.disabled = true; const s = await run('zatca_sign', sale.id).catch(() => null); if (s && s.zatca_status !== 'not_sent') { m.close(); showReceipt(s, extra); } else { zr.disabled = false; toast('ما اكتمل التوقيع، حاول بعد شوي', true); } };
     $('#prt', m.el).onclick = () => { try { window.print(); } catch (e) { toast('الطباعة غير متاحة في صفحة المعاينة، تشتغل في النسخة المستضافة', true); } };
     return m;
   }
@@ -232,7 +236,7 @@
   window.addEventListener('hashchange', () => { if (me() && $('#main')) go(); });
 
   const Views = {};
-  window.K = { $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, inPeriod, periodOf, periodChips, branchSelect, toast, modal, run, head, bars, table, tr, receiptHTML, showReceipt, render, Views };
+  window.K = { $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, inPeriod, periodOf, periodChips, branchSelect, toast, modal, run, head, bars, table, tr, receiptHTML, makeQR, showReceipt, render, Views };
 
   document.addEventListener('DOMContentLoaded', async () => {
     API.onSignedOut = () => { $$('.modal').forEach(m => m.remove()); loginView(); };

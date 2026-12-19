@@ -230,7 +230,7 @@
     const s = st().settings; const tab = ui.seTab || 'co';
     let body;
     if (tab === 'co') {
-      const F = [['company_name', 'اسم المنشأة'], ['company_name_en', 'الاسم بالإنجليزي'], ['vat_number', 'الرقم الضريبي (15 رقم)'], ['cr_number', 'السجل التجاري'], ['address', 'العنوان'], ['phone', 'الجوال'], ['invoice_footer', 'تذييل الفاتورة'], ['cashier_max_discount_pct', 'أقصى خصم للكاشير ٪']];
+      const F = [['company_name', 'اسم المنشأة'], ['company_name_en', 'الاسم بالإنجليزي'], ['vat_number', 'الرقم الضريبي (15 رقم)'], ['cr_number', 'السجل التجاري'], ['address', 'العنوان'], ['phone', 'الجوال'], ['street', 'الشارع (العنوان الوطني)'], ['building_no', 'رقم المبنى (٤ أرقام)'], ['district', 'الحي'], ['city', 'المدينة'], ['postal_code', 'الرمز البريدي (٥ أرقام)'], ['invoice_footer', 'تذييل الفاتورة'], ['cashier_max_discount_pct', 'أقصى خصم للكاشير ٪']];
       body = '<form id="sf" class="grid g2">' + F.map(([k, l]) => '<label class="f">' + l + '<input name="' + k + '" value="' + esc(s[k]) + '"></label>').join('') + '<label class="row"><input type="checkbox" name="allow_negative_stock"' + (s.allow_negative_stock ? ' checked' : '') + '> السماح بالبيع بالسالب</label><div class="row end" style="grid-column:1/-1"><button class="btn pri">حفظ</button></div></form><p class="small warn">الرقم الضريبي والسجل الحاليين أرقام عينة، تتغير ببياناتك قبل التشغيل.</p>';
     } else if (tab === 'br') {
       body = table(['الرمز', 'الفرع', 'المدينة', 'العنوان', 'المستودع'], st().branches.map(b => tr(['<span class="num">' + esc(b.code) + '</span>', esc(b.name), esc(b.city), esc(b.address || ''), esc((st().warehouses.find(w => w.branch_id === b.id) || {}).name || '')], 'class="click" data-br="' + b.id + '"'))) + '<div class="row" style="margin-top:10px"><button class="btn" id="newBr">فرع جديد</button></div><p class="small mute">كل فرع له مستودع خاص يتسوى معه، وفيه مستودع رئيسي للكل.</p>';
@@ -239,6 +239,8 @@
     } else if (tab === 'inv') {
       const ex = st().sales.find(x => x.kind === 'invoice');
       body = '<div class="grid g2"><div>' + (ex ? K.receiptHTML(ex) : '') + '</div><div class="stack"><h2>تصميم الفاتورة</h2><p>فاتورة ضريبية مبسطة مقاس ٨٠ مم للطابعات الحرارية: اسم المنشأة والفرع، الرقم الضريبي والسجل، رقم الفاتورة المتسلسل لكل فرع، التاريخ والوقت، الكاشير والبائع، الأصناف، الإجمالي قبل الضريبة والضريبة ١٥٪ والإجمالي، طرق الدفع، ورمز QR.</p><p class="mute small">الاسم والعنوان والتذييل تتغير من تبويب «المنشأة».</p></div></div>';
+    } else if (API.live) {
+      body = zatcaBody();
     } else {
       const n = st().sales.length;
       body = '<div class="stack"><div class="row"><span class="tag warn">غير مربوط</span><b>الربط مع منصة فاتورة (المرحلة الثانية)</b></div><p>النظام جاهز من الآن بالحقول اللي تحتاجها الهيئة: معرّف UUID لكل فاتورة، عدّاد الفواتير ICV لكل فرع، تسلسل الـ Hash بين الفواتير، ورمز QR للمرحلة الأولى. عدد المستندات المحفوظة: <b class="num">' + n + '</b>.</p>' +
@@ -247,6 +249,29 @@
     const TABS = [['co', 'المنشأة'], ['br', 'الفروع'], ['pr', 'الأصناف والأسعار'], ['inv', 'تصميم الفاتورة'], ['zatca', 'هيئة الزكاة']];
     return K.head('الإعدادات') + '<div class="tabs">' + TABS.map(([k, l]) => '<button data-t="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div><div class="card">' + body + '</div>';
   };
+  // ---------- الربط مع هيئة الزكاة ----------
+  const ENV = { sandbox: 'بيئة المطورين', simulation: 'بيئة المحاكاة', production: 'الفعلية' };
+  const ZST = { signed: '<span class="tag warn">بانتظار الإرسال</span>', reported: '<span class="tag ok">وصلت للهيئة</span>', warning: '<span class="tag warn">وصلت مع تنبيه</span>', rejected: '<span class="tag bad">مرفوضة</span>' };
+  function zatcaBody() {
+    const dev = id => st().zatca_devices.find(d => d.branch_id === id && d.status === 'active');
+    const z = API.lazy('zatca', [], render); const d = z.data;
+    const H = ['الفرع', 'البيئة', 'الشهادة تنتهي', ''];
+    return '<div class="stack"><p class="mute" style="margin:0">كل فرع يتسجل كجهاز برمز OTP من بوابة فاتورة، وبعدها تتوقع كل فاتورة وترسل تلقائياً. بيئات التجربة ما تغير الفاتورة المطبوعة ولا تغني عن رواء.</p>' +
+      table(H, st().branches.map(b => { const v = dev(b.id); return tr([esc(b.name), v ? '<span class="tag ' + (v.env === 'production' ? 'ok' : 'warn') + '">' + ENV[v.env] + '</span>' : '<span class="tag bad">غير مربوط</span>', v && v.cert_expires_at ? dt(v.cert_expires_at) : '—', '<button class="btn sm" data-onb="' + b.id + '">' + (v ? 'تجديد أو تغيير' : 'ربط الفرع') + '</button>'], '', H); }), { stack: true }) +
+      '<div class="row between"><h2>الفواتير المرسلة</h2><button class="btn sm" id="zfl">إرسال المتأخر الآن</button></div>' +
+      (z.loading ? '<div class="empty">جاري التحميل…</div>' : z.error ? '<div class="empty bad">' + esc(z.error) + '</div>' : '<div>الموقّعة <b class="num">' + d.total + '</b> · بانتظار الإرسال <b class="num">' + d.waiting + '</b> · مرفوضة <b class="num ' + (d.rejected ? 'bad' : '') + '">' + d.rejected + '</b></div>' +
+        table(['الفاتورة', 'الفرع', 'البيئة', 'الحالة', 'ملاحظة الهيئة'], d.docs.map(x => tr(['<b class="num">' + esc((x.sales || {}).no) + '</b>', esc(branchName(x.zatca_devices.branch_id)), ENV[x.zatca_devices.env], ZST[x.status], '<span class="small" dir="auto">' + esc(x.last_error || '') + '</span>'], '', ['الفاتورة', 'الفرع', 'البيئة', 'الحالة', 'ملاحظة الهيئة'])), { stack: true, empty: 'ما فيه فواتير مرسلة' })) + '</div>';
+  }
+  function onboardDialog(bid) {
+    const d = modal('<h2>ربط ' + esc(branchName(bid)) + ' مع هيئة الزكاة</h2><label class="f">البيئة<select id="ze"><option value="sandbox">بيئة المطورين (تجربة، أي ٦ أرقام)</option><option value="simulation">بيئة المحاكاة (OTP من بوابة المحاكاة)</option><option value="production">الفعلية (OTP من بوابة فاتورة)</option></select></label><label class="f">رمز OTP (٦ أرقام، صالح ساعة)<input id="zo" inputmode="numeric" maxlength="6" autocomplete="off"></label><div id="zw"></div><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">ربط</button></div>');
+    const w = () => { $('#zw', d.el).innerHTML = $('#ze', d.el).value === 'production' ? '<p class="small bad">بعد الربط الفعلي كل فاتورة من هذا الفرع توصل للهيئة رسمياً، وما ترجع لبيئة التجربة. لا تصدر نفس البيع من رواء.</p><label class="row"><input type="checkbox" id="zc"> بيانات المنشأة صحيحة، والبيانات التجريبية انمسحت</label>' : ''; };
+    $('#ze', d.el).onchange = w; w();
+    $('#ok', d.el).onclick = async () => {
+      const env = $('#ze', d.el).value; if (env === 'production' && !$('#zc', d.el).checked) return toast('أكّد صحة البيانات أولاً', true);
+      toast('جاري التسجيل واختبارات المطابقة…');
+      try { await run('zatca_onboard', { branch_id: bid, env, otp: $('#zo', d.el).value.trim() }); d.close(); toast('تم ربط الفرع'); render(); } catch (e) { }
+    };
+  }
   function productDialog(p) {
     p = p || { unit: 'قطعة', category: 'أطقم صلاة', active: true };
     const cats = [...new Set(st().products.map(x => x.category))];
@@ -263,8 +288,10 @@
     const f = $('#sf', m); if (f) f.onsubmit = async e => { e.preventDefault(); const v = {}; new FormData(f).forEach((x, k) => v[k] = x); v.allow_negative_stock = !!f.allow_negative_stock.checked; v.cashier_max_discount_pct = +v.cashier_max_discount_pct || 0; try { await run('save_settings', v); toast('انحفظت الإعدادات'); } catch (x) { } };
     $$('[data-pr]', m).forEach(r => r.onclick = () => productDialog(prod(r.dataset.pr)));
     $$('[data-br]', m).forEach(r => r.onclick = () => branchDialog(st().branches.find(b => b.id === r.dataset.br)));
+    $$('[data-onb]', m).forEach(b => b.onclick = () => onboardDialog(b.dataset.onb));
+    const zf = $('#zfl', m); if (zf) zf.onclick = async () => { try { const r = await run('zatca_flush'); toast('انرسل ' + r.reported + (r.failed ? ' · تعذر ' + r.failed : '')); render(); } catch (e) { } };
     const np = $('#newPr', m); if (np) np.onclick = () => productDialog();
     const nb = $('#newBr', m); if (nb) nb.onclick = () => branchDialog();
-    if (ui.seTab === 'inv') { const q = $('#qr', m); const ex = st().sales.find(x => x.kind === 'invoice'); if (q && ex) try { new QRCode(q, { text: ex.qr, width: 260, height: 260 }); } catch (e) { } }
+    if (ui.seTab === 'inv') { const q = $('#qr', m); const ex = st().sales.find(x => x.kind === 'invoice'); if (q && ex) K.makeQR(q, ex.qr); }
   };
 })();
