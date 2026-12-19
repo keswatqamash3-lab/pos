@@ -1,0 +1,418 @@
+// محرك المعاينة: ينفذ نفس قواعد قاعدة البيانات (supabase/migrations/0003_rpc.sql) داخل المتصفح
+// يُستخدم فقط في وضع المعاينة. في التشغيل الحقيقي تنفذ قاعدة البيانات هذه العمليات.
+(function () {
+  'use strict';
+  const KEY = 'kiswa-pos-demo-v3';
+  const r2 = n => Math.round((+n + Number.EPSILON) * 100) / 100;
+  const r3 = n => Math.round((+n + Number.EPSILON) * 1000) / 1000;
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
+  const err = m => { const e = new Error(m); e.userMessage = m; throw e; };
+
+  // ---------- sha256 (متزامن) ----------
+  function sha256(msg) {
+    const bytes = new TextEncoder().encode(msg);
+    const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+    const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    const l = bytes.length, withPad = ((l + 9 + 63) >> 6) << 6;
+    const m = new Uint8Array(withPad); m.set(bytes); m[l] = 0x80;
+    const dv = new DataView(m.buffer); dv.setUint32(withPad - 4, l * 8); dv.setUint32(withPad - 8, Math.floor(l / 0x20000000));
+    const w = new Uint32Array(64); const ror = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let o = 0; o < withPad; o += 64) {
+      for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
+      for (let i = 16; i < 64; i++) { const s0 = ror(w[i-15],7)^ror(w[i-15],18)^(w[i-15]>>>3), s1 = ror(w[i-2],17)^ror(w[i-2],19)^(w[i-2]>>>10); w[i] = (w[i-16]+s0+w[i-7]+s1)|0; }
+      let [a,b,c,d,e,f,g,h] = H;
+      for (let i = 0; i < 64; i++) { const S1 = ror(e,6)^ror(e,11)^ror(e,25), ch = (e&f)^(~e&g), t1 = (h+S1+ch+K[i]+w[i])|0, S0 = ror(a,2)^ror(a,13)^ror(a,22), mj = (a&b)^(a&c)^(b&c), t2 = (S0+mj)|0; h=g; g=f; f=e; e=(d+t1)|0; d=c; c=b; b=a; a=(t1+t2)|0; }
+      H[0]=(H[0]+a)|0; H[1]=(H[1]+b)|0; H[2]=(H[2]+c)|0; H[3]=(H[3]+d)|0; H[4]=(H[4]+e)|0; H[5]=(H[5]+f)|0; H[6]=(H[6]+g)|0; H[7]=(H[7]+h)|0;
+    }
+    const out = new Uint8Array(32); const odv = new DataView(out.buffer); H.forEach((x, i) => odv.setUint32(i * 4, x >>> 0));
+    return out;
+  }
+  const b64 = u8 => { let s = ''; u8.forEach(c => s += String.fromCharCode(c)); return btoa(s); };
+  const INITIAL_HASH = b64(sha256('0'));
+  function tlvQR(seller, vat, iso, total, tax) {
+    const parts = [];
+    [seller, vat, iso, total, tax].forEach((v, i) => { const b = new TextEncoder().encode(String(v)); parts.push(i + 1, b.length, ...b); });
+    return b64(new Uint8Array(parts));
+  }
+  const isoZ = d => new Date(d).toISOString().replace(/\.\d{3}Z$/, 'Z');
+
+  // ---------- الموظفون (عينة، مطابقة لـ supabase/seed_staff.sql) ----------
+  const STAFF = [
+    ['owner@kiswa.demo', 'المالك (عينة)', 'admin', null, 0],
+    ['accountant@kiswa.demo', 'محاسب الشركة (عينة)', 'accountant', null, 0],
+    ['warehouse@kiswa.demo', 'أمين المستودع الرئيسي (عينة)', 'warehouse', null, 0],
+    ['mgr.slm1@kiswa.demo', 'مدير فرع السلام 1 (عينة)', 'branch_manager', 'SLM1', 0],
+    ['mgr.slm2@kiswa.demo', 'مدير فرع السلام 2 (عينة)', 'branch_manager', 'SLM2', 0],
+    ['mgr.nsm@kiswa.demo', 'مدير فرع النسيم (عينة)', 'branch_manager', 'NSM', 0],
+    ['mgr.nrj@kiswa.demo', 'مدير فرع النرجس (عينة)', 'branch_manager', 'NRJ', 0],
+    ['mgr.qsm@kiswa.demo', 'مدير فرع القصيم (عينة)', 'branch_manager', 'QSM', 0],
+    ['mgr.mzn@kiswa.demo', 'مدير محل المزيني (عينة)', 'branch_manager', 'MZN', 0],
+    ['sales.slm1@kiswa.demo', 'بائع السلام 1 (عينة)', 'salesperson', 'SLM1', 2],
+    ['sales.slm2@kiswa.demo', 'بائع السلام 2 (عينة)', 'salesperson', 'SLM2', 2],
+    ['sales.nsm@kiswa.demo', 'بائع النسيم (عينة)', 'salesperson', 'NSM', 2],
+    ['sales.nrj@kiswa.demo', 'بائع النرجس (عينة)', 'salesperson', 'NRJ', 2],
+    ['sales.qsm@kiswa.demo', 'بائع القصيم (عينة)', 'salesperson', 'QSM', 2],
+    ['sales.mzn@kiswa.demo', 'بائع المزيني (عينة)', 'salesperson', 'MZN', 2],
+    ['cashier.slm1@kiswa.demo', 'كاشير السلام 1 (عينة)', 'cashier', 'SLM1', 0],
+    ['cashier.nsm@kiswa.demo', 'كاشير النسيم (عينة)', 'cashier', 'NSM', 0],
+  ];
+
+  let S = null;      // الحالة
+  let me = null;     // الموظف الحالي
+
+  // ---------- أدوات ----------
+  const by = (arr, k = 'id') => Object.fromEntries(arr.map(x => [x[k], x]));
+  const branch = id => S.branches.find(b => b.id === id);
+  const product = id => S.products.find(p => p.id === id) || err('الصنف غير موجود');
+  const branchWh = bid => S.warehouses.find(w => w.branch_id === bid && w.active);
+  const isGlobal = () => me && (me.role === 'admin' || me.role === 'accountant');
+  const need = (...roles) => { if (!me || !me.active || !roles.includes(me.role)) err('ليس لديك صلاحية لهذه العملية'); };
+  const sameBranch = bid => { if (me.role !== 'admin' && me.branch_id !== bid) err('هذه العملية خارج فرعك'); };
+  const canWh = wid => {
+    const w = S.warehouses.find(x => x.id === wid) || err('المستودع غير موجود');
+    if (me.role === 'admin') return w;
+    if (me.role === 'warehouse' && (w.branch_id === null || w.branch_id === me.branch_id)) return w;
+    if (me.role === 'branch_manager' && w.branch_id === me.branch_id) return w;
+    err('ليس لديك صلاحية على هذا المستودع');
+  };
+  function nextDoc(doc) { S.counters.doc[doc] = (S.counters.doc[doc] || 0) + 1; return doc + '-' + String(S.counters.doc[doc]).padStart(6, '0'); }
+  function stockOf(wid, pid) { return (S.stock[wid] && S.stock[wid][pid]) || 0; }
+  function move(at, wid, pid, qty, type, refTable, refId, cost, note) {
+    S.stock[wid] = S.stock[wid] || {};
+    S.stock[wid][pid] = r3(stockOf(wid, pid) + qty);
+    S.stock_moves.push({ id: uid(), at, warehouse_id: wid, product_id: pid, qty: r3(qty), move_type: type, ref_table: refTable, ref_id: refId, unit_cost: cost, note: note || null, created_by: me && me.id });
+  }
+  function journal(date, branchId, source, sourceId, memo, lines) {
+    lines = lines.filter(l => r2(l[1]) || r2(l[2]));
+    const dr = r2(lines.reduce((a, l) => a + r2(l[1]), 0)), cr = r2(lines.reduce((a, l) => a + r2(l[2]), 0));
+    if (Math.abs(dr - cr) > 0.001) err('القيد غير متوازن (' + dr + ' / ' + cr + ')');
+    const e = { id: uid(), no: nextDoc('JE'), date: String(date).slice(0, 10), branch_id: branchId, source, source_id: sourceId, memo, created_by: me && me.id };
+    S.journal_entries.push(e);
+    lines.forEach(l => S.journal_lines.push({ id: uid(), entry_id: e.id, account_code: l[0], debit: r2(l[1]), credit: r2(l[2]), branch_id: branchId }));
+    return e;
+  }
+  const payAcc = m => m === 'bank' ? '1120' : (S.payment_methods.find(x => x.code === m) || {}).account_code || '1130';
+
+  // ---------- العمليات (نفس أسماء RPC) ----------
+  function open_shift(branchId, register, opening, at) {
+    need('admin', 'branch_manager', 'cashier'); sameBranch(branchId);
+    register = register || 'الكاشير 1';
+    if (S.shifts.some(s => s.branch_id === branchId && s.register_name === register && s.status === 'open')) err('يوجد صندوق مفتوح على نفس الكاشير');
+    if (+opening < 0) err('مبلغ الافتتاح غير صحيح');
+    const s = { id: uid(), no: nextDoc('SH'), branch_id: branchId, register_name: register, opened_by: me.id, opened_at: at || new Date().toISOString(), opening_cash: r2(opening), status: 'open', closed_by: null, closed_at: null, expected_cash: null, counted_cash: null, cash_diff: null, totals: null, note: null };
+    S.shifts.push(s); return s;
+  }
+  function shiftSummary(sh) {
+    const sales = S.sales.filter(x => x.shift_id === sh.id);
+    const pays = {}; let cashIn = 0, cashRefund = 0, invoices = 0, returns = 0, salesTotal = 0, returnsTotal = 0;
+    sales.forEach(x => {
+      const ps = S.sale_payments.filter(p => p.sale_id === x.id);
+      if (x.kind === 'invoice') {
+        invoices++; salesTotal += x.total;
+        ps.forEach(p => { pays[p.method] = r2((pays[p.method] || 0) + p.amount); if (p.method === 'cash') cashIn += p.amount; });
+        cashIn -= x.change_due || 0; if (pays.cash) pays.cash = r2(pays.cash - (x.change_due || 0));
+      } else {
+        returns++; returnsTotal += x.total;
+        ps.forEach(p => { pays['refund_' + p.method] = r2((pays['refund_' + p.method] || 0) + p.amount); if (p.method === 'cash') cashRefund += p.amount; });
+      }
+    });
+    const moves = S.cash_moves.filter(m => m.shift_id === sh.id);
+    const deposits = r2(moves.filter(m => m.move_type === 'deposit').reduce((a, m) => a + m.amount, 0));
+    const withdrawals = r2(moves.filter(m => m.move_type === 'withdrawal').reduce((a, m) => a + m.amount, 0));
+    const expenses = r2(S.expenses.filter(e => e.shift_id === sh.id).reduce((a, e) => a + e.amount, 0));
+    const expected = r2(sh.opening_cash + cashIn - cashRefund + deposits - withdrawals - expenses);
+    return { invoices, returns, sales_total: r2(salesTotal), returns_total: r2(returnsTotal), payments: pays, cash_in: r2(cashIn), cash_refunds: r2(cashRefund), deposits, withdrawals, cash_expenses: expenses, expected_cash: expected };
+  }
+  function close_shift(shiftId, counted, note, at) {
+    const sh = S.shifts.find(s => s.id === shiftId) || err('الوردية غير موجودة');
+    need('admin', 'branch_manager', 'cashier'); sameBranch(sh.branch_id);
+    if (sh.status !== 'open') err('الصندوق مقفل مسبقاً');
+    if (me.role === 'cashier' && sh.opened_by !== me.id) err('الكاشير يقفل الصندوق اللي فتحه فقط');
+    const t = shiftSummary(sh);
+    Object.assign(sh, { status: 'closed', closed_by: me.id, closed_at: at || new Date().toISOString(), expected_cash: t.expected_cash, counted_cash: r2(counted), cash_diff: r2(counted - t.expected_cash), totals: t, note: note || null });
+    if (sh.cash_diff < 0) journal(sh.closed_at, sh.branch_id, 'shift_close', sh.id, 'عجز صندوق ' + sh.no, [['5400', -sh.cash_diff, 0], ['1110', 0, -sh.cash_diff]]);
+    if (sh.cash_diff > 0) journal(sh.closed_at, sh.branch_id, 'shift_close', sh.id, 'زيادة صندوق ' + sh.no, [['1110', sh.cash_diff, 0], ['5400', 0, sh.cash_diff]]);
+    return sh;
+  }
+  function add_cash_move(shiftId, type, amount, reason, kind, receiver) {
+    const sh = S.shifts.find(s => s.id === shiftId) || err('الوردية غير موجودة'); kind = kind || 'bank'; receiver = (receiver || '').trim() || null;
+    if (type === 'withdrawal' && kind === 'handover') need('admin', 'branch_manager', 'cashier'); else need('admin', 'branch_manager'); sameBranch(sh.branch_id);
+    if (sh.status !== 'open') err('الصندوق مقفل'); if (type === 'withdrawal' && kind !== 'bank' && !receiver) err('اكتب اسم المستلم'); if (!(+amount > 0)) err('المبلغ غير صحيح');
+    if (type === 'withdrawal' && +amount > shiftSummary(sh).expected_cash) err('المبلغ أكبر من النقد الموجود في الصندوق');
+    const m = { id: uid(), shift_id: shiftId, at: new Date().toISOString(), move_type: type, amount: r2(amount), reason: reason || null, kind, receiver, created_by: me.id }; S.cash_moves.push(m); const acc = kind === 'handover' ? '1160' : kind === 'owner' ? '3200' : '1120';
+    journal(m.at, sh.branch_id, 'cash_move', m.id, (type === 'withdrawal' ? 'سحب من الصندوق ' : 'إيداع في الصندوق ') + sh.no + (receiver ? ' - استلمه ' + receiver : '') + (reason ? ' - ' + reason : ''), type === 'withdrawal' ? [[acc, m.amount, 0], ['1110', 0, m.amount]] : [['1110', m.amount, 0], [acc, 0, m.amount]]); return m;
+  }
+  function post_sale(p, at) {
+    need('admin', 'branch_manager', 'cashier'); sameBranch(p.branch_id);
+    const sh = S.shifts.find(s => s.id === p.shift_id);
+    if (!sh || sh.status !== 'open' || sh.branch_id !== p.branch_id) err('لا يوجد صندوق مفتوح لهذا الفرع، افتح الصندوق أولاً');
+    if (!p.items || !p.items.length) err('الفاتورة فارغة');
+    const wh = branchWh(p.branch_id); const br = branch(p.branch_id);
+    if (p.salesperson_id) { const sp = S.staff.find(x => x.id === p.salesperson_id); if (!sp || !sp.active || sp.branch_id !== p.branch_id) err('البائع غير تابع لهذا الفرع'); }
+    const maxDisc = S.settings.cashier_max_discount_pct || 10;
+    const need_qty = {};
+    const items = p.items.map(it => {
+      const pr = product(it.product_id); const qty = r3(it.qty);
+      if (!(qty > 0)) err('الكمية غير صحيحة: ' + pr.name);
+      if (pr.unit !== 'متر' && qty !== Math.round(qty)) err('الكمية لازم تكون عدد صحيح: ' + pr.name);
+      const unit = it.unit_price == null ? pr.price : r2(it.unit_price);
+      if (unit > pr.price) err('السعر أعلى من سعر القائمة: ' + pr.name);
+      const disc = r2(it.discount || 0); const line = r2(qty * unit - disc);
+      if (line < 0) err('الخصم أكبر من قيمة السطر');
+      const listTotal = r2(qty * pr.price);
+      if (me.role === 'cashier' && listTotal - line > r2(listTotal * maxDisc / 100) + 0.001) err('خصم الكاشير لا يتجاوز ' + maxDisc + '٪');
+      const vat = r2(line * 15 / 115);
+      need_qty[pr.id] = r3((need_qty[pr.id] || 0) + qty);
+      return { id: uid(), product_id: pr.id, name: pr.name, qty, unit_price: unit, discount: r2(listTotal - line), net: r2(line - vat), vat, line_total: line, unit_cost: pr.cost };
+    });
+    if (!S.settings.allow_negative_stock) Object.entries(need_qty).forEach(([pid, q]) => { if (stockOf(wh.id, pid) < q) err('الكمية غير متوفرة: ' + product(pid).name + ' (المتوفر ' + stockOf(wh.id, pid) + ')'); });
+    const total = r2(items.reduce((a, i) => a + i.line_total, 0)), vat = r2(items.reduce((a, i) => a + i.vat, 0));
+    const pays = (p.payments || []).filter(x => +x.amount > 0).map(x => ({ id: uid(), method: x.method, amount: r2(x.amount), reference: x.reference || null }));
+    pays.forEach(x => { if (!S.payment_methods.some(m => m.code === x.method && m.active)) err('طريقة دفع غير مفعّلة'); });
+    const paid = r2(pays.reduce((a, x) => a + x.amount, 0)); const nonCash = r2(pays.filter(x => x.method !== 'cash').reduce((a, x) => a + x.amount, 0));
+    if (paid < total) err('المبلغ المدفوع أقل من الإجمالي');
+    if (nonCash > total) err('مبلغ الشبكة أكبر من الإجمالي، الباقي يرجع نقداً فقط');
+    const change = r2(paid - total);
+    const ctr = S.counters.inv[p.branch_id] || { icv: 0, hash: INITIAL_HASH };
+    const icv = ctr.icv + 1; const no = br.code + '-' + String(icv).padStart(6, '0');
+    const atIso = at || new Date().toISOString(); const atZ = isoZ(atIso);
+    const hash = b64(sha256(no + '|' + total.toFixed(2) + '|' + atZ + '|' + ctr.hash));
+    const sale = { id: uid(), uuid_zatca: uid(), no, kind: 'invoice', original_sale_id: null, branch_id: p.branch_id, warehouse_id: wh.id, shift_id: sh.id, cashier_id: me.id, salesperson_id: p.salesperson_id || null, note: p.note || null, customer_name: p.customer_name || null, customer_phone: p.customer_phone || null, at: atIso, subtotal: r2(total - vat), discount: r2(items.reduce((a, i) => a + i.discount, 0)), vat, total, paid, change_due: change, status: 'posted', icv, prev_hash: ctr.hash, hash, qr: tlvQR(S.settings.company_name, S.settings.vat_number, atZ, total.toFixed(2), vat.toFixed(2)), zatca_status: 'not_sent' };
+    S.counters.inv[p.branch_id] = { icv, hash };
+    S.sales.push(sale);
+    items.forEach(i => { i.sale_id = sale.id; S.sale_items.push(i); move(atIso, wh.id, i.product_id, -i.qty, 'sale', 'sales', sale.id, i.unit_cost); });
+    pays.forEach(x => { x.sale_id = sale.id; S.sale_payments.push(x); });
+    const cogs = r2(items.reduce((a, i) => a + i.qty * i.unit_cost, 0));
+    const lines = [];
+    const byAcc = {}; pays.forEach(x => { byAcc[payAcc(x.method)] = r2((byAcc[payAcc(x.method)] || 0) + x.amount); });
+    if (change) byAcc['1110'] = r2(byAcc['1110'] - change);
+    Object.entries(byAcc).forEach(([a, v]) => lines.push([a, v, 0]));
+    lines.push(['4100', 0, sale.subtotal], ['2200', 0, vat], ['5100', cogs, 0], ['1200', 0, cogs]);
+    journal(atIso, p.branch_id, 'sale', sale.id, 'فاتورة مبيعات ' + no, lines);
+    return sale;
+  }
+  function return_sale(saleId, reqItems, method, shiftId) {
+    need('admin', 'branch_manager', 'cashier');
+    const orig = S.sales.find(s => s.id === saleId && s.kind === 'invoice') || err('الفاتورة غير موجودة');
+    sameBranch(orig.branch_id);
+    const sh = shiftId ? S.shifts.find(s => s.id === shiftId) : S.shifts.filter(s => s.branch_id === orig.branch_id && s.status === 'open').slice(-1)[0];
+    if (!sh || sh.status !== 'open' || sh.branch_id !== orig.branch_id) err('لازم يكون فيه صندوق مفتوح في الفرع لعمل المرتجع');
+    const origItems = S.sale_items.filter(i => i.sale_id === orig.id);
+    const returnedOf = id => r3(S.sale_items.filter(i => i.return_of_item_id === id).reduce((a, i) => a + i.qty, 0));
+    let req = reqItems && reqItems.length ? reqItems : origItems.map(i => ({ sale_item_id: i.id, qty: r3(i.qty - returnedOf(i.id)) })).filter(x => x.qty > 0);
+    const items = req.map(r => {
+      const oi = origItems.find(i => i.id === r.sale_item_id || (!r.sale_item_id && i.product_id === r.product_id)) || err('الصنف غير موجود في الفاتورة');
+      const left = r3(oi.qty - returnedOf(oi.id)); const qty = r3(r.qty);
+      if (!(qty > 0) || qty > left) err('كمية المرتجع أكبر من المتبقي: ' + oi.name);
+      const last = qty === left;
+      const doneTotal = r2(S.sale_items.filter(i => i.return_of_item_id === oi.id).reduce((a, i) => a + i.line_total, 0));
+      const doneVat = r2(S.sale_items.filter(i => i.return_of_item_id === oi.id).reduce((a, i) => a + i.vat, 0));
+      const line = last ? r2(oi.line_total - doneTotal) : r2(oi.line_total * qty / oi.qty);
+      const vat = last ? r2(oi.vat - doneVat) : r2(oi.vat * qty / oi.qty);
+      return { id: uid(), product_id: oi.product_id, name: oi.name, qty, unit_price: oi.unit_price, discount: 0, net: r2(line - vat), vat, line_total: line, unit_cost: oi.unit_cost, return_of_item_id: oi.id };
+    });
+    const total = r2(items.reduce((a, i) => a + i.line_total, 0)), vat = r2(items.reduce((a, i) => a + i.vat, 0));
+    method = method || 'cash';
+    if (method === 'cash' && total > shiftSummary(sh).expected_cash) err('النقد في الصندوق لا يكفي للاسترداد');
+    const br = branch(orig.branch_id); const ctr = S.counters.inv[orig.branch_id];
+    const icv = ctr.icv + 1; const no = br.code + '-' + String(icv).padStart(6, '0'); const atIso = new Date().toISOString(); const atZ = isoZ(atIso);
+    const hash = b64(sha256(no + '|' + total.toFixed(2) + '|' + atZ + '|' + ctr.hash));
+    const cn = { id: uid(), uuid_zatca: uid(), no, kind: 'credit_note', original_sale_id: orig.id, branch_id: orig.branch_id, warehouse_id: orig.warehouse_id, shift_id: sh.id, cashier_id: me.id, salesperson_id: orig.salesperson_id, customer_name: orig.customer_name, customer_phone: orig.customer_phone, at: atIso, subtotal: r2(total - vat), discount: 0, vat, total, paid: total, change_due: 0, status: 'posted', icv, prev_hash: ctr.hash, hash, qr: tlvQR(S.settings.company_name, S.settings.vat_number, atZ, total.toFixed(2), vat.toFixed(2)), zatca_status: 'not_sent' };
+    S.counters.inv[orig.branch_id] = { icv, hash };
+    S.sales.push(cn);
+    items.forEach(i => { i.sale_id = cn.id; S.sale_items.push(i); move(atIso, cn.warehouse_id, i.product_id, i.qty, 'sale_return', 'sales', cn.id, i.unit_cost); });
+    S.sale_payments.push({ id: uid(), sale_id: cn.id, method, amount: total, reference: null });
+    const allBack = origItems.every(i => returnedOf(i.id) >= i.qty);
+    orig.status = allBack ? 'returned' : 'partially_returned';
+    const cogs = r2(items.reduce((a, i) => a + i.qty * i.unit_cost, 0));
+    journal(atIso, orig.branch_id, 'credit_note', cn.id, 'إشعار دائن ' + no + ' عن ' + orig.no, [['4200', cn.subtotal, 0], ['2200', vat, 0], [payAcc(method), 0, total], ['1200', cogs, 0], ['5100', 0, cogs]]);
+    return cn;
+  }
+  function add_expense(p, at) {
+    need('admin', 'accountant', 'branch_manager', 'cashier');
+    if (p.shift_id) { const sh = S.shifts.find(s => s.id === p.shift_id); if (!sh || sh.status !== 'open') err('الصندوق مقفل'); if (p.pay_method !== 'cash') err('المصروف من الصندوق لازم يكون نقداً'); p.branch_id = sh.branch_id; if (+p.amount > shiftSummary(sh).expected_cash) err('النقد في الصندوق لا يكفي'); }
+    else if (me.role === 'cashier') err('الكاشير يسجل المصروف من الصندوق فقط');
+    if (p.branch_id) { if (!isGlobal()) sameBranch(p.branch_id); } else if (!isGlobal()) err('اختر الفرع');
+    const cat = S.expense_categories.find(c => c.id === p.category_id) || err('اختر بند المصروف');
+    const amount = r2(p.amount), vat = r2(p.vat || 0); if (!(amount > 0) || vat >= amount) err('المبلغ غير صحيح');
+    const e = { id: uid(), no: nextDoc('EX'), branch_id: p.branch_id || null, shift_id: p.shift_id || null, category_id: cat.id, date: p.date || new Date().toISOString().slice(0, 10), amount, vat, pay_method: p.pay_method, note: p.note || null, created_by: me.id, at: at || new Date().toISOString() };
+    S.expenses.push(e);
+    journal(e.date, e.branch_id, 'expense', e.id, 'مصروف ' + cat.name + ' ' + e.no, [[cat.account_code, r2(amount - vat), 0], ['1300', vat, 0], [payAcc(e.pay_method), 0, amount]]);
+    return e;
+  }
+  const total_ = pid => r3(Object.values(S.stock).reduce((a, w) => a + (w[pid] || 0), 0));
+  function newBarcode() { for (; ;) { S.code_seq = (S.code_seq || 0) + 1; let v = '200' + String(S.code_seq).padStart(9, '0'); const s = [...v].reduce((a, c, i) => a + +c * (i % 2 ? 3 : 1), 0); v += (10 - s % 10) % 10; if (!S.products.some(p => p.barcode === v)) return v; } }
+  const newSku = () => 'P-' + String(S.code_seq = (S.code_seq || 0) + 1).padStart(5, '0');
+  function checkQty(p, q) { if (!(q > 0)) err('الكمية يجب أن تكون أكبر من صفر: ' + p.name); if (p.unit !== 'متر' && q % 1) err('الكمية يجب أن تكون عدداً صحيحاً للمنتج: ' + p.name); }
+  function receive_purchase(p, at) {
+    need('admin', 'accountant', 'warehouse', 'branch_manager'); if (me.role !== 'accountant') canWh(p.warehouse_id);
+    if (p.client_ref) { const x = S.purchases.find(z => z.client_ref === p.client_ref); if (x) return x; }
+    if (!p.items || !p.items.length) err('أضف أصناف الفاتورة'); const sn = p.supplier && (p.supplier.name || '').trim();
+    let sup = p.supplier_id ? S.suppliers.find(s => s.id === p.supplier_id) : sn && S.suppliers.find(s => s.name === sn || (p.supplier.vat_number && s.vat_number === p.supplier.vat_number)); if (!sup && !sn) err('اختر المورد');
+    if (sup && p.supplier_invoice_no && !p.allow_duplicate) { const x = S.purchases.find(z => z.supplier_id === sup.id && z.supplier_invoice_no === p.supplier_invoice_no && z.status !== 'void'); if (x) err('فاتورة المورد رقم ' + p.supplier_invoice_no + ' مسجلة من قبل في ' + x.no); }
+    p.items.forEach(i => { const u = i.product_id ? product(i.product_id) : { name: i.new.name, unit: i.new.unit }; checkQty(u, r3(i.qty)); if (i.product_id && i.price && r2(i.price) !== r2(u.price) && me.role !== 'admin') err('غير مصرح: تغيير سعر البيع للمالك فقط'); if (!i.product_id && i.new.barcode && S.products.some(z => z.barcode === i.new.barcode)) err('الباركود ' + i.new.barcode + ' مستخدم لصنف ثاني'); });
+    if (!sup) { sup = { id: uid(), name: sn, vat_number: p.supplier.vat_number || null, phone: p.supplier.phone || null, city: p.supplier.city || null, balance: 0 }; S.suppliers.push(sup); }
+    const atIso = at || new Date().toISOString(); const po = { id: uid(), no: nextDoc('PO'), supplier_id: sup.id, warehouse_id: p.warehouse_id, supplier_invoice_no: p.supplier_invoice_no || null, date: p.date || atIso.slice(0, 10), pay_method: p.pay_method || 'credit', status: 'received', created_by: me.id, note: p.note || null, client_ref: p.client_ref, attachments: p.attachments || [], source: p.source || 'manual' };
+    let subtotal = 0; S.product_aliases = S.product_aliases || [];
+    p.items.forEach(i => {
+      let pr = i.product_id ? product(i.product_id) : S.products.find(z => z.name === i.new.name && z.unit === i.new.unit); if (!pr) { pr = { id: uid(), sku: newSku(), barcode: i.new.barcode || newBarcode(), name: i.new.name, category: i.new.category, unit: i.new.unit, cost: 0, price: r2(i.price || 0), active: !!i.price }; S.products.push(pr); }
+      const qty = r3(i.qty), line = i.line_total != null ? r2(i.line_total) : r2(qty * r2(i.unit_cost == null ? pr.cost : i.unit_cost)), cost = r2(line / qty), before = Math.max(0, total_(pr.id)); S.purchase_items.push({ id: uid(), purchase_id: po.id, product_id: pr.id, qty, unit_cost: cost, line_total: line });
+      move(atIso, p.warehouse_id, pr.id, qty, 'purchase', 'purchases', po.id, cost, po.no); pr.cost = r2((before * pr.cost + line) / (before + qty)); pr.last_cost = cost; if (i.price) { if (!pr.price) pr.active = true; pr.price = r2(i.price); } subtotal = r2(subtotal + line);
+      const al = (i.alias || '').trim().replace(/\s+/g, ' ').toLowerCase(); if (al.length > 1) { S.product_aliases = S.product_aliases.filter(z => z.name !== al); S.product_aliases.push({ name: al, product_id: pr.id }); }
+    });
+    const vat = p.vat == null ? r2(subtotal * 0.15) : r2(p.vat), total = r2(subtotal + vat), paid = po.pay_method === 'credit' ? 0 : (p.paid == null ? total : r2(p.paid)); Object.assign(po, { subtotal, vat, total, paid }); S.purchases.push(po); sup.balance = r2((sup.balance || 0) + total - paid);
+    const wh = S.warehouses.find(w => w.id === p.warehouse_id); journal(po.date, wh.branch_id, 'purchase', po.id, 'فاتورة مشتريات ' + po.no + ' - ' + sup.name, [['1200', subtotal, 0], ['1300', vat, 0], [po.pay_method === 'cash' ? '1110' : '1120', 0, paid], ['2100', 0, r2(total - paid)]]); return po;
+  }
+  function void_purchase(id, reason) {
+    need('admin', 'accountant'); const po = S.purchases.find(x => x.id === id) || err('الفاتورة غير موجودة'); if (po.status === 'void') err('الفاتورة ملغاة من قبل'); if (!(reason || '').trim()) err('اكتب سبب الإلغاء'); const its = S.purchase_items.filter(i => i.purchase_id === id);
+    its.forEach(i => { if (stockOf(po.warehouse_id, i.product_id) < i.qty) err('ما يمكن الإلغاء: المتبقي من ' + product(i.product_id).name + ' أقل من كمية الفاتورة'); }); const now = new Date().toISOString();
+    its.forEach(i => { const pr = product(i.product_id), all = total_(pr.id); move(now, po.warehouse_id, pr.id, -i.qty, 'purchase', 'purchases', id, i.unit_cost, 'إلغاء ' + po.no); if (all - i.qty > 0 && all * pr.cost - i.line_total > 0) pr.cost = r2((all * pr.cost - i.line_total) / (all - i.qty)); });
+    const sup = S.suppliers.find(s => s.id === po.supplier_id); sup.balance = r2(sup.balance - (po.total - po.paid)); Object.assign(po, { status: 'void', void_reason: reason.trim(), voided_by: me.id });
+    journal(now, (S.warehouses.find(w => w.id === po.warehouse_id) || {}).branch_id, 'purchase', id, 'إلغاء مشتريات ' + po.no, [['2100', r2(po.total - po.paid), 0], [po.pay_method === 'cash' ? '1110' : '1120', po.paid, 0], ['1200', 0, po.subtotal], ['1300', 0, po.vat]]); return po;
+  }
+  function save_product(v) {
+    need('admin'); const x = v.id && product(v.id); if (!(v.name || '').trim()) err('اكتب اسم الصنف'); let bar = (v.barcode || '').trim() || null; if (bar === 'auto') bar = newBarcode(); const dup = bar && S.products.find(p => p.barcode === bar && p.id !== v.id); if (dup) err('الباركود ' + bar + ' مستخدم للصنف: ' + dup.name);
+    const sku = (v.sku || '').trim() || (x && x.sku) || newSku(); if (S.products.some(p => p.sku === sku && p.id !== v.id)) err('الرمز ' + sku + ' مستخدم لصنف ثاني'); if (x && x.unit !== v.unit && S.stock_moves.some(m => m.product_id === x.id)) err('ما يمكن تغيير الوحدة بعد وجود حركة على الصنف. أضف صنفاً جديداً بالوحدة الصحيحة');
+    const o = { sku, barcode: bar, name: v.name.trim(), category: v.category, unit: v.unit, cost: r2(v.cost || 0), price: r2(v.price || 0), active: v.active !== false, image_url: v.image_url || null, min_qty: v.min_qty === '' || v.min_qty == null ? null : +v.min_qty, note: v.note || null }; if (x) return Object.assign(x, o);
+    (v.opening || []).forEach(w => +w.qty && checkQty(o, +w.qty)); const p = Object.assign({ id: uid() }, o); S.products.push(p); const now = new Date().toISOString();
+    (v.opening || []).filter(w => +w.qty > 0).forEach(w => { move(now, w.warehouse_id, p.id, +w.qty, 'opening', 'stock_moves', null, p.cost, 'رصيد افتتاحي'); const a = r2(w.qty * p.cost); if (a) journal(now, null, 'manual', null, 'رصيد افتتاحي ' + p.name, [['1200', a, 0], ['3100', 0, a]]); }); return p;
+  }
+  function delete_product(id) { need('admin'); if (S.stock_moves.some(m => m.product_id === id) || S.sale_items.some(m => m.product_id === id)) err('الصنف له حركة سابقة فما ينحذف. أخفه من الكاشير بدل الحذف'); S.products.splice(S.products.findIndex(p => p.id === id), 1); return true; }
+  function change_stock(wid, pid, d, note) { const h = stockOf(wid, pid); if (h + +d < 0) err('الرصيد الحالي ' + h + ' فقط'); return adjust_stock(wid, pid, r3(h + +d), note); }
+  // نسخة التجربة: فاتورة مثال ثابتة تمر على نفس شاشة المراجعة
+  function scan_invoice() {
+    const a = S.products.find(p => p.unit === 'متر'), q = 20, c = r2(a.cost + 1), t = r2(q * c); const it = (name, unit, qty, unit_price, x) => Object.assign({ name, code: null, unit, qty, unit_price, discount: null, line_total: r2(qty * unit_price), match: null, unclear: false }, x); const items = [it(a.name, 'متر', q, c), it('جلال صلاة كريب كحلي', 'طقم', 12, 62, {}), it('سجادة جيب سفر', 'قطعة', 30, 14.5, { unclear: true })]; const sub = r2(items.reduce((z, i) => z + i.line_total, 0)), vat = r2(sub * 0.15);
+    return { is_invoice: true, supplier: { name: 'مؤسسة نسيج الرياض (مثال)', vat_number: '310000000000003', phone: '0500000000', city: 'الرياض' }, invoice_no: 'INV-' + (2000 + S.purchases.length), date: new Date().toISOString().slice(0, 10), prices_include_vat: false, items, subtotal: sub, discount: null, vat, total: r2(sub + vat), warnings: ['هذه فاتورة مثال في نسخة التجربة، وليست قراءة لصورتك'] };
+  }
+  function send_transfer(p, at) {
+    need('admin', 'warehouse', 'branch_manager'); canWh(p.from_warehouse_id);
+    if (p.from_warehouse_id === p.to_warehouse_id) err('اختر مستودعين مختلفين');
+    if (!p.items || !p.items.length) err('أضف الأصناف');
+    p.items.forEach(i => { if (!(+i.qty > 0)) err('الكمية غير صحيحة'); if (!S.settings.allow_negative_stock && stockOf(p.from_warehouse_id, i.product_id) < +i.qty) err('الكمية غير متوفرة: ' + product(i.product_id).name); });
+    const atIso = at || new Date().toISOString();
+    const t = { id: uid(), no: nextDoc('TR'), from_warehouse_id: p.from_warehouse_id, to_warehouse_id: p.to_warehouse_id, status: 'sent', sent_at: atIso, sent_by: me.id, received_at: null, received_by: null, note: p.note || null };
+    S.transfers.push(t);
+    p.items.forEach(i => { S.transfer_items.push({ id: uid(), transfer_id: t.id, product_id: i.product_id, qty: r3(i.qty) }); move(atIso, t.from_warehouse_id, i.product_id, -r3(i.qty), 'transfer_out', 'transfers', t.id, product(i.product_id).cost); });
+    return t;
+  }
+  function receive_transfer(id, at) {
+    const t = S.transfers.find(x => x.id === id) || err('التحويل غير موجود');
+    need('admin', 'warehouse', 'branch_manager'); canWh(t.to_warehouse_id);
+    if (t.status !== 'sent') err('التحويل مستلم مسبقاً');
+    const atIso = at || new Date().toISOString();
+    S.transfer_items.filter(i => i.transfer_id === t.id).forEach(i => move(atIso, t.to_warehouse_id, i.product_id, i.qty, 'transfer_in', 'transfers', t.id, product(i.product_id).cost));
+    Object.assign(t, { status: 'received', received_at: atIso, received_by: me.id });
+    return t;
+  }
+  function adjust_stock(wid, pid, counted, note) {
+    need('admin', 'warehouse', 'branch_manager'); const w = canWh(wid); const pr = product(pid);
+    const diff = r3(+counted - stockOf(wid, pid)); if (!diff) return { warehouse_id: wid, product_id: pid, qty: stockOf(wid, pid) };
+    const at = new Date().toISOString(); move(at, wid, pid, diff, 'adjust', 'stock', null, pr.cost, note || 'جرد');
+    const val = r2(Math.abs(diff) * pr.cost);
+    if (val) journal(at, w.branch_id, 'manual', null, 'تسوية جرد ' + pr.name + ' (' + w.name + ')', diff < 0 ? [['5100', val, 0], ['1200', 0, val]] : [['1200', val, 0], ['5100', 0, val]]);
+    return { warehouse_id: wid, product_id: pid, qty: stockOf(wid, pid) };
+  }
+  // إدارة (المالك فقط)
+  function save_row(table, row) {
+    need('admin');
+    const list = S[table]; if (!list) err('جدول غير معروف');
+    if (row.id) { const x = list.find(r => r.id === row.id); if (x) { Object.assign(x, row); return x; } }
+    const n = Object.assign({ id: uid(), active: true }, row); list.push(n); return n;
+  }
+  function save_method(code, v) { need('admin'); Object.assign(S.payment_methods.find(x => x.code === code) || err('طريقة الدفع غير موجودة'), v); return true; }
+  function pay_supplier(p) {
+    need('admin', 'accountant'); const s = S.suppliers.find(x => x.id === p.supplier_id) || err('المورد غير موجود'); const a = r2(p.amount);
+    if (!(a > 0)) err('المبلغ يجب أن يكون أكبر من صفر'); if (a > r2(s.balance || 0)) err('المبلغ أكبر من المستحق للمورد (' + r2(s.balance || 0).toFixed(2) + ')');
+    const x = { id: uid(), no: nextDoc('SP'), supplier_id: s.id, date: p.date || new Date().toISOString().slice(0, 10), amount: a, pay_method: p.pay_method || 'bank', reference: p.reference || null, note: p.note || null, created_by: me.id };
+    S.supplier_payments.push(x); s.balance = r2(s.balance - a); journal(x.date, null, 'supplier_payment', x.id, 'سداد مورد ' + x.no + ' - ' + s.name, [['2100', a, 0], [x.pay_method === 'bank' ? '1120' : '1110', 0, a]]); return x;
+  }
+  function save_settings(v) { need('admin'); Object.assign(S.settings, v); return S.settings; }
+
+  // ---------- البيانات الأولية + سجل تجريبي لآخر أسبوعين ----------
+  function fresh() {
+    const sd = JSON.parse(JSON.stringify(window.SEED));
+    const st = { settings: sd.settings, branches: sd.branches, warehouses: sd.warehouses, products: sd.products, suppliers: sd.suppliers.map(s => Object.assign({ balance: 0 }, s)), accounts: sd.accounts, expense_categories: sd.expense_categories, payment_methods: sd.payment_methods, supplier_payments: [], product_aliases: [], code_seq: 0, stock: {}, staff: [], shifts: [], cash_moves: [], expenses: [], sales: [], sale_items: [], sale_payments: [], purchases: [], purchase_items: [], transfers: [], transfer_items: [], stock_moves: [], journal_entries: [], journal_lines: [], counters: { doc: {}, inv: {} } };
+    const bcode = by(st.branches, 'code');
+    st.staff = STAFF.map(([email, name, role, bc, rate], i) => ({ id: 'staff-' + (i + 1), email, full_name: name, phone: '05000001' + String(i).padStart(2, '0'), role, branch_id: bc ? bcode[bc].id : null, commission_rate: rate, active: true }));
+    S = st; me = st.staff[0];
+    // رصيد افتتاحي
+    const start = new Date(); start.setDate(start.getDate() - 15); start.setHours(6, 0, 0, 0);
+    let opening = 0;
+    sd.stock.forEach(x => { if (+x.qty) { move(start.toISOString(), x.warehouse_id, x.product_id, +x.qty, 'opening', 'seed', null, product(x.product_id).cost); opening += +x.qty * product(x.product_id).cost; } });
+    journal(start.toISOString(), null, 'manual', null, 'رصيد المخزون الافتتاحي', [['1200', r2(opening), 0], ['3100', 0, r2(opening)]]);
+    history();
+    me = null;
+    return S;
+  }
+  function history() {
+    let seed = 20261219; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const pick = a => a[Math.floor(rnd() * a.length)];
+    const products = S.products.filter(p => p.active);
+    const owner = S.staff[0];
+    const main = S.warehouses.find(w => !w.branch_id);
+    // تحويل من الرئيسي لكل فرع
+    me = S.staff.find(s => s.role === 'warehouse');
+    const d0 = new Date(); d0.setDate(d0.getDate() - 10); d0.setHours(8, 0, 0, 0);
+    S.branches.forEach(b => {
+      const t = send_transfer({ from_warehouse_id: main.id, to_warehouse_id: branchWh(b.id).id, items: products.filter(p => stockOf(main.id, p.id) >= (p.unit === 'متر' ? 50 : 10) * 7).slice(0, 6).map(p => ({ product_id: p.id, qty: p.unit === 'متر' ? 50 : 10 })), note: 'تزويد أسبوعي' }, d0.toISOString());
+      me = owner; receive_transfer(t.id, new Date(d0.getTime() + 3 * 3600e3).toISOString()); me = S.staff.find(s => s.role === 'warehouse');
+    });
+    me = owner;
+    receive_purchase({ supplier_id: S.suppliers[0].id, warehouse_id: main.id, supplier_invoice_no: 'INV-88214', pay_method: 'credit', items: products.filter(p => p.category === 'أطقم صلاة').map(p => ({ product_id: p.id, qty: 40, unit_cost: p.cost })) }, d0.toISOString());
+    receive_purchase({ supplier_id: S.suppliers[1].id, warehouse_id: main.id, supplier_invoice_no: 'F-1207', pay_method: 'bank', items: products.filter(p => p.category === 'أقمشة').slice(0, 4).map(p => ({ product_id: p.id, qty: 200, unit_cost: p.cost })) }, new Date(d0.getTime() + 86400e3).toISOString());
+    const weight = { SLM1: 1.2, SLM2: 0.8, NSM: 1.4, NRJ: 0.9, QSM: 0.7, MZN: 0.6 };
+    for (let day = 8; day >= 0; day--) {
+      S.branches.forEach(b => {
+        const mgr = S.staff.find(s => s.role === 'branch_manager' && s.branch_id === b.id);
+        const sp = S.staff.find(s => s.role === 'salesperson' && s.branch_id === b.id);
+        const cashier = S.staff.find(s => s.role === 'cashier' && s.branch_id === b.id) || mgr;
+        const d = new Date(); d.setDate(d.getDate() - day); d.setHours(10, 0, 0, 0);
+        if (day === 0 && new Date().getHours() < 10) d.setHours(Math.max(0, new Date().getHours() - 1));
+        me = cashier; const sh = open_shift(b.id, 'الكاشير 1', 500, d.toISOString());
+        const n = Math.round((6 + rnd() * 10) * weight[b.code]);
+        const wh = branchWh(b.id);
+        for (let k = 0; k < n; k++) {
+          const t = new Date(d.getTime() + (k + 1) * (day === 0 ? 8 : 40) * 60e3 * (0.6 + rnd() * 0.8));
+          if (t > new Date()) break;
+          const lines = []; const cnt = 1 + Math.floor(rnd() * 3);
+          for (let j = 0; j < cnt; j++) { const p = pick(products); const q = p.unit === 'متر' ? [1.5, 2, 2.5, 3, 4, 5][Math.floor(rnd() * 6)] : 1 + Math.floor(rnd() * 2); if (stockOf(wh.id, p.id) >= q && !lines.some(l => l.product_id === p.id)) lines.push({ product_id: p.id, qty: q }); }
+          if (!lines.length) continue;
+          const total = r2(lines.reduce((a, l) => a + l.qty * product(l.product_id).price, 0));
+          const r = rnd(); const pays = r < 0.35 ? [{ method: 'cash', amount: Math.ceil(total / 10) * 10 }] : r < 0.8 ? [{ method: 'mada', amount: total }] : r < 0.93 ? [{ method: 'visa', amount: total }] : [{ method: 'cash', amount: 50 }, { method: 'mada', amount: r2(total - 50) }];
+          if (pays[1] && pays[1].amount <= 0) { pays.splice(1, 1); pays[0].amount = Math.ceil(total / 10) * 10; }
+          try { post_sale({ branch_id: b.id, shift_id: sh.id, salesperson_id: rnd() < 0.7 ? sp.id : null, items: lines, payments: pays }, t.toISOString()); } catch (e) { /* تجاهل */ }
+        }
+        if (day > 0) {
+          me = mgr;
+          if (rnd() < 0.3) add_expense({ shift_id: sh.id, category_id: S.expense_categories.find(c => c.name === 'ضيافة').id, amount: 25 + Math.round(rnd() * 40), pay_method: 'cash', note: 'ماء وقهوة' }, d.toISOString());
+          const sum = shiftSummary(sh);
+          if (sum.expected_cash > 1500) add_cash_move(sh.id, 'withdrawal', Math.floor((sum.expected_cash - 500) / 100) * 100, 'إيداع البنك');
+          me = cashier;
+          const exp = shiftSummary(sh).expected_cash; const diff = rnd() < 0.8 ? 0 : (rnd() < 0.5 ? -10 : 5);
+          close_shift(sh.id, r2(exp + diff), diff ? 'فرق عد' : null, new Date(d.getTime() + 11 * 3600e3).toISOString());
+        }
+      });
+    }
+    me = owner;
+    const firstDay = new Date(); firstDay.setDate(1);
+    S.branches.forEach(b => add_expense({ branch_id: b.id, category_id: S.expense_categories.find(c => c.name === 'كهرباء').id, amount: 800 + Math.round(rnd() * 600), vat: 0, pay_method: 'bank', date: firstDay.toISOString().slice(0, 10), note: 'فاتورة كهرباء' }));
+  }
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* مساحة */ } }
+  function load() {
+    try { const x = localStorage.getItem(KEY); if (x) { S = JSON.parse(x); return S; } } catch (e) { /* */ }
+    fresh(); save(); return S;
+  }
+  function reset() { try { localStorage.removeItem(KEY); } catch (e) { /* */ } fresh(); save(); return S; }
+
+  const OPS = { open_shift, close_shift, add_cash_move, post_sale, return_sale, add_expense, receive_purchase, send_transfer, receive_transfer, adjust_stock, save_row, save_settings, save_method, pay_supplier, save_product, delete_product, change_stock, void_purchase, scan_invoice };
+  function call(name, ...args) {
+    const snap = JSON.stringify(S);
+    try { const r = OPS[name](...args); save(); return r; } catch (e) { S = JSON.parse(snap); throw e; }
+  }
+  window.DemoEngine = {
+    load, reset, call, shiftSummary: sh => shiftSummary(sh), state: () => S,
+    setUser: id => { me = S.staff.find(s => s.id === id) || null; return me; }, user: () => me,
+    stockOf, sha256hex: s => Array.from(sha256(s)).map(b => b.toString(16).padStart(2, '0')).join(''),
+  };
+})();
