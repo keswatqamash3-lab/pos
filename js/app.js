@@ -16,23 +16,45 @@
 
   const ROLE = { admin: 'المالك (أدمن)', accountant: 'محاسب', branch_manager: 'مدير فرع', cashier: 'كاشير', salesperson: 'بائع', warehouse: 'أمين مستودع' };
   const PAY = { cash: 'نقداً', mada: 'مدى', visa: 'فيزا', mastercard: 'ماستركارد', transfer: 'تحويل بنكي', bank: 'بنك', credit: 'آجل' };
+  // أيقونات Lucide (ترخيص ISC)
   const I = {
-    dash: '<path d="M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z"/>',
-    pos: '<path d="M4 4h16v10H4zM8 18h8M12 14v4M7 8h4"/>',
-    shifts: '<path d="M3 7h18v12H3zM3 11h18M16 15h2"/>',
-    invoices: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',
-    stock: '<path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/>',
-    transfers: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
-    purchases: '<path d="M3 4h2l2 12h11l2-8H6M9 20a1 1 0 100 .1M17 20a1 1 0 100 .1"/>',
-    expenses: '<path d="M12 3v18M17 7H9.5a3 3 0 000 6h5a3 3 0 010 6H7"/>',
-    staff: '<path d="M16 19v-1a4 4 0 00-8 0v1M12 11a3 3 0 100-6 3 3 0 000 6zM20 19v-1a3 3 0 00-2-3M17 5a3 3 0 010 6"/>',
-    accounting: '<path d="M4 4h16v16H4zM4 9h16M9 9v11"/>',
-    reports: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
-    settings: '<path d="M12 15a3 3 0 100-6 3 3 0 000 6zM19 12l2-1-2-4-2 1-2-1-1-2h-4l-1 2-2 1-2-1-2 4 2 1v0l-2 1 2 4 2-1 2 1 1 2h4l1-2 2-1 2 1 2-4z"/>',
-    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', scan: '<path d="M4 7V4h3M20 7V4h-3M4 17v3h3M20 17v3h-3M8 8v8M11 8v8M14 8v8M17 8v8"/>', hold: '<path d="M9 5v14M15 5v14"/>', ret: '<path d="M9 14l-5-5 5-5M4 9h10a6 6 0 010 12h-3"/>', back: '<path d="M9 5l7 7-7 7"/>',
-    print: '<path d="M7 9V3h10v6M7 18H4v-8h16v8h-3M7 14h10v7H7z"/>', wa: '<path d="M4 20l1.3-4A8 8 0 118 18.700zM9 9c0 3 3 6 6 6l1-2-2-1-1 1c-1 0-2-1-2-2l1-1-1-2z"/>', check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', down: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
-    cash: '<path d="M3 6h18v12H3zM12 9.500a2.500 2.500 0 100 5 2.500 2.500 0 000-5zM6 9v0M18 15v0"/>', card: '<path d="M3 6h18v12H3zM3 10h18M7 15h4"/>', wallet: '<path d="M4 7h14a2 2 0 012 2v9H6a2 2 0 01-2-2zM4 7V6a2 2 0 012-2h10v3M16 13h.01"/>', bank: '<path d="M3 9l9-5 9 5zM5 9v8M10 9v8M14 9v8M19 9v8M3 20h18"/>', split: '<path d="M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM16.500 13v6M13.500 16h6"/>',
-    mine: '<path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0"/>',
+    dash: '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+    pos: '<path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"/><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/>',
+    shifts: '<path d="M3 11h3.75a2 2 0 0 1 1.6.8l.45.6a4 4 0 0 0 6.4 0l.45-.6a2 2 0 0 1 1.6-.8H21"/><path d="M3 7h18"/><rect x="3" y="3" width="18" height="18" rx="2"/>',
+    invoices: '<path d="M13 16H8"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/>',
+    stock: '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/>',
+    transfers: '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
+    purchases: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+    expenses: '<path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"/><path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 16 6 6"/><circle cx="16" cy="9" r="2.9"/><circle cx="6" cy="5" r="3"/>',
+    staff: '<path d="M18 21a8 8 0 0 0-16 0"/><circle cx="10" cy="8" r="5"/><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"/>',
+    accounting: '<path d="M12 5v16"/><path d="m16 12 2 2 4-4"/><path d="M22 6V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2h4.001A2 2 0 0 0 22 17v-1.344"/>',
+    reports: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+    settings: '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>',
+    menu: '<path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/>',
+    scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 7v10"/><path d="M12 7v10"/><path d="M17 7v10"/>',
+    hold: '<rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/>',
+    ret: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/>',
+    back: '<path d="m9 18 6-6-6-6"/>',
+    print: '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>',
+    wa: '<path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    down: '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
+    cash: '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
+    card: '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/>',
+    wallet: '<rect x="6" y="2" width="12" height="20" rx="2" ry="2"/><path d="M12 18h.01"/>',
+    bank: '<path d="M10 18v-7"/><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/>',
+    split: '<path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/>',
+    mine: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+    out: '<path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>',
+    key: '<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
+    trash: '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    percent: '<line x1="19" x2="5" y1="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
+    note: '<path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9.5 8h5"/><path d="M9.5 12H16"/><path d="M9.5 16H14"/>',
+    fabric: '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>',
+    set: '<path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23"/>',
+    rug: '<path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/>',
+    gift: '<path d="M12 7v14"/><path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5"/><rect x="3" y="7" width="18" height="4" rx="1"/>',
+    acc: '<path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/>',
   };
   const icon = k => '<svg class="i" aria-hidden="true" viewBox="0 0 24 24">' + (I[k] || '') + '</svg>';
   // [الشاشة، الاسم، الصلاحيات، المجموعة]
@@ -77,11 +99,12 @@
   const payName = c => ((st() && st().payment_methods || []).find(m => m.code === c) || {}).name || PAY[c] || c;
   // عينة القماش: لون الصنف من اسمه، والنسيج حسب نوعه، أو صورته لو موجودة
   const COL = [['عنابي', '#6d2230'], ['زيتي', '#5d6140'], ['بيج', '#d9c6a6'], ['اسود', '#2b2826'], ['أسود', '#2b2826'], ['ابيض', '#f3efe7'], ['أبيض', '#f3efe7'], ['كحلي', '#27344f'], ['وردي', '#d8a5a4'], ['رمادي', '#9a958d'], ['بني', '#6f4e37'], ['ذهبي', '#b98d3e'], ['اخضر', '#3f6650'], ['أخضر', '#3f6650'], ['احمر', '#97312f'], ['أحمر', '#97312f'], ['سماوي', '#9cbccb'], ['ازرق', '#3f6587'], ['أزرق', '#3f6587'], ['فضي', '#b9babb'], ['موف', '#8a6f8f'], ['كريستال', '#c9d3d4'], ['خشب', '#8b6343']];
-  const DYE = ['#b9a58c', '#8f7a66', '#a9b0a0', '#c7a99b', '#7d8790', '#c9b58b', '#9c7f78', '#8b9384', '#b7aaa6', '#a58a63'];
+  const CAT = { 'أقمشة': 'fabric', 'أطقم صلاة': 'set', 'سجاد': 'rug', 'بوكسات هدايا': 'gift', 'إكسسوارات': 'acc' };
   function swatch(p, inner, style) {
-    const n = p.name || ''; const c = (COL.find(x => n.includes(x[0])) || [])[1] || DYE[[...String(p.sku || n)].reduce((a, x) => a * 31 + x.charCodeAt(0) >>> 0, 7) % DYE.length];
+const n = p.name || ''; const c = (COL.find(x => n.split(/\s+/).some(w => w === x[0] || w === 'ال' + x[0])) || [])[1];
     const photo = /^(https:|data:image\/)/.test(p.image_url || '') ? "--img:url('" + esc(p.image_url).replace(/[()'\\]/g, '') + "');" : '';
-    return '<span class="swatch ' + (photo ? 'photo' : /دانتيل|شيفون|تول/.test(n) ? 'sheer' : /مخمل|سجاد/.test(n) ? 'pile' : '') + '" style="--c:' + c + ';' + photo + (style || '') + '">' + (inner || '') + '</span>';
+    const plain = !photo && !c;
+    return '<span class="swatch ' + (photo ? 'photo' : plain ? 'plain' : /دانتيل|شيفون|تول/.test(n) ? 'sheer' : /مخمل|سجاد/.test(n) ? 'pile' : '') + '" style="' + (c ? '--c:' + c + ';' : '') + photo + (style || '') + '">' + (plain ? icon(CAT[p.category] || 'stock') : '') + (inner || '') + '</span>';
   }
   let ac = null;
   function beep(ok) { if (!opt().sound) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = ok ? 1250 : 240; g.gain.setValueAtTime(0.06, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + (ok ? 0.09 : 0.3)); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + (ok ? 0.1 : 0.32)); } catch (e) { /* بدون صوت */ } }
@@ -147,7 +170,7 @@
     catch (e) { toast(e.userMessage || e.message || 'صار خطأ', true); throw e; }
     finally { busy[name] = false; document.body.classList.toggle('busy', Object.values(busy).some(Boolean)); }
   }
-  const head = (title, sub, actions) => '<div class="top"><div class="row"><button class="btn menu-btn" id="menuBtn" aria-label="القائمة">' + icon('menu') + '</button><div><h1>' + title + '</h1>' + (sub ? '<div class="mute small">' + sub + '</div>' : '') + '</div></div><div class="row">' + (actions || '') + '</div></div>';
+  const head = (title, sub, actions) => '<div class="top"><div class="row"><button class="btn menu-btn" id="menuBtn" aria-label="القائمة">' + icon('menu') + '</button><div class="tt"><h1>' + title + '</h1>' + (sub ? '<div class="mute small">' + sub + '</div>' : '') + '</div></div><div class="row">' + (actions || '') + '</div></div>';
   const bars = (rows, cls) => { const max = Math.max(1, ...rows.map(r => r[1])); return rows.length ? '<div class="bars">' + rows.map(r => '<div class="bar ' + (cls || '') + '"><span>' + esc(r[0]) + '</span><span class="t"><i style="width:' + (r[1] / max * 100).toFixed(1) + '%"></i></span><b class="num">' + (r[2] != null ? r[2] : money(r[1])) + '</b></div>').join('') + '</div>' : '<div class="empty">ما فيه بيانات في هذي الفترة</div>'; };
   const table = (headers, rows, opts = {}) => rows.length ? '<div class="scroll"><table class="' + (opts.stack ? 'stk' : '') + '"><thead><tr>' + headers.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody>' + (opts.foot || '') + '</table></div>' : '<div class="empty">' + (opts.empty || 'لا توجد بيانات') + '</div>';
   const tr = (cells, attrs, heads) => '<tr ' + (attrs || '') + '>' + cells.map((c, i) => '<td' + (heads ? ' data-l="' + esc(heads[i]) + '"' : '') + '>' + c + '</td>').join('') + '</tr>';
@@ -191,7 +214,7 @@ document.body.className = ''; const art = '<div class="art"><span class="wordmar
     const root = $('#root');
 let g = null;
     root.innerHTML = '<div class="app"><aside class="side" id="side"><a href="#' + allowed()[0][0] + '" aria-label="الرئيسية"><span class="wordmark"></span></a><nav class="nav" id="nav">' +
-      allowed().map(n => { const t = n[3] && n[3] !== g ? '<span class="gt">' + n[3] + '</span>' : ''; g = n[3]; return t + '<a href="#' + n[0] + '" data-v="' + n[0] + '"' + (n[0] === 'pos' ? ' class="sell"' : '') + '>' + icon(n[0]) + '<span>' + n[1] + '</span></a>'; }).join('') + '</nav><div class="who"><div><b>' + esc(me().full_name) + '</b>' + ROLE[me().role] + '، ' + esc(me().branch_id ? branchName(me().branch_id) : 'كل الفروع') + '</div><div class="row"><button class="btn sm" id="out">' + (API.live ? 'تسجيل الخروج' : 'تبديل المستخدم') + '</button>' + (API.live ? '<button class="btn sm ghost" id="chp">كلمة المرور</button>' : '') + '</div></div></aside><main class="main" id="main"></main></div>';
+      allowed().map(n => { const t = n[3] && n[3] !== g ? '<span class="gt">' + n[3] + '</span>' : ''; g = n[3]; return t + '<a href="#' + n[0] + '" data-v="' + n[0] + '"' + (n[0] === 'pos' ? ' class="sell"' : '') + '>' + icon(n[0]) + '<span>' + n[1] + '</span></a>'; }).join('') + '</nav><div class="who"><span class="av">' + icon('mine') + '</span><div class="wn"><b>' + esc(me().full_name) + '</b>' + ROLE[me().role] + '، ' + esc(me().branch_id ? branchName(me().branch_id) : 'كل الفروع') + '</div>' + (API.live ? '<button class="ib" id="chp" title="تغيير كلمة المرور" aria-label="تغيير كلمة المرور">' + icon('key') + '</button>' : '') + '<button class="ib" id="out" title="' + (API.live ? 'تسجيل الخروج' : 'تبديل المستخدم') + '" aria-label="' + (API.live ? 'تسجيل الخروج' : 'تبديل المستخدم') + '">' + icon('out') + '</button></div></aside><main class="main" id="main"></main></div>';
     $('#out').onclick = async () => { await API.signOut(); location.hash = ''; loginView(); };
     const cp = $('#chp'); if (cp) cp.onclick = passwordDialog;
   }
