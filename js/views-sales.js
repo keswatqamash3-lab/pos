@@ -51,37 +51,15 @@
     $$('[data-d]', d.el).forEach(i => i.oninput = upd); upd();
     $('#ok', d.el).onclick = async () => { try { const s = await run('close_shift', sh.id, counted, $('#nt', d.el).value); d.close(); render(); zReport(s); } catch (e) { } };
   }
-  // ---------- حركة الدرج: استلام الإدارة، إيداع البنك، مسحوبات المالك ----------
-  const KIND = { handover: 'تسليم للإدارة', bank: 'إيداع في البنك', owner: 'مسحوبات شخصية للمالك' };
-  const n2 = v => { const x = +K.digits(v).replace(/,/g, '').replace(/[^\d.]/g, ''); return isFinite(x) ? r2(x) : 0; };
   function cashMoveDialog(sh, type) {
-    const out = type === 'withdrawal', boss = can('admin', 'branch_manager'); const cash = API.shiftSummary(st(), sh).expected_cash; let kind = 'handover';
-    const who = [...new Set(['المالك'].concat(me().role === 'admin' ? [me().full_name] : [], st().staff.filter(s => s.active && s.role === 'branch_manager' && s.branch_id === sh.branch_id).map(s => s.full_name)))]; const keep0 = r2(cash - +sh.opening_cash);
-    const d = modal('<h2>' + (out ? 'استلام نقد من الدرج' : 'إضافة نقد للدرج') + '</h2><div class="chg"><span>الموجود في الدرج حسب النظام</span><span class="num">' + money(cash) + '</span></div>' + (boss ? '<div class="seg" id="kd">' + (out ? ['handover', 'bank', 'owner'] : ['handover', 'bank']).map(k => '<button data-k="' + k + '">' + (out ? KIND[k] : k === 'bank' ? 'من البنك' : 'من الإدارة') + '</button>').join('') + '</div>' : '') +
-      '<label class="f">المبلغ (ر.س)<input id="am" inputmode="decimal" dir="ltr" autocomplete="off" style="font-size:24px;font-weight:600;min-height:56px"></label>' + (out ? '<div class="chips" style="flex-wrap:wrap">' + (keep0 > 0 ? '<button class="chip" data-a="' + keep0 + '">كل المبيعات النقدية <span class="num">' + money(keep0) + '</span></button>' : '') + [100, 500, 1000].filter(x => x < cash).map(x => '<button class="chip" data-a="' + x + '"><span class="num">' + x + '</span></button>').join('') + '</div><div id="wb"><label class="f">المستلم<input id="rv" list="wl" autocomplete="off" placeholder="اسم الشخص اللي استلم المبلغ"><datalist id="wl">' + who.map(w => '<option value="' + esc(w) + '">').join('') + '</datalist></label><div class="chips" style="flex-wrap:wrap;margin-top:8px">' + who.map(w => '<button class="chip" data-w="' + esc(w) + '">' + esc(w) + '</button>').join('') + '</div></div>' : '') + '<label class="f">ملاحظة<input id="rs" placeholder="' + (out ? 'مثال: مبيعات اليوم' : 'مثال: فكة') + '"></label><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">' + (out ? 'تسجيل الاستلام' : 'تسجيل الإضافة') + '</button></div>');
-    const set = k => { kind = k; $$('#kd button', d.el).forEach(b => b.classList.toggle('on', b.dataset.k === k)); const w = $('#wb', d.el); if (w) w.hidden = k === 'bank'; }; $$('#kd button', d.el).forEach(b => b.onclick = () => set(b.dataset.k)); set('handover');
-    $$('[data-a]', d.el).forEach(b => b.onclick = () => { $('#am', d.el).value = b.dataset.a; }); $$('[data-w]', d.el).forEach(b => b.onclick = () => { $('#rv', d.el).value = b.dataset.w; });
-    $('#ok', d.el).onclick = async () => {
-      const a = n2($('#am', d.el).value), w = out && kind !== 'bank' ? $('#rv', d.el).value.trim() : ''; if (!(a > 0)) return toast('اكتب المبلغ', true); if (out && a > cash) return toast('الموجود في الدرج ' + money(cash) + ' فقط', true); if (out && kind !== 'bank' && !w) return toast('اكتب اسم المستلم', true);
-      try { const m = await run('add_cash_move', sh.id, type, a, $('#rs', d.el).value.trim(), kind, w); d.close(); render(); if (out) voucher(sh, m); else toast('انضاف المبلغ للدرج'); } catch (e) { }
-    };
-  }
-  const moveTitle = m => m.move_type === 'deposit' ? 'إضافة نقد ' + (m.kind === 'handover' ? 'من الإدارة' : 'من البنك') : (KIND[m.kind] || KIND.bank) + (m.receiver ? '، استلمه ' + m.receiver : '');
-  function printVoucher(sh, m) {
-    const z = opt().paper === '58' ? '58' : '80', s = st().settings;
-    K.printHTML('<div class="rcp' + (z === '58' ? ' w58' : '') + '">' + (API.live ? '' : '<div class="demo">نسخة تجريبية</div>') + '<img class="logo" src="img/logo.png" alt=""><div class="ttl">سند ' + (m.move_type === 'deposit' ? 'إضافة نقد' : 'استلام نقد') + '</div><div class="kv"><span>المنشأة</span><span>' + esc(s.company_name) + '</span><span>الفرع</span><span>' + esc(branchName(sh.branch_id)) + '</span><span>الوردية</span><b class="n">' + esc(sh.no) + '</b><span>التاريخ</span><span>' + dt(m.at) + '</span><span>النوع</span><span>' + (m.move_type === 'deposit' ? 'إضافة' : KIND[m.kind] || KIND.bank) + '</span><span>سجله</span><span>' + esc(staffName(m.created_by)) + '</span>' + (m.receiver ? '<span>المستلم</span><b>' + esc(m.receiver) + '</b>' : '') + '</div><div class="gt"><span>المبلغ</span><span><b class="n">' + money(m.amount) + '</b> ر.س</span></div>' + (m.reason ? '<div>ملاحظة: ' + esc(m.reason) + '</div>' : '') + '<div class="foot" style="margin-top:9mm;text-align:start;line-height:3">توقيع المستلم ....................<br>توقيع الكاشير ....................</div></div>', z);
-  }
-  function voucher(sh, m) { const d = modal('<div class="row"><span class="tick">' + icon('check') + '</span><div><h2>تسجل استلام <span class="num">' + money(m.amount) + '</span> ر.س</h2><span class="mute">' + esc(moveTitle(m)) + '</span></div></div><div class="row end"><button class="btn" data-close>إغلاق</button><button class="btn pri" id="pv">' + icon('print') + 'طباعة سند الاستلام</button></div>', { noFocus: true }); $('#pv', d.el).onclick = () => printVoucher(sh, m); }
-  // كل ما خرج من الدرج أو دخله في الوردية غير المبيعات
-  function drawerMoves(sh) {
-    const cat = id => (st().expense_categories.find(c => c.id === id) || {}).name || 'مصروف';
-    return st().cash_moves.filter(m => m.shift_id === sh.id).map(m => ({ at: m.at, t: moveTitle(m), s: m.reason, a: m.move_type === 'deposit' ? +m.amount : -m.amount, m })).concat(st().expenses.filter(e => e.shift_id === sh.id).map(e => ({ at: e.at || e.created_at, t: 'مصروف ' + cat(e.category_id), s: e.note, a: -e.amount }))).sort((a, b) => b.at < a.at ? -1 : 1);
+    const d = modal('<h2>' + (type === 'withdrawal' ? 'سحب مبلغ من الصندوق' : 'إيداع مبلغ في الصندوق') + '</h2><label class="f">المبلغ (ر.س)<input id="am" inputmode="decimal"></label><label class="f">السبب<input id="rs" value="' + (type === 'withdrawal' ? 'إيداع في البنك' : 'فكة') + '"></label><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">حفظ</button></div>');
+    $('#ok', d.el).onclick = async () => { try { await run('add_cash_move', sh.id, type, +$('#am', d.el).value, $('#rs', d.el).value); d.close(); toast('تم'); render(); } catch (e) { } };
   }
   const nonCash = s => Object.entries(s.payments).filter(([k]) => k !== 'cash' && !k.startsWith('refund_')).reduce((a, [, v]) => a + v, 0);
   function zRows(sh) {
     const s = API.shiftSummary(st(), sh); const exp = sh.status === 'closed' ? +sh.expected_cash : s.expected_cash;
     return { s, rows: [['عدد الفواتير', s.invoices], ['المبيعات', money(s.sales_total)], ['المرتجعات (' + s.returns + ')', money(s.returns_total)], ['الصافي', money(s.sales_total - s.returns_total), 1], null]
-      .concat(Object.entries(s.payments).map(([k, v]) => [k.startsWith('refund_') ? 'مسترد ' + payName(k.slice(7)) : payName(k), money(v)]), [null, ['النقد الافتتاحي', money(sh.opening_cash)], ['إيداعات', money(s.deposits)], ['سحوبات', money(s.withdrawals)]].concat(st().cash_moves.filter(m => m.shift_id === sh.id && m.move_type === 'withdrawal' && m.receiver).map(m => ['استلم ' + m.receiver, money(m.amount)]), [['مصروفات من الصندوق', money(s.cash_expenses)], ['النقد المتوقع', money(exp), 1]]), sh.status === 'closed' ? [['النقد المعدود', money(sh.counted_cash), 1], ['الفرق', money(sh.cash_diff), 1]] : []) };
+      .concat(Object.entries(s.payments).map(([k, v]) => [k.startsWith('refund_') ? 'مسترد ' + payName(k.slice(7)) : payName(k), money(v)]), [null, ['النقد الافتتاحي', money(sh.opening_cash)], ['إيداعات', money(s.deposits)], ['سحوبات', money(s.withdrawals)], ['مصروفات من الصندوق', money(s.cash_expenses)], ['النقد المتوقع', money(exp), 1]], sh.status === 'closed' ? [['النقد المعدود', money(sh.counted_cash), 1], ['الفرق', money(sh.cash_diff), 1]] : []) };
   }
   function zReport(sh) {
     const z = zRows(sh), t = sh.status === 'closed' ? 'تقرير الإقفال' : 'تقرير الوردية الحالي';
@@ -90,9 +68,9 @@
   }
   // نافذة الصندوق المفتوح: تُستخدم من شاشة الكاشير
   function shiftDialog(sh) {
-    const s = API.shiftSummary(st(), sh); const mv = can('admin', 'branch_manager'), L = drawerMoves(sh);
-    const d = modal('<div class="row between"><h2>صندوق ' + esc(branchName(sh.branch_id)) + '</h2><button class="btn sm ghost" data-close>إغلاق</button></div><p class="mute" style="margin:0"><span class="num">' + esc(sh.no) + '</span> فتحه ' + esc(staffName(sh.opened_by)) + ' ' + dt(sh.opened_at) + '</p>' + shiftTot(sh, s) + (L.length ? '<h3>حركة الدرج</h3><div class="mvl">' + L.map((x, i) => '<div><span><b>' + esc(x.t) + '</b><br><span class="small mute">' + dt(x.at) + (x.s ? '، ' + esc(x.s) : '') + '</span></span><b class="num ' + (x.a < 0 ? 'bad' : 'ok') + '">' + money(x.a) + '</b>' + (x.m ? '<button class="ib" data-pv="' + i + '" title="طباعة السند" aria-label="طباعة السند">' + icon('print') + '</button>' : '<span></span>') + '</div>').join('') + '</div>' : '') + '<div class="row">' + (me().role !== 'accountant' ? '<button class="btn" data-q="w">استلام نقد</button>' : '') + (mv ? '<button class="btn" data-q="d">إضافة نقد</button>' : '') + '<button class="btn" data-q="e">مصروف</button><button class="btn" data-q="x">تقرير الوردية</button>' + (me().role !== 'accountant' ? '<button class="btn pri" data-q="c">إقفال الصندوق</button>' : '') + '</div>', { noFocus: true });
-    const A = { w: () => cashMoveDialog(sh, 'withdrawal'), d: () => cashMoveDialog(sh, 'deposit'), e: () => expenseDialog(sh), x: () => zReport(sh), c: () => closeShiftDialog(sh) }; $$('[data-q]', d.el).forEach(b => b.onclick = () => { d.close(); A[b.dataset.q](); }); $$('[data-pv]', d.el).forEach(b => b.onclick = () => printVoucher(sh, L[b.dataset.pv].m));
+    const s = API.shiftSummary(st(), sh); const mv = can('admin', 'branch_manager');
+    const d = modal('<div class="row between"><h2>صندوق ' + esc(branchName(sh.branch_id)) + '</h2><button class="btn sm ghost" data-close>إغلاق</button></div><p class="mute" style="margin:0"><span class="num">' + esc(sh.no) + '</span> فتحه ' + esc(staffName(sh.opened_by)) + ' ' + dt(sh.opened_at) + '</p>' + shiftTot(sh, s) + '<div class="row">' + (mv ? '<button class="btn" data-q="w">سحب نقد</button><button class="btn" data-q="d">إيداع نقد</button>' : '') + '<button class="btn" data-q="e">مصروف</button><button class="btn" data-q="x">تقرير الوردية</button><button class="btn pri" data-q="c">إقفال الصندوق</button></div>', { noFocus: true });
+    const A = { w: () => cashMoveDialog(sh, 'withdrawal'), d: () => cashMoveDialog(sh, 'deposit'), e: () => expenseDialog(sh), x: () => zReport(sh), c: () => closeShiftDialog(sh) }; $$('[data-q]', d.el).forEach(b => b.onclick = () => { d.close(); A[b.dataset.q](); });
   }
   const shiftTot = (sh, s) => '<div class="tot"><span class="mute">مبيعات (' + s.invoices + ' فاتورة)</span><span class="num">' + money(s.sales_total) + '</span>' + (s.returns ? '<span class="mute">مرتجعات</span><span class="num">' + money(s.returns_total) + '</span>' : '') + '<span class="mute">نقداً</span><span class="num">' + money(s.payments.cash || 0) + '</span><span class="mute">بطاقات وغيرها</span><span class="num">' + money(nonCash(s)) + '</span><span class="mute">الافتتاحي</span><span class="num">' + money(sh.opening_cash) + '</span>' + (s.withdrawals ? '<span class="mute">سحوبات</span><span class="num">' + money(s.withdrawals) + '</span>' : '') + (s.deposits ? '<span class="mute">إيداعات</span><span class="num">' + money(s.deposits) + '</span>' : '') + (s.cash_expenses ? '<span class="mute">مصروفات</span><span class="num">' + money(s.cash_expenses) + '</span>' : '') + '<b>النقد المتوقع في الدرج</b><b class="num">' + money(s.expected_cash) + '</b></div>';
   Views.shifts = () => {
@@ -100,10 +78,11 @@
     const open = st().shifts.filter(s => s.status === 'open' && seesBranch(s.branch_id));
     const closed = st().shifts.filter(s => s.status === 'closed' && seesBranch(s.branch_id)).sort((a, b) => b.closed_at < a.closed_at ? -1 : 1).slice(0, 40);
     const noShift = bs.filter(b => !open.some(s => s.branch_id === b.id));
-    return K.head('الصناديق', 'فتح وإقفال الصناديق، واستلام النقد منها') +
+    const canMove = can('admin', 'branch_manager');
+    return K.head('الصناديق', 'فتح وإقفال الصناديق، السحب والإيداع') +
       '<div class="grid g3">' + open.map(sh => { const s = API.shiftSummary(st(), sh); return '<div class="card stack"><div class="row between"><h2>' + esc(branchName(sh.branch_id)) + '</h2><span class="tag ok">مفتوح</span></div><div class="small mute">' + esc(sh.no) + '، ' + esc(sh.register_name) + '، فتحه ' + esc(staffName(sh.opened_by)) + '<br>' + dt(sh.opened_at) + '</div>' +
         shiftTot(sh, s) +
-        '<div class="row">' + (me().role !== 'accountant' ? '<button class="btn sm" data-w="' + sh.id + '">استلام نقد</button>' : '') + '<button class="btn sm" data-mv="' + sh.id + '">الحركة</button><button class="btn sm" data-ex="' + sh.id + '">مصروف</button>' + (me().role !== 'accountant' ? '<button class="btn sm pri" style="flex:1 0 100%" data-close-sh="' + sh.id + '">إقفال الصندوق</button>' : '') + '</div></div>'; }).join('') +
+        '<div class="row">' + (canMove ? '<button class="btn sm" data-w="' + sh.id + '">سحب</button><button class="btn sm" data-dp="' + sh.id + '">إيداع</button>' : '') + '<button class="btn sm" data-ex="' + sh.id + '">مصروف</button><button class="btn sm" data-x="' + sh.id + '">تقرير</button>' + (me().role !== 'accountant' ? '<button class="btn sm pri" style="flex:1 0 100%" data-close-sh="' + sh.id + '">إقفال الصندوق</button>' : '') + '</div></div>'; }).join('') +
       (me().role !== 'accountant' ? noShift.map(b => '<div class="card stack"><div class="row between"><h2>' + esc(b.name) + '</h2><span class="tag bad">مقفل</span></div><p class="mute small" style="margin:0">ما فيه صندوق مفتوح.</p><button class="btn gold" data-open="' + b.id + '">فتح الصندوق</button></div>').join('') : '') + '</div>' +
       '<div class="card" style="margin-top:14px"><h2>الصناديق المقفلة</h2>' + table(['الوردية', 'الفرع', 'الإقفال', 'المبيعات', 'المتوقع', 'المعدود', 'الفرق'], closed.map(sh => tr(['<b class="num">' + esc(sh.no) + '</b>', esc(branchName(sh.branch_id)), dt(sh.closed_at), '<span class="num">' + money((sh.totals || {}).sales_total) + '</span>', '<span class="num">' + money(sh.expected_cash) + '</span>', '<span class="num">' + money(sh.counted_cash) + '</span>', '<b class="num ' + (sh.cash_diff < 0 ? 'bad' : sh.cash_diff > 0 ? 'warn' : 'ok') + '">' + money(sh.cash_diff) + '</b>'], 'class="click" data-z="' + sh.id + '"', ['الوردية', 'الفرع', 'الإقفال', 'المبيعات', 'المتوقع', 'المعدود', 'الفرق'])), { stack: true }) + '</div>';
   };
@@ -112,7 +91,7 @@
     $$('[data-open]', m).forEach(b => b.onclick = () => openShiftDialog(b.dataset.open));
     $$('[data-close-sh]', m).forEach(b => b.onclick = () => closeShiftDialog(S(b.dataset.closeSh)));
     $$('[data-w]', m).forEach(b => b.onclick = () => cashMoveDialog(S(b.dataset.w), 'withdrawal'));
-    $$('[data-mv]', m).forEach(b => b.onclick = () => shiftDialog(S(b.dataset.mv)));
+    $$('[data-dp]', m).forEach(b => b.onclick = () => cashMoveDialog(S(b.dataset.dp), 'deposit'));
     $$('[data-ex]', m).forEach(b => b.onclick = () => expenseDialog(S(b.dataset.ex)));
     $$('[data-x]', m).forEach(b => b.onclick = () => zReport(S(b.dataset.x)));
     $$('[data-z]', m).forEach(b => b.onclick = () => zReport(S(b.dataset.z)));
@@ -170,18 +149,19 @@
 
   // ================= المصروفات =================
   function expenseDialog(sh) {
-    const cats = st().expense_categories, bs = visibleBranches(); let cat = null; const cash = sh ? API.shiftSummary(st(), sh).expected_cash : 0;
-    const d = modal('<h2>تسجيل مصروف' + (sh ? ' من الدرج' : '') + '</h2>' + (sh ? '<div class="chg"><span>الموجود في الدرج</span><span class="num">' + money(cash) + '</span></div>' : '<label class="f">الفرع<select id="eb">' + (isGlobal() ? '<option value="">الإدارة العامة</option>' : '') + bs.map(b => '<option value="' + b.id + '">' + esc(b.name) + '</option>').join('') + '</select></label>') +
-      '<label class="f">المبلغ المدفوع (ر.س)<input id="ea" inputmode="decimal" dir="ltr" autocomplete="off" style="font-size:24px;font-weight:600;min-height:56px"></label><div><div class="small mute" style="margin-bottom:6px">البند</div><div class="cat-g">' + cats.map(c => '<button type="button" data-c="' + c.id + '">' + esc(c.name) + '</button>').join('') + '</div></div><label class="f">التفاصيل<input id="en" placeholder="مثال: ضيافة عملاء، توصيل طلب"></label>' + (sh ? '' : '<label class="f">طريقة الدفع<select id="em"><option value="bank">تحويل من البنك</option><option value="mada">بطاقة</option><option value="cash">نقداً من الإدارة</option></select></label>') +
-      '<label class="sw-row"><span>معه فاتورة ضريبية<br><span class="small mute" id="vt">تنحسب ضريبتها ضمن ضريبة المدخلات</span></span><input type="checkbox" role="switch" id="ev"></label><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">حفظ المصروف</button></div>');
-    const A = $('#ea', d.el), V = $('#ev', d.el); const vat = () => V.checked ? r2(n2(A.value) * 15 / 115) : 0; const upd = () => { $('#vt', d.el).textContent = V.checked && n2(A.value) ? 'منها ضريبة ' + money(vat()) + ' ر.س' : 'تنحسب ضريبتها ضمن ضريبة المدخلات'; }; A.oninput = V.onchange = upd;
-    $$('[data-c]', d.el).forEach(b => b.onclick = () => { cat = b.dataset.c; $$('[data-c]', d.el).forEach(x => x.classList.toggle('on', x === b)); });
+    const cats = st().expense_categories; const bs = visibleBranches();
+    const fromDrawer = !!sh;
+    const d = modal('<h2>تسجيل مصروف' + (sh ? ' من صندوق ' + esc(branchName(sh.branch_id)) : '') + '</h2>' + (sh ? '' : '<label class="f">الفرع<select id="eb">' + (isGlobal() ? '<option value="">الإدارة العامة</option>' : '') + bs.map(b => '<option value="' + b.id + '">' + esc(b.name) + '</option>').join('') + '</select></label>') +
+      '<label class="f">البند<select id="ec">' + cats.map(c => '<option value="' + c.id + '">' + esc(c.name) + '</option>').join('') + '</select></label><div class="grid g2"><label class="f">المبلغ شامل الضريبة<input id="ea" inputmode="decimal"></label><label class="f">منها ضريبة (إن وُجدت فاتورة ضريبية)<input id="ev" inputmode="decimal" value="0"></label></div>' +
+      (fromDrawer ? '' : '<label class="f">طريقة الدفع<select id="em"><option value="bank">تحويل من البنك</option><option value="mada">بطاقة</option><option value="cash">نقداً من الإدارة</option></select></label>') + '<label class="f">ملاحظة<input id="en"></label><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">حفظ</button></div>');
+    const a = $('#ea', d.el), v = $('#ev', d.el);
+    a.oninput = () => { if (+v.dataset.auto !== 0) v.value = r2((+a.value || 0) * 15 / 115); };
+    v.dataset.auto = 0; v.oninput = () => v.dataset.auto = 0;
     $('#ok', d.el).onclick = async () => {
-      const a = n2(A.value); if (!(a > 0)) return toast('اكتب المبلغ', true); if (!cat) return toast('اختر بند المصروف', true); if (sh && a > cash) return toast('الموجود في الدرج ' + money(cash) + ' فقط', true);
-      try { await run('add_expense', { shift_id: sh ? sh.id : null, branch_id: sh ? sh.branch_id : ($('#eb', d.el).value || null), category_id: cat, amount: a, vat: vat(), pay_method: sh ? 'cash' : $('#em', d.el).value, note: $('#en', d.el).value.trim() }); d.close(); toast('انحفظ المصروف'); render(); } catch (e) { }
+      try { await run('add_expense', { shift_id: sh ? sh.id : null, branch_id: sh ? sh.branch_id : ($('#eb', d.el).value || null), category_id: $('#ec', d.el).value, amount: +a.value, vat: +v.value || 0, pay_method: sh ? 'cash' : $('#em', d.el).value, note: $('#en', d.el).value }); d.close(); toast('انحفظ المصروف'); render(); } catch (e) { }
     };
   }
-  Object.assign(K, { expenseDialog, cashMoveDialog, openShiftDialog, shiftDialog, openSale, findSale });
+  Object.assign(K, { expenseDialog, openShiftDialog, shiftDialog, openSale, findSale });
   Views.expenses = () => {
     const p = ui.exP || (ui.exP = periodOf('month'));
     const list = st().expenses.filter(e => (e.branch_id ? seesBranch(e.branch_id) : isGlobal()) && e.date >= p.from && e.date <= p.to).sort((a, b) => b.date < a.date ? -1 : 1);
@@ -190,7 +170,7 @@
     const tot = r2(list.reduce((a, e) => a + +e.amount, 0));
     const H = ['الرقم', 'التاريخ', 'الفرع', 'البند', 'المبلغ', 'الضريبة', 'الدفع', 'ملاحظة'];
     const canAdd = can('admin', 'accountant', 'branch_manager');
-    return K.head('المصروفات', 'الإجمالي ' + money(tot) + ' ر.س', canAdd ? '<button class="btn pri" id="addEx">مصروف جديد</button>' + K.exportBtn('المصروفات') : '<a class="btn pri" href="#pos">مصروف من الدرج</a>') + periodChips(p, np => { ui.exP = np; render(); }) +
+    return K.head('المصروفات', 'الإجمالي ' + money(tot) + ' ر.س', canAdd ? '<button class="btn pri" id="addEx">مصروف جديد</button>' + K.exportBtn('المصروفات') : '<span class="small mute">الكاشير يسجل المصروف من شاشة الصناديق</span>') + periodChips(p, np => { ui.exP = np; render(); }) +
       '<div class="grid g2" style="margin-top:12px"><div class="card"><h2>حسب البند</h2><div style="margin-top:10px">' + bars(Object.entries(byCat).sort((a, b) => b[1] - a[1]), 'g') + '</div></div><div class="card kpi"><div class="l">إجمالي المصروفات</div><div class="v">' + sar(tot) + '</div><div class="small mute">منها ضريبة مدخلات ' + money(list.reduce((a, e) => a + +e.vat, 0)) + ' ر.س</div></div></div>' +
       '<div class="card" style="margin-top:14px">' + table(H, list.map(e => tr(['<b class="num">' + esc(e.no) + '</b>', esc(e.date), esc(e.branch_id ? branchName(e.branch_id) : 'الإدارة'), esc(cat(e.category_id)), sar(e.amount), '<span class="num">' + money(e.vat) + '</span>', (e.shift_id ? 'من الصندوق' : payName(e.pay_method)), esc(e.note || '')], '', H)), { stack: true, empty: 'ما فيه مصروفات في هذي الفترة' }) + '</div>';
   };

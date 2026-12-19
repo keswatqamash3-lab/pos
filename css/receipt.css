@@ -25,9 +25,3 @@
 .rcp.a4 .foot{margin-top:auto;padding-top:8mm;border-top:1px solid #ddd}
 .rcp td,.rcp th{color:#000}.rcp.w58 .gt{font-size:13px}.rcp .gt>span{white-space:nowrap}
 .rcp:not(.a4) th{background:none}.rcp .gt{flex-wrap:wrap;column-gap:2mm}.rcp .gt>span:last-child{margin-inline-start:auto}.rcp:not(.a4) .gt{font-size:13.5px}.rcp.w58 .gt{font-size:11.5px}.rcp.w58 .gt b{font-size:14px}
-
-/* ملصقات الباركود */
-.lab{box-sizing:border-box;background:#fff;color:#000;font-family:Readex,system-ui,sans-serif;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:1mm 2mm;width:50mm;height:25mm;direction:rtl;break-after:page;break-inside:avoid;line-height:1.25}
-.lab b{font-size:8.5px;font-weight:600;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.lab .bc{width:100%;height:9mm;margin:.6mm 0 .2mm}.lab .bc svg{width:100%;height:100%;display:block}.lab .n{direction:ltr;unicode-bidi:isolate;font-size:8px;letter-spacing:.4px}.lab strong{font-size:10.5px;font-weight:700}.lab strong .n{font-size:12px;letter-spacing:0}
-.lab.l40x30{width:40mm;height:30mm}.lab.l40x30 .bc{height:11mm}.lab.l58x30{width:58mm;height:30mm}.lab.l58x30 .bc{height:12mm}.lab.l58x30 b{font-size:10px}
-.labs.sheet{width:210mm;display:grid;grid-template-columns:repeat(3,70mm);grid-auto-rows:37mm;direction:rtl}.lab.la4{width:70mm;height:37mm;padding:3mm 6mm;break-after:auto}.lab.la4 .bc{height:13mm}.lab.la4 b{font-size:10.5px}

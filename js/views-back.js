@@ -16,6 +16,41 @@
     return () => $$('.row', box).map(r => ({ product_id: $('.ip', r).value, qty: +String($('.iq', r).value).replace(',', '.'), unit_cost: withCost ? +$('.ic', r).value : undefined })).filter(i => i.qty > 0);
   }
 
+  // ================= المخزون =================
+  Views.stock = () => {
+    const whs = visibleWarehouses(); const wid = ui.stW && whs.some(w => w.id === ui.stW) ? ui.stW : (whs.find(w => w.branch_id === me().branch_id) || whs[0]).id; ui.stW = wid;
+    const tab = ui.stTab || 'bal'; const q = (ui.stQ || '').trim();
+    let body = '';
+    if (tab === 'bal') {
+      const list = st().products.filter(p => !q || p.name.includes(q) || p.sku.includes(q) || (p.barcode || '').includes(q));
+      const H = ['الصنف', 'الرمز', 'الفئة', 'الرصيد', 'التكلفة', 'القيمة', ''];
+      const val = r2(list.reduce((a, p) => a + stockQ(wid, p.id) * p.cost, 0));
+      body = '<div class="row between" style="margin-bottom:10px"><input id="stQ" placeholder="بحث" value="' + esc(q) + '" style="max-width:320px"><b>قيمة المخزون بالتكلفة: ' + sar(val) + '</b></div>' +
+        table(H, list.map(p => { const s = stockQ(wid, p.id); return tr(['<span class="row" style="flex-wrap:nowrap">' + swatch(p, '', 'width:30px;height:30px;border-radius:6px;flex:none') + '<span>' + esc(p.name) + '</span></span>', '<span class="num small">' + esc(p.sku) + '</span>', esc(p.category), '<b class="num ' + (s <= 0 ? 'bad' : s <= (p.unit === 'متر' ? 10 : 3) ? 'warn' : '') + '">' + qtyf(s) + '</b> ' + esc(p.unit), '<span class="num">' + money(p.cost) + '</span>', '<span class="num">' + money(s * p.cost) + '</span>', writableWh().some(w => w.id === wid) ? '<button class="btn sm" data-adj="' + p.id + '">جرد</button>' : ''], '', H); }), { stack: true });
+    } else if (tab === 'all') {
+      const H = ['الصنف'].concat(whs.map(w => w.name.replace('مستودع ', ''))).concat(['الإجمالي']);
+      body = table(H, st().products.map(p => tr([esc(p.name)].concat(whs.map(w => '<span class="num">' + qtyf(stockQ(w.id, p.id)) + '</span>')).concat(['<b class="num">' + qtyf(whs.reduce((a, w) => a + stockQ(w.id, p.id), 0)) + '</b>']))));
+    } else {
+      const T = { opening: 'رصيد افتتاحي', purchase: 'مشتريات', sale: 'بيع', sale_return: 'مرتجع بيع', transfer_out: 'تحويل صادر', transfer_in: 'تحويل وارد', adjust: 'جرد' };
+      const lz = API.live ? API.lazy('moves', [wid], render) : null;
+      const mv = lz ? lz.data || [] : st().stock_moves.filter(m => m.warehouse_id === wid).slice(-200).reverse();
+      const H = ['الوقت', 'الصنف', 'الحركة', 'الكمية'];
+      body = table(H, mv.map(m => tr([dt(m.at), esc(prod(m.product_id).name), T[m.move_type] || m.move_type, '<b class="num ' + (m.qty < 0 ? 'bad' : 'ok') + '">' + (m.qty > 0 ? '+' : '') + qtyf(m.qty) + '</b>'], '', H)), { stack: true, empty: lz && lz.loading ? 'جاري التحميل…' : lz && lz.error ? esc(lz.error) : '' });
+    }
+    return K.head('المخزون', '', exportBtn('المخزون')) + '<div class="row" style="margin-bottom:10px"><select id="stW" style="max-width:340px">' + whOptions(whs, wid) + '</select></div>' +
+      '<div class="tabs"><button data-t="bal" class="' + (tab === 'bal' ? 'on' : '') + '">الأرصدة</button>' + (whs.length > 1 ? '<button data-t="all" class="' + (tab === 'all' ? 'on' : '') + '">كل المستودعات</button>' : '') + '<button data-t="mv" class="' + (tab === 'mv' ? 'on' : '') + '">حركة المخزون</button></div><div class="card">' + body + '</div>';
+  };
+  Views.stock_bind = m => {
+    $('#stW', m).onchange = e => { ui.stW = e.target.value; render(); };
+    $$('[data-t]', m).forEach(b => b.onclick = () => { ui.stTab = b.dataset.t; render(); });
+    const q = $('#stQ', m); if (q) q.oninput = () => { ui.stQ = q.value; clearTimeout(ui.sT); ui.sT = setTimeout(() => { render(); const n = $('#stQ'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 300); };
+    $$('[data-adj]', m).forEach(b => b.onclick = () => {
+      const p = prod(b.dataset.adj); const cur = stockQ(ui.stW, p.id);
+      const d = modal('<h2>جرد: ' + esc(p.name) + '</h2><p class="mute">' + esc(whName(ui.stW)) + ' · الرصيد في النظام ' + qtyf(cur) + ' ' + esc(p.unit) + '</p><label class="f">الكمية الفعلية بعد العد<input id="cq" inputmode="decimal" value="' + qtyf(cur) + '"></label><label class="f">ملاحظة<input id="cn" value="جرد دوري"></label><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">حفظ الجرد</button></div>');
+      $('#ok', d.el).onclick = async () => { try { await run('adjust_stock', ui.stW, p.id, +$('#cq', d.el).value, $('#cn', d.el).value); d.close(); toast('انحفظ الجرد وانعمل قيد التسوية'); App.keepScroll = true; render(); } catch (e) { } };
+    });
+  };
+
   // ================= التحويلات =================
   Views.transfers = () => {
     const mine = visibleWarehouses().map(w => w.id);
@@ -36,6 +71,22 @@
   };
 
   // ================= المشتريات والموردون =================
+  Views.purchases = () => {
+    const tab = ui.puTab || 'po'; const mine = visibleWarehouses().map(w => w.id);
+    const sup = id => (st().suppliers.find(s => s.id === id) || {}).name;
+    let body;
+    if (tab === 'po') {
+      const list = st().purchases.filter(p => isGlobal() || mine.includes(p.warehouse_id)).slice().reverse();
+      const H = ['الرقم', 'المورد', 'فاتورة المورد', 'المستودع', 'التاريخ', 'قبل الضريبة', 'الضريبة', 'الإجمالي', 'الدفع'];
+      body = table(H, list.map(p => tr(['<b class="num">' + esc(p.no) + '</b>', esc(sup(p.supplier_id)), '<span class="num">' + esc(p.supplier_invoice_no || '') + '</span>', esc(whName(p.warehouse_id)), esc(p.date), '<span class="num">' + money(p.subtotal) + '</span>', '<span class="num">' + money(p.vat) + '</span>', sar(p.total), payName(p.pay_method)], 'class="click" data-po="' + p.id + '"', H)), { stack: true, empty: 'ما فيه فواتير مشتريات' });
+    } else {
+      const H = ['المورد', 'الرقم الضريبي', 'الجوال', 'المدينة', 'المستحق له', ''];
+      body = table(H, st().suppliers.map(s => tr([esc(s.name), '<span class="num">' + esc(s.vat_number || '') + '</span>', '<span class="num">' + esc(s.phone || '') + '</span>', esc(s.city || ''), sar(s.balance || 0), isGlobal() ? '<span class="row"><button class="btn sm" data-stm="' + s.id + '">كشف حساب</button>' + (+s.balance > 0 ? '<button class="btn sm pri" data-pays="' + s.id + '">سداد</button>' : '') + '</span>' : ''], can('admin') ? 'class="click" data-sup="' + s.id + '"' : '', H)), { stack: true, empty: 'أضف أول مورد لتسجيل المشتريات' });
+    }
+    const canAdd = can('admin', 'accountant', 'warehouse', 'branch_manager');
+    return K.head('المشتريات والموردون', 'استلام فواتير الموردين في المستودع', (canAdd ? '<button class="btn pri" id="newPo">فاتورة مشتريات</button>' : '') + (can('admin') ? '<button class="btn" id="newSup">مورد جديد</button>' : '')) +
+      '<div class="tabs"><button data-t="po" class="' + (tab === 'po' ? 'on' : '') + '">فواتير المشتريات</button><button data-t="sup" class="' + (tab === 'sup' ? 'on' : '') + '">الموردون</button></div><div class="card">' + body + '</div>';
+  };
   function supplierDialog(s) {
     s = s || {};
     const d = modal('<h2>' + (s.id ? 'تعديل مورد' : 'مورد جديد') + '</h2><label class="f">الاسم<input id="sn" value="' + esc(s.name || '') + '"></label><div class="grid g2"><label class="f">الرقم الضريبي<input id="sv" inputmode="numeric" value="' + esc(s.vat_number || '') + '"></label><label class="f">الجوال<input id="sp" inputmode="tel" value="' + esc(s.phone || '') + '"></label></div><label class="f">المدينة<input id="sc" value="' + esc(s.city || '') + '"></label><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">حفظ</button></div>');
@@ -46,13 +97,29 @@
     $('#ok', d.el).onclick = async () => { try { const p = await run('pay_supplier', { supplier_id: s.id, amount: +K.digits($('#am', d.el).value) || 0, pay_method: $('#pm', d.el).value, date: $('#pd', d.el).value, reference: $('#rf', d.el).value, note: $('#nt', d.el).value }); d.close(); toast('تسجل السداد ' + p.no); render(); } catch (e) { } };
   }
   function statement(s) {
-    const L = st().purchases.filter(p => p.supplier_id === s.id && p.status !== 'void').map(p => [p.date, 'مشتريات ' + p.no + (p.supplier_invoice_no ? ' (' + p.supplier_invoice_no + ')' : ''), +p.total - +p.paid, 0, +p.total]).concat((st().supplier_payments || []).filter(p => p.supplier_id === s.id).map(p => [p.date, 'سداد ' + p.no + (p.reference ? ' (' + p.reference + ')' : ''), 0, +p.amount])).sort((a, b) => a[0] < b[0] ? -1 : 1);
+    const L = st().purchases.filter(p => p.supplier_id === s.id).map(p => [p.date, 'مشتريات ' + p.no + (p.supplier_invoice_no ? ' (' + p.supplier_invoice_no + ')' : ''), +p.total - +p.paid, 0, +p.total]).concat((st().supplier_payments || []).filter(p => p.supplier_id === s.id).map(p => [p.date, 'سداد ' + p.no + (p.reference ? ' (' + p.reference + ')' : ''), 0, +p.amount])).sort((a, b) => a[0] < b[0] ? -1 : 1);
     let bal = r2(+s.balance - L.reduce((a, x) => a + x[2] - x[3], 0)); const open0 = bal;
     const rows = (Math.abs(open0) > 0.004 ? [tr(['', 'رصيد سابق', '', '', '<b class="num">' + money(open0) + '</b>'])] : []).concat(L.map(x => { bal = r2(bal + x[2] - x[3]); return tr(['<span class="num">' + x[0] + '</span>', esc(x[1]) + (x[4] && !x[2] ? ' <span class="tag">مدفوعة نقداً أو بنك</span>' : ''), x[2] ? '<span class="num">' + money(x[2]) + '</span>' : '', x[3] ? '<span class="num">' + money(x[3]) + '</span>' : '', '<b class="num">' + money(bal) + '</b>']); }));
     const d = modal('<div class="row between"><h2>كشف حساب ' + esc(s.name) + '</h2><button class="btn sm ghost" data-close>إغلاق</button></div>' + table(['التاريخ', 'البيان', 'له', 'عليه', 'الرصيد'], rows, { empty: 'ما فيه حركة على هذا المورد' }) + '<div class="row"><button class="btn sm" id="sx">' + icon('down') + 'تصدير إكسل</button></div>', { wide: true, noFocus: true });
     $('#sx', d.el).onclick = () => { let b = open0; K.csv('كشف حساب ' + s.name, [['التاريخ', 'البيان', 'له', 'عليه', 'الرصيد']].concat(L.map(x => [x[0], x[1], x[2], x[3], b = r2(b + x[2] - x[3])]))); };
   }
-  Object.assign(K, { supplierDialog, paySupplier, statement });
+  Views.purchases_bind = m => {
+    $$('[data-t]', m).forEach(b => b.onclick = () => { ui.puTab = b.dataset.t; render(); });
+    $$('[data-stm]', m).forEach(b => b.onclick = e => { e.stopPropagation(); statement(st().suppliers.find(s => s.id === b.dataset.stm)); });
+    $$('[data-pays]', m).forEach(b => b.onclick = e => { e.stopPropagation(); paySupplier(st().suppliers.find(s => s.id === b.dataset.pays)); });
+    $$('[data-sup]', m).forEach(r => r.onclick = () => supplierDialog(st().suppliers.find(s => s.id === r.dataset.sup)));
+    $$('[data-po]', m).forEach(r => r.onclick = () => { const p = st().purchases.find(x => x.id === r.dataset.po); const its = st().purchase_items.filter(i => i.purchase_id === p.id); modal('<div class="row between"><h2>' + esc(p.no) + '</h2><button class="btn sm" data-close>إغلاق</button></div>' + table(['الصنف', 'الكمية', 'التكلفة', 'الإجمالي'], its.map(i => tr([esc(prod(i.product_id).name), qtyf(i.qty), money(i.unit_cost), money(i.line_total)]))) + '<div class="tot"><span>قبل الضريبة</span><b class="num">' + money(p.subtotal) + '</b><span>الضريبة</span><b class="num">' + money(p.vat) + '</b><span>الإجمالي</span><b class="num">' + money(p.total) + '</b><span>المدفوع</span><b class="num">' + money(p.paid) + '</b></div>', { noFocus: true }); });
+    const ns = $('#newSup', m); if (ns) ns.onclick = () => supplierDialog();
+    const np = $('#newPo', m); if (!np) return;
+    np.onclick = () => {
+      const whs = me().role === 'accountant' ? st().warehouses : writableWh();
+      const d = modal('<h2>فاتورة مشتريات</h2><div class="grid g2"><label class="f">المورد<select id="ps">' + st().suppliers.map(s => '<option value="' + s.id + '">' + esc(s.name) + '</option>').join('') + '</select></label><label class="f">يدخل في<select id="pw">' + whOptions(whs, (whs.find(w => !w.branch_id) || whs[0]).id) + '</select></label><label class="f">رقم فاتورة المورد<input id="pn"></label><label class="f">الدفع<select id="pm"><option value="credit">آجل (على حساب المورد)</option><option value="bank">تحويل بنكي</option><option value="cash">نقداً</option></select></label></div><div class="items stack"></div><button class="btn sm addi" type="button">+ صنف</button><div class="tot" id="pt"></div><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">استلام وحفظ</button></div>', { wide: true });
+      const items = itemRows(d.el, true);
+      const upd = () => { const s = r2(items().reduce((a, i) => a + i.qty * i.unit_cost, 0)); $('#pt', d.el).innerHTML = '<span>قبل الضريبة</span><b class="num">' + money(s) + '</b><span>الضريبة 15٪</span><b class="num">' + money(s * 0.15) + '</b><span>الإجمالي</span><b class="num">' + money(s * 1.15) + '</b>'; };
+      d.el.addEventListener('input', upd); d.el.addEventListener('click', () => setTimeout(upd)); upd();
+      $('#ok', d.el).onclick = async () => { try { await run('receive_purchase', { supplier_id: $('#ps', d.el).value, warehouse_id: $('#pw', d.el).value, supplier_invoice_no: $('#pn', d.el).value, pay_method: $('#pm', d.el).value, items: items() }); d.close(); toast('انحفظت الفاتورة ودخل المخزون'); render(); } catch (e) { } };
+    };
+  };
 
   // ================= الموظفون والعمولات =================
   function commissions(p, bid) {
@@ -180,8 +247,8 @@
       body = '<form id="sf" class="grid g2">' + F.map(([k, l]) => '<label class="f">' + l + '<input name="' + k + '" value="' + esc(s[k]) + '"></label>').join('') + '<label class="row"><input type="checkbox" name="allow_negative_stock"' + (s.allow_negative_stock ? ' checked' : '') + '> السماح بالبيع بالسالب</label><div class="row end" style="grid-column:1/-1"><button class="btn pri">حفظ</button></div></form><p class="small warn">الرقم الضريبي والسجل الحاليين أرقام عينة، تتغير ببياناتك قبل التشغيل.</p>';
     } else if (tab === 'br') {
       body = table(['الرمز', 'الفرع', 'المدينة', 'العنوان', 'المستودع'], st().branches.map(b => tr(['<span class="num">' + esc(b.code) + '</span>', esc(b.name), esc(b.city), esc(b.address || ''), esc((st().warehouses.find(w => w.branch_id === b.id) || {}).name || '')], 'class="click" data-br="' + b.id + '"'))) + '<div class="row" style="margin-top:10px"><button class="btn" id="newBr">فرع جديد</button></div><p class="small mute">كل فرع له مستودع خاص يتسوى معه، وفيه مستودع رئيسي للكل.</p>';
-    } else if (tab === 'ai') {
-      body = aiBody();
+    } else if (tab === 'pr') {
+      body = '<div class="row between" style="margin-bottom:8px"><input id="prQ" placeholder="ابحث في الأصناف" style="max-width:320px"><button class="btn pri" id="newPr">صنف جديد</button></div>' + table(['الرمز', 'الباركود', 'الصنف', 'الفئة', 'الوحدة', 'التكلفة', 'سعر البيع'], st().products.map(p => tr(['<span class="num small">' + esc(p.sku) + '</span>', '<span class="num small">' + esc(p.barcode || '') + '</span>', '<span class="row" style="flex-wrap:nowrap">' + swatch(p, '', 'width:30px;height:30px;border-radius:6px;flex:none') + '<span>' + esc(p.name) + (p.active ? '' : ' <span class="tag">مخفي</span>') + '</span></span>', esc(p.category), esc(p.unit), '<span class="num">' + money(p.cost) + '</span>', '<b class="num">' + money(p.price) + '</b>'], 'class="click" data-pr="' + p.id + '"')));
     } else if (tab === 'pay') {
       body = payBody();
     } else if (tab === 'inv') {
@@ -193,7 +260,7 @@
       body = '<div class="stack"><div class="row"><span class="tag warn">غير مربوط</span><b>الربط مع منصة فاتورة (المرحلة الثانية)</b></div><p>النظام جاهز من الآن بالحقول اللي تحتاجها الهيئة: معرّف UUID لكل فاتورة، عدّاد الفواتير ICV لكل فرع، تسلسل الـ Hash بين الفواتير، ورمز QR للمرحلة الأولى. عدد المستندات المحفوظة: <b class="num">' + n + '</b>.</p>' +
         '<ol><li>تسجيل كل كاشير كجهاز في بوابة فاتورة وأخذ رمز التفعيل (OTP) — خطوة منك من بوابة الهيئة.</li><li>إصدار شهادة الامتثال (CSID) والتشفير لكل جهاز.</li><li>تحويل الفاتورة لصيغة XML (UBL 2.1) وتوقيعها رقمياً.</li><li>رفع الفواتير المبسطة للهيئة خلال ٢٤ ساعة، والضريبية فورياً.</li></ol><p class="mute small">إلى أن يتم الربط، استمر على رواء للفواتير الرسمية.</p></div>';
     }
-    const TABS = [['co', 'المنشأة'], ['br', 'الفروع'], ['pay', 'طرق الدفع'], ['inv', 'الفاتورة والكاشير'], ['ai', 'قراءة الفواتير'], ['zatca', 'هيئة الزكاة']];
+    const TABS = [['co', 'المنشأة'], ['br', 'الفروع'], ['pr', 'الأصناف والأسعار'], ['pay', 'طرق الدفع'], ['inv', 'الفاتورة والكاشير'], ['zatca', 'هيئة الزكاة']];
     return K.head('الإعدادات') + '<div class="tabs">' + TABS.map(([k, l]) => '<button data-t="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div><div class="card">' + body + '</div>';
   };
   // ---------- الربط مع هيئة الزكاة ----------
@@ -236,10 +303,16 @@
     f.oninput = draw; draw(); $('#tp', m).onclick = () => K.printReceipt(ex, f.paper.value);
     f.onsubmit = async e => { e.preventDefault(); try { await run('save_settings', { options: read(), invoice_footer: f.footer.value.trim() }); toast('انحفظت إعدادات الفاتورة'); } catch (x) { } };
   }
-  function aiBody() {
-    if (!API.live) return '<p>في النسخة الحقيقية يتفعل هنا الربط مع الذكاء الاصطناعي. نسخة التجربة ترجع فاتورة مثال جاهزة.</p>';
-    const on = st().settings.ai_ready, z = API.lazy('ai', [], render), d = z.data;
-    return '<div class="stack" style="max-width:640px"><div class="row"><span class="tag ' + (on ? 'ok' : 'warn') + '">' + (on ? 'مفعّلة' : 'غير مفعّلة') + '</span><b>قراءة فواتير الموردين بالذكاء الاصطناعي</b></div><p class="mute" style="margin:0">القراءة تتم بنموذج Claude من شركة Anthropic، وصورة الفاتورة ترسل لهم للقراءة. تحتاج مفتاح API من حسابك، والتكلفة تنخصم من رصيد حسابك عندهم حسب الاستخدام.</p><ol style="margin:0"><li>افتح <a href="https://platform.claude.com" target="_blank" rel="noopener">platform.claude.com</a> وسجّل حساب.</li><li>اشحن رصيداً من صفحة Billing، وحدد سقفاً شهرياً.</li><li>من API Keys أنشئ مفتاحاً وانسخه.</li><li>الصقه هنا واضغط حفظ.</li></ol><form id="aif" class="stack"><label class="f">مفتاح API<input id="aik" type="password" autocomplete="off" dir="ltr" placeholder="sk-ant-..."></label><div class="row"><button class="btn pri">' + (on ? 'تغيير المفتاح' : 'حفظ وتفعيل') + '</button>' + (on ? '<button class="btn ghost danger" type="button" id="aix">إيقاف القراءة</button>' : '') + '</div></form><p class="small mute" style="margin:0">المفتاح ينحفظ مشفراً في الخادم، وما يظهر لأي أحد بعد الحفظ.</p>' + (d ? '<p style="margin:0">آخر 30 يوم: <b class="num">' + d.n + '</b> فاتورة مقروءة، بتكلفة تقريبية <b class="num">' + d.usd.toFixed(2) + '</b> دولار.</p>' : '') + '</div>';
+  // تصغير الصورة قبل الرفع: ٤٨٠ بكسل تكفي للكاشير
+  const shrink = file => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const k = Math.min(1, 480 / Math.max(i.width, i.height)); const c = document.createElement('canvas'); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(i.src); c.toBlob(b => b ? ok(b) : no(new Error('x')), 'image/jpeg', 0.82); }; i.onerror = () => no(new Error('x')); i.src = URL.createObjectURL(file); });
+  function productDialog(p) {
+    p = p || { unit: 'قطعة', category: 'أطقم صلاة', active: true };
+    const cats = ['أقمشة', 'أطقم صلاة', 'سجاد', 'بوكسات هدايا', 'إكسسوارات'];
+    const d = modal('<h2>' + (p.id ? 'تعديل صنف' : 'صنف جديد') + '</h2><label class="f">الاسم<input id="pn" value="' + esc(p.name || '') + '"></label><div class="grid g2"><label class="f">الرمز (SKU)<input id="ps" value="' + esc(p.sku || '') + '"></label><label class="f">الباركود<input id="pb" inputmode="numeric" value="' + esc(p.barcode || '') + '"></label><label class="f">الفئة<select id="pc">' + cats.map(c => '<option' + (c === p.category ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></label><label class="f">الوحدة<select id="pu">' + ['متر', 'قطعة', 'طقم', 'كرتون'].map(u => '<option' + (u === p.unit ? ' selected' : '') + '>' + u + '</option>').join('') + '</select></label><label class="f">التكلفة قبل الضريبة<input id="pt" inputmode="decimal" value="' + (p.cost || '') + '"></label><label class="f">سعر البيع شامل الضريبة<input id="pp" inputmode="decimal" value="' + (p.price || '') + '"></label></div><div class="row"><span id="pi">' + swatch(p, '', 'width:84px;height:64px;border-radius:10px') + '</span><label class="btn sm" style="position:relative">اختيار صورة<input type="file" id="pf" accept="image/*" style="position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0"></label><button class="btn sm ghost danger" type="button" id="px">إزالة الصورة</button></div><label class="row"><input type="checkbox" id="pa"' + (p.active ? ' checked' : '') + '> يظهر في نقطة البيع</label><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">حفظ</button></div>');
+    let img = p.image_url || null; const show = () => { $('#pi', d.el).innerHTML = swatch(Object.assign({}, p, { image_url: img }), '', 'width:84px;height:64px;border-radius:10px'); };
+    $('#px', d.el).onclick = () => { img = null; show(); };
+    $('#pf', d.el).onchange = async e => { const f = e.target.files[0]; if (!f) return; try { toast('جاري رفع الصورة…'); img = await API.uploadImage(await shrink(f)); show(); toast('ارتفعت الصورة، اضغط حفظ'); } catch (x) { toast(x.userMessage || 'تعذر رفع الصورة', true); } };
+    $('#ok', d.el).onclick = async () => { if (!$('#pn', d.el).value.trim() || !(+$('#pp', d.el).value > 0)) return toast('اكتب الاسم والسعر', true); try { await run('save_row', 'products', { id: p.id, name: $('#pn', d.el).value.trim(), sku: $('#ps', d.el).value.trim() || ('SKU-' + Date.now().toString().slice(-6)), barcode: $('#pb', d.el).value.trim() || null, category: $('#pc', d.el).value, unit: $('#pu', d.el).value, cost: +$('#pt', d.el).value || 0, price: +$('#pp', d.el).value, image_url: img, active: $('#pa', d.el).checked }); d.close(); render(); } catch (e) { } };
   }
   function branchDialog(b) {
     b = b || {};
@@ -249,13 +322,13 @@
   Views.settings_bind = m => {
     $$('[data-t]', m).forEach(b => b.onclick = () => { ui.seTab = b.dataset.t; render(); });
     const f = $('#sf', m); if (f) f.onsubmit = async e => { e.preventDefault(); const v = {}; new FormData(f).forEach((x, k) => v[k] = x); v.allow_negative_stock = !!f.allow_negative_stock.checked; v.cashier_max_discount_pct = +v.cashier_max_discount_pct || 0; try { await run('save_settings', v); toast('انحفظت الإعدادات'); } catch (x) { } };
-    const af = $('#aif', m); if (af) af.onsubmit = async e => { e.preventDefault(); const k = $('#aik', m); if (!k.value.trim()) return toast('الصق المفتاح أولاً', true); try { await run('ai_key', k.value.trim()); toast('تفعلت قراءة الفواتير'); render(); } catch (x) { } };
-    const ax = $('#aix', m); if (ax) ax.onclick = async () => { try { await run('ai_key', null); toast('توقفت القراءة وانحذف المفتاح'); render(); } catch (x) { } };
+    $$('[data-pr]', m).forEach(r => r.onclick = () => productDialog(prod(r.dataset.pr)));
     $$('[data-br]', m).forEach(r => r.onclick = () => branchDialog(st().branches.find(b => b.id === r.dataset.br)));
     $$('[data-onb]', m).forEach(b => b.onclick = () => onboardDialog(b.dataset.onb));
     const zf = $('#zfl', m); if (zf) zf.onclick = async () => { try { const r = await run('zatca_flush'); toast('انرسل ' + r.reported + (r.failed ? ' · تعذر ' + r.failed : '')); render(); } catch (e) { } };
+    const np = $('#newPr', m); if (np) np.onclick = () => productDialog();
     const nb = $('#newBr', m); if (nb) nb.onclick = () => branchDialog();
     if (ui.seTab === 'inv') bindReceipt(m); if (ui.seTab === 'pay') bindPay(m);
-
+    const pq = $('#prQ', m); if (pq) pq.oninput = () => { const q = pq.value.trim(); $$('[data-pr]', m).forEach(x => x.hidden = q && !x.textContent.includes(q)); };
   };
 })();

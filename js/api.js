@@ -36,11 +36,9 @@
     async signIn(id) { return DemoEngine.setUser(id); },
     async signOut() { DemoEngine.setUser(null); },
     me: () => DemoEngine.user(),
-    async call(name, ...args) { if (name === 'scan_invoice') await new Promise(r => setTimeout(r, 1500)); return DemoEngine.call(name, ...args); },
+    async call(name, ...args) { return DemoEngine.call(name, ...args); },
     async refresh() { },
     async reset() { DemoEngine.reset(); },
-    files: {}, async uploadInvoice(b, type) { const k = 'demo-' + Math.random().toString(36).slice(2) + (type === 'application/pdf' ? '.pdf' : '.jpg'); Demo.files[k] = URL.createObjectURL(b); return k; },
-    async fileUrl(p) { if (!Demo.files[p]) throw { userMessage: 'صور نسخة التجربة ما تنحفظ بعد تحديث الصفحة' }; return Demo.files[p]; },
     uploadImage: b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); }),
   };
 
@@ -49,11 +47,11 @@
   // المحاسبة وحركة المخزون كبيرة، فتُحسب/تُقرأ من القاعدة وقت فتح شاشتها (API.lazy).
   let floor = null; let sb = null, st = null, meRow = null, mark = null, syncing = null, gen = 0;
   const PAGE = 1000, DAYS = 31;
-  const FULL = ['settings', 'branches', 'warehouses', 'staff', 'products', 'stock', 'suppliers', 'accounts', 'expense_categories', 'zatca_devices', 'payment_methods', 'product_aliases'];
-  const KEYS = { stock: ['warehouse_id', 'product_id'], accounts: ['code'], payment_methods: ['code'], product_aliases: ['name'] };
+  const FULL = ['settings', 'branches', 'warehouses', 'staff', 'products', 'stock', 'suppliers', 'accounts', 'expense_categories', 'zatca_devices', 'payment_methods'];
+  const KEYS = { stock: ['warehouse_id', 'product_id'], accounts: ['code'], payment_methods: ['code'] };
   // الجدول: [عمود التغيير، كم يوم يُحمَّل]
-  const FEED = { shifts: ['updated_at', 120], sales: ['updated_at', DAYS], transfers: ['updated_at', 365], sale_items: ['created_at', DAYS], sale_payments: ['created_at', DAYS], cash_moves: ['created_at', DAYS], expenses: ['created_at', 62], purchases: ['updated_at', 365], purchase_items: ['created_at', 365], transfer_items: ['created_at', 365], supplier_payments: ['created_at', 365] };
-  const SORT = { purchases: 'created_at', shifts: 'opened_at', sales: 'at', transfers: 'sent_at' };
+  const FEED = { shifts: ['updated_at', 120], sales: ['updated_at', DAYS], transfers: ['updated_at', 365], sale_items: ['created_at', DAYS], sale_payments: ['created_at', DAYS], cash_moves: ['created_at', DAYS], expenses: ['created_at', 62], purchases: ['created_at', 365], purchase_items: ['created_at', 365], transfer_items: ['created_at', 365], supplier_payments: ['created_at', 365] };
+  const SORT = { shifts: 'opened_at', sales: 'at', transfers: 'sent_at' };
 
   const AR = [
     [/duplicate key.*sku/i, 'الرمز (SKU) مستخدم لصنف ثاني'], [/duplicate key.*barcode/i, 'الباركود مستخدم لصنف ثاني'],
@@ -139,8 +137,6 @@
       const r = await sb.from('stock_moves').select('*').eq('warehouse_id', wid).order('at', { ascending: false }).limit(200);
       if (r.error) throw fail(r.error); return r.data;
     },
-    async pmoves(pid) { const r = await sb.from('stock_moves').select('*').eq('product_id', pid).order('at', { ascending: false }).limit(60); if (r.error) throw fail(r.error); return r.data; },
-    async ai() { const r = await sb.from('ai_scans').select('ok, input_tokens, output_tokens').gte('created_at', ago(30)).limit(1000); if (r.error) throw fail(r.error); return { n: r.data.filter(x => x.ok).length, usd: r.data.reduce((a, x) => a + (x.input_tokens || 0) * 4e-6 + (x.output_tokens || 0) * 20e-6, 0) }; },
     async zatca() {
       const c = (...f) => f.reduce((x, [k, v]) => x.eq(k, v), sb.from('zatca_docs').select('sale_id', { count: 'exact', head: true }));
       const r = await Promise.all([c(), c(['status', 'signed']), c(['status', 'rejected']),
@@ -153,11 +149,7 @@
   const RPC = {
     open_shift: (b, r, o) => ({ p_branch_id: b, p_register_name: r, p_opening_cash: o }),
     close_shift: (s, c, n) => ({ p_shift_id: s, p_counted_cash: c, p_note: n }),
-    add_cash_move: (s, t, a, r, k, w) => ({ p_shift_id: s, p_type: t, p_amount: a, p_reason: r, p_kind: k || 'bank', p_receiver: w || null }),
-    save_product: p => ({ p_payload: p }),
-    delete_product: id => ({ p_product_id: id }),
-    change_stock: (w, p, d, n) => ({ p_warehouse_id: w, p_product_id: p, p_delta: d, p_note: n }),
-    void_purchase: (id, r) => ({ p_purchase_id: id, p_reason: r }),
+    add_cash_move: (s, t, a, r) => ({ p_shift_id: s, p_type: t, p_amount: a, p_reason: r }),
     post_sale: p => ({ p_payload: p }),
     return_sale: (id, items, m) => ({ p_sale_id: id, p_items: items, p_refund_method: m }),
     add_expense: p => ({ p_payload: p }),
@@ -167,7 +159,7 @@
     pay_supplier: p => ({ p_payload: p }),
     adjust_stock: (w, p, n, t) => ({ p_warehouse_id: w, p_product_id: p, p_counted_qty: n, p_note: t }),
   };
-  const FEEDBACK = { open_shift: 'shifts', close_shift: 'shifts', add_cash_move: 'cash_moves', post_sale: 'sales', return_sale: 'sales', add_expense: 'expenses', receive_purchase: 'purchases', send_transfer: 'transfers', receive_transfer: 'transfers', pay_supplier: 'supplier_payments', void_purchase: 'purchases' };
+  const FEEDBACK = { open_shift: 'shifts', close_shift: 'shifts', add_cash_move: 'cash_moves', post_sale: 'sales', return_sale: 'sales', add_expense: 'expenses', receive_purchase: 'purchases', send_transfer: 'transfers', receive_transfer: 'transfers', pay_supplier: 'supplier_payments' };
   async function fn(action, body, name) {
     const { data, error } = await sb.functions.invoke(name || 'accounts', { body: Object.assign({ action }, body) });
     if (!error) return data;
@@ -214,8 +206,6 @@
       if (name === 'zatca_flush') { const r = await fn('flush', {}, 'zatca'); lazy = {}; return r; }
       if (name === 'zatca_sign') { const s = st.sales.find(x => x.id === args[0]); await zatcaSign(s); return s; }
       if (name === 'create_staff' || name === 'set_password') { const r = await fn(name, args[0]); await sync().catch(() => { }); return r; }
-      if (name === 'scan_invoice') { const r = await fn('scan', { paths: args[0] }, 'invoice-ai'); lazy = {}; return r; }
-      if (name === 'ai_key') { const r = await fn(args[0] ? 'set_key' : 'remove_key', { key: args[0] }, 'invoice-ai'); st.settings.ai_ready = r.ready; lazy = {}; await sync(['settings']).catch(() => { }); return r; }
       if (name === 'save_row') {
         const [table, row] = args; const { id, ...v } = row;
         const r = id ? await sb.from(table).update(v).eq('id', id).select().single() : await sb.from(table).insert(v).select().single();
@@ -227,7 +217,7 @@
       for (let i = 0; ; i++) {
         r = await sb.rpc(name, RPC[name](...args));
         // انقطاع الشبكة أثناء البيع: نعيد بنفس client_ref فترجع نفس الفاتورة لو كانت انحفظت
-        if (r.error && (name === 'post_sale' || name === 'receive_purchase') && args[0].client_ref && fail(r.error).network && i < 2) { await new Promise(z => setTimeout(z, 1200)); continue; }
+        if (r.error && name === 'post_sale' && args[0].client_ref && fail(r.error).network && i < 2) { await new Promise(z => setTimeout(z, 1200)); continue; }
         break;
       }
       if (r.error) throw fail(r.error);
@@ -235,7 +225,7 @@
       if (FEEDBACK[name] && st) merge(st, FEEDBACK[name], [row]);
       lazy = {};
       // العملية انحفظت في القاعدة؛ لو فشلت المزامنة بعدها لا نعتبرها فاشلة
-      for (let i = 0; i < 3; i++) { try { await sync(['stock', 'products', 'suppliers'].concat(name === 'receive_purchase' ? ['product_aliases'] : [])); break; } catch (e) { await new Promise(z => setTimeout(z, 800)); } }
+      for (let i = 0; i < 3; i++) { try { await sync(['stock', 'products', 'suppliers']); break; } catch (e) { await new Promise(z => setTimeout(z, 800)); } }
       return row;
     },
     // فترة أقدم من المحمَّل: تُسحب من القاعدة مرة واحدة وتبقى في الذاكرة
@@ -255,11 +245,6 @@
       const name = Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + '.jpg'; const { error } = await sb.storage.from('products').upload(name, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
       if (error) throw fail(/policy|denied|unauthor/i.test(error.message) ? 'رفع الصور للمالك فقط' : error); return sb.storage.from('products').getPublicUrl(name).data.publicUrl;
     },
-    async uploadInvoice(blob, type) {
-      const name = meRow.id + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + (type === 'application/pdf' ? '.pdf' : '.jpg'); const { error } = await sb.storage.from('invoices').upload(name, blob, { contentType: type });
-      if (error) throw fail(/policy|denied|unauthor/i.test(error.message) ? 'رفع فواتير الشراء غير متاح لصلاحيتك' : /size/i.test(error.message) ? 'الملف كبير جداً' : error); return name;
-    },
-    async fileUrl(p) { const { data, error } = await sb.storage.from('invoices').createSignedUrl(p, 3600); if (error) throw fail(/not found|denied|policy/i.test(error.message) ? 'ليس لديك صلاحية لهذه العملية' : error); return data.signedUrl; },
     refresh: () => meRow ? sync() : Promise.resolve(false),
     // يرجع البيانات لو محملة، وإلا يطلبها ويستدعي done بعد وصولها
     lazy(kind, args, done) {
