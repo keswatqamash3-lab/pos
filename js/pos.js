@@ -36,8 +36,13 @@
     $('#cats').innerHTML = [''].concat(cats).map(x => '<button class="chip' + (cat === x ? ' on' : '') + '" data-cat="' + esc(x) + '">' + esc(x || 'كل الأصناف') + '</button>').join('');
     $$('#cats [data-cat]').forEach(b => b.onclick = () => { ui.posCat = b.dataset.cat; drawGrid(); });
     const words = q.split(/\s+/).filter(Boolean); const list = act.filter(p => (!cat || p.category === cat) && words.every(w => norm(p.name + ' ' + p.sku + ' ' + (p.barcode || '')).includes(w)));
-    $('#pg').innerHTML = list.length ? list.slice(0, 400).map(p => { const s = stockOf(p.id); return '<button class="prod' + (s <= 0 ? ' out' : '') + '" data-p="' + p.id + '">' + swatch(p, inCart[p.id] ? '<span class="q num">' + qtyf(inCart[p.id]) + '</span>' : '') + '<span class="b"><b>' + esc(p.name) + '</b><span class="s"><span class="p num">' + money(p.price) + '</span><span class="small mute">' + (s <= 0 ? 'نفد' : '<span class="num">' + qtyf(s) + '</span> ' + esc(p.unit)) + '</span></span></span></button>'; }).join('') : '<div class="empty" style="grid-column:1/-1">ما لقينا صنف بهذا الاسم. جرّب كلمة أقصر أو امسح الباركود.</div>';
-    $$('#pg [data-p]').forEach(b => b.onclick = () => pick(prod(b.dataset.p)));
+    // ألوان الصنف الواحد تظهر ببطاقة واحدة
+    const gm = new Map(); list.forEach(p => { const k = p.model_id || p.id; gm.has(k) ? gm.get(k).push(p) : gm.set(k, [p]); }); const cards = [...gm.values()];
+    $('#pg').innerHTML = cards.length ? cards.slice(0, 400).map(v => {
+      const p = v[0], many = v.length > 1, s = r2(v.reduce((a, x) => a + Math.max(0, stockOf(x.id)), 0)), c = r2(v.reduce((a, x) => a + (inCart[x.id] || 0), 0)), ps = v.map(x => +x.price), lo = Math.min(...ps), hi = Math.max(...ps); const im = many ? (p.images || [])[0] || (v.find(x => x.image_url) || {}).image_url : p.image_url; const cols = [...new Map(v.filter(x => x.color).map(x => [x.color, x])).values()];
+      return '<button class="prod' + (s <= 0 ? ' out' : '') + '" data-p="' + p.id + '"' + (many ? ' data-many="1"' : '') + '>' + swatch(Object.assign({}, p, { image_url: im }), c ? '<span class="q num">' + qtyf(c) + '</span>' : '') + '<span class="b"><b>' + esc(many ? p.model_name : p.name) + '</b>' + (many ? '<span class="dots">' + cols.slice(0, 6).map(x => '<i class="cdot' + (x.color_hex ? '' : ' none') + '"' + (x.color_hex ? ' style="background:' + esc(x.color_hex) + '"' : '') + '></i>').join('') + '<span class="small mute">' + (cols.length > 6 ? '+' + (cols.length - 6) : cols.length ? '' : v.length + ' مقاسات') + '</span></span>' : '') + '<span class="s"><span>' + (hi > lo ? '<span class="small mute">من </span>' : '') + '<span class="p num">' + money(lo) + '</span></span><span class="small mute">' + (s <= 0 ? 'نفد' : '<span class="num">' + qtyf(s) + '</span> ' + esc(p.unit)) + '</span></span></span></button>';
+    }).join('') : '<div class="empty" style="grid-column:1/-1">ما لقينا صنف بهذا الاسم. جرّب كلمة أقصر أو امسح الباركود.</div>';
+    $$('#pg [data-p]').forEach(b => b.onclick = () => b.dataset.many ? colorDialog(gm.get(prod(b.dataset.p).model_id)) : pick(prod(b.dataset.p)));
   }
   function drawCart() {
     const c = getCart(), t = totals(), sh = K.openShiftOf(posBranch()), o = opt(); const sp = c.salesperson_id; const needSp = o.requireSales && !sp && c.items.length;
@@ -64,6 +69,10 @@
     const c = getCart(); const ex = c.items.find(i => i.product_id === p.id); if (ex) { ex.qty = r2(+ex.qty + qty); refit(ex); } else c.items.push({ product_id: p.id, qty, discount: 0 });
     beep(true); const left = stockOf(p.id) - c.items.find(i => i.product_id === p.id).qty; if (left < 0 && !st().settings.allow_negative_stock) toast('المتوفر من ' + p.name + ' أقل من الكمية المطلوبة', true);
     changed(); const l = $('#lines'); if (l) l.scrollTop = ex ? l.scrollTop : l.scrollHeight;
+  }
+  function colorDialog(v) {
+    const p = v[0], one = new Set(v.map(x => +x.price)).size === 1; const d = modal('<div class="row between"><div><h2>' + esc(p.model_name) + '</h2>' + (one ? '<span class="mute small"><span class="num">' + money(p.price) + '</span> ر.س لكل ' + esc(p.unit) + '</span>' : '') + '</div><button class="btn sm ghost" data-close>إلغاء</button></div><div class="vpick">' + v.map(x => { const s = stockOf(x.id); return '<button data-v="' + x.id + '" class="' + (s <= 0 ? 'out' : '') + '">' + swatch(x) + '<span><b>' + esc([x.color, x.size].filter(Boolean).join('، ') || x.name) + '</b><span class="small mute">' + (one ? '' : '<b class="num" style="display:inline">' + money(x.price) + '</b>، ') + (s <= 0 ? 'نفد' : '<span class="num">' + qtyf(s) + '</span> ' + esc(x.unit)) + '</span></span></button>'; }).join('') + '</div>', { wide: v.length > 6, noFocus: true });
+    $$('[data-v]', d.el).forEach(b => b.onclick = () => { d.close(); pick(prod(b.dataset.v)); });
   }
   function pick(p) { p.unit === 'متر' ? padDialog(p.name, 'عدد الأمتار', 1, [0.5, 1, 1.5, 2, 2.5, 3, 4, 5], v => add(p, v), '<p class="mute" style="margin:0">سعر المتر <b class="num">' + money(p.price) + '</b> ر.س، والمتوفر <b class="num">' + qtyf(stockOf(p.id)) + '</b> متر</p>') : add(p, 1); }
 
@@ -187,7 +196,7 @@
   Views.pos_bind = () => {
     const q = $('#posQ'); drawGrid(); drawCart(); const wide = window.matchMedia('(min-width:821px) and (pointer:fine)').matches; if (wide) q.focus();
     q.oninput = () => { ui.posQ = q.value; drawGrid(); };
-    q.onkeydown = e => { if (e.key !== 'Enter' || !q.value.trim()) return; e.preventDefault(); if (scan(q.value)) return; const c = $$('#pg [data-p]'); if (c.length === 1) { const p = prod(c[0].dataset.p); ui.posQ = ''; q.value = ''; drawGrid(); pick(p); } else if (!c.length) { beep(false); toast('ما فيه صنف بهذا الباركود: ' + q.value.trim(), true); q.select(); } };
+    q.onkeydown = e => { if (e.key !== 'Enter' || !q.value.trim()) return; e.preventDefault(); if (scan(q.value)) return; const c = $$('#pg [data-p]'); if (c.length === 1) { const one = c[0]; q.value = ''; one.click(); ui.posQ = ''; drawGrid(); } else if (!c.length) { beep(false); toast('ما فيه صنف بهذا الباركود: ' + q.value.trim(), true); q.select(); } };
     const b = $('#posB'); if (b) b.onchange = () => { ui.posBranch = b.value; cart = null; render(); };
     $('#posMenu').onclick = () => K.drawer(); $('#heldB').onclick = heldDialog; const os = $('#openSh'); if (os) os.onclick = () => K.openShiftDialog(posBranch()); const ps = $('#posSh'); if (ps) ps.onclick = () => K.shiftDialog(K.openShiftOf(posBranch()));
     $('#lastB').onclick = salesDialogList; const pe = $('#posEx'); if (pe) { pe.onclick = () => K.expenseDialog(K.openShiftOf(posBranch())); $('#posHo').onclick = () => K.cashMoveDialog(K.openShiftOf(posBranch()), 'withdrawal'); }

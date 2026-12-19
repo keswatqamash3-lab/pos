@@ -2,7 +2,7 @@
 // يُستخدم فقط في وضع المعاينة. في التشغيل الحقيقي تنفذ قاعدة البيانات هذه العمليات.
 (function () {
   'use strict';
-  const KEY = 'kiswa-pos-demo-v3';
+  const KEY = 'kiswa-pos-demo-v4';
   const r2 = n => Math.round((+n + Number.EPSILON) * 100) / 100;
   const r3 = n => Math.round((+n + Number.EPSILON) * 1000) / 1000;
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
@@ -273,11 +273,44 @@
   function save_product(v) {
     need('admin'); const x = v.id && product(v.id); if (!(v.name || '').trim()) err('اكتب اسم الصنف'); let bar = (v.barcode || '').trim() || null; if (bar === 'auto') bar = newBarcode(); const dup = bar && S.products.find(p => p.barcode === bar && p.id !== v.id); if (dup) err('الباركود ' + bar + ' مستخدم للصنف: ' + dup.name);
     const sku = (v.sku || '').trim() || (x && x.sku) || newSku(); if (S.products.some(p => p.sku === sku && p.id !== v.id)) err('الرمز ' + sku + ' مستخدم لصنف ثاني'); if (x && x.unit !== v.unit && S.stock_moves.some(m => m.product_id === x.id)) err('ما يمكن تغيير الوحدة بعد وجود حركة على الصنف. أضف صنفاً جديداً بالوحدة الصحيحة');
-    const o = { sku, barcode: bar, name: v.name.trim(), category: v.category, unit: v.unit, cost: r2(v.cost || 0), price: r2(v.price || 0), active: v.active !== false, image_url: v.image_url || null, min_qty: v.min_qty === '' || v.min_qty == null ? null : +v.min_qty, note: v.note || null }; if (x) return Object.assign(x, o);
+    const o = { sku, barcode: bar, name: v.name.trim(), category: v.category, unit: v.unit, cost: r2(v.cost || 0), price: r2(v.price || 0), active: v.active !== false, image_url: v.image_url || null, min_qty: v.min_qty === '' || v.min_qty == null ? null : +v.min_qty, note: v.note || null };
+    ['model_id', 'model_name', 'color', 'color_hex', 'size'].forEach(k => { if (k in v) o[k] = (typeof v[k] === 'string' ? v[k].trim() : v[k]) || null; }); if (v.specs) o.specs = v.specs; if (v.images) o.images = v.images;
+    if (x) {
+      const was = x.cost; Object.assign(x, o); const by_ = {}; S.warehouses.forEach(w => { const q = stockOf(w.id, x.id); if (q) by_[w.branch_id || ''] = r3((by_[w.branch_id || ''] || 0) + q); });
+      if (was !== x.cost) Object.entries(by_).forEach(([b, q]) => { const a = r2(r2(q * x.cost) - r2(q * was)), m = Math.abs(a); if (a) journal(new Date().toISOString(), b || null, 'manual', x.id, 'تعديل رأس مال ' + x.name, a > 0 ? [['1200', m, 0], ['3100', 0, m]] : [['3100', m, 0], ['1200', 0, m]]); });
+      return x;
+    }
     (v.opening || []).forEach(w => +w.qty && checkQty(o, +w.qty)); const p = Object.assign({ id: uid() }, o); S.products.push(p); const now = new Date().toISOString();
     (v.opening || []).filter(w => +w.qty > 0).forEach(w => { move(now, w.warehouse_id, p.id, +w.qty, 'opening', 'stock_moves', null, p.cost, 'رصيد افتتاحي'); const a = r2(w.qty * p.cost); if (a) journal(now, null, 'manual', null, 'رصيد افتتاحي ' + p.name, [['1200', a, 0], ['3100', 0, a]]); }); return p;
   }
   function delete_product(id) { need('admin'); if (S.stock_moves.some(m => m.product_id === id) || S.sale_items.some(m => m.product_id === id)) err('الصنف له حركة سابقة فما ينحذف. أخفه من الكاشير بدل الحذف'); S.products.splice(S.products.findIndex(p => p.id === id), 1); return true; }
+  const full_ = (n, c, z) => [n, c, z].map(t => (t || '').trim()).filter(Boolean).join(' ');
+  function save_model(v) {
+    need('admin'); const name = (v.name || '').trim(); if (!name) err('اكتب اسم الصنف'); const L = v.variants || []; if (!L.length) err('أضف لوناً أو مقاساً واحداً على الأقل'); let mid = v.model_id || null;
+    if (mid || L.length > 1 || L.some(x => x.color || x.size)) { const k = L.map(x => (x.color || '').trim() + '|' + (x.size || '').trim()); if (new Set(k).size !== k.length) err('فيه لون ومقاس مكرر'); mid = mid || uid(); }
+    const ids = L.map(x => {
+      const old = x.id && product(x.id); if (old && old.model_id && old.model_id !== mid) err('الصنف ' + old.name + ' تابع لصنف ثاني'); const { delta, ...r } = x;
+      const p = save_product(Object.assign(r, { name: full_(name, x.color, x.size), category: v.category, unit: v.unit, note: v.note, min_qty: v.min_qty, specs: v.specs || {}, images: v.images || [], image_url: mid ? x.image_url : (v.images || [])[0], model_id: mid, model_name: mid ? name : null }));
+      if (old) (delta || []).forEach(d => +d.qty && change_stock(d.warehouse_id, p.id, +d.qty, 'تعديل من بطاقة الصنف')); return p.id;
+    });
+    if (mid) S.products.filter(p => p.model_id === mid && !ids.includes(p.id)).forEach(p => Object.assign(p, { model_name: name, name: full_(name, p.color, p.size), category: v.category, note: v.note || null, specs: v.specs || {}, images: v.images || [] }));
+    return { model_id: mid, ids };
+  }
+  function change_stock_many(rows, note) { let n = 0; rows.forEach(r => { if (+r.qty) { change_stock(r.warehouse_id, r.product_id, +r.qty, note); n++; } }); return n; }
+  function bulk_products(ids, act, val, rnd) {
+    need('admin'); const l = S.products.filter(p => ids.includes(p.id)); let n = 0;
+    if (/^price_/.test(act)) l.forEach(p => { if (!(p.price > 0) && act !== 'price_set') return; let x = act === 'price_pct' ? p.price * (1 + val / 100) : act === 'price_add' ? p.price + +val : +val; if (rnd > 0) x = Math.round(x / rnd) * rnd; p.price = r2(Math.max(0, x)); n++; if (p.active && !p.price) err('السعر الجديد لازم يكون أكبر من صفر'); });
+    else if (act === 'category') { const m = new Set(l.map(p => p.model_id).filter(Boolean)); S.products.forEach(p => { if (ids.includes(p.id) || m.has(p.model_id)) { p.category = val; n++; } }); }
+    else if (act === 'active') l.forEach(p => { const on = val === 'true'; if (!on || p.price > 0) { p.active = on; n++; } }); else if (act === 'min_qty') l.forEach(p => { p.min_qty = val === '' ? null : +val; n++; }); return n;
+  }
+  function import_products(rows, wid, upd) {
+    need('admin'); const c = { created: 0, updated: 0, skipped: 0 };
+    rows.forEach(r => { try {
+      const x = (r.barcode && S.products.find(p => p.barcode === r.barcode)) || (r.sku && S.products.find(p => p.sku === r.sku));
+      if (x) { if (!upd) { c.skipped++; return; } const o = {}; if (!x.model_id) { if (r.name) o.name = r.name; if (r.category) o.category = r.category; } ['barcode', 'cost', 'price'].forEach(k => { if (r[k] != null && r[k] !== '') o[k] = r[k]; }); save_product(Object.assign({}, x, o)); c.updated++; }
+      else { save_product(Object.assign({}, r, { category: r.category || 'أقمشة', barcode: r.barcode || 'auto', active: +r.price > 0, opening: +r.qty > 0 ? [{ warehouse_id: wid, qty: +r.qty }] : [] })); c.created++; }
+    } catch (e) { err('السطر ' + r.row + ': ' + (e.userMessage || e.message)); } }); return c;
+  }
   function change_stock(wid, pid, d, note) { const h = stockOf(wid, pid); if (h + +d < 0) err('الرصيد الحالي ' + h + ' فقط'); return adjust_stock(wid, pid, r3(h + +d), note); }
   // نسخة التجربة: فاتورة مثال ثابتة تمر على نفس شاشة المراجعة
   function scan_invoice() {
@@ -332,6 +365,13 @@
   function fresh() {
     const sd = JSON.parse(JSON.stringify(window.SEED));
     const st = { settings: sd.settings, branches: sd.branches, warehouses: sd.warehouses, products: sd.products, suppliers: sd.suppliers.map(s => Object.assign({ balance: 0 }, s)), accounts: sd.accounts, expense_categories: sd.expense_categories, payment_methods: sd.payment_methods, supplier_payments: [], product_aliases: [], code_seq: 0, stock: {}, staff: [], shifts: [], cash_moves: [], expenses: [], sales: [], sale_items: [], sale_payments: [], purchases: [], purchase_items: [], transfers: [], transfer_items: [], stock_moves: [], journal_entries: [], journal_lines: [], counters: { doc: {}, inv: {} } };
+    // أصناف التجربة بألوانها ومواصفاتها
+    const G = (id, name, specs, l) => l.forEach(([sku, color, hex, size]) => { const p = st.products.find(x => x.sku === sku); if (p) Object.assign(p, { model_id: id, model_name: name, color, color_hex: hex, size: size || null, specs, name: full_(name, color, size) }); });
+    const more = (from, sku, i, qx) => { const a = st.products.find(x => x.sku === from), p = Object.assign({}, a, { id: 'demo-' + sku, sku, barcode: '62812340009' + String(i).padStart(2, '0') }); st.products.push(p); sd.stock.filter(x => x.product_id === a.id).forEach(x => sd.stock.push({ warehouse_id: x.warehouse_id, product_id: p.id, qty: Math.round(x.qty * qx) })); };
+    [['B', 0.7], ['C', 0.35], ['D', 1.2], ['E', 0.1]].forEach(([k, q], i) => more('FAB-007', 'FAB-007-' + k, i, q)); [['B', 0.8], ['C', 0.5]].forEach(([k, q], i) => more('RUG-001', 'RUG-001-' + k, 10 + i, q));
+    G('demo-m1', 'كريب ملكي اندنوسي', { material: 'كريب بوليستر', width: '150', weight: 'وسط', origin: 'اندونيسيا', roll: '50' }, [['FAB-007', 'أسود', '#1f1d1c'], ['FAB-007-B', 'كحلي', '#27344f'], ['FAB-007-C', 'عنابي', '#6d2230'], ['FAB-007-D', 'بيج', '#d9c6a6'], ['FAB-007-E', 'زيتي', '#5d6140']]);
+    G('demo-m2', 'جلال صلاة مربع', { material: 'كريب', cut: 'مربع', pieces: 'قطعتين' }, [['PRS-001', 'عنابي', '#6d2230'], ['PRS-002', 'زيتي', '#5d6140'], ['PRS-003', 'بيج', '#d9c6a6']]);
+    G('demo-m3', 'سجادة صلاة مخمل', { material: 'مخمل', back: 'مانع انزلاق', origin: 'تركيا' }, [['RUG-001', 'أخضر', '#3f6650', '70×110'], ['RUG-001-B', 'كحلي', '#27344f', '70×110'], ['RUG-001-C', 'كحلي', '#27344f', '80×120']]);
     const bcode = by(st.branches, 'code');
     st.staff = STAFF.map(([email, name, role, bc, rate], i) => ({ id: 'staff-' + (i + 1), email, full_name: name, phone: '05000001' + String(i).padStart(2, '0'), role, branch_id: bc ? bcode[bc].id : null, commission_rate: rate, active: true }));
     S = st; me = st.staff[0];
@@ -405,7 +445,7 @@
   }
   function reset() { try { localStorage.removeItem(KEY); } catch (e) { /* */ } fresh(); save(); return S; }
 
-  const OPS = { open_shift, close_shift, add_cash_move, post_sale, return_sale, add_expense, receive_purchase, send_transfer, receive_transfer, adjust_stock, save_row, save_settings, save_method, pay_supplier, save_product, delete_product, change_stock, void_purchase, scan_invoice };
+  const OPS = { open_shift, close_shift, add_cash_move, post_sale, return_sale, add_expense, receive_purchase, send_transfer, receive_transfer, adjust_stock, save_row, save_settings, save_method, pay_supplier, save_product, save_model, change_stock_many, bulk_products, import_products, delete_product, change_stock, void_purchase, scan_invoice };
   function call(name, ...args) {
     const snap = JSON.stringify(S);
     try { const r = OPS[name](...args); save(); return r; } catch (e) { S = JSON.parse(snap); throw e; }

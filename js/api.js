@@ -56,7 +56,7 @@
   const SORT = { purchases: 'created_at', shifts: 'opened_at', sales: 'at', transfers: 'sent_at' };
 
   const AR = [
-    [/duplicate key.*sku/i, 'الرمز (SKU) مستخدم لصنف ثاني'], [/duplicate key.*barcode/i, 'الباركود مستخدم لصنف ثاني'],
+    [/duplicate key.*sku/i, 'الرمز (SKU) مستخدم لصنف ثاني'], [/duplicate key.*variant/i, 'فيه لون ومقاس مكرر'], [/duplicate key.*barcode/i, 'الباركود مستخدم لصنف ثاني'],
     [/duplicate key.*code/i, 'الرمز مستخدم مسبقاً'], [/duplicate key/i, 'البيانات مكررة'],
     [/staff_branch_required/i, 'اختر فرع الموظف'], [/row-level security|permission denied|0 rows|multiple \(or no\) rows/i, 'ليس لديك صلاحية لهذه العملية'],
     [/JWT|session|refresh token/i, 'انتهت الجلسة، سجّل الدخول من جديد'], [/fetch|network|load failed/i, 'ما فيه اتصال بالإنترنت، حاول مرة ثانية'],
@@ -139,7 +139,7 @@
       const r = await sb.from('stock_moves').select('*').eq('warehouse_id', wid).order('at', { ascending: false }).limit(200);
       if (r.error) throw fail(r.error); return r.data;
     },
-    async pmoves(pid) { const r = await sb.from('stock_moves').select('*').eq('product_id', pid).order('at', { ascending: false }).limit(60); if (r.error) throw fail(r.error); return r.data; },
+    async pmoves(pid) { const r = await sb.from('stock_moves').select('*').in('product_id', String(pid).split(',')).order('at', { ascending: false }).limit(80); if (r.error) throw fail(r.error); return r.data; },
     async ai() { const r = await sb.from('ai_scans').select('ok, input_tokens, output_tokens').gte('created_at', ago(30)).limit(1000); if (r.error) throw fail(r.error); return { n: r.data.filter(x => x.ok).length, usd: r.data.reduce((a, x) => a + (x.input_tokens || 0) * 4e-6 + (x.output_tokens || 0) * 20e-6, 0) }; },
     async zatca() {
       const c = (...f) => f.reduce((x, [k, v]) => x.eq(k, v), sb.from('zatca_docs').select('sale_id', { count: 'exact', head: true }));
@@ -155,6 +155,10 @@
     close_shift: (s, c, n) => ({ p_shift_id: s, p_counted_cash: c, p_note: n }),
     add_cash_move: (s, t, a, r, k, w) => ({ p_shift_id: s, p_type: t, p_amount: a, p_reason: r, p_kind: k || 'bank', p_receiver: w || null }),
     save_product: p => ({ p_payload: p }),
+    save_model: p => ({ p_payload: p }),
+    change_stock_many: (r, n) => ({ p_rows: r, p_note: n }),
+    bulk_products: (ids, a, v, r) => ({ p_ids: ids, p_action: a, p_value: String(v), p_round: r || 0 }),
+    import_products: (r, w, u) => ({ p_rows: r, p_warehouse_id: w, p_update: u !== false }),
     delete_product: id => ({ p_product_id: id }),
     change_stock: (w, p, d, n) => ({ p_warehouse_id: w, p_product_id: p, p_delta: d, p_note: n }),
     void_purchase: (id, r) => ({ p_purchase_id: id, p_reason: r }),

@@ -103,11 +103,12 @@
   const payMethods = all => (st().payment_methods || []).filter(m => all || m.active).slice().sort((a, b) => a.sort - b.sort);
   const payName = c => ((st() && st().payment_methods || []).find(m => m.code === c) || {}).name || PAY[c] || c;
   // عينة القماش: لون الصنف من اسمه، والنسيج حسب نوعه، أو صورته لو موجودة
-  const COL = [['عنابي', '#6d2230'], ['زيتي', '#5d6140'], ['بيج', '#d9c6a6'], ['اسود', '#2b2826'], ['أسود', '#2b2826'], ['ابيض', '#f3efe7'], ['أبيض', '#f3efe7'], ['كحلي', '#27344f'], ['وردي', '#d8a5a4'], ['رمادي', '#9a958d'], ['بني', '#6f4e37'], ['ذهبي', '#b98d3e'], ['اخضر', '#3f6650'], ['أخضر', '#3f6650'], ['احمر', '#97312f'], ['أحمر', '#97312f'], ['سماوي', '#9cbccb'], ['ازرق', '#3f6587'], ['أزرق', '#3f6587'], ['فضي', '#b9babb'], ['موف', '#8a6f8f'], ['كريستال', '#c9d3d4'], ['خشب', '#8b6343']];
+  const PAL = [['أسود', '#1f1d1c'], ['أبيض', '#f7f5f0'], ['أوف وايت', '#efe8da'], ['سكري', '#eadfc4'], ['كريمي', '#f0e4c8'], ['بيج', '#d9c6a6'], ['بيج غامق', '#bfa680'], ['جملي', '#b98f62'], ['بني فاتح', '#a07b5b'], ['بني', '#6f4e37'], ['كحلي', '#27344f'], ['أزرق', '#3f6587'], ['سماوي', '#9cbccb'], ['تركواز', '#3f9a9a'], ['نعناعي', '#b9dccb'], ['فستقي', '#b9c48c'], ['أخضر فاتح', '#9db89a'], ['أخضر', '#3f6650'], ['زيتي', '#5d6140'], ['عنابي', '#6d2230'], ['خمري', '#5a1a2b'], ['أحمر', '#97312f'], ['فوشي', '#b8336a'], ['وردي', '#d8a5a4'], ['وردي فاتح', '#ecd0cd'], ['مشمشي', '#e8b08a'], ['برتقالي', '#cf7a3a'], ['خردلي', '#b98a2e'], ['أصفر', '#e3c34f'], ['ذهبي', '#b98d3e'], ['فضي', '#b9babb'], ['رمادي', '#9a958d'], ['رمادي غامق', '#5e5d5c'], ['ليلكي', '#c3b1d2'], ['موف', '#8a6f8f'], ['بنفسجي', '#6c4c82']];
+  const COL = PAL.concat([['كريستال', '#c9d3d4'], ['خشب', '#8b6343']]).map(([n, h]) => [n.replace(/[أإآ]/g, 'ا'), h]).sort((a, b) => b[0].length - a[0].length);
   const CAT = { 'أقمشة': 'fabric', 'أطقم صلاة': 'set', 'سجاد': 'rug', 'بوكسات هدايا': 'gift', 'إكسسوارات': 'acc' };
   function swatch(p, inner, style) {
-const n = p.name || ''; const c = (COL.find(x => n.split(/\s+/).some(w => w === x[0] || w === 'ال' + x[0])) || [])[1];
-    const photo = /^(https:|data:image\/)/.test(p.image_url || '') ? "--img:url('" + esc(p.image_url).replace(/[()'\\]/g, '') + "');" : '';
+    const n = p.name || '', t = ' ' + n.replace(/[أإآ]/g, 'ا').replace(/\s+/g, ' ').replace(/ ال/g, ' ') + ' '; const c = p.color_hex || (!p.color && COL.find(x => t.includes(' ' + x[0] + ' ')) || [])[1]; const src = p.image_url || (p.images || [])[0] || '';
+    const photo = /^(https:|data:image\/)/.test(src) ? "--img:url('" + esc(src).replace(/[()'\\]/g, '') + "');" : '';
     const plain = !photo && !c;
     return '<span class="swatch ' + (photo ? 'photo' : plain ? 'plain' : /دانتيل|شيفون|تول/.test(n) ? 'sheer' : /مخمل|سجاد/.test(n) ? 'pile' : '') + '" style="' + (c ? '--c:' + c + ';' : '') + photo + (style || '') + '">' + (plain ? icon(CAT[p.category] || 'stock') : '') + (inner || '') + '</span>';
   }
@@ -261,7 +262,7 @@ let g = null;
   // المستخدم يكتب أو فاتح نافذة أو عنده إدخال ما انحفظ
   function inUse() {
     const a = document.activeElement; const typing = a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && (a.id !== 'posQ' || !!a.value);
-    return typing || !!$('.modal') || App.view === 'settings' || (App.view === 'purchases' && !!App.ui.po) || (App.view === 'stock' && App.ui.stTab === 'count');
+    return typing || !!$('.modal') || App.view === 'settings' || (App.view === 'purchases' && !!App.ui.po) || (App.view === 'stock' && (App.ui.stTab === 'count' || !!App.ui.ed));
   }
   // نسخة جديدة من البرنامج: تنزل لحالها إذا الشاشة فاضية، وإلا يظهر شريط والمستخدم يختار الوقت
   const VER = (/[?&]v=([\w-]+)/.exec((document.currentScript || {}).src || '') || [])[1];
@@ -281,7 +282,7 @@ let g = null;
   window.addEventListener('hashchange', () => { if (me() && $('#main')) go(); });
 
   const Views = {};
-  window.K = { $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, inPeriod, periodOf, periodChips, branchSelect, toast, modal, run, head, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, beep, csv, exportBtn, drawer, render, Views };
+  window.K = { $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, inPeriod, periodOf, periodChips, branchSelect, toast, modal, run, head, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, PAL, beep, csv, exportBtn, drawer, render, Views };
 
   document.addEventListener('DOMContentLoaded', async () => {
     API.onSignedOut = () => { $$('.modal').forEach(m => m.remove()); loginView(); };
