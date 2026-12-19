@@ -34,3 +34,4 @@
 .lab.l40x30{width:40mm;height:30mm}.lab.l40x30 .bc{height:11mm}.lab.l58x30{width:58mm;height:30mm}.lab.l58x30 .bc{height:12mm}.lab.l58x30 b{font-size:10px}
 .labs.sheet{width:210mm;display:grid;grid-template-columns:repeat(3,70mm);grid-auto-rows:37mm;direction:rtl}.lab.la4{width:70mm;height:37mm;padding:3mm 6mm;break-after:auto}.lab.la4 .bc{height:13mm}.lab.la4 b{font-size:10.5px}
 .rcp .kv>.n,.rcp .sum>.n{text-align:left}.rcp .sum>span:not(.n) .n{font-weight:400}.rcp.a4 td:nth-child(2){white-space:nowrap}.rcp.w58 .kv{font-size:10px;padding:1.6mm 2mm;column-gap:2mm}.rcp.w58 .its b,.rcp.w58 .its b:nth-child(2){font-size:11px}
+.rcp .co{font-weight:600;font-size:12.5px}.rcp .rwho b{font-size:12.5px}
