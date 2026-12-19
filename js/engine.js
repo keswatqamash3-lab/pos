@@ -2,7 +2,7 @@
 // يُستخدم فقط في وضع المعاينة. في التشغيل الحقيقي تنفذ قاعدة البيانات هذه العمليات.
 (function () {
   'use strict';
-  const KEY = 'kiswa-pos-demo-v1';
+  const KEY = 'kiswa-pos-demo-v2';
   const r2 = n => Math.round((+n + Number.EPSILON) * 100) / 100;
   const r3 = n => Math.round((+n + Number.EPSILON) * 1000) / 1000;
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
@@ -91,7 +91,7 @@
     lines.forEach(l => S.journal_lines.push({ id: uid(), entry_id: e.id, account_code: l[0], debit: r2(l[1]), credit: r2(l[2]), branch_id: branchId }));
     return e;
   }
-  const payAcc = m => m === 'cash' ? '1110' : m === 'transfer' ? '1140' : m === 'bank' ? '1120' : '1130';
+  const payAcc = m => m === 'bank' ? '1120' : (S.payment_methods.find(x => x.code === m) || {}).account_code || '1130';
 
   // ---------- العمليات (نفس أسماء RPC) ----------
   function open_shift(branchId, register, opening, at) {
@@ -172,6 +172,7 @@
     if (!S.settings.allow_negative_stock) Object.entries(need_qty).forEach(([pid, q]) => { if (stockOf(wh.id, pid) < q) err('الكمية غير متوفرة: ' + product(pid).name + ' (المتوفر ' + stockOf(wh.id, pid) + ')'); });
     const total = r2(items.reduce((a, i) => a + i.line_total, 0)), vat = r2(items.reduce((a, i) => a + i.vat, 0));
     const pays = (p.payments || []).filter(x => +x.amount > 0).map(x => ({ id: uid(), method: x.method, amount: r2(x.amount), reference: x.reference || null }));
+    pays.forEach(x => { if (!S.payment_methods.some(m => m.code === x.method && m.active)) err('طريقة دفع غير مفعّلة'); });
     const paid = r2(pays.reduce((a, x) => a + x.amount, 0)); const nonCash = r2(pays.filter(x => x.method !== 'cash').reduce((a, x) => a + x.amount, 0));
     if (paid < total) err('المبلغ المدفوع أقل من الإجمالي');
     if (nonCash > total) err('مبلغ الشبكة أكبر من الإجمالي، الباقي يرجع نقداً فقط');
@@ -180,7 +181,7 @@
     const icv = ctr.icv + 1; const no = br.code + '-' + String(icv).padStart(6, '0');
     const atIso = at || new Date().toISOString(); const atZ = isoZ(atIso);
     const hash = b64(sha256(no + '|' + total.toFixed(2) + '|' + atZ + '|' + ctr.hash));
-    const sale = { id: uid(), uuid_zatca: uid(), no, kind: 'invoice', original_sale_id: null, branch_id: p.branch_id, warehouse_id: wh.id, shift_id: sh.id, cashier_id: me.id, salesperson_id: p.salesperson_id || null, customer_name: p.customer_name || null, customer_phone: p.customer_phone || null, at: atIso, subtotal: r2(total - vat), discount: r2(items.reduce((a, i) => a + i.discount, 0)), vat, total, paid, change_due: change, status: 'posted', icv, prev_hash: ctr.hash, hash, qr: tlvQR(S.settings.company_name, S.settings.vat_number, atZ, total.toFixed(2), vat.toFixed(2)), zatca_status: 'not_sent' };
+    const sale = { id: uid(), uuid_zatca: uid(), no, kind: 'invoice', original_sale_id: null, branch_id: p.branch_id, warehouse_id: wh.id, shift_id: sh.id, cashier_id: me.id, salesperson_id: p.salesperson_id || null, note: p.note || null, customer_name: p.customer_name || null, customer_phone: p.customer_phone || null, at: atIso, subtotal: r2(total - vat), discount: r2(items.reduce((a, i) => a + i.discount, 0)), vat, total, paid, change_due: change, status: 'posted', icv, prev_hash: ctr.hash, hash, qr: tlvQR(S.settings.company_name, S.settings.vat_number, atZ, total.toFixed(2), vat.toFixed(2)), zatca_status: 'not_sent' };
     S.counters.inv[p.branch_id] = { icv, hash };
     S.sales.push(sale);
     items.forEach(i => { i.sale_id = sale.id; S.sale_items.push(i); move(atIso, wh.id, i.product_id, -i.qty, 'sale', 'sales', sale.id, i.unit_cost); });
@@ -295,12 +296,19 @@
     if (row.id) { const x = list.find(r => r.id === row.id); if (x) { Object.assign(x, row); return x; } }
     const n = Object.assign({ id: uid(), active: true }, row); list.push(n); return n;
   }
+  function save_method(code, v) { need('admin'); Object.assign(S.payment_methods.find(x => x.code === code) || err('طريقة الدفع غير موجودة'), v); return true; }
+  function pay_supplier(p) {
+    need('admin', 'accountant'); const s = S.suppliers.find(x => x.id === p.supplier_id) || err('المورد غير موجود'); const a = r2(p.amount);
+    if (!(a > 0)) err('المبلغ يجب أن يكون أكبر من صفر'); if (a > r2(s.balance || 0)) err('المبلغ أكبر من المستحق للمورد (' + r2(s.balance || 0).toFixed(2) + ')');
+    const x = { id: uid(), no: nextDoc('SP'), supplier_id: s.id, date: p.date || new Date().toISOString().slice(0, 10), amount: a, pay_method: p.pay_method || 'bank', reference: p.reference || null, note: p.note || null, created_by: me.id };
+    S.supplier_payments.push(x); s.balance = r2(s.balance - a); journal(x.date, null, 'supplier_payment', x.id, 'سداد مورد ' + x.no + ' - ' + s.name, [['2100', a, 0], [x.pay_method === 'bank' ? '1120' : '1110', 0, a]]); return x;
+  }
   function save_settings(v) { need('admin'); Object.assign(S.settings, v); return S.settings; }
 
   // ---------- البيانات الأولية + سجل تجريبي لآخر أسبوعين ----------
   function fresh() {
     const sd = JSON.parse(JSON.stringify(window.SEED));
-    const st = { settings: sd.settings, branches: sd.branches, warehouses: sd.warehouses, products: sd.products, suppliers: sd.suppliers.map(s => Object.assign({ balance: 0 }, s)), accounts: sd.accounts, expense_categories: sd.expense_categories, stock: {}, staff: [], shifts: [], cash_moves: [], expenses: [], sales: [], sale_items: [], sale_payments: [], purchases: [], purchase_items: [], transfers: [], transfer_items: [], stock_moves: [], journal_entries: [], journal_lines: [], counters: { doc: {}, inv: {} } };
+    const st = { settings: sd.settings, branches: sd.branches, warehouses: sd.warehouses, products: sd.products, suppliers: sd.suppliers.map(s => Object.assign({ balance: 0 }, s)), accounts: sd.accounts, expense_categories: sd.expense_categories, payment_methods: sd.payment_methods, supplier_payments: [], stock: {}, staff: [], shifts: [], cash_moves: [], expenses: [], sales: [], sale_items: [], sale_payments: [], purchases: [], purchase_items: [], transfers: [], transfer_items: [], stock_moves: [], journal_entries: [], journal_lines: [], counters: { doc: {}, inv: {} } };
     const bcode = by(st.branches, 'code');
     st.staff = STAFF.map(([email, name, role, bc, rate], i) => ({ id: 'staff-' + (i + 1), email, full_name: name, phone: '05000001' + String(i).padStart(2, '0'), role, branch_id: bc ? bcode[bc].id : null, commission_rate: rate, active: true }));
     S = st; me = st.staff[0];
@@ -374,7 +382,7 @@
   }
   function reset() { try { localStorage.removeItem(KEY); } catch (e) { /* */ } fresh(); save(); return S; }
 
-  const OPS = { open_shift, close_shift, add_cash_move, post_sale, return_sale, add_expense, receive_purchase, send_transfer, receive_transfer, adjust_stock, save_row, save_settings };
+  const OPS = { open_shift, close_shift, add_cash_move, post_sale, return_sale, add_expense, receive_purchase, send_transfer, receive_transfer, adjust_stock, save_row, save_settings, save_method, pay_supplier };
   function call(name, ...args) {
     const snap = JSON.stringify(S);
     try { const r = OPS[name](...args); save(); return r; } catch (e) { S = JSON.parse(snap); throw e; }

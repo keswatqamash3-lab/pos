@@ -39,17 +39,18 @@
     async call(name, ...args) { return DemoEngine.call(name, ...args); },
     async refresh() { },
     async reset() { DemoEngine.reset(); },
+    uploadImage: b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); }),
   };
 
   // ---------- Supabase (التشغيل الحقيقي) ----------
   // المزامنة: عند الدخول تُحمَّل الجداول الثابتة + آخر ٣١ يوم من الحركة، وبعدها يُسحب الجديد فقط.
   // المحاسبة وحركة المخزون كبيرة، فتُحسب/تُقرأ من القاعدة وقت فتح شاشتها (API.lazy).
-  let sb = null, st = null, meRow = null, mark = null, syncing = null, gen = 0;
+  let floor = null; let sb = null, st = null, meRow = null, mark = null, syncing = null, gen = 0;
   const PAGE = 1000, DAYS = 31;
-  const FULL = ['settings', 'branches', 'warehouses', 'staff', 'products', 'stock', 'suppliers', 'accounts', 'expense_categories', 'zatca_devices'];
-  const KEYS = { stock: ['warehouse_id', 'product_id'], accounts: ['code'] };
+  const FULL = ['settings', 'branches', 'warehouses', 'staff', 'products', 'stock', 'suppliers', 'accounts', 'expense_categories', 'zatca_devices', 'payment_methods'];
+  const KEYS = { stock: ['warehouse_id', 'product_id'], accounts: ['code'], payment_methods: ['code'] };
   // الجدول: [عمود التغيير، كم يوم يُحمَّل]
-  const FEED = { shifts: ['updated_at', 120], sales: ['updated_at', DAYS], transfers: ['updated_at', 365], sale_items: ['created_at', DAYS], sale_payments: ['created_at', DAYS], cash_moves: ['created_at', DAYS], expenses: ['created_at', 62], purchases: ['created_at', 365], purchase_items: ['created_at', 365], transfer_items: ['created_at', 365] };
+  const FEED = { shifts: ['updated_at', 120], sales: ['updated_at', DAYS], transfers: ['updated_at', 365], sale_items: ['created_at', DAYS], sale_payments: ['created_at', DAYS], cash_moves: ['created_at', DAYS], expenses: ['created_at', 62], purchases: ['created_at', 365], purchase_items: ['created_at', 365], transfer_items: ['created_at', 365], supplier_payments: ['created_at', 365] };
   const SORT = { shifts: 'opened_at', sales: 'at', transfers: 'sent_at' };
 
   const AR = [
@@ -95,7 +96,7 @@
     return changed;
   }
   async function loadAll() {
-    const feeds = Object.keys(FEED); const my = ++gen; mark = null;
+    const feeds = Object.keys(FEED); const my = ++gen; mark = null; floor = ago(DAYS);
     const [a, b, open] = await Promise.all([
       Promise.all(FULL.map(full)), Promise.all(feeds.map(t => since(t, ago(FEED[t][1])))),
       readAll(c => q('shifts', c).eq('status', 'open').order('id')),
@@ -110,7 +111,7 @@
   // يسحب التغييرات فقط. التداخل دقيقتين لأن عملية طويلة قد تُحفظ بعد عملية بدأت بعدها.
   async function pull(tables) {
     const my = gen; const feeds = Object.keys(FEED); const iso = mark ? new Date(Date.parse(mark) - 120e3).toISOString() : ago(DAYS);
-    const fullT = tables || ['products', 'stock', 'suppliers', 'settings', 'branches', 'warehouses', 'staff', 'zatca_devices'];
+    const fullT = tables || ['products', 'stock', 'suppliers', 'settings', 'branches', 'warehouses', 'staff', 'zatca_devices', 'payment_methods'];
     const [a, b] = await Promise.all([Promise.all(fullT.map(full)), Promise.all(feeds.map(t => since(t, iso)))]);
     if (my !== gen || !st) return false;
     let ch = 0;
@@ -155,9 +156,10 @@
     receive_purchase: p => ({ p_payload: p }),
     send_transfer: p => ({ p_payload: p }),
     receive_transfer: id => ({ p_transfer_id: id }),
+    pay_supplier: p => ({ p_payload: p }),
     adjust_stock: (w, p, n, t) => ({ p_warehouse_id: w, p_product_id: p, p_counted_qty: n, p_note: t }),
   };
-  const FEEDBACK = { open_shift: 'shifts', close_shift: 'shifts', add_cash_move: 'cash_moves', post_sale: 'sales', return_sale: 'sales', add_expense: 'expenses', receive_purchase: 'purchases', send_transfer: 'transfers', receive_transfer: 'transfers' };
+  const FEEDBACK = { open_shift: 'shifts', close_shift: 'shifts', add_cash_move: 'cash_moves', post_sale: 'sales', return_sale: 'sales', add_expense: 'expenses', receive_purchase: 'purchases', send_transfer: 'transfers', receive_transfer: 'transfers', pay_supplier: 'supplier_payments' };
   async function fn(action, body, name) {
     const { data, error } = await sb.functions.invoke(name || 'accounts', { body: Object.assign({ action }, body) });
     if (!error) return data;
@@ -209,6 +211,7 @@
         const r = id ? await sb.from(table).update(v).eq('id', id).select().single() : await sb.from(table).insert(v).select().single();
         if (r.error) throw fail(r.error); await sync().catch(() => { }); return r.data;
       }
+      if (name === 'save_method') { const { error } = await sb.from('payment_methods').update(args[1]).eq('code', args[0]).select().single(); if (error) throw fail(error); await sync().catch(() => { }); return true; }
       if (name === 'save_settings') { const { error } = await sb.from('settings').update(args[0]).eq('id', 1).select().single(); if (error) throw fail(error); await sync().catch(() => { }); return st.settings; }
       let r;
       for (let i = 0; ; i++) {
@@ -224,6 +227,23 @@
       // العملية انحفظت في القاعدة؛ لو فشلت المزامنة بعدها لا نعتبرها فاشلة
       for (let i = 0; i < 3; i++) { try { await sync(['stock', 'products', 'suppliers']); break; } catch (e) { await new Promise(z => setTimeout(z, 800)); } }
       return row;
+    },
+    // فترة أقدم من المحمَّل: تُسحب من القاعدة مرة واحدة وتبقى في الذاكرة
+    async ensure(from, start) {
+      const want = new Date(from + 'T00:00:00+03:00').toISOString(); if (!floor || want >= floor) return false;
+      if (start) start(); const my = gen, to = floor; const old = (t, c, a, b) => readAll(n => q(t, n).gte(c, a).lt(c, b).order(c).order('id'));
+      const r = await Promise.all([old('sales', 'at', want, to), old('sale_items', 'created_at', want, to), old('sale_payments', 'created_at', want, to), old('expenses', 'date', from, '9999-12-31')]);
+      if (my !== gen) return false; ['sales', 'sale_items', 'sale_payments', 'expenses'].forEach((t, i) => merge(st, t, r[i])); floor = want; return true;
+    },
+    async findSale(no) {
+      const a = await sb.from('sales').select('*').eq('no', no).maybeSingle(); if (a.error || !a.data) return null; const id = a.data.id;
+      const orig = await sb.from('sales').select('*').or('original_sale_id.eq.' + id + (a.data.original_sale_id ? ',id.eq.' + a.data.original_sale_id : '')); const ids = [id].concat((orig.data || []).map(x => x.id));
+      const [i, p] = await Promise.all([sb.from('sale_items').select('*').in('sale_id', ids), sb.from('sale_payments').select('*').in('sale_id', ids)]); if (i.error || p.error) throw fail(i.error || p.error);
+      merge(st, 'sales', [a.data].concat(orig.data || [])); merge(st, 'sale_items', i.data); merge(st, 'sale_payments', p.data); return st.sales.find(x => x.id === id);
+    },
+    async uploadImage(blob) {
+      const name = Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + '.jpg'; const { error } = await sb.storage.from('products').upload(name, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
+      if (error) throw fail(/policy|denied|unauthor/i.test(error.message) ? 'رفع الصور للمالك فقط' : error); return sb.storage.from('products').getPublicUrl(name).data.publicUrl;
     },
     refresh: () => meRow ? sync() : Promise.resolve(false),
     // يرجع البيانات لو محملة، وإلا يطلبها ويستدعي done بعد وصولها

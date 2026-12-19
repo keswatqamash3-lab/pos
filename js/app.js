@@ -29,23 +29,27 @@
     accounting: '<path d="M4 4h16v16H4zM4 9h16M9 9v11"/>',
     reports: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     settings: '<path d="M12 15a3 3 0 100-6 3 3 0 000 6zM19 12l2-1-2-4-2 1-2-1-1-2h-4l-1 2-2 1-2-1-2 4 2 1v0l-2 1 2 4 2-1 2 1 1 2h4l1-2 2-1 2 1 2-4z"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', scan: '<path d="M4 7V4h3M20 7V4h-3M4 17v3h3M20 17v3h-3M8 8v8M11 8v8M14 8v8M17 8v8"/>', hold: '<path d="M9 5v14M15 5v14"/>', ret: '<path d="M9 14l-5-5 5-5M4 9h10a6 6 0 010 12h-3"/>', back: '<path d="M9 5l7 7-7 7"/>',
+    print: '<path d="M7 9V3h10v6M7 18H4v-8h16v8h-3M7 14h10v7H7z"/>', wa: '<path d="M4 20l1.3-4A8 8 0 118 18.700zM9 9c0 3 3 6 6 6l1-2-2-1-1 1c-1 0-2-1-2-2l1-1-1-2z"/>', check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', down: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+    cash: '<path d="M3 6h18v12H3zM12 9.500a2.500 2.500 0 100 5 2.500 2.500 0 000-5zM6 9v0M18 15v0"/>', card: '<path d="M3 6h18v12H3zM3 10h18M7 15h4"/>', wallet: '<path d="M4 7h14a2 2 0 012 2v9H6a2 2 0 01-2-2zM4 7V6a2 2 0 012-2h10v3M16 13h.01"/>', bank: '<path d="M3 9l9-5 9 5zM5 9v8M10 9v8M14 9v8M19 9v8M3 20h18"/>', split: '<path d="M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM16.500 13v6M13.500 16h6"/>',
     mine: '<path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0"/>',
   };
-  const icon = k => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (I[k] || '') + '</svg>';
+  const icon = k => '<svg class="i" aria-hidden="true" viewBox="0 0 24 24">' + (I[k] || '') + '</svg>';
+  // [الشاشة، الاسم، الصلاحيات، المجموعة]
   const NAV = [
-    ['dash', 'لوحة التحكم', ['admin', 'accountant', 'branch_manager']],
-    ['pos', 'نقطة البيع', ['admin', 'branch_manager', 'cashier']],
-    ['shifts', 'الصناديق', ['admin', 'accountant', 'branch_manager', 'cashier']],
-    ['invoices', 'الفواتير', ['admin', 'accountant', 'branch_manager', 'cashier', 'salesperson']],
-    ['stock', 'المخزون', ['admin', 'accountant', 'branch_manager', 'warehouse']],
-    ['transfers', 'التحويلات', ['admin', 'branch_manager', 'warehouse']],
-    ['purchases', 'المشتريات والموردون', ['admin', 'accountant', 'branch_manager', 'warehouse']],
-    ['expenses', 'المصروفات', ['admin', 'accountant', 'branch_manager', 'cashier']],
-    ['staff', 'الموظفون والعمولات', ['admin', 'accountant', 'branch_manager']],
-    ['mine', 'مبيعاتي وعمولتي', ['salesperson']],
-    ['reports', 'التقارير', ['admin', 'accountant', 'branch_manager']],
-    ['accounting', 'المحاسبة', ['admin', 'accountant']],
-    ['settings', 'الإعدادات', ['admin']],
+    ['pos', 'الكاشير', ['admin', 'branch_manager', 'cashier'], ''],
+    ['dash', 'نظرة عامة', ['admin', 'accountant', 'branch_manager'], ''],
+    ['mine', 'مبيعاتي وعمولتي', ['salesperson'], ''],
+    ['invoices', 'الفواتير', ['admin', 'accountant', 'branch_manager', 'cashier', 'salesperson'], 'المبيعات'],
+    ['shifts', 'الصناديق', ['admin', 'accountant', 'branch_manager', 'cashier'], 'المبيعات'],
+    ['reports', 'التقارير', ['admin', 'accountant', 'branch_manager'], 'المبيعات'],
+    ['stock', 'المخزون', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المخزون'],
+    ['transfers', 'التحويلات', ['admin', 'branch_manager', 'warehouse'], 'المخزون'],
+    ['purchases', 'المشتريات والموردون', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المخزون'],
+    ['expenses', 'المصروفات', ['admin', 'accountant', 'branch_manager', 'cashier'], 'المالية'],
+    ['accounting', 'المحاسبة', ['admin', 'accountant'], 'المالية'],
+    ['staff', 'الموظفون والعمولات', ['admin', 'accountant', 'branch_manager'], 'الإدارة'],
+    ['settings', 'الإعدادات', ['admin'], 'الإدارة'],
   ];
 
   // ---------- الحالة والصلاحيات ----------
@@ -66,6 +70,29 @@
     if (r === 'warehouse') return st().warehouses.filter(w => !w.branch_id || w.branch_id === me().branch_id);
     return st().warehouses.filter(w => w.branch_id === me().branch_id);
   };
+  const digits = v => String(v == null ? '' : v).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g, c => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/٫/g, '.');
+  const OPT = { paper: '80', logo: true, barcode: true, showSales: true, autoprint: false, requireSales: false, requireRef: false, sound: true };
+  const opt = () => Object.assign({}, OPT, (st().settings || {}).options);
+  const payMethods = all => (st().payment_methods || []).filter(m => all || m.active).slice().sort((a, b) => a.sort - b.sort);
+  const payName = c => ((st() && st().payment_methods || []).find(m => m.code === c) || {}).name || PAY[c] || c;
+  // عينة القماش: لون الصنف من اسمه، والنسيج حسب نوعه، أو صورته لو موجودة
+  const COL = [['عنابي', '#6d2230'], ['زيتي', '#5d6140'], ['بيج', '#d9c6a6'], ['اسود', '#2b2826'], ['أسود', '#2b2826'], ['ابيض', '#f3efe7'], ['أبيض', '#f3efe7'], ['كحلي', '#27344f'], ['وردي', '#d8a5a4'], ['رمادي', '#9a958d'], ['بني', '#6f4e37'], ['ذهبي', '#b98d3e'], ['اخضر', '#3f6650'], ['أخضر', '#3f6650'], ['احمر', '#97312f'], ['أحمر', '#97312f'], ['سماوي', '#9cbccb'], ['ازرق', '#3f6587'], ['أزرق', '#3f6587'], ['فضي', '#b9babb'], ['موف', '#8a6f8f'], ['كريستال', '#c9d3d4'], ['خشب', '#8b6343']];
+  const DYE = ['#b9a58c', '#8f7a66', '#a9b0a0', '#c7a99b', '#7d8790', '#c9b58b', '#9c7f78', '#8b9384', '#b7aaa6', '#a58a63'];
+  function swatch(p, inner, style) {
+    const n = p.name || ''; const c = (COL.find(x => n.includes(x[0])) || [])[1] || DYE[[...String(p.sku || n)].reduce((a, x) => a * 31 + x.charCodeAt(0) >>> 0, 7) % DYE.length];
+    const photo = /^(https:|data:image\/)/.test(p.image_url || '') ? "--img:url('" + esc(p.image_url).replace(/[()'\\]/g, '') + "');" : '';
+    return '<span class="swatch ' + (photo ? 'photo' : /دانتيل|شيفون|تول/.test(n) ? 'sheer' : /مخمل|سجاد/.test(n) ? 'pile' : '') + '" style="--c:' + c + ';' + photo + (style || '') + '">' + (inner || '') + '</span>';
+  }
+  let ac = null;
+  function beep(ok) { if (!opt().sound) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = ok ? 1250 : 240; g.gain.setValueAtTime(0.06, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + (ok ? 0.09 : 0.3)); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + (ok ? 0.1 : 0.32)); } catch (e) { /* بدون صوت */ } }
+  // تصدير يفتح في إكسل مباشرة
+  function csv(name, rows) {
+    const c = v => { v = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); if (/^[=+@\t]|^-(?![\d.])/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(c).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' })); a.download = name + ' ' + today() + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('نزل ملف ' + name);
+  }
+  const plain = t => t.innerText.replace(/ر\.س/g, '').replace(/(\d),(?=\d{3})/g, '$1');
+  const exportBtn = n => '<button class="btn sm" data-csv="' + esc(n) + '">' + icon('down') + 'تصدير إكسل</button>';
+
   // حسب الفترة
   function inPeriod(d, p) { const k = localDay(d); return k >= p.from && k <= p.to; }
   function periodOf(key) {
@@ -74,13 +101,19 @@
     else if (key === '7d') f.setDate(f.getDate() - 6);
     else if (key === 'month') f.setDate(1);
     else if (key === '30d') f.setDate(f.getDate() - 29);
+    else if (key === 'last') { f.setDate(1); f.setMonth(f.getMonth() - 1); t.setDate(0); }
     return { key, from: localDay(f), to: localDay(t) };
   }
-  const PERIODS = [['today', 'اليوم'], ['yesterday', 'أمس'], ['7d', 'آخر ٧ أيام'], ['month', 'هذا الشهر'], ['30d', 'آخر ٣٠ يوم']];
+  const PERIODS = [['today', 'اليوم'], ['yesterday', 'أمس'], ['7d', 'آخر ٧ أيام'], ['month', 'هذا الشهر'], ['30d', 'آخر ٣٠ يوم'], ['last', 'الشهر الماضي']];
+  async function usePeriod(p, onPick) { if (API.ensure) { try { if (await API.ensure(p.from, () => toast('جاري تحميل الفترة…'))) toast('اكتمل التحميل'); } catch (e) { return toast(e.userMessage || e.message, true); } } onPick(p); }
   function periodChips(cur, onPick) {
     const id = 'p' + Math.random().toString(36).slice(2, 7);
-    setTimeout(() => $$('#' + id + ' .chip').forEach(b => b.onclick = () => onPick(periodOf(b.dataset.k))));
-    return '<div class="chips" id="' + id + '">' + PERIODS.map(([k, l]) => '<button class="chip' + (cur.key === k ? ' on' : '') + '" data-k="' + k + '">' + l + '</button>').join('') + '</div>';
+    setTimeout(() => $$('#' + id + ' .chip').forEach(b => b.onclick = () => {
+      if (b.dataset.k !== 'custom') return usePeriod(periodOf(b.dataset.k), onPick);
+      const d = modal('<h2>فترة مخصصة</h2><div class="grid g2"><label class="f">من<input id="pf" type="date" value="' + cur.from + '" max="' + today() + '"></label><label class="f">إلى<input id="pt" type="date" value="' + cur.to + '" max="' + today() + '"></label></div><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">عرض</button></div>');
+      $('#ok', d.el).onclick = () => { const f = $('#pf', d.el).value, t = $('#pt', d.el).value; if (!f || !t || f > t) return toast('تاريخ البداية لازم قبل النهاية', true); d.close(); usePeriod({ key: 'custom', from: f, to: t }, onPick); };
+    }));
+    return '<div class="chips" id="' + id + '">' + PERIODS.map(([k, l]) => '<button class="chip' + (cur.key === k ? ' on' : '') + '" data-k="' + k + '">' + l + '</button>').join('') + '<button class="chip' + (cur.key === 'custom' ? ' on' : '') + '" data-k="custom">' + (cur.key === 'custom' ? '<span class="num">' + cur.from + '</span> إلى <span class="num">' + cur.to + '</span>' : 'فترة مخصصة') + '</button></div>';
   }
   function branchSelect(id, cur, withAll) {
     const bs = visibleBranches();
@@ -91,16 +124,16 @@
   function toast(msg, bad) {
     $$('.toast').forEach(x => x.remove());
     const t = document.createElement('div'); t.className = 'toast' + (bad ? ' bad' : ''); t.setAttribute('role', 'status'); t.textContent = msg;
-    document.body.appendChild(t); setTimeout(() => t.remove(), bad ? 4500 : 2600);
+    document.body.appendChild(t); setTimeout(() => t.remove(), bad ? 4500 : 3200); return t;
   }
   function modal(html, opts = {}) {
     const m = document.createElement('div'); m.className = 'modal';
     m.innerHTML = '<div class="dlg' + (opts.wide ? ' wide' : '') + '" role="dialog" aria-modal="true">' + html + '</div>';
     document.body.appendChild(m);
     const close = () => { m.remove(); document.removeEventListener('keydown', onKey); };
-    const onKey = e => { if (e.key === 'Escape') close(); };
+    const onKey = e => { if (e.key === 'Escape' && $$('.modal').pop() === m) close(); };
     document.addEventListener('keydown', onKey);
-    m.addEventListener('click', e => { if (e.target === m) close(); });
+    let down = null; m.addEventListener('pointerdown', e => { down = e.target; }); m.addEventListener('click', e => { if (e.target === m && down === m && !opts.sticky) close(); });
     $$('[data-close]', m).forEach(b => b.onclick = close);
     const f = $('input,select,textarea', m); if (f && !opts.noFocus) setTimeout(() => f.focus(), 30);
     return { el: m, close };
@@ -114,62 +147,23 @@
     catch (e) { toast(e.userMessage || e.message || 'صار خطأ', true); throw e; }
     finally { busy[name] = false; document.body.classList.toggle('busy', Object.values(busy).some(Boolean)); }
   }
-  const head = (title, sub, actions) => '<div class="top"><div class="row"><button class="btn menu-btn" id="menuBtn" aria-label="القائمة">☰</button><div><h1>' + title + '</h1>' + (sub ? '<div class="mute small">' + sub + '</div>' : '') + '</div></div><div class="row">' + (actions || '') + '</div></div>';
+  const head = (title, sub, actions) => '<div class="top"><div class="row"><button class="btn menu-btn" id="menuBtn" aria-label="القائمة">' + icon('menu') + '</button><div><h1>' + title + '</h1>' + (sub ? '<div class="mute small">' + sub + '</div>' : '') + '</div></div><div class="row">' + (actions || '') + '</div></div>';
   const bars = (rows, cls) => { const max = Math.max(1, ...rows.map(r => r[1])); return rows.length ? '<div class="bars">' + rows.map(r => '<div class="bar ' + (cls || '') + '"><span>' + esc(r[0]) + '</span><span class="t"><i style="width:' + (r[1] / max * 100).toFixed(1) + '%"></i></span><b class="num">' + (r[2] != null ? r[2] : money(r[1])) + '</b></div>').join('') + '</div>' : '<div class="empty">ما فيه بيانات في هذي الفترة</div>'; };
   const table = (headers, rows, opts = {}) => rows.length ? '<div class="scroll"><table class="' + (opts.stack ? 'stk' : '') + '"><thead><tr>' + headers.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody>' + (opts.foot || '') + '</table></div>' : '<div class="empty">' + (opts.empty || 'لا توجد بيانات') + '</div>';
   const tr = (cells, attrs, heads) => '<tr ' + (attrs || '') + '>' + cells.map((c, i) => '<td' + (heads ? ' data-l="' + esc(heads[i]) + '"' : '') + '>' + c + '</td>').join('') + '</tr>';
 
-  // ---------- الفاتورة الضريبية المبسطة ----------
-  function receiptHTML(sale) {
-    const s = st().settings; const br = st().branches.find(b => b.id === sale.branch_id) || {};
-    const items = st().sale_items.filter(i => i.sale_id === sale.id);
-    const pays = st().sale_payments.filter(p => p.sale_id === sale.id);
-    const orig = sale.original_sale_id ? st().sales.find(x => x.id === sale.original_sale_id) : null;
-    const cn = sale.kind === 'credit_note';
-    return '<div class="receipt" id="rcpt"><h3>' + esc(s.company_name) + '</h3><div class="c">' + esc(br.name || '') + '<br>' + esc(br.address || s.address || '') + '</div>' +
-      '<div class="c"><b>' + (cn ? 'إشعار دائن (مرتجع)' : 'فاتورة ضريبية مبسطة') + '</b><br><span dir="ltr">Simplified Tax Invoice' + (cn ? ' – Credit Note' : '') + '</span></div><hr>' +
-      '<div class="kv"><span>رقم الفاتورة</span><b dir="ltr">' + esc(sale.no) + '</b><span>التاريخ</span><span>' + dt(sale.at) + '</span><span>الرقم الضريبي</span><span dir="ltr">' + esc(s.vat_number) + '</span><span>السجل التجاري</span><span dir="ltr">' + esc(s.cr_number) + '</span>' +
-      (orig ? '<span>عن الفاتورة</span><span dir="ltr">' + esc(orig.no) + '</span>' : '') +
-      '<span>الكاشير</span><span>' + esc(staffName(sale.cashier_id)) + '</span>' + (sale.salesperson_id ? '<span>البائع</span><span>' + esc(staffName(sale.salesperson_id)) + '</span>' : '') +
-      (sale.customer_name ? '<span>العميل</span><span>' + esc(sale.customer_name) + '</span>' : '') + '</div><hr>' +
-      '<table><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>' +
-      items.map(i => '<tr><td>' + esc(i.name) + (+i.discount ? '<br><span style="color:#777">خصم ' + money(i.discount) + '</span>' : '') + '</td><td class="num">' + qtyf(i.qty) + '</td><td class="num">' + money(i.unit_price) + '</td><td class="num">' + money(i.line_total) + '</td></tr>').join('') +
-      '</tbody></table><hr><div class="kv"><span>الإجمالي قبل الضريبة</span><b class="num">' + money(sale.subtotal) + '</b><span>ضريبة القيمة المضافة 15٪</span><b class="num">' + money(sale.vat) + '</b>' +
-      (+sale.discount ? '<span>إجمالي الخصم</span><span class="num">' + money(sale.discount) + '</span>' : '') +
-      '<span style="font-size:15px"><b>الإجمالي شامل الضريبة</b></span><b class="num" style="font-size:15px">' + money(sale.total) + '</b></div><hr>' +
-      '<div class="kv">' + pays.map(p => '<span>' + (cn ? 'مسترد ' : '') + PAY[p.method] + '</span><span class="num">' + money(p.amount) + '</span>').join('') + (+sale.change_due ? '<span>الباقي للعميل</span><span class="num">' + money(sale.change_due) + '</span>' : '') + '</div>' +
-      '<div class="qr" id="qr"></div><div class="c" style="font-size:11px;color:#555">' + esc(s.invoice_footer || '') + '</div>' +
-      '<div class="c" style="font-size:10px;color:#888;margin-top:6px" dir="ltr">ICV ' + sale.icv + ' · ' + esc(String(sale.hash || '').slice(0, 16)) + '…</div></div>';
-  }
-  const makeQR = (el, text) => { try { new QRCode(el, { text, width: 260, height: 260, correctLevel: text.length > 200 ? QRCode.CorrectLevel.L : QRCode.CorrectLevel.M }); } catch (e) { el.textContent = 'QR'; } };
-  const zatcaDevice = bid => (st().zatca_devices || []).find(d => d.branch_id === bid && d.status === 'active' && d.env === 'production');
-  function showReceipt(sale, extra) {
-    const dev = zatcaDevice(sale.branch_id); const unsigned = dev && sale.zatca_status === 'not_sent' && Date.parse(sale.at) >= Date.parse(dev.activated_at);
-    const m = modal('<div class="row between no-print"><h2>' + (sale.kind === 'credit_note' ? 'إشعار دائن' : 'الفاتورة') + ' ' + esc(sale.no) + '</h2><button class="btn sm" data-close>إغلاق</button></div>' + receiptHTML(sale) +
-      (unsigned ? '<div class="demo-bar no-print">الفاتورة انحفظت، لكن ما اكتمل توقيعها لهيئة الزكاة. <button class="btn sm" id="zre">إعادة المحاولة</button></div>' : '') + '<div class="row end no-print"><button class="btn" id="prt">طباعة</button>' + (extra || '') + '</div><p class="mute small no-print">' + (dev && !unsigned && sale.zatca_status !== 'not_sent' ? 'موقّعة لهيئة الزكاة (المرحلة الثانية).' : 'رمز QR بصيغة المرحلة الأولى لهيئة الزكاة.') + '</p>', { noFocus: true });
-    makeQR($('#qr', m.el), sale.qr);
-    const zr = $('#zre', m.el); if (zr) zr.onclick = async () => { zr.disabled = true; const s = await run('zatca_sign', sale.id).catch(() => null); if (s && s.zatca_status !== 'not_sent') { m.close(); showReceipt(s, extra); } else { zr.disabled = false; toast('ما اكتمل التوقيع، حاول بعد شوي', true); } };
-    $('#prt', m.el).onclick = () => { try { window.print(); } catch (e) { toast('الطباعة غير متاحة في صفحة المعاينة، تشتغل في النسخة المستضافة', true); } };
-    return m;
-  }
-
   // ---------- الدخول ----------
-  function weave() {
-    let s = '<svg class="weave" viewBox="0 0 600 260" preserveAspectRatio="none" aria-hidden="true">';
-    for (let i = 0; i < 14; i++) s += '<path d="M0 ' + (20 + i * 18) + ' C150 ' + (i * 18) + ',300 ' + (60 + i * 18) + ',600 ' + (10 + i * 18) + '" stroke="' + (i % 3 ? '#c99a3b' : '#f4efe2') + '" stroke-opacity="' + (0.15 + (i % 4) * 0.12) + '" stroke-width="' + (i % 3 ? 2 : 5) + '" fill="none"/>';
-    return s + '</svg>';
-  }
   function loginView() {
     const root = $('#root');
-    const art = '<div class="art"><div class="logo" style="border:0"><div class="mark">ك</div><div><b>كسوة قماش</b><br><span>نظام الفروع والمحاسبة</span></div></div><div><h1>كاشير ومخزون ومحاسبة<br>لكل الفروع في مكان واحد</h1><p>نقاط البيع، فتح وإقفال الصناديق، المستودعات، المشتريات، المصروفات، عمولات البائعين، والقيود المحاسبية تلقائياً.</p></div>' + weave() + '</div>';
+document.body.className = ''; const art = '<div class="art"><span class="wordmark" role="img" aria-label="كسوة قماش"></span></div>';
     if (API.live) {
-      root.innerHTML = '<div class="login">' + art + '<div class="pick"><h2>تسجيل الدخول</h2><form id="lf" class="stack" style="max-width:380px"><label class="f">الإيميل<input id="le" type="email" autocomplete="username" required></label><label class="f">كلمة المرور<input id="lp" type="password" autocomplete="current-password" required></label><button class="btn pri" id="lb">دخول</button></form><div class="row small"><button class="btn sm" id="own">تفعيل حساب المالك أول مرة</button><a href="?demo">تجربة النظام ببيانات وهمية</a></div><p class="mute small">نسيت كلمة المرور؟ المالك يعطيك كلمة جديدة من شاشة الموظفين.</p></div></div>';
+      root.innerHTML = '<div class="login">' + art + '<div class="pick"><h1>تسجيل الدخول</h1><form id="lf" class="stack" style="max-width:380px"><label class="f">الإيميل<input id="le" type="email" autocomplete="username" required></label><label class="f">كلمة المرور<input id="lp" type="password" autocomplete="current-password" required></label><button class="btn pri" id="lb">دخول</button></form><div class="row small"><button class="btn sm ghost" id="own" style="padding-inline:0">تفعيل حساب المالك</button><a href="?demo">تجربة ببيانات وهمية</a></div><p class="mute small">نسيت كلمة المرور؟ المالك يعطيك كلمة جديدة من شاشة الموظفين.</p></div></div>';
       $('#lf').onsubmit = async e => { e.preventDefault(); const b = $('#lb'); b.disabled = true; b.textContent = 'جاري الدخول…'; try { await API.signIn($('#le').value.trim(), $('#lp').value); start(); } catch (x) { toast(x.message, true); b.disabled = false; b.textContent = 'دخول'; } };
       $('#own').onclick = ownerDialog;
       return;
     }
     const groups = ['admin', 'accountant', 'warehouse', 'branch_manager', 'cashier', 'salesperson'];
-    root.innerHTML = '<div class="login">' + art + '<div class="pick"><div class="demo-bar">نسخة معاينة: البيانات والأسماء تجريبية ومحفوظة في متصفحك فقط. في النسخة الحقيقية كل موظف يدخل بإيميله وكلمة مروره.</div><h2>اختر حساب للتجربة</h2><p class="mute small" style="margin:0">كل حساب يشوف الشاشات المسموحة له فقط حسب صلاحيته وفرعه.</p>' +
+    root.innerHTML = '<div class="login demo">' + art + '<div class="pick"><div class="demo-bar">نسخة معاينة: البيانات والأسماء تجريبية ومحفوظة في متصفحك فقط. في النسخة الحقيقية كل موظف يدخل بإيميله وكلمة مروره.</div><h2>اختر حساب للتجربة</h2><p class="mute small" style="margin:0">كل حساب يشوف الشاشات المسموحة له فقط حسب صلاحيته وفرعه.</p>' +
       groups.map(g => '<div><h3 style="margin-bottom:8px">' + ROLE[g] + '</h3><div class="ulist">' + API.users().filter(u => u.role === g).map(u => '<button class="ubtn" data-u="' + esc(u.id) + '"><b>' + esc(u.full_name) + '</b><span>' + esc(u.branch_id ? branchName(u.branch_id) : 'كل الفروع') + '</span></button>').join('') + '</div></div>').join('') + '</div></div>';
     $$('.ubtn').forEach(b => b.onclick = async () => { await API.signIn(b.dataset.u); start(); });
   }
@@ -195,32 +189,37 @@
   function allowed() { return NAV.filter(n => n[2].includes(me().role)); }
   function shell() {
     const root = $('#root');
-    root.innerHTML = '<div class="app"><aside class="side" id="side"><div class="logo"><div class="mark">ك</div><div><b>كسوة قماش</b><br><span>' + (API.live ? 'النظام' : 'نسخة معاينة') + '</span></div></div><nav class="nav" id="nav">' +
-      allowed().map(n => '<a href="#' + n[0] + '" data-v="' + n[0] + '">' + icon(n[0]) + '<span>' + n[1] + '</span></a>').join('') + '</nav><div class="who"><b>' + esc(me().full_name) + '</b>' + ROLE[me().role] + ' · ' + esc(me().branch_id ? branchName(me().branch_id) : 'كل الفروع') + '<br><button class="btn sm" id="out" style="background:#fff;color:#0f3b33">' + (API.live ? 'تسجيل الخروج' : 'تبديل المستخدم') + '</button>' + (API.live ? ' <button class="btn sm" id="chp" style="background:transparent;color:#fff">كلمة المرور</button>' : '') + '</div></aside><main class="main" id="main"></main></div>';
+let g = null;
+    root.innerHTML = '<div class="app"><aside class="side" id="side"><a href="#' + allowed()[0][0] + '" aria-label="الرئيسية"><span class="wordmark"></span></a><nav class="nav" id="nav">' +
+      allowed().map(n => { const t = n[3] && n[3] !== g ? '<span class="gt">' + n[3] + '</span>' : ''; g = n[3]; return t + '<a href="#' + n[0] + '" data-v="' + n[0] + '"' + (n[0] === 'pos' ? ' class="sell"' : '') + '>' + icon(n[0]) + '<span>' + n[1] + '</span></a>'; }).join('') + '</nav><div class="who"><div><b>' + esc(me().full_name) + '</b>' + ROLE[me().role] + '، ' + esc(me().branch_id ? branchName(me().branch_id) : 'كل الفروع') + '</div><div class="row"><button class="btn sm" id="out">' + (API.live ? 'تسجيل الخروج' : 'تبديل المستخدم') + '</button>' + (API.live ? '<button class="btn sm ghost" id="chp">كلمة المرور</button>' : '') + '</div></div></aside><main class="main" id="main"></main></div>';
     $('#out').onclick = async () => { await API.signOut(); location.hash = ''; loginView(); };
     const cp = $('#chp'); if (cp) cp.onclick = passwordDialog;
   }
+  const drawer = on => $('#side').classList.toggle('open', on);
+  document.addEventListener('click', e => { const sd = $('#side'); if (sd && sd.classList.contains('open') && !e.target.closest('#side,#menuBtn,#posMenu')) sd.classList.remove('open'); });
   function go() {
     const list = allowed(); const want = (location.hash || '').slice(1);
-    const v = list.find(n => n[0] === want) ? want : list[0][0];
-    App.view = v;
-    $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
+    const home = list.find(n => n[0] === (me().role === 'cashier' ? 'pos' : 'dash')) || list[0]; const v = list.find(n => n[0] === want) ? want : home[0];
+    App.view = v; document.body.classList.toggle('posmode', v === 'pos');
+    $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v)); const na = $('#nav a.on'); if (na) na.scrollIntoView({ block: 'nearest' });
     $('#side').classList.remove('open');
     render();
   }
   async function render() {
     const main = $('#main'); if (!main) return;
     const sy = window.scrollY;
-    try { main.innerHTML = (API.live ? '' : '<div class="demo-bar">معاينة ببيانات تجريبية: جرّب براحتك، ما يوصل شي للهيئة ولا للبنك. ' + (window.KISWA_CONFIG.supabaseUrl ? '<a href="./">الدخول للنظام الحقيقي</a> ' : '') + '<button class="btn sm" id="rst">إرجاع البيانات للبداية</button></div>') + Views[App.view](); }
+    try { main.innerHTML = (API.live || App.view === 'pos' ? '' : '<div class="demo-bar">نسخة تجربة ببيانات وهمية. ' + (window.KISWA_CONFIG.supabaseUrl ? '<a href="./">الدخول للنظام الحقيقي</a> ' : '') + '<button class="btn sm" id="rst">إرجاع البيانات للبداية</button></div>') + Views[App.view](); }
     catch (e) { console.error(e); main.innerHTML = '<div class="card bad">صار خطأ في عرض الصفحة: ' + esc(e.message) + '</div>'; }
-    const mb = $('#menuBtn'); if (mb) mb.onclick = () => $('#side').classList.toggle('open');
+    const mb = $('#menuBtn'); if (mb) mb.onclick = () => drawer();
     const rb = $('#rst'); if (rb) rb.onclick = async () => { await API.reset(); toast('رجعت البيانات التجريبية للبداية'); const id = me().id; await API.signIn(id); render(); };
+    $$('[data-csv]', main).forEach(b => b.onclick = () => { const t = $$('table', main); if (!t.length) return toast('ما فيه بيانات للتصدير', true); csv(b.dataset.csv, t.flatMap(x => $$('tr', x).map(r => $$('th,td', r).map(plain)).concat([[]]))); });
     if (Views[App.view + '_bind']) Views[App.view + '_bind'](main);
     if (App.keepScroll) { window.scrollTo(0, sy); App.keepScroll = false; }
   }
   async function start() {
     if (!me()) return loginView();
-    App.ui = Object.assign(App.ui, { cart: null, posBranch: null });
+    App.ui = Object.assign(App.ui, { posBranch: null, posQ: '', posCat: '' });
+    if (window.K.resetCart) K.resetCart();
     shell(); go();
   }
   // تحديث تلقائي: يسحب عمليات الأجهزة الثانية، ويعيد الرسم فقط إذا المستخدم ما يكتب ولا فاتح نافذة
@@ -229,6 +228,7 @@
     let ch = false; try { ch = await API.refresh(); } catch (e) { return; }
     if (me() && !me().active) { await API.signOut(); loginView(); return toast('تم إيقاف حسابك، راجع المالك', true); }
     const a = document.activeElement; const typing = a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName);
+    if (ch && App.view === 'pos') return K.posSync();
     if (ch && !typing && !$('.modal') && App.view !== 'settings') { App.keepScroll = true; render(); }
   }
   setInterval(autoRefresh, 45000);
@@ -236,7 +236,7 @@
   window.addEventListener('hashchange', () => { if (me() && $('#main')) go(); });
 
   const Views = {};
-  window.K = { $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, inPeriod, periodOf, periodChips, branchSelect, toast, modal, run, head, bars, table, tr, receiptHTML, makeQR, showReceipt, render, Views };
+  window.K = { $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, inPeriod, periodOf, periodChips, branchSelect, toast, modal, run, head, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, beep, csv, exportBtn, drawer, render, Views };
 
   document.addEventListener('DOMContentLoaded', async () => {
     API.onSignedOut = () => { $$('.modal').forEach(m => m.remove()); loginView(); };

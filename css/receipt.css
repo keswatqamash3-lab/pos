@@ -1,0 +1,26 @@
+/* الفاتورة: نفس الملف للشاشة وللطباعة. الحراري أسود صافي لأن الطابعة ما تطبع رمادي */
+.rcp{--w:80mm;background:#fff;color:#000;width:var(--w);max-width:100%;margin:0 auto;padding:4mm 4mm 5mm;font:500 12px/1.5 Plex,system-ui,sans-serif;direction:rtl;font-variant-numeric:tabular-nums}
+.rcp *{box-sizing:border-box}
+.rcp.w58{--w:58mm;padding:3mm 2mm;font-size:10.5px}
+.rcp .logo{display:block;width:62%;margin:0 auto 2mm}
+.rcp .c{text-align:center}.rcp .en{direction:ltr;unicode-bidi:isolate}
+.rcp .ttl{border-block:1.5px solid #000;margin:2.5mm 0;padding:1.2mm 0;text-align:center;font-weight:700;font-size:13.5px}.rcp .ttl span{display:block;font-size:10.5px;font-weight:500}
+.rcp .kv{display:grid;grid-template-columns:auto 1fr;gap:.4mm 3mm}.rcp .kv>:nth-child(even){text-align:end}
+.rcp table{width:100%;border-collapse:collapse;font-size:inherit;margin-top:2.5mm}
+.rcp th{font-size:10.5px;font-weight:600;color:#000;border-block:1px solid #000;padding:1mm 0;text-align:start;white-space:normal}.rcp th:last-child,.rcp td:last-child{text-align:end}
+.rcp td{padding:.6mm 0;border:0;vertical-align:top}.rcp tr.it td{padding-top:1.4mm;font-weight:600}.rcp tbody tr.q td{border-bottom:1px dotted #000;padding-bottom:1.2mm}
+.rcp .sum{display:grid;grid-template-columns:1fr auto;gap:.6mm 3mm;margin-top:2mm}
+.rcp .gt{display:flex;justify-content:space-between;align-items:baseline;border-block:1.5px solid #000;padding:1.5mm 0;margin:2mm 0;font-weight:700;font-size:15px}.rcp .gt b{font-size:19px}
+.rcp .qr{width:34mm;height:34mm;margin:3mm auto 2mm}.rcp .qr.p2{width:42mm;height:42mm}.rcp .qr img,.rcp .qr canvas,.rcp .bc svg{display:block;width:100%;height:100%}
+.rcp .bc{width:52mm;height:11mm;margin:2mm auto 0}
+.rcp .n{direction:ltr;unicode-bidi:isolate}
+.rcp .foot{margin-top:2.5mm;text-align:center;white-space:pre-line}
+.rcp .demo{border:1.5px solid #000;text-align:center;font-weight:700;padding:1mm;margin-bottom:2mm}
+/* A4 */
+.rcp.a4{--w:210mm;min-height:290mm;padding:16mm 15mm;font-size:13px;display:flex;flex-direction:column}
+.rcp.a4 .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10mm;border-bottom:2px solid #4a372b;padding-bottom:6mm}.rcp.a4 .logo{width:58mm;margin:0 0 3mm}
+.rcp.a4 .ttl{border:0;text-align:end;font-size:21px;margin:0 0 3mm;padding:0}.rcp.a4 .ttl span{font-size:12.5px}
+.rcp.a4 table{margin-top:8mm}.rcp.a4 th{background:#f3eee5;border:0;padding:2.4mm 3mm;font-size:12px}.rcp.a4 td{padding:2.6mm 3mm;border-bottom:1px solid #ddd;text-align:start}
+.rcp.a4 .end{display:flex;justify-content:space-between;gap:12mm;margin-top:8mm}.rcp.a4 .end>div:last-child{width:82mm}.rcp.a4 .qr{width:38mm;height:38mm;margin:0}
+.rcp.a4 .foot{margin-top:auto;padding-top:8mm;border-top:1px solid #ddd}
+.rcp td,.rcp th{color:#000}.rcp.w58 .gt{font-size:13px}.rcp .gt>span{white-space:nowrap}
