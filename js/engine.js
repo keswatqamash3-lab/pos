@@ -106,14 +106,15 @@
     const o = S.shifts.find(s => s.register_id === x.id && s.status === 'open'); if (v.active === false && o) err('أقفل الكاشير أولاً، بعدها أوقفه'); x.name = name; x.active = v.active !== false; if (o) o.register_name = name; return x;
   }
   function delete_register(id) { need('admin'); if (S.shifts.some(s => s.register_id === id)) err('الكاشير عليه ورديات سابقة فما ينحذف. أوقفه بدل الحذف'); S.registers = S.registers.filter(r => r.id !== id); S.register_staff = S.register_staff.filter(x => x.register_id !== id); return true; }
-  function moveStaff(s, bid) { if (s.branch_id === bid) return; s.branch_id = bid; S.register_staff = S.register_staff.filter(x => x.staff_id !== s.id || (S.registers.find(r => r.id === x.register_id) || {}).branch_id === bid); }
+  function moveStaff(s, bid) { if (s.branch_id === bid) return; const was = s.branch_id; s.branch_id = bid; S.register_staff = S.register_staff.filter(x => x.staff_id !== s.id || (S.registers.find(r => r.id === x.register_id) || {}).branch_id !== was); }
+  const sellsIn = (s, bid) => s.branch_id === bid || S.register_staff.some(x => x.staff_id === s.id && (S.registers.find(r => r.id === x.register_id) || {}).branch_id === bid);
   function set_register_staff(rid, ids) {
     need('admin'); const r = S.registers.find(x => x.id === rid) || err('الكاشير غير موجود'); S.register_staff = S.register_staff.filter(x => x.register_id !== rid);
-    ids.forEach(id => { const s = S.staff.find(x => x.id === id); if (!s || !s.active) err('الموظف موقوف'); if (!['branch_manager', 'cashier', 'salesperson'].includes(s.role)) err('ما يحتاج إسناد: ' + s.full_name); if (s.branch_id !== r.branch_id && S.shifts.some(z => z.opened_by === id && z.status === 'open')) err(s.full_name + ' عنده كاشير مفتوح في فرعه الحالي، أقفله أولاً'); moveStaff(s, r.branch_id); S.register_staff.push({ register_id: rid, staff_id: id }); }); return ids.length;
+    ids.forEach(id => { const s = S.staff.find(x => x.id === id); if (!s || !s.active) err('الموظف موقوف'); if (!['branch_manager', 'cashier', 'salesperson'].includes(s.role)) err('ما يحتاج إسناد: ' + s.full_name); if (s.role !== 'salesperson' && s.branch_id !== r.branch_id && S.shifts.some(z => z.opened_by === id && z.status === 'open')) err(s.full_name + ' عنده كاشير مفتوح في فرعه الحالي، أقفله أولاً'); if (s.role !== 'salesperson') moveStaff(s, r.branch_id); S.register_staff.push({ register_id: rid, staff_id: id }); }); return ids.length;
   }
   function add_seller(v) {
     need('admin'); const r = v.register_id && S.registers.find(x => x.id === v.register_id), bid = r ? r.branch_id : v.branch_id; if (!(v.full_name || '').trim()) err('اكتب اسم الموظف'); if (!bid) err('اختر فرع الموظف'); const c = +v.commission_rate || 0; if (c < 0 || c > 100) err('نسبة العمولة غير صحيحة');
-    const s = { id: uid(), email: null, full_name: v.full_name.trim(), phone: v.phone || '', role: 'salesperson', branch_id: bid, commission_rate: c, active: true }; S.staff.push(s); if (r) S.register_staff.push({ register_id: r.id, staff_id: s.id }); return s;
+    const s = { id: uid(), email: null, full_name: v.full_name.trim(), phone: v.phone || '', role: v.role || 'salesperson', branch_id: bid, commission_rate: c, active: true }; S.staff.push(s); if (r) S.register_staff.push({ register_id: r.id, staff_id: s.id }); return s;
   }
   function open_shift(branchId, register, opening, at, rid) {
     need('admin', 'branch_manager', 'cashier'); sameBranch(branchId);
@@ -169,7 +170,7 @@
     if (!sh || sh.status !== 'open' || sh.branch_id !== p.branch_id) err('لا يوجد كاشير مفتوح لهذا الفرع، افتح الكاشير أولاً');
     if (!p.items || !p.items.length) err('الفاتورة فارغة');
     const wh = branchWh(p.branch_id); const br = branch(p.branch_id);
-    regOk(sh.register_id); if (p.salesperson_id) { const sp = S.staff.find(x => x.id === p.salesperson_id); if (!sp || !sp.active || sp.branch_id !== p.branch_id) err('البائع غير تابع لهذا الفرع'); }
+    regOk(sh.register_id); if (p.salesperson_id) { const sp = S.staff.find(x => x.id === p.salesperson_id); if (!sp || !sp.active || !sellsIn(sp, p.branch_id)) err('البائع غير تابع لهذا الفرع'); }
     const maxDisc = S.settings.cashier_max_discount_pct || 10;
     const need_qty = {};
     const items = p.items.map(it => {

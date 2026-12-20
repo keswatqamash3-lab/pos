@@ -55,27 +55,39 @@
   Object.assign(K, { supplierDialog, paySupplier, statement });
 
   // ================= الموظفون والعمولات =================
+  // البائع على مبيعاته هو، ومدير الفرع على مبيعات الفرع كلها (ومنها مبيعاته، محسوبة مرة وحدة)
+  const netOf = l => r2(l.reduce((a, x) => a + (x.kind === 'invoice' ? +x.subtotal : -x.subtotal), 0));
   function commissions(p, bid) {
     const sales = K.salesIn(p, bid);
-    return st().staff.filter(s => s.active && (!bid || s.branch_id === bid) && seesBranch(s.branch_id) && (+s.commission_rate > 0 || sales.some(x => x.salesperson_id === s.id))).map(s => {
-      const mine = sales.filter(x => x.salesperson_id === s.id);
-      const net = r2(mine.reduce((a, x) => a + (x.kind === 'invoice' ? +x.subtotal : -x.subtotal), 0));
-      return { s, count: mine.filter(x => x.kind === 'invoice').length, net, gross: K.netSales(mine), com: r2(net * (+s.commission_rate || 0) / 100) };
-    }).sort((a, b) => b.net - a.net);
+    return st().staff.filter(s => K.SELL.includes(s.role) || +s.commission_rate > 0 || sales.some(x => x.salesperson_id === s.id)).filter(s => { const l = K.branchesOf(s); return sales.some(x => x.salesperson_id === s.id) || (s.active && (!l.length || l.some(b => seesBranch(b) && (!bid || b === bid)))); }).map(s => {
+      const mine = sales.filter(x => x.salesperson_id === s.id), boss = s.role === 'branch_manager', net = netOf(mine), base = boss ? netOf(sales.filter(x => x.branch_id === s.branch_id)) : net;
+      return { s, boss, count: mine.filter(x => x.kind === 'invoice').length, net, base, com: r2(base * (+s.commission_rate || 0) / 100) };
+    }).sort((a, b) => b.boss - a.boss || b.net - a.net || a.s.full_name.localeCompare(b.s.full_name, 'ar'));
+  }
+  const branchesTxt = s => K.branchesOf(s).map(branchName).join('، ') || 'كل الفروع';
+  // كل النسب في شاشة وحدة
+  function ratesDialog() {
+    const l = st().staff.filter(s => s.active && K.SELL.includes(s.role)), bs = st().branches.filter(b => l.some(s => s.branch_id === b.id));
+    const d = modal('<div><h2>نسب العمولة</h2><p class="mute small" style="margin:4px 0 0">مدير الفرع نسبته على مبيعات الفرع كلها، والبائع على مبيعاته هو. الحساب قبل الضريبة وبعد المرتجعات.</p></div><div class="stack" style="max-height:58vh;overflow-y:auto">' + bs.map(b => '<div><h3 style="margin:0 0 4px">' + esc(b.name) + '</h3>' + l.filter(s => s.branch_id === b.id).sort((x, y) => (y.role === 'branch_manager') - (x.role === 'branch_manager') || x.full_name.localeCompare(y.full_name, 'ar')).map(s => '<label class="asrow rate">' + K.avatar(s) + '<span><b>' + esc(s.full_name) + '</b><span class="small mute">' + ROLE[s.role] + (K.branchesOf(s).length > 1 ? '، ' + esc(branchesTxt(s)) : '') + '</span></span><span class="rt"><input data-r="' + s.id + '" inputmode="decimal" dir="ltr" aria-label="نسبة ' + esc(s.full_name) + '" value="' + (+s.commission_rate || 0) + '">٪</span></label>').join('') + '</div>').join('') + '</div><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">حفظ النسب</button></div>', { noFocus: true });
+    $$('[data-r]', d.el).forEach(i => i.onfocus = () => i.select());
+    $('#ok', d.el).onclick = async () => {
+      const ch = $$('[data-r]', d.el).map(i => [st().staff.find(s => s.id === i.dataset.r), +K.digits(i.value.trim() || '0')]); if (ch.some(([, v]) => !(v >= 0 && v <= 100))) return toast('النسبة رقم من 0 إلى 100', true);
+      const up = ch.filter(([s, v]) => +s.commission_rate !== v); try { for (const [s, v] of up) await run('save_row', 'staff', { id: s.id, commission_rate: v }); d.close(); toast(up.length ? 'انحفظت النسب' : 'ما تغير شيء'); render(); } catch (e) { }
+    };
   }
   Views.staff = () => {
     const p = ui.comP || (ui.comP = periodOf('month')); const tab = ui.sfTab || 'com';
     let body;
     if (tab === 'com') {
-      const rows = commissions(p); const H = ['الموظف', 'الفرع', 'الفواتير', 'صافي المبيعات قبل الضريبة', 'النسبة', 'العمولة'];
-      body = periodChips(p, np => { ui.comP = np; render(); }) + '<p class="mute small">العمولة = صافي مبيعات البائع قبل الضريبة (بعد خصم المرتجعات) × نسبته.</p>' +
-        table(H, rows.map(r => tr([esc(r.s.full_name), esc(branchName(r.s.branch_id)), '<span class="num">' + r.count + '</span>', sar(r.net), '<span class="num">' + r.s.commission_rate + '٪</span>', '<b>' + sar(r.com) + '</b>'], '', H)), { stack: true, foot: '<tfoot><tr><td colspan="5">إجمالي العمولات</td><td>' + sar(rows.reduce((a, r) => a + r.com, 0)) + '</td></tr></tfoot>' });
+      const rows = commissions(p); const H = ['الموظف', 'الفرع', 'فواتيره', 'مبيعاته', 'العمولة على', 'النسبة', 'العمولة'];
+      body = periodChips(p, np => { ui.comP = np; render(); }) + '<p class="mute small">البائع يأخذ نسبته من مبيعاته، ومدير الفرع من مبيعات الفرع كلها. المبالغ قبل الضريبة وبعد خصم المرتجعات.</p>' +
+        table(H, rows.map(r => tr(['<b>' + esc(r.s.full_name) + '</b>' + (r.boss ? ' <span class="tag">مدير الفرع</span>' : ''), esc(branchesTxt(r.s)), '<span class="num">' + r.count + '</span>', sar(r.net), sar(r.base) + (r.boss ? '<br><span class="small mute">مبيعات الفرع كلها</span>' : ''), '<span class="num">' + r.s.commission_rate + '٪</span>', '<b>' + sar(r.com) + '</b>'], '', H)), { stack: true, foot: '<tfoot><tr><td colspan="6">إجمالي العمولات</td><td>' + sar(rows.reduce((a, r) => a + r.com, 0)) + '</td></tr></tfoot>' });
     } else {
-      const list = st().staff.filter(s => isGlobal() || s.branch_id === me().branch_id);
+      const list = st().staff.filter(s => isGlobal() || K.worksIn(s, me().branch_id));
       const H = ['الاسم', 'الصلاحية', 'الفرع', 'الكاشير', 'الجوال', 'العمولة', 'الحالة']; const rgs = id => st().register_staff.filter(x => x.staff_id === id).map(x => (st().registers.find(r => r.id === x.register_id) || {}).name).filter(Boolean).join('، ');
-      body = table(H, list.map(s => tr([esc(s.full_name), ROLE[s.role], esc(s.branch_id ? branchName(s.branch_id) : 'كل الفروع'), esc(rgs(s.id) || '—'), '<span class="num">' + esc(s.phone || '') + '</span>', '<span class="num">' + s.commission_rate + '٪</span>', s.active ? '<span class="tag ok">نشط</span>' : '<span class="tag bad">موقوف</span>'], can('admin') ? 'class="click" data-st="' + s.id + '"' : '', H)), { stack: true });
+      body = table(H, list.map(s => tr([esc(s.full_name), ROLE[s.role], esc(branchesTxt(s)), esc(rgs(s.id) || '—'), '<span class="num">' + esc(s.phone || '') + '</span>', '<span class="num">' + s.commission_rate + '٪</span>', s.active ? '<span class="tag ok">نشط</span>' : '<span class="tag bad">موقوف</span>'], can('admin') ? 'class="click" data-st="' + s.id + '"' : '', H)), { stack: true });
     }
-    return K.head('الموظفون والعمولات', st().staff.filter(s => s.active).length + ' موظف نشط', exportBtn('الموظفون والعمولات') + (can('admin') ? '<button class="btn pri" id="newSt">موظف جديد</button>' : '')) +
+    return K.head('الموظفون والعمولات', st().staff.filter(s => s.active).length + ' موظف نشط', exportBtn('الموظفون والعمولات') + (can('admin') ? '<button class="btn" id="rates">نسب العمولة</button><button class="btn pri" id="newSt">موظف جديد</button>' : '')) +
       '<div class="tabs"><button data-t="com" class="' + (tab === 'com' ? 'on' : '') + '">العمولات</button><button data-t="list" class="' + (tab === 'list' ? 'on' : '') + '">الموظفون والصلاحيات</button></div><div class="card">' + body + '</div>';
   };
   // موظف جديد أو تعديل. البائع يكفيه اسمه، وحساب الدخول لمن يستخدم البرنامج بنفسه
@@ -84,7 +96,7 @@
     const cred = '<div class="grid g2" id="cr"><label class="f">إيميل الدخول<input id="fe" type="email" autocomplete="off" dir="ltr"></label><label class="f">كلمة مرور مؤقتة (٨ خانات أو أكثر)<input id="fw" type="password" autocomplete="new-password"></label></div>';
     const d = modal('<h2>' + (isNew ? 'موظف جديد' : 'تعديل موظف') + '</h2>' + (reg ? '<p class="mute" style="margin:0">ينضاف إلى ' + esc(reg.name) + '، ' + esc(branchName(reg.branch_id)) + '</p>' : '') + '<label class="f">الاسم<input id="fn" value="' + esc(s.full_name || '') + '"></label><div class="grid g2"><label class="f">الصلاحية<select id="fr">' + roles.map(([k, v]) => '<option value="' + k + '"' + (s.role === k ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></label>' + (reg ? '' : '<label class="f">الفرع<select id="fb"><option value="">كل الفروع / الرئيسي</option>' + st().branches.map(b => '<option value="' + b.id + '"' + (s.branch_id === b.id ? ' selected' : '') + '>' + esc(b.name) + '</option>').join('') + '</select></label>') + '<label class="f">الجوال<input id="fp" inputmode="tel" value="' + esc(s.phone || '') + '"></label><label class="f">نسبة العمولة ٪<input id="fc" inputmode="decimal" value="' + (+s.commission_rate || 0) + '"></label></div>' +
       (live && !login ? '<label class="sw-row"><span>حساب دخول للبرنامج<br><span class="small mute" id="lh"></span></span><input type="checkbox" role="switch" id="fl"></label>' + cred : '') + (login ? '<p class="small mute" style="margin:0">إيميل الدخول: <span dir="ltr">' + esc(s.email) + '</span></p>' : '') + (isNew ? '' : '<label class="sw-row"><span>نشط</span><input type="checkbox" role="switch" id="fa"' + (s.active ? ' checked' : '') + '></label>') + '<div class="row end">' + (login && s.id !== me().id ? '<button class="btn" id="rp">كلمة مرور جديدة</button>' : '') + '<button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">حفظ</button></div>');
-    const fr = $('#fr', d.el), fl = $('#fl', d.el); const upd = () => { if (!fl) return; const must = fr.value !== 'salesperson'; if (must) fl.checked = true; fl.disabled = must; $('#cr', d.el).hidden = !fl.checked; $('#lh', d.el).textContent = must ? 'لازم لأن ' + ROLE[fr.value] + ' يستخدم البرنامج بنفسه' : 'البائع يكفيه اسمه، ويختاره الكاشير على الفاتورة'; }; upd(); fr.onchange = upd; if (fl) fl.onchange = upd;
+    const fr = $('#fr', d.el), fl = $('#fl', d.el); const upd = () => { if (!fl) return; const must = !K.SELL.includes(fr.value); if (must) fl.checked = true; fl.disabled = must; $('#cr', d.el).hidden = !fl.checked; $('#lh', d.el).textContent = must ? 'لازم لأن ' + ROLE[fr.value] + ' يستخدم البرنامج بنفسه' : fr.value === 'salesperson' ? 'البائع يكفيه اسمه، ويختاره الكاشير على الفاتورة' : 'يحتاجه عشان يدخل بنفسه ويفتح الكاشير. تقدر تضيفه بعدين'; }; upd(); fr.onchange = upd; if (fl) fl.onchange = upd;
     $('#ok', d.el).onclick = async () => {
       const name = $('#fn', d.el).value.trim(); if (!name) return toast('اكتب الاسم', true); const v = { full_name: name, role: fr.value, branch_id: reg ? reg.branch_id : $('#fb', d.el).value || null, phone: $('#fp', d.el).value.trim(), commission_rate: +K.digits($('#fc', d.el).value) || 0, active: isNew ? true : $('#fa', d.el).checked };
       if (['branch_manager', 'cashier', 'salesperson'].includes(v.role) && !v.branch_id) return toast('اختر فرع الموظف', true); const want = fl && fl.checked, em = want ? { email: $('#fe', d.el).value.trim(), password: $('#fw', d.el).value } : null; if (want && (!em.email || em.password.length < 8)) return toast('اكتب إيميل الدخول وكلمة مرور من ٨ خانات', true);
@@ -101,11 +113,11 @@
     };
   }
   K.staffDialog = staffDialog;
-  Views.staff_bind = m => { $$('[data-t]', m).forEach(b => b.onclick = () => { ui.sfTab = b.dataset.t; render(); }); $$('[data-st]', m).forEach(r => r.onclick = () => staffDialog(st().staff.find(s => s.id === r.dataset.st))); const n = $('#newSt', m); if (n) n.onclick = () => staffDialog(); };
+  Views.staff_bind = m => { $$('[data-t]', m).forEach(b => b.onclick = () => { ui.sfTab = b.dataset.t; render(); }); $$('[data-st]', m).forEach(r => r.onclick = () => staffDialog(st().staff.find(s => s.id === r.dataset.st))); const n = $('#newSt', m); if (n) n.onclick = () => staffDialog(); const rt = $('#rates', m); if (rt) rt.onclick = ratesDialog; };
   Views.mine = () => {
     const p = ui.mineP || (ui.mineP = periodOf('month'));
-    const r = commissions(p, me().branch_id).find(x => x.s.id === me().id) || { count: 0, net: 0, com: 0 };
-    const list = K.salesIn(p).filter(s => s.salesperson_id === me().id).sort((a, b) => b.at < a.at ? -1 : 1).slice(0, 50);
+    const own = st().sales.filter(s => s.salesperson_id === me().id && K.inPeriod(s.at, p)), net = netOf(own), r = { count: own.filter(x => x.kind === 'invoice').length, net, com: r2(net * (+me().commission_rate || 0) / 100) };
+    const list = own.slice().sort((a, b) => b.at < a.at ? -1 : 1).slice(0, 50);
     return K.head('مبيعاتي وعمولتي', esc(branchName(me().branch_id))) + periodChips(p, np => { ui.mineP = np; render(); }) +
       '<div class="grid g3" style="margin-top:12px"><div class="card kpi hero"><div class="l">عمولتي (' + me().commission_rate + '٪)</div><div class="v">' + sar(r.com) + '</div></div><div class="card kpi"><div class="l">مبيعاتي قبل الضريبة</div><div class="v">' + sar(r.net) + '</div></div><div class="card kpi"><div class="l">عدد الفواتير</div><div class="v num">' + r.count + '</div></div></div>' +
       '<div class="card" style="margin-top:14px"><h2>آخر فواتيري</h2>' + table(['الرقم', 'الوقت', 'الإجمالي'], list.map(s => tr(['<b class="num">' + esc(s.no) + '</b>', dt(s.at), sar(s.kind === 'invoice' ? s.total : -s.total)]))) + '</div>';

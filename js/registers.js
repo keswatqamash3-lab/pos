@@ -17,11 +17,14 @@
   const openShiftOf = bid => { const r = regOf(bid); return r ? shiftOn(r.id) : undefined; };
   const useReg = r => { put('reg-' + r.branch_id, r.id); put('branch', r.branch_id); ui.posBranch = r.branch_id; };
   // بائعو الفاتورة: موظفو الكاشير، وإذا ما انسند له أحد فكل موظفي الفرع
-  const branchStaff = bid => st().staff.filter(s => s.active && s.branch_id === bid && SELL.includes(s.role)).sort(order);
+  // فروع الموظف: فرعه الأساسي، وأي فرع مسند لكاشير فيه
+  const branchesOf = s => [...new Set([s.branch_id].concat((st().register_staff || []).filter(x => x.staff_id === s.id).map(x => (reg(x.register_id) || {}).branch_id)).filter(Boolean))];
+  const worksIn = (s, bid) => branchesOf(s).includes(bid);
+  const branchStaff = bid => st().staff.filter(s => s.active && worksIn(s, bid) && SELL.includes(s.role)).sort(order);
   const sellers = bid => { const r = regOf(bid), l = r ? staffOf(r.id) : []; return l.length ? l : branchStaff(bid); };
   const short = n => n.split(' ').slice(0, 2).join(' ');
   const av = s => '<span class="av" aria-hidden="true">' + esc((s.full_name || '؟').trim()[0]) + '</span>';
-  Object.assign(K, { regOf, openShiftOf, useReg, sellers, branchStaff, regsOf, staffOf, shortName: short, avatar: av, savedBranch: () => get('branch') });
+  Object.assign(K, { regOf, openShiftOf, useReg, sellers, branchStaff, branchesOf, worksIn, SELL, regsOf, staffOf, shortName: short, avatar: av, savedBranch: () => get('branch') });
 
   function openShiftDialog(rid) {
     const r = reg(rid); if (!r) return toast('ما فيه كاشير مسند لك في هذا الفرع', true); const last = st().shifts.filter(s => s.register_id === rid && s.status === 'closed').slice(-1)[0];
@@ -91,9 +94,9 @@
   }
   // ---------- إسناد الموظفين ----------
   function assign(r) {
-    const on = new Set(staffOf(r.id).map(s => s.id)); const all = st().staff.filter(s => s.active && SELL.includes(s.role)).sort(order); const here = all.filter(s => s.branch_id === r.branch_id), out = all.filter(s => s.branch_id !== r.branch_id);
-    const row = s => { const o = (st().register_staff || []).filter(x => x.staff_id === s.id && x.register_id !== r.id).map(x => reg(x.register_id)).filter(Boolean); return '<label class="asrow"><input type="checkbox" data-s="' + s.id + '"' + (on.has(s.id) ? ' checked' : '') + '>' + av(s) + '<span><b>' + esc(s.full_name) + '</b><span class="small mute">' + ROLE[s.role] + (s.branch_id !== r.branch_id ? '، الآن في ' + esc(branchName(s.branch_id)) : o.length ? '، مسند أيضاً لـ ' + esc(o.map(x => x.name).join('، ')) : '') + '</span></span></label>'; };
-    const d = modal('<div class="row between"><div><h2>موظفو ' + esc(r.name) + '</h2><span class="mute small">' + esc(branchName(r.branch_id)) + '</span></div><button class="btn sm" id="nw">' + icon('plus') + 'موظف جديد</button></div>' + (all.length ? '<div class="stack" style="max-height:56vh;overflow-y:auto">' + (here.length ? '<div>' + here.map(row).join('') + '</div>' : '<p class="mute" style="margin:0">ما فيه موظفين في هذا الفرع.</p>') + (out.length ? '<details' + (here.length ? '' : ' open') + '><summary>موظفو الفروع الثانية (<span class="num">' + out.length + '</span>)</summary><p class="small mute" style="margin:8px 0">اختيار موظف من هنا ينقله إلى ' + esc(branchName(r.branch_id)) + '.</p>' + out.map(row).join('') + '</details>' : '') + '</div>' : '<div class="empty">ما أضفت موظفين بعد. أضف أول موظف من زر «موظف جديد».</div>') + '<div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">حفظ</button></div>', { noFocus: true });
+    const on = new Set(staffOf(r.id).map(s => s.id)); const all = st().staff.filter(s => s.active && SELL.includes(s.role)).sort(order); const here = all.filter(s => worksIn(s, r.branch_id)), out = all.filter(s => !worksIn(s, r.branch_id));
+    const row = s => { const o = (st().register_staff || []).filter(x => x.staff_id === s.id && x.register_id !== r.id).map(x => reg(x.register_id)).filter(Boolean); return '<label class="asrow"><input type="checkbox" data-s="' + s.id + '"' + (on.has(s.id) ? ' checked' : '') + '>' + av(s) + '<span><b>' + esc(s.full_name) + '</b><span class="small mute">' + ROLE[s.role] + (s.branch_id !== r.branch_id ? '، فرعه الأساسي ' + esc(branchName(s.branch_id)) : o.length ? '، مسند أيضاً لـ ' + esc(o.map(x => x.name).join('، ')) : '') + '</span></span></label>'; };
+    const d = modal('<div class="row between"><div><h2>موظفو ' + esc(r.name) + '</h2><span class="mute small">' + esc(branchName(r.branch_id)) + '</span></div><button class="btn sm" id="nw">' + icon('plus') + 'موظف جديد</button></div>' + (all.length ? '<div class="stack" style="max-height:56vh;overflow-y:auto">' + (here.length ? '<div>' + here.map(row).join('') + '</div>' : '<p class="mute" style="margin:0">ما فيه موظفين في هذا الفرع.</p>') + (out.length ? '<details' + (here.length ? '' : ' open') + '><summary>موظفو الفروع الثانية (<span class="num">' + out.length + '</span>)</summary><p class="small mute" style="margin:8px 0">البائع يبيع في الفرعين ويبقى فرعه الأساسي. المدير والكاشير ينتقلون إلى ' + esc(branchName(r.branch_id)) + '.</p>' + out.map(row).join('') + '</details>' : '') + '</div>' : '<div class="empty">ما أضفت موظفين بعد. أضف أول موظف من زر «موظف جديد».</div>') + '<div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">حفظ</button></div>', { noFocus: true });
     $('#nw', d.el).onclick = () => { d.close(); K.staffDialog(null, r); };
     $('#ok', d.el).onclick = async () => { const l = $$('[data-s]', d.el).filter(c => c.checked).map(c => c.dataset.s); try { await run('set_register_staff', r.id, l); d.close(); toast(l.length ? 'انحفظ موظفو ' + r.name : 'الكاشير مفتوح لكل موظفي الفرع'); render(); } catch (e) { } };
   }

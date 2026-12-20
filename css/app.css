@@ -300,3 +300,5 @@ details summary{cursor:pointer;font-weight:500;color:var(--brand)}
 
 /* إرسال ملف الفاتورة */
 .pdfc{display:flex;align-items:center;gap:14px;border:1px solid var(--line);background:var(--chip);border-radius:14px;padding:12px 14px}.pdfc b{display:block}.pdfi{display:grid;place-items:center;width:44px;height:52px;border-radius:8px;background:#b04540;color:#fff;font-weight:700;font-size:13px;flex:none}
+
+.asrow.rate{display:grid;grid-template-columns:auto 1fr auto;align-items:center}.rt{display:flex;align-items:center;gap:6px;font-weight:600}.rt input{width:76px;text-align:center;font-weight:600}
