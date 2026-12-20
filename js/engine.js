@@ -178,14 +178,14 @@
       if (!(qty > 0)) err('الكمية غير صحيحة: ' + pr.name);
       if (pr.unit !== 'متر' && qty !== Math.round(qty)) err('الكمية لازم تكون عدد صحيح: ' + pr.name);
       const unit = it.unit_price == null ? pr.price : r2(it.unit_price);
-      if (unit > pr.price) err('السعر أعلى من سعر القائمة: ' + pr.name);
+      if (!(unit > 0)) err('السعر غير صحيح: ' + pr.name);
       const disc = r2(it.discount || 0); const line = r2(qty * unit - disc);
       if (line < 0) err('الخصم أكبر من قيمة السطر');
       const listTotal = r2(qty * pr.price);
       if (me.role === 'cashier' && listTotal - line > r2(listTotal * maxDisc / 100) + 0.001) err('خصم الكاشير لا يتجاوز ' + maxDisc + '٪');
       const vat = r2(line * 15 / 115);
       need_qty[pr.id] = r3((need_qty[pr.id] || 0) + qty);
-      return { id: uid(), product_id: pr.id, name: pr.name, qty, unit_price: unit, discount: r2(listTotal - line), net: r2(line - vat), vat, line_total: line, unit_cost: pr.cost };
+      return { id: uid(), product_id: pr.id, name: pr.name, qty, unit_price: unit, discount: Math.max(0, r2(listTotal - line)), net: r2(line - vat), vat, line_total: line, unit_cost: pr.cost };
     });
     if (!S.settings.allow_negative_stock) Object.entries(need_qty).forEach(([pid, q]) => { if (stockOf(wh.id, pid) < q) err('الكمية غير متوفرة: ' + product(pid).name + ' (المتوفر ' + stockOf(wh.id, pid) + ')'); });
     const total = r2(items.reduce((a, i) => a + i.line_total, 0)), vat = r2(items.reduce((a, i) => a + i.vat, 0));

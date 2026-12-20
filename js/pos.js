@@ -14,7 +14,8 @@
   const keep = () => save('cart', cart);
   K.cartBusy = () => !!(cart && cart.items.length);
   K.resetCart = () => { cart = null; cartOf = null; };
-  const gross = i => r2(i.qty * prod(i.product_id).price);
+  const priceOf = i => i.price != null ? +i.price : +prod(i.product_id).price;
+  const gross = i => r2(i.qty * priceOf(i)), listG = i => r2(i.qty * prod(i.product_id).price);
   const lineT = i => r2(gross(i) - (i.discount || 0));
   function totals() { let t = 0, v = 0, d = 0, g = 0; getCart().items.forEach(i => { const l = lineT(i); t += l; g += gross(i); v += r2(l * 15 / 115); d += +i.discount || 0; }); return { total: r2(t), vat: r2(v), net: r2(t - v), disc: r2(d), gross: r2(g), count: cart.items.length }; }
   const limit = () => me().role === 'cashier' ? +(st().settings.cashier_max_discount_pct || 0) : 100;
@@ -134,7 +135,7 @@
   }
   let flash = null, shown = 0;
   const isM = p => p.unit === 'متر'; const qv = n => qtyf(n).replace(/,/g, '');
-  const lineSub = (p, i) => '<span class="num">' + money(p.price) + '</span> لكل ' + esc(p.unit) + (i.discount ? ' <span class="ok">خصم <span class="num">' + money(i.discount) + '</span></span>' : '');
+  const lineSub = (p, i) => '<span class="num' + (i.price != null ? ' chp' : '') + '">' + money(priceOf(i)) + '</span> لكل ' + esc(p.unit) + (i.price != null ? ' <s class="num">' + money(p.price) + '</s>' : '') + (i.discount ? ' <span class="ok">خصم <span class="num">' + money(i.discount) + '</span></span>' : '');
   const sumRows = t => (t.disc ? '<span>قبل الخصم</span><span class="num">' + money(t.gross) + '</span><span class="ok">الخصم</span><span class="num ok">' + money(t.disc) + '</span>' : '') + '<span>قبل الضريبة</span><span class="num">' + money(t.net) + '</span><span>الضريبة</span><span class="num">' + money(t.vat) + '</span>';
   function lineHtml(i, k) {
     const p = prod(i.product_id), m = isM(p);
@@ -172,7 +173,7 @@
     $('#lines').scrollTop = top0; bindQty(); dockInfo(); if (shown !== t.total) { shown = t.total; pop($('#pay .num')); pop($('#showCart .num')); } flash = null;
     const by = (a, f) => $$('#cart [data-' + a + ']').forEach(b => b.onclick = () => f(+b.dataset[a]));
     by('inc', k => { const i = c.items[k]; i.qty = r2(+i.qty + 1); refit(i); flash = { id: i.product_id, k: 'bump' }; changed(); }); by('dec', k => { const i = c.items[k]; flash = { id: i.product_id, k: 'bump' }; i.qty = r2(+i.qty - 1); if (i.qty <= 0) c.items.splice(k, 1); else refit(i); changed(); });
-    by('del', k => { c.items.splice(k, 1); changed(); }); by('ed', k => lineDialog(k));
+    by('del', k => { c.items.splice(k, 1); changed(); }); $$('#cart [data-ed]').forEach(b => b.onclick = e => lineDialog(+b.dataset.ed, !!e.target.closest('.sub')));
     $('#hold').onclick = hold; $('#newInv').onclick = () => { if (c.items.length) hold(); else { cart = blank(); changed(); } }; $('#clr').onclick = () => { const old = JSON.stringify(c); cart = blank(); changed(); undo('انلغت الفاتورة', () => { cart = JSON.parse(old); changed(); }); };
     $('#cuB').onclick = customerDialog; const sb = $('#spC'); if (sb) sb.onclick = () => salesDialog(changed); $('#dcB').onclick = discountDialog; $('#ntB').onclick = noteDialog; $('#pay').onclick = payDialog;
     const hc = $('#hideCart'); hc.style.display = window.innerWidth <= 820 ? '' : 'none'; hc.onclick = () => $('#cart').classList.remove('open'); $('#showCart').onclick = () => $('#cart').classList.add('open');
@@ -180,7 +181,7 @@
   function changed() { keep(); drawCart(); marks(); }
   function undo(msg, f) { const t = toast(msg); const b = document.createElement('button'); b.className = 'btn sm'; b.style.cssText = 'margin-inline-start:12px;color:var(--ink)'; b.textContent = 'تراجع'; b.onclick = () => { t.remove(); f(); }; t.appendChild(b); }
   // الخصم المحفوظ نسبة: يتغير مع الكمية
-  function refit(i) { if (i.pct) i.discount = floor2(gross(i) * i.pct / 100); else if (i.discount > floor2(gross(i) * limit() / 100)) i.discount = floor2(gross(i) * limit() / 100); }
+  function refit(i) { const cap = Math.max(0, floor2(listG(i) * limit() / 100 - Math.max(0, listG(i) - gross(i)))); if (i.pct) i.discount = Math.min(floor2(gross(i) * i.pct / 100), cap); else if (i.discount > cap) i.discount = cap; }
   const floor2 = n => Math.floor(n * 100 + 1e-6) / 100;
 
   // الضغطة تضيف على طول: متر واحد للقماش وقطعة للباقي، والكمية تتعدل من الفاتورة
@@ -197,14 +198,24 @@
   // ---------- لوحة الأرقام ----------
   const PAD = '<div class="pad">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].map(x => '<button type="button" data-k="' + x + '"' + (x === '⌫' ? ' aria-label="مسح رقم"' : '') + '>' + x + '</button>').join('') + '</div>';
   function typer(get, set) { let fresh = true; const f = k => { let v = fresh ? '' : String(get()); if (k === '⌫') v = fresh ? '' : v.slice(0, -1); else if (k === '.') { if (!v.includes('.')) v = (v || '0') + '.'; } else if (!/\.\d\d$/.test(v) && v.length < 9) v = v === '0' ? k : v + k; fresh = false; set(v); }; f.reset = () => { fresh = true; }; f.typed = () => { fresh = false; }; return f; }
-  function lineDialog(k) {
+  // تعديل الصنف في السلة: السعر والكمية والخصم. السعر الأقل من سعر القائمة ينحسب خصم ضمن حد الكاشير
+  function lineDialog(k, atPrice) {
     const c = getCart(), i = c.items[k], p = prod(i.product_id), lim = limit(); let pct = i.pct || 0;
-    const d = modal('<div class="row">' + swatch(p, '', 'width:52px;height:52px;border-radius:10px') + '<div style="flex:1"><h2>' + esc(p.name) + '</h2><span class="mute small"><span class="num">' + money(p.price) + '</span> ر.س لكل ' + esc(p.unit) + '، المتوفر <span class="num">' + qtyf(stockOf(p.id)) + '</span></span></div></div><div class="grid g2"><label class="f">الكمية (' + esc(p.unit) + ')<input id="lq" inputmode="decimal" dir="ltr" value="' + String(i.qty) + '"></label><label class="f">الخصم على الصنف (ر.س)<input id="ld" inputmode="decimal" dir="ltr" value="' + (i.discount || '') + '" placeholder="0.00"></label></div>' +
-      '<div class="chips">' + [5, 10, 15, 20, 25].filter(x => x <= lim).map(x => '<button class="chip" data-pc="' + x + '">خصم ' + x + '%</button>').join('') + '<button class="chip" data-pc="0">بدون خصم</button></div>' + (lim < 100 ? '<p class="mute small" style="margin:0">أقصى خصم لك ' + lim + '%. الأكثر يحتاج مدير الفرع.</p>' : '') + '<div class="chg"><span>إجمالي الصنف</span><span class="num" id="lt"></span></div><div class="row between"><button class="btn danger" id="dl">حذف الصنف</button><div class="row"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">حفظ</button></div></div>');
-    const Q = $('#lq', d.el), D = $('#ld', d.el); const g = () => r2(num(Q.value) * p.price); const upd = () => { if (pct) D.value = floor2(g() * pct / 100) || ''; $('#lt', d.el).textContent = money(g() - num(D.value)); };
-    Q.oninput = upd; D.oninput = () => { pct = 0; upd(); }; $$('[data-pc]', d.el).forEach(b => b.onclick = () => { pct = +b.dataset.pc; if (!pct) D.value = ''; upd(); }); upd();
+    const d = modal('<div class="row">' + swatch(p, '', 'width:52px;height:52px;border-radius:10px') + '<div style="flex:1"><h2>' + esc(p.name) + '</h2><span class="mute small">سعر القائمة <span class="num">' + money(p.price) + '</span> ر.س لكل ' + esc(p.unit) + '، المتوفر <span class="num">' + qtyf(stockOf(p.id)) + '</span></span></div></div>' +
+      '<div class="grid g3"><label class="f">سعر ال' + esc(p.unit) + ' (ر.س)<input id="lp" inputmode="decimal" dir="ltr" value="' + priceOf(i) + '"></label><label class="f">الكمية (' + esc(p.unit) + ')<input id="lq" inputmode="decimal" dir="ltr" value="' + String(i.qty) + '"></label><label class="f">الخصم (ر.س)<input id="ld" inputmode="decimal" dir="ltr" value="' + (i.discount || '') + '" placeholder="0.00"></label></div><p class="small mute" id="lpn" style="margin:-4px 0 0"></p>' +
+      '<div class="chips">' + [5, 10, 15, 20, 25].filter(x => x <= lim).map(x => '<button class="chip" data-pc="' + x + '">خصم ' + x + '%</button>').join('') + '<button class="chip" data-pc="0">بدون خصم</button></div>' + (lim < 100 ? '<p class="mute small" style="margin:0">أقصى خصم لك ' + lim + '% من سعر القائمة، ويدخل فيه تنزيل السعر. الأكثر يحتاج مدير الفرع.</p>' : '') + '<div class="chg"><span>إجمالي الصنف</span><span class="num" id="lt"></span></div><div class="row between"><button class="btn danger" id="dl">حذف الصنف</button><div class="row"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">حفظ</button></div></div>', { noFocus: true });
+    const P = $('#lp', d.el), Q = $('#lq', d.el), D = $('#ld', d.el); const g = () => r2(num(Q.value) * num(P.value));
+    const upd = () => { if (pct) D.value = floor2(g() * pct / 100) || ''; $('#lt', d.el).textContent = money(g() - num(D.value)); const v = r2(num(P.value)), n = $('#lpn', d.el); n.className = 'small ' + (v > p.price ? 'ok' : v < p.price ? 'warn' : 'mute'); n.textContent = v === r2(p.price) || !P.value ? '' : v > p.price ? 'أعلى من سعر القائمة بـ ' + money(v - p.price) + ' ر.س' : 'أقل من سعر القائمة بـ ' + money(p.price - v) + ' ر.س، وينحسب خصم'; };
+    P.oninput = upd; Q.oninput = upd; D.oninput = () => { pct = 0; upd(); }; $$('[data-pc]', d.el).forEach(b => b.onclick = () => { pct = +b.dataset.pc; if (!pct) D.value = ''; upd(); }); upd();
+    const f = atPrice ? P : null; if (f) setTimeout(() => { f.focus(); f.select(); }, 60);
+    $$('input', d.el).forEach(x => x.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#ok', d.el).click(); } });
     $('#dl', d.el).onclick = () => { c.items.splice(k, 1); d.close(); changed(); };
-    $('#ok', d.el).onclick = () => { const q = p.unit === 'متر' ? r2(num(Q.value)) : num(Q.value), x = r2(num(D.value)); if (!(q > 0)) return toast('الكمية لازم أكبر من صفر', true); if (p.unit !== 'متر' && q !== Math.round(q)) return toast('الكمية لازم عدد صحيح لهذا الصنف', true); if (x > r2(q * p.price)) return toast('الخصم أكبر من قيمة الصنف', true); if (x > r2(q * p.price * lim / 100)) return toast('الخصم يتجاوز ' + lim + '% المسموحة لك', true); Object.assign(i, { qty: q, discount: x, pct }); d.close(); changed(); };
+    $('#ok', d.el).onclick = () => {
+      const q = p.unit === 'متر' ? r2(num(Q.value)) : num(Q.value), pr = r2(num(P.value)), x = r2(num(D.value)), list = r2(q * p.price), line = r2(q * pr - x);
+      if (!(pr > 0)) { toast('اكتب سعر صحيح', true); return P.focus(); } if (!(q > 0)) return toast('الكمية لازم أكبر من صفر', true); if (p.unit !== 'متر' && q !== Math.round(q)) return toast('الكمية لازم عدد صحيح لهذا الصنف', true);
+      if (line < 0) return toast('الخصم أكبر من قيمة الصنف', true); if (list - line > r2(list * lim / 100) + 0.001) return toast('التخفيض يتجاوز ' + lim + '% المسموحة لك من سعر القائمة', true);
+      Object.assign(i, { qty: q, discount: x, pct, price: pr === r2(p.price) ? null : pr }); d.close(); changed();
+    };
   }
   function discountDialog() {
     const c = getCart(), t = totals(), lim = limit();
@@ -274,7 +285,7 @@
     async function go() {
       if (sent) return; sent = true; const b = $('#pok', d.el); b.disabled = true; b.firstChild.textContent = 'جاري الإصدار…'; const sh = K.openShiftOf(bid);
       try {
-        const sale = await run('post_sale', { client_ref: ref, branch_id: bid, shift_id: sh && sh.id, salesperson_id: c.salesperson_id || null, customer_id: c.customer_id || null, customer_name: c.customer_name || null, customer_phone: c.customer_phone || null, note: c.note || null, items: c.items.map(i => ({ product_id: i.product_id, qty: i.qty, discount: i.discount || 0 })), payments: pays.map(p => ({ method: p.method, amount: num(p.amount), reference: p.ref.trim() || null })) });
+        const sale = await run('post_sale', { client_ref: ref, branch_id: bid, shift_id: sh && sh.id, salesperson_id: c.salesperson_id || null, customer_id: c.customer_id || null, customer_name: c.customer_name || null, customer_phone: c.customer_phone || null, note: c.note || null, items: c.items.map(i => ({ product_id: i.product_id, qty: i.qty, unit_price: i.price != null ? i.price : undefined, discount: i.discount || 0 })), payments: pays.map(p => ({ method: p.method, amount: num(p.amount), reference: p.ref.trim() || null })) });
         d.close(); cart = blank(); keep(); render(); doneDialog(sale);
       } catch (e) { sent = false; b.firstChild.textContent = 'إصدار الفاتورة'; chk(); }
     }
