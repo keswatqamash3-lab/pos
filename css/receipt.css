@@ -35,3 +35,5 @@
 .labs.sheet{width:210mm;display:grid;grid-template-columns:repeat(3,70mm);grid-auto-rows:37mm;direction:rtl}.lab.la4{width:70mm;height:37mm;padding:3mm 6mm;break-after:auto}.lab.la4 .bc{height:13mm}.lab.la4 b{font-size:10.5px}
 .rcp .kv>.n,.rcp .sum>.n{text-align:left}.rcp .sum>span:not(.n) .n{font-weight:400}.rcp.a4 td:nth-child(2){white-space:nowrap}.rcp.w58 .kv{font-size:10px;column-gap:2mm}.rcp.w58 .its b,.rcp.w58 .its b:nth-child(2){font-size:11px}
 .rcp .co{font-weight:500;font-size:11.5px}
+
+.rcp:not(.a4) .kv.by{padding-top:2.2mm}.rcp .kv.by b{overflow-wrap:anywhere}.rcp.a4 .bx{margin-top:6mm;padding:4mm 5mm;background:#f5f7f6;line-height:1.8}

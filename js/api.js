@@ -49,13 +49,13 @@
   // المحاسبة وحركة المخزون كبيرة، فتُحسب/تُقرأ من القاعدة وقت فتح شاشتها (API.lazy).
   let floor = null; let sb = null, st = null, meRow = null, marks = {}, syncing = null, gen = 0, syncedAt = 0, fullAt = 0;
   const PAGE = 1000, DAYS = 31;
-  const FULL = ['settings', 'branches', 'warehouses', 'staff', 'products', 'stock', 'suppliers', 'accounts', 'expense_categories', 'zatca_devices', 'payment_methods', 'product_aliases', 'registers', 'register_staff'];
+  const FULL = ['settings', 'branches', 'warehouses', 'staff', 'products', 'stock', 'suppliers', 'accounts', 'expense_categories', 'zatca_devices', 'payment_methods', 'product_aliases', 'registers', 'register_staff', 'customers'];
   const KEYS = { register_staff: ['register_id', 'staff_id'], stock: ['warehouse_id', 'product_id'], accounts: ['code'], payment_methods: ['code'], product_aliases: ['name'] };
   // الجدول: [عمود التغيير، كم يوم يُحمَّل]
   const FEED = { shifts: ['updated_at', 120], sales: ['updated_at', DAYS], transfers: ['updated_at', 365], sale_items: ['created_at', DAYS], sale_payments: ['created_at', DAYS], cash_moves: ['created_at', DAYS], expenses: ['created_at', 62], purchases: ['updated_at', 365], purchase_items: ['created_at', 365], transfer_items: ['created_at', 365], supplier_payments: ['created_at', 365] };
   // جدولان كبيران: يُقرآن كاملين مرة، وبعدها المتغير فقط
-  const INC = { products: 'id', stock: 'product_id' };
-  const PULL = ['products', 'stock', 'suppliers', 'settings', 'branches', 'warehouses', 'staff', 'zatca_devices', 'payment_methods', 'registers', 'register_staff'];
+  const INC = { products: 'id', stock: 'product_id', customers: 'id' };
+  const PULL = ['products', 'stock', 'customers', 'suppliers', 'settings', 'branches', 'warehouses', 'staff', 'zatca_devices', 'payment_methods', 'registers', 'register_staff'];
   const WITH = { sales: ['sales', 'sale_items', 'sale_payments'], purchases: ['purchases', 'purchase_items'], transfers: ['transfers', 'transfer_items'] };
   const SORT = { purchases: 'created_at', shifts: 'opened_at', sales: 'at', transfers: 'sent_at' };
 
@@ -170,6 +170,8 @@
       if (r.error) throw fail(r.error); return r.data;
     },
     async pmoves(pid) { const r = await sb.from('stock_moves').select('*').in('product_id', String(pid).split(',')).order('at', { ascending: false }).limit(80); if (r.error) throw fail(r.error); return r.data; },
+    async customers() { const r = await readAll(() => sb.from('customer_stats').select('*', { count: 'exact' }).order('customer_id')); return Object.fromEntries(r.map(x => [x.customer_id, x])); },
+    async csales(id) { const r = await sb.from('sales').select('id, no, kind, branch_id, at, total').eq('customer_id', id).order('at', { ascending: false }).limit(200); if (r.error) throw fail(r.error); return r.data; },
     async ai() { const r = await sb.from('ai_scans').select('ok, input_tokens, output_tokens').gte('created_at', ago(30)).limit(1000); if (r.error) throw fail(r.error); return { n: r.data.filter(x => x.ok).length, usd: r.data.reduce((a, x) => a + (x.input_tokens || 0) * 4e-6 + (x.output_tokens || 0) * 20e-6, 0) }; },
     async zatca() {
       const c = (...f) => f.reduce((x, [k, v]) => x.eq(k, v), sb.from('zatca_docs').select('sale_id', { count: 'exact', head: true }));
@@ -188,6 +190,8 @@
     add_seller: p => ({ p_payload: p }),
     close_shift: (s, c, n) => ({ p_shift_id: s, p_counted_cash: c, p_note: n }),
     add_cash_move: (s, t, a, r, k, w) => ({ p_shift_id: s, p_type: t, p_amount: a, p_reason: r, p_kind: k || 'bank', p_receiver: w || null }),
+    save_customer: p => ({ p_payload: p }),
+    delete_customer: id => ({ p_customer_id: id }),
     save_product: p => ({ p_payload: p }),
     save_model: p => ({ p_payload: p }),
     change_stock_many: (r, n) => ({ p_rows: r, p_note: n }),
@@ -273,7 +277,7 @@
       if (FEEDBACK[name] && st) merge(st, FEEDBACK[name], [row]);
       lazy = {};
       // العملية انحفظت في القاعدة؛ لو فشلت المزامنة بعدها لا نعتبرها فاشلة
-      for (let i = 0; i < 3; i++) { try { await sync(['stock', 'products', 'suppliers'].concat(name === 'receive_purchase' ? ['product_aliases'] : /register|add_seller/.test(name) ? ['registers', 'register_staff', 'staff'] : [])); break; } catch (e) { await new Promise(z => setTimeout(z, 800)); } }
+      for (let i = 0; i < 3; i++) { try { await sync(['stock', 'products', 'suppliers'].concat(name === 'receive_purchase' ? ['product_aliases'] : /customer/.test(name) ? ['customers'] : /register|add_seller/.test(name) ? ['registers', 'register_staff', 'staff'] : [])); break; } catch (e) { await new Promise(z => setTimeout(z, 800)); } }
       return row;
     },
     // فترة أقدم من المحمَّل: تُسحب من القاعدة مرة واحدة وتبقى في الذاكرة

@@ -17,12 +17,15 @@
 
   function parts(sale) {
     const s = st().settings; const br = st().branches.find(b => b.id === sale.branch_id) || {};
-    return { s, br, o: opt(), items: sale._items || st().sale_items.filter(i => i.sale_id === sale.id), pays: sale._pays || st().sale_payments.filter(p => p.sale_id === sale.id),
+    const o = opt(); if (sale.buyer && o.legal === 'none') o.legal = 'bottom'; return { s, br, o, items: sale._items || st().sale_items.filter(i => i.sale_id === sale.id), pays: sale._pays || st().sale_payments.filter(p => p.sale_id === sale.id),
       orig: sale.original_sale_id ? st().sales.find(x => x.id === sale.original_sale_id) : null, cn: sale.kind === 'credit_note', unit: i => (K.prod(i.product_id) || {}).unit || '' };
   }
   const gross = i => r2(+i.qty * +i.unit_price);
   const N = v => '<span class="n">' + v + '</span>';
 
+  // منشأة برقم ضريبي: فاتورة ضريبية كاملة ببيانات المشتري
+  const docTitle = s => s.kind === 'credit_note' ? 'إشعار دائن' : s.buyer ? 'فاتورة ضريبية' : 'فاتورة ضريبية مبسطة';
+  const bAddr = b => [b.street, b.building_no, b.district, b.city, b.postal_code].filter(Boolean).join('، ');
   function receiptHTML(sale, size) {
     const p = parts(sale); const { s, br, o, items, pays, orig, cn } = p; size = size || o.paper;
     if (size === 'a4') return a4(sale, p);
@@ -30,10 +33,10 @@
     return '<div class="rcp' + (size === '58' ? ' w58' : '') + '" id="rcpt">' + (API.live ? '' : '<div class="demo">نسخة تجريبية — ليست فاتورة</div>') +
       (o.logo ? '<img class="logo" src="img/logo.png" alt="' + esc(s.company_name) + '">' : '<div class="c nm0">' + esc(s.company_name) + '</div>') + (o.logo && o.legal === 'top' ? '<div class="c co">' + esc(s.company_name) + '</div>' : '') +
       '<div class="c rwho"><b>' + esc(br.name || '') + '</b>' + (o.addr && (br.address || s.address) ? '<span>' + esc(br.address || s.address) + '</span>' : '') + (o.tel && (br.phone || s.phone) ? '<span>للتواصل ' + N(esc(br.phone || s.phone)) + '</span>' : '') + '</div>' +
-      '<div class="ttl">' + (cn ? 'إشعار دائن' : 'فاتورة ضريبية مبسطة') + '</div>' +
+      '<div class="ttl">' + docTitle(sale) + '</div>' +
       '<div class="kv"><span>' + (cn ? 'رقم الإشعار' : 'رقم الفاتورة') + '</span><b>' + N(esc(sale.no)) + '</b><span>التاريخ</span><b>' + dt(sale.at) + '</b><span>الرقم الضريبي</span><b>' + N(esc(s.vat_number)) + '</b>' +
       (orig ? '<span>مرجع الفاتورة</span><b>' + N(esc(orig.no)) + '</b>' : '') + (o.showSales && sale.salesperson_id ? '<span>البائع</span><b>' + esc(staffName(sale.salesperson_id)) + '</b>' : '') +
-      (sale.customer_name || sale.customer_phone ? '<span>العميل</span><b>' + [esc(sale.customer_name || ''), sale.customer_phone ? N(esc(sale.customer_phone)) : ''].filter(Boolean).join('، ') + '</b>' : '') + '</div>' +
+      (sale.buyer ? '</div><div class="kv by"><span>المشتري</span><b>' + esc(sale.buyer.name) + '</b><span>رقمه الضريبي</span><b>' + N(esc(sale.buyer.vat_number)) + '</b>' + (sale.buyer.cr_number ? '<span>السجل التجاري</span><b>' + N(esc(sale.buyer.cr_number)) + '</b>' : '') + '<span>العنوان</span><b>' + esc(bAddr(sale.buyer)) + '</b>' : sale.customer_name || sale.customer_phone ? '<span>العميل</span><b>' + [esc(sale.customer_name || ''), sale.customer_phone ? N(esc(sale.customer_phone)) : ''].filter(Boolean).join('، ') + '</b>' : '') + '</div>' +
       '<div class="its">' + items.map(i => { const d = r2(gross(i) - +i.line_total); return '<div><b>' + esc(i.name) + '</b><b>' + N(money(i.line_total)) + '</b><span>' + N(qtyf(i.qty)) + ' ' + esc(p.unit(i)) + ' × ' + N(money(i.unit_price)) + '</span>' + (d > 0 ? '<span>خصم ' + N(money(d)) + '</span>' : '') + '</div>'; }).join('') + '</div>' +
       '<div class="sum">' + (disc > 0 ? '<span>مجموع الخصم</span>' + N(money(disc)) : '') + '<span>قبل الضريبة</span>' + N(money(sale.subtotal)) + '<span>ضريبة القيمة المضافة ' + N('15%') + '</span>' + N(money(sale.vat)) + '</div>' +
       '<div class="gt"><span>' + (cn ? 'المبلغ المسترد' : 'الإجمالي') + '</span><span><b class="n">' + money(sale.total) + '</b> ر.س</span></div>' +
@@ -44,7 +47,8 @@
   function a4(sale, p) {
     const { s, br, o, items, pays, orig, cn } = p;
     return '<div class="rcp a4" id="rcpt">' + (API.live ? '' : '<div class="demo">نسخة تجريبية — ليست فاتورة</div>') + '<div class="hd"><div>' + (o.logo ? '<img class="logo" src="img/logo.png" alt="">' : '') + (!o.logo || o.legal === 'top' ? '<b style="font-size:16px">' + esc(s.company_name) + '</b><br>' : '') + '<b>' + esc(br.name || '') + '</b><br>' + esc([s.street, s.building_no, s.district, s.city, s.postal_code].filter(Boolean).join('، ') || br.address || s.address || '') + (s.short_address ? '<br>العنوان المختصر: ' + N(esc(s.short_address)) : '') + (o.tel && (br.phone || s.phone) ? '<br>للتواصل ' + N(esc(br.phone || s.phone)) : '') + '<br>الرقم الضريبي: ' + N(esc(s.vat_number)) + '</div>' +
-      '<div style="min-width:74mm"><div class="ttl">' + (cn ? 'إشعار دائن' : 'فاتورة ضريبية مبسطة') + '</div><div class="kv"><span>الرقم</span><b class="n">' + esc(sale.no) + '</b><span>التاريخ</span><span>' + dt(sale.at) + '</span>' + (orig ? '<span>مرجع الفاتورة</span>' + N(esc(orig.no)) : '') + (o.showSales && sale.salesperson_id ? '<span>البائع</span><span>' + esc(staffName(sale.salesperson_id)) + '</span>' : '') + (sale.customer_name ? '<span>العميل</span><span>' + esc(sale.customer_name) + '</span>' : '') + (sale.customer_phone ? '<span>الجوال</span>' + N(esc(sale.customer_phone)) : '') + '</div></div></div>' +
+      '<div style="min-width:74mm"><div class="ttl">' + docTitle(sale) + '</div><div class="kv"><span>الرقم</span><b class="n">' + esc(sale.no) + '</b><span>التاريخ</span><span>' + dt(sale.at) + '</span>' + (orig ? '<span>مرجع الفاتورة</span>' + N(esc(orig.no)) : '') + (o.showSales && sale.salesperson_id ? '<span>البائع</span><span>' + esc(staffName(sale.salesperson_id)) + '</span>' : '') + (sale.customer_name && !sale.buyer ? '<span>العميل</span><span>' + esc(sale.customer_name) + '</span>' : '') + (sale.customer_phone ? '<span>الجوال</span>' + N(esc(sale.customer_phone)) : '') + '</div></div></div>' +
+      (sale.buyer ? '<div class="bx"><b>المشتري: ' + esc(sale.buyer.name) + '</b><br>الرقم الضريبي: ' + N(esc(sale.buyer.vat_number)) + (sale.buyer.cr_number ? '، السجل التجاري: ' + N(esc(sale.buyer.cr_number)) : '') + '<br>' + esc(bAddr(sale.buyer)) + '</div>' : '') +
       '<table><thead><tr><th>الصنف</th><th>الكمية</th><th>سعر الوحدة شامل الضريبة</th><th>الخصم</th><th>قبل الضريبة</th><th>الضريبة</th><th>الإجمالي</th></tr></thead><tbody>' + items.map(i => '<tr><td>' + esc(i.name) + '</td><td>' + N(qtyf(i.qty)) + ' ' + esc(p.unit(i)) + '</td><td>' + N(money(i.unit_price)) + '</td><td>' + N(money(Math.max(0, gross(i) - +i.line_total))) + '</td><td>' + N(money(i.net)) + '</td><td>' + N(money(i.vat)) + '</td><td>' + N(money(i.line_total)) + '</td></tr>').join('') + '</tbody></table>' +
       '<div class="end"><div><div class="qr" data-qr></div></div><div><div class="sum"><span>الإجمالي قبل الضريبة</span>' + N(money(sale.subtotal)) + '<span>ضريبة القيمة المضافة ' + N('15%') + '</span>' + N(money(sale.vat)) + '</div><div class="gt"><span>' + (cn ? 'المبلغ المسترد' : 'الإجمالي شامل الضريبة') + '</span><span><b class="n">' + money(sale.total) + '</b> ر.س</span></div><div class="sum">' + pays.map(x => '<span>' + esc(payName(x.method)) + '</span>' + N(money(x.amount))).join('') + (+sale.change_due ? '<span>الباقي للعميل</span>' + N(money(sale.change_due)) : '') + '</div></div></div>' +
       (sale.note ? '<p>ملاحظة: ' + esc(sale.note) + '</p>' : '') + '<div class="foot">' + esc(s.invoice_footer || '') + (o.logo && o.legal === 'bottom' ? '<div class="lg">' + esc(s.company_name) + '</div>' : '') + '</div></div>';
@@ -113,11 +117,11 @@
     return new File(out, title + '.pdf', { type: 'application/pdf' });
   }
   const pdfName = s => (s.kind === 'credit_note' ? 'إشعار دائن ' : 'فاتورة ') + s.no;
-  const pdfSize = () => opt().paper === 'a4' ? 'a4' : '80';
+  const pdfSize = sale => sale.buyer || opt().paper === 'a4' ? 'a4' : '80';
   const saveFile = f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
-  async function downloadPDF(sale) { try { const f = await makePDF(sale, pdfSize()); saveFile(f); toast('نزلت ' + pdfName(sale) + ' بصيغة PDF'); } catch (e) { toast('تعذر تجهيز ملف PDF، جرّب مرة ثانية', true); } }
+  async function downloadPDF(sale) { try { const f = await makePDF(sale, pdfSize(sale)); saveFile(f); toast('نزلت ' + pdfName(sale) + ' بصيغة PDF'); } catch (e) { toast('تعذر تجهيز ملف PDF، جرّب مرة ثانية', true); } }
   const waPhone = v => { let d = K.digits(v).replace(/\D/g, ''); if (/^05\d{8}$/.test(d)) d = '966' + d.slice(1); else if (/^5\d{8}$/.test(d)) d = '966' + d; return /^\d{10,15}$/.test(d) ? d : ''; };
-  const shareWhatsApp = sale => shareDoc({ title: 'إرسال الفاتورة بالواتساب', name: pdfName(sale), phone: sale.customer_phone || '', make: () => makePDF(sale, pdfSize()) });
+  const shareWhatsApp = sale => shareDoc({ title: 'إرسال الفاتورة بالواتساب', name: pdfName(sale), phone: sale.customer_phone || '', make: () => makePDF(sale, pdfSize(sale)) });
   // o.note: رسالة مكتوبة مع المحادثة. o.anyone: الرقم اختياري، وبدونه يختار المستلم من واتساب
   function shareDoc(o) {
     let file = null; const touch = window.matchMedia('(pointer:coarse)').matches;

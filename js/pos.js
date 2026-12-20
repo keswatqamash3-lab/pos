@@ -8,7 +8,7 @@
   const num = v => { const n = +digits(v).replace(',', '.').replace(/[^\d.]/g, ''); return isFinite(n) ? n : 0; };
   const posBranch = () => { if (!isGlobal()) return me().branch_id; const sv = ui.posBranch || K.savedBranch(); return sv && st().branches.some(b => b.id === sv) ? (ui.posBranch = sv) : (ui.posBranch = ((st().shifts.find(s => s.status === 'open') || {}).branch_id || st().branches[0].id)); };
   const whOf = bid => st().warehouses.find(w => w.branch_id === bid && w.active !== false);
-  const blank = () => ({ items: [], salesperson_id: '', customer_name: '', customer_phone: '', note: '' });
+  const blank = () => ({ items: [], salesperson_id: '', customer_id: '', customer_name: '', customer_phone: '', note: '' });
   let cart = null, cartOf = null;
   function getCart() { const b = posBranch() + me().id; if (!cart || cartOf !== b) { cart = Object.assign(blank(), load('cart', {})); cart.items = cart.items.filter(i => prod(i.product_id).active); cartOf = b; } return cart; }
   const keep = () => save('cart', cart);
@@ -157,7 +157,7 @@
   function drawCart() {
     const c = getCart(), t = totals(), sh = K.openShiftOf(posBranch()), o = opt(); const sp = c.salesperson_id; const needSp = o.requireSales && !sp && c.items.length;
     const top0 = ($('#lines') || {}).scrollTop || 0; $('#cart').innerHTML = '<div class="ch"><button class="btn icon ghost sm" id="hideCart" aria-label="رجوع للأصناف" style="display:none">' + icon('back') + '</button><h2 style="flex:1">الفاتورة ' + (t.count ? '<span class="mute small">' + t.count + ' صنف</span>' : '') + '</h2><button class="btn sm" id="newInv">' + icon('plus') + 'فاتورة جديدة</button><button class="btn sm ghost" id="hold"' + (t.count ? '' : ' disabled') + '>تعليق</button><button class="btn sm ghost danger" id="clr"' + (t.count ? '' : ' disabled') + '>إلغاء</button></div>' +
-      '<div class="meta">' + sellerBar(c, needSp) + '<button class="pick-b' + (c.customer_name || c.customer_phone ? ' set' : '') + '" id="cuB">' + icon('mine') + '<span>' + esc(c.customer_name || c.customer_phone || 'العميل') + '</span></button></div>' +
+      '<div class="meta">' + sellerBar(c, needSp) + '<button class="pick-b' + (c.customer_name || c.customer_phone ? ' set' : '') + '" id="cuB">' + icon('mine') + '<span>' + esc(c.customer_name || c.customer_phone || 'العميل') + (c.company ? ' <em class="tag">فاتورة ضريبية</em>' : '') + '</span></button></div>' +
       '<div class="lines" id="lines">' + (c.items.length ? c.items.map(lineHtml).join('') : '<div class="empty blank">' + icon('scan') + '<b>الفاتورة فاضية</b><span>امسح الباركود أو اختر صنف من القائمة</span></div>') + '</div>' +
       '<div class="sum"><div class="row"><button class="btn sm" id="dcB"' + (t.count ? '' : ' disabled') + '>' + icon('percent') + 'خصم على الفاتورة</button><button class="btn sm" id="ntB">' + icon('note') + (c.note ? 'الملاحظة مكتوبة' : 'ملاحظة') + '</button></div><div class="tot">' + sumRows(t) + '</div>' +
       '<button class="paybtn" id="pay"' + (t.count && sh ? '' : ' disabled') + '><span>' + (sh ? 'الدفع' : 'افتح الكاشير أولاً') + '</span><span class="num">' + money(t.total) + '</span></button></div>';
@@ -216,13 +216,9 @@
     const d = modal('<div class="row between"><h2>البائع</h2>' + (K.can('admin') && rg ? '<button class="btn sm" id="nsp">' + icon('plus') + 'موظف جديد</button>' : '') + '</div><p class="mute small" style="margin:0">الفاتورة والعمولة تنحسب للبائع المختار.</p>' + (mine.length ? '<h3 class="small mute" style="margin:0">موظفو ' + esc(rg.name) + '</h3>' + U(mine) : '') + (rest.length ? (mine.length ? '<h3 class="small mute" style="margin:0">باقي موظفي الفرع</h3>' : '') + U(rest) : '') + (mine.length + rest.length ? '' : '<div class="empty">ما فيه موظفين في هذا الفرع.' + (K.can('admin') ? ' أضف أول موظف من زر «موظف جديد».' : ' المالك يضيفهم من شاشة الكاشيرات.') + '</div>') + '<div class="row end"><button class="btn" data-s="">بدون بائع</button></div>', { noFocus: true }); const ns = $('#nsp', d.el); if (ns) ns.onclick = () => { d.close(); K.staffDialog(null, rg); };
     $$('[data-s]', d.el).forEach(b => b.onclick = () => { c.salesperson_id = b.dataset.s; d.close(); changed(); });
   }
-  function customerDialog() {
-    const c = getCart(); const seen = new Map(); st().sales.forEach(s => { if (s.customer_phone || s.customer_name) { const k = s.customer_phone || s.customer_name; const o = seen.get(k) || { n: 0 }; seen.set(k, { name: s.customer_name || o.name, phone: s.customer_phone, n: o.n + (s.kind === 'invoice' ? 1 : 0) }); } });
-    const d = modal('<h2>العميل</h2><div class="grid g2"><label class="f">الجوال<input id="cp" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx" value="' + esc(c.customer_phone) + '"></label><label class="f">الاسم<input id="cn" value="' + esc(c.customer_name) + '"></label></div><div class="ulist" id="cs"></div><div class="row between"><button class="btn danger" id="rm">بدون عميل</button><div class="row"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">حفظ</button></div></div>');
-    const P = $('#cp', d.el), Nm = $('#cn', d.el); const look = () => { const a = digits(P.value), b = norm(Nm.value); const l = a.length < 3 && b.length < 2 ? [] : [...seen.values()].filter(x => (a.length >= 3 && (x.phone || '').includes(a)) || (b.length >= 2 && norm(x.name).includes(b))).slice(0, 6); $('#cs', d.el).innerHTML = l.map((x, i) => '<button class="ubtn" data-i="' + i + '"><b>' + esc(x.name || x.phone) + '</b><span class="num">' + esc(x.phone || '') + '</span> <span>' + x.n + ' فاتورة</span></button>').join(''); $$('[data-i]', d.el).forEach(z => z.onclick = () => { P.value = l[z.dataset.i].phone || ''; Nm.value = l[z.dataset.i].name || ''; }); };
-    P.oninput = Nm.oninput = look; const set = (p, n) => { c.customer_phone = p; c.customer_name = n; d.close(); changed(); };
-    $('#rm', d.el).onclick = () => set('', ''); $('#ok', d.el).onclick = () => { const p = digits(P.value).replace(/[^\d+]/g, ''); if (p && !/^\+?\d{9,15}$/.test(p)) return toast('رقم الجوال غير صحيح', true); set(p, Nm.value.trim()); };
-  }
+  function setCust(c, x) { c.customer_id = x ? x.id : ''; c.customer_name = x ? x.name : ''; c.customer_phone = x ? x.phone || '' : ''; c.company = !!x && x.kind === 'company'; }
+  const customerDialog = () => { const c = getCart(); K.customerPicker(c, x => { setCust(c, x); changed(); }); };
+  K.cartCustomer = x => { setCust(getCart(), x); keep(); };
 
   // ---------- المعلقة ----------
   function hold() { const c = getCart(); const h = load('held', []); h.unshift({ at: new Date().toISOString(), by: me().full_name, total: totals().total, c }); save('held', h.slice(0, 30)); cart = blank(); keep(); toast('انحفظت الفاتورة في المعلقة'); render(); }
@@ -269,7 +265,7 @@
     async function go() {
       if (sent) return; sent = true; const b = $('#pok', d.el); b.disabled = true; b.firstChild.textContent = 'جاري الإصدار…'; const sh = K.openShiftOf(bid);
       try {
-        const sale = await run('post_sale', { client_ref: ref, branch_id: bid, shift_id: sh && sh.id, salesperson_id: c.salesperson_id || null, customer_name: c.customer_name || null, customer_phone: c.customer_phone || null, note: c.note || null, items: c.items.map(i => ({ product_id: i.product_id, qty: i.qty, discount: i.discount || 0 })), payments: pays.map(p => ({ method: p.method, amount: num(p.amount), reference: p.ref.trim() || null })) });
+        const sale = await run('post_sale', { client_ref: ref, branch_id: bid, shift_id: sh && sh.id, salesperson_id: c.salesperson_id || null, customer_id: c.customer_id || null, customer_name: c.customer_name || null, customer_phone: c.customer_phone || null, note: c.note || null, items: c.items.map(i => ({ product_id: i.product_id, qty: i.qty, discount: i.discount || 0 })), payments: pays.map(p => ({ method: p.method, amount: num(p.amount), reference: p.ref.trim() || null })) });
         d.close(); cart = blank(); keep(); render(); doneDialog(sale);
       } catch (e) { sent = false; b.firstChild.textContent = 'إصدار الفاتورة'; chk(); }
     }
