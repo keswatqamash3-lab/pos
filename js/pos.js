@@ -68,7 +68,7 @@
     const left = out ? 'نفد' : s <= 0 ? esc(p.unit) : '<span class="num">' + qtyf(s) + '</span> ' + esc(p.unit);
     return '<div class="prod' + (out ? ' out' : '') + (dup ? ' dup' : '') + '" data-p="' + p.id + '"' + (many ? ' data-many="1"' : '') + '><button class="hit" aria-label="' + esc(name) + '، ' + money(lo) + ' ر.س' + (out ? '، نفد' : '') + '"></button><span class="pic c-' + K.catIcon(p.category) + '">' + face(v) + (many ? '<span class="vars">' + (cols ? cols + ' ' + (cols > 10 ? 'لون' : 'ألوان') : v.length + ' مقاسات') + '</span>' : '') + '</span>' +
       '<span class="b"><b>' + esc(name) + '</b><span class="cd small mute"><span class="cdc">' + esc(p.category) + (many ? '' : '، ') + '</span>' + (many ? '' : '<span class="num">' + esc(p.sku) + '</span>') + '</span><span class="s"><span class="pr">' + (hi > lo ? '<span class="small">من</span> ' : '') + '<span class="p num">' + money(lo) + '</span></span><span class="lf small' + (out ? ' no' : low ? ' low' : '') + '">' + (low ? 'باقي ' : '') + left + '</span></span></span>' +
-      '<span class="step">' + (many || p.unit === 'متر' ? '<span class="qv num"></span>' : '<button data-ci aria-label="زيادة ' + esc(name) + '">' + icon('plus') + '</button><span class="qv num"></span><button data-cd aria-label="إنقاص ' + esc(name) + '">' + icon('minus') + '</button>') + '</span></div>';
+      '<span class="step">' + (many ? '<span class="qv num"></span>' : '<button data-ci aria-label="زيادة ' + esc(name) + '">' + icon('plus') + '</button><span class="qv num"></span><button data-cd aria-label="إنقاص ' + esc(name) + '">' + icon('minus') + '</button>') + '</span></div>';
   }
   // الكميات على البطاقات تتغير مكانها بدون إعادة رسم الأصناف كلها
   function marks() {
@@ -96,8 +96,8 @@
   function bindGrid() {
     $('#pg').onclick = e => {
       const el = e.target.closest('.prod'); if (!el) return; const v = groups.get(el.dataset.p); if (!v) return; const p = v[0]; tap = { el: $('.pic', el), at: Date.now() };
-      if (e.target.closest('[data-cd]')) { const c = getCart(), k = c.items.findIndex(i => i.product_id === p.id); tap = null; if (k < 0) return; const i = c.items[k]; i.qty = r2(+i.qty - 1); if (i.qty <= 0) c.items.splice(k, 1); else refit(i); flash = { id: p.id, k: 'bump' }; return changed(); }
-      if (e.target.closest('[data-ci]')) return add(p, 1); v.length > 1 ? colorDialog(st().products.filter(x => x.active && x.model_id === p.model_id && v.includes(x))) : pick(p);
+      if (e.target.closest('[data-cd]')) { const c = getCart(), k = c.items.findIndex(i => i.product_id === p.id); tap = null; if (k < 0) return; const i = c.items[k]; i.qty = r2(+i.qty - stepOf(p)); if (i.qty <= 0) c.items.splice(k, 1); else refit(i); act = p.id; flash = { id: p.id, k: 'bump' }; return changed(); }
+      if (e.target.closest('[data-ci]')) return add(p, stepOf(p)); v.length > 1 ? colorDialog(st().products.filter(x => x.active && x.model_id === p.model_id && v.includes(x))) : add(p, 1);
     };
     // باقي الأصناف تنضاف وأنت تنزل
     const pg = $('#pg'); pg.onscroll = () => { if (lim >= cardsNow.length || pg.scrollTop + pg.clientHeight < pg.scrollHeight - 700) return; const more = cardsNow.slice(lim, lim + PAGE); lim += PAGE; pg.insertAdjacentHTML('beforeend', more.map(card).join('')); pg._h = null; marks(); };
@@ -124,18 +124,48 @@
     const l = K.sellers(posBranch()), sp = c.salesperson_id; const show = sp && !l.some(s => s.id === sp) ? l.concat(st().staff.filter(s => s.id === sp)) : l;
     return '<div class="sellers' + (need ? ' need' : '') + '"><span class="small">' + (need ? 'اختر البائع' : 'البائع') + '</span><div class="sl">' + show.map(s => '<button data-sp="' + s.id + '" class="' + (s.id === sp ? 'on' : '') + '" aria-pressed="' + (s.id === sp) + '">' + K.avatar(s) + esc(K.shortName(s.full_name)) + '</button>').join('') + '<button id="spB" class="more">' + (show.length ? 'غيرهم' : 'اختيار') + '</button></div></div>';
   }
-  let flash = null, shown = 0;
+  let flash = null, shown = 0, act = ''; // act: السطر اللي عليه الشغل، تظهر تحته أزرار الأمتار
+  const METERS = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5], isM = p => p.unit === 'متر', stepOf = p => isM(p) ? 0.5 : 1; const qv = n => qtyf(n).replace(/,/g, '');
+  const lineSub = (p, i) => '<span class="num">' + money(p.price) + '</span> لكل ' + esc(p.unit) + (i.discount ? ' <span class="ok">خصم <span class="num">' + money(i.discount) + '</span></span>' : '');
+  const sumRows = t => (t.disc ? '<span>قبل الخصم</span><span class="num">' + money(t.gross) + '</span><span class="ok">الخصم</span><span class="num ok">' + money(t.disc) + '</span>' : '') + '<span>قبل الضريبة</span><span class="num">' + money(t.net) + '</span><span>الضريبة 15%</span><span class="num">' + money(t.vat) + '</span>';
+  function lineHtml(i, k) {
+    const p = prod(i.product_id), m = isM(p);
+    return '<div class="line' + (p.id === act ? ' act' : '') + (flash && flash.id === p.id ? ' ' + flash.k : '') + '" data-l="' + k + '">' + swatch(p) + '<button class="nm" data-ed="' + k + '"><b>' + esc(p.name) + '</b><span class="small mute sub">' + lineSub(p, i) + '</span></button><span class="lt num">' + money(lineT(i)) + '</span>' +
+      '<div class="ctl"><div class="qty"><button data-dec="' + k + '" aria-label="إنقاص">−</button><input class="v num" data-q="' + k + '" inputmode="' + (m ? 'decimal' : 'numeric') + '" autocomplete="off" dir="ltr" value="' + qv(i.qty) + '" aria-label="' + (m ? 'عدد الأمتار' : 'العدد') + '، ' + esc(p.name) + '"><button data-inc="' + k + '" aria-label="زيادة">+</button></div><span class="un small">' + esc(p.unit) + '</span><button class="ib del" data-del="' + k + '" aria-label="حذف ' + esc(p.name) + '" title="حذف">' + icon('trash') + '</button></div>' +
+      (m ? '<div class="mts" role="group" aria-label="عدد الأمتار">' + METERS.map(x => '<button class="num' + (+i.qty === x ? ' on' : '') + '" data-mt="' + k + '|' + x + '">' + x + '</button>').join('') + '</div>' : '') + '</div>';
+  }
+  // الكتابة في خانة الكمية تحدّث المجاميع مكانها بدون إعادة رسم، عشان زر الدفع يشتغل من أول ضغطة
+  function live(k) {
+    const i = getCart().items[k], p = prod(i.product_id), el = $('#cart [data-l="' + k + '"]'), t = totals(); $('.lt', el).textContent = money(lineT(i)); $('.sub', el).innerHTML = lineSub(p, i); $$('.mts button', el).forEach(b => b.classList.toggle('on', +b.dataset.mt.split('|')[1] === +i.qty));
+    $('#cart .tot').innerHTML = sumRows(t); $('#pay .num').textContent = money(t.total); $('#showCart .num').textContent = money(t.total); shown = t.total; keep(); marks();
+  }
+  function bindQty() {
+    const c = getCart();
+    $$('#cart [data-mt]').forEach(b => b.onclick = () => { const [k, x] = b.dataset.mt.split('|'), i = c.items[k]; i.qty = +x; refit(i); flash = { id: i.product_id, k: 'bump' }; changed(); });
+    $$('#cart [data-q]').forEach(q => {
+      const k = +q.dataset.q, i = c.items[k], p = prod(i.product_id), ok = v => v > 0 && v < 100000 && (isM(p) || v === Math.round(v));
+      q.onfocus = () => { act = p.id; $$('#cart .line').forEach(l => l.classList.toggle('act', l.dataset.l === String(k))); setTimeout(() => q.select(), 0); };
+      q.oninput = () => { const v = r2(num(q.value)); if (!ok(v)) return; i.qty = v; refit(i); live(k); };
+      q.onblur = () => { if (c.items[k] !== i || !q.isConnected) return; const v = r2(num(q.value)); if (v > 0 && !ok(v)) toast('هذا الصنف ينباع بالعدد، اكتب رقم صحيح', true); q.value = qv(i.qty); };
+      q.onkeydown = e => {
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); const v = r2(+i.qty + (e.key === 'ArrowUp' ? 1 : -1) * stepOf(p)); if (v > 0) { i.qty = v; refit(i); q.value = qv(v); live(k); } return; }
+        if (e.key !== 'Enter') return; e.preventDefault(); const s = digits(q.value).trim();
+        if (s.length > 6 && !s.includes('.')) { i.qty = +q.dataset.was; refit(i); q.value = qv(i.qty); live(k); q.blur(); if (!scan(s)) { beep(false); toast('ما فيه صنف بهذا الباركود: ' + s, true); } return; } q.blur();
+      };
+      q.dataset.was = i.qty; q.addEventListener('focus', () => { q.dataset.was = i.qty; });
+    });
+  }
   function drawCart() {
     const c = getCart(), t = totals(), sh = K.openShiftOf(posBranch()), o = opt(); const sp = c.salesperson_id; const needSp = o.requireSales && !sp && c.items.length;
-    $('#cart').innerHTML = '<div class="ch"><button class="btn icon ghost sm" id="hideCart" aria-label="رجوع للأصناف" style="display:none">' + icon('back') + '</button><h2 style="flex:1">الفاتورة ' + (t.count ? '<span class="mute small">' + t.count + ' صنف</span>' : '') + '</h2><button class="btn sm" id="newInv">' + icon('plus') + 'فاتورة جديدة</button><button class="btn sm ghost" id="hold"' + (t.count ? '' : ' disabled') + '>تعليق</button><button class="btn sm ghost danger" id="clr"' + (t.count ? '' : ' disabled') + '>إلغاء</button></div>' +
+    const top0 = ($('#lines') || {}).scrollTop || 0; $('#cart').innerHTML = '<div class="ch"><button class="btn icon ghost sm" id="hideCart" aria-label="رجوع للأصناف" style="display:none">' + icon('back') + '</button><h2 style="flex:1">الفاتورة ' + (t.count ? '<span class="mute small">' + t.count + ' صنف</span>' : '') + '</h2><button class="btn sm" id="newInv">' + icon('plus') + 'فاتورة جديدة</button><button class="btn sm ghost" id="hold"' + (t.count ? '' : ' disabled') + '>تعليق</button><button class="btn sm ghost danger" id="clr"' + (t.count ? '' : ' disabled') + '>إلغاء</button></div>' +
       '<div class="meta">' + sellerBar(c, needSp) + '<button class="pick-b' + (c.customer_name || c.customer_phone ? ' set' : '') + '" id="cuB">' + icon('mine') + '<span>' + esc(c.customer_name || c.customer_phone || 'العميل') + '</span></button></div>' +
-      '<div class="lines" id="lines">' + (c.items.length ? c.items.map((i, k) => { const p = prod(i.product_id); return '<div class="line' + (flash && flash.id === i.product_id ? ' ' + flash.k : '') + '">' + swatch(p) + '<button class="nm" data-ed="' + k + '"><b>' + esc(p.name) + '</b><span class="small mute"><span class="num">' + money(p.price) + '</span> لكل ' + esc(p.unit) + (i.discount ? ' <span class="ok">خصم <span class="num">' + money(i.discount) + '</span></span>' : '') + '</span></button><span class="lt num">' + money(lineT(i)) + '</span><div class="ctl"><div class="qty"><button data-dec="' + k + '" aria-label="إنقاص">−</button><button class="v num" data-ed="' + k + '" aria-label="تعديل الكمية">' + qtyf(i.qty) + '</button><button data-inc="' + k + '" aria-label="زيادة">+</button></div><button class="ib del" data-del="' + k + '" aria-label="حذف ' + esc(p.name) + '" title="حذف">' + icon('trash') + '</button></div></div>'; }).join('') : '<div class="empty blank">' + icon('scan') + '<b>الفاتورة فاضية</b><span>امسح الباركود أو اختر صنف من القائمة</span></div>') + '</div>' +
-      '<div class="sum"><div class="row"><button class="btn sm" id="dcB"' + (t.count ? '' : ' disabled') + '>' + icon('percent') + 'خصم على الفاتورة</button><button class="btn sm" id="ntB">' + icon('note') + (c.note ? 'الملاحظة مكتوبة' : 'ملاحظة') + '</button></div><div class="tot">' + (t.disc ? '<span>قبل الخصم</span><span class="num">' + money(t.gross) + '</span><span class="ok">الخصم</span><span class="num ok">' + money(t.disc) + '</span>' : '') + '<span>قبل الضريبة</span><span class="num">' + money(t.net) + '</span><span>الضريبة 15%</span><span class="num">' + money(t.vat) + '</span></div>' +
+      '<div class="lines" id="lines">' + (c.items.length ? c.items.map(lineHtml).join('') : '<div class="empty blank">' + icon('scan') + '<b>الفاتورة فاضية</b><span>امسح الباركود أو اختر صنف من القائمة</span></div>') + '</div>' +
+      '<div class="sum"><div class="row"><button class="btn sm" id="dcB"' + (t.count ? '' : ' disabled') + '>' + icon('percent') + 'خصم على الفاتورة</button><button class="btn sm" id="ntB">' + icon('note') + (c.note ? 'الملاحظة مكتوبة' : 'ملاحظة') + '</button></div><div class="tot">' + sumRows(t) + '</div>' +
       '<button class="paybtn" id="pay"' + (t.count && sh ? '' : ' disabled') + '><span>' + (sh ? 'الدفع' : 'افتح الكاشير أولاً') + '</span><span class="num">' + money(t.total) + '</span></button></div>';
     $('#showCart').innerHTML = '<span>الفاتورة ' + (t.count ? '(' + t.count + ')' : '') + '</span><span class="num">' + money(t.total) + '</span>';
-    dockInfo(); if (shown !== t.total) { shown = t.total; pop($('#pay .num')); pop($('#showCart .num')); } flash = null;
+    $('#lines').scrollTop = top0; bindQty(); dockInfo(); if (shown !== t.total) { shown = t.total; pop($('#pay .num')); pop($('#showCart .num')); } flash = null;
     const by = (a, f) => $$('#cart [data-' + a + ']').forEach(b => b.onclick = () => f(+b.dataset[a]));
-    by('inc', k => { const i = c.items[k]; i.qty = r2(+i.qty + 1); refit(i); flash = { id: i.product_id, k: 'bump' }; changed(); }); by('dec', k => { const i = c.items[k]; flash = { id: i.product_id, k: 'bump' }; i.qty = r2(+i.qty - 1); if (i.qty <= 0) c.items.splice(k, 1); else refit(i); changed(); });
+    by('inc', k => { const i = c.items[k]; i.qty = r2(+i.qty + stepOf(prod(i.product_id))); refit(i); act = i.product_id; flash = { id: i.product_id, k: 'bump' }; changed(); }); by('dec', k => { const i = c.items[k]; act = i.product_id; flash = { id: i.product_id, k: 'bump' }; i.qty = r2(+i.qty - stepOf(prod(i.product_id))); if (i.qty <= 0) c.items.splice(k, 1); else refit(i); changed(); });
     by('del', k => { c.items.splice(k, 1); changed(); }); by('ed', k => lineDialog(k));
     $('#hold').onclick = hold; $('#newInv').onclick = () => { if (c.items.length) hold(); else { cart = blank(); changed(); } }; $$('#cart [data-sp]').forEach(b => b.onclick = () => { c.salesperson_id = c.salesperson_id === b.dataset.sp ? '' : b.dataset.sp; changed(); }); $('#clr').onclick = () => { const old = JSON.stringify(c); cart = blank(); changed(); undo('انلغت الفاتورة', () => { cart = JSON.parse(old); changed(); }); };
     $('#spB').onclick = salesDialog; $('#cuB').onclick = customerDialog; $('#dcB').onclick = discountDialog; $('#ntB').onclick = noteDialog; $('#pay').onclick = payDialog;
@@ -147,26 +177,20 @@
   function refit(i) { if (i.pct) i.discount = floor2(gross(i) * i.pct / 100); else if (i.discount > floor2(gross(i) * limit() / 100)) i.discount = floor2(gross(i) * limit() / 100); }
   const floor2 = n => Math.floor(n * 100 + 1e-6) / 100;
 
+  // الضغطة تضيف على طول: متر واحد للقماش وقطعة للباقي، والكمية تتعدل من الفاتورة
   function add(p, qty) {
-    const c = getCart(); const ex = c.items.find(i => i.product_id === p.id); if (ex) { ex.qty = r2(+ex.qty + qty); refit(ex); } else c.items.push({ product_id: p.id, qty, discount: 0 });
+    act = p.id; const c = getCart(); const ex = c.items.find(i => i.product_id === p.id); if (ex) { ex.qty = r2(+ex.qty + qty); refit(ex); } else c.items.push({ product_id: p.id, qty, discount: 0 });
     beep(true); const left = stockOf(p.id) - c.items.find(i => i.product_id === p.id).qty; if (left < 0 && !st().settings.allow_negative_stock) toast('المتوفر من ' + p.name + ' أقل من الكمية المطلوبة', true);
     const l0 = $('#lines'), top = l0 ? l0.scrollTop : 0; flash = { id: p.id, k: ex ? 'bump' : 'fresh' }; changed(); fly(); const l = $('#lines'); if (l) { l.scrollTop = ex ? top : l.scrollHeight; const z = ex && $('.line.bump', l); if (z) z.scrollIntoView({ block: 'nearest' }); }
   }
   function colorDialog(v) {
     const p = v[0], one = new Set(v.map(x => +x.price)).size === 1; const d = modal('<div class="row between"><div><h2>' + esc(p.model_name) + '</h2>' + (one ? '<span class="mute small"><span class="num">' + money(p.price) + '</span> ر.س لكل ' + esc(p.unit) + '</span>' : '') + '</div><button class="btn sm ghost" data-close>إلغاء</button></div><div class="vpick">' + v.map(x => { const s = stockOf(x.id); return '<button data-v="' + x.id + '" class="' + (s <= 0 ? 'out' : '') + '">' + swatch(x) + '<span><b>' + esc([x.color, x.size].filter(Boolean).join('، ') || x.name) + '</b><span class="small mute">' + (one ? '' : '<b class="num" style="display:inline">' + money(x.price) + '</b>، ') + (s <= 0 ? 'نفد' : '<span class="num">' + qtyf(s) + '</span> ' + esc(x.unit)) + '</span></span></button>'; }).join('') + '</div>', { wide: v.length > 6, noFocus: true });
-    $$('[data-v]', d.el).forEach(b => b.onclick = () => { d.close(); pick(prod(b.dataset.v)); });
+    $$('[data-v]', d.el).forEach(b => b.onclick = () => { d.close(); add(prod(b.dataset.v), 1); });
   }
-  function pick(p) { p.unit === 'متر' ? padDialog(p.name, 'عدد الأمتار', 1, [0.5, 1, 1.5, 2, 2.5, 3, 4, 5], v => add(p, v), '<p class="mute" style="margin:0">سعر المتر <b class="num">' + money(p.price) + '</b> ر.س، والمتوفر <b class="num">' + qtyf(stockOf(p.id)) + '</b> متر</p>') : add(p, 1); }
 
   // ---------- لوحة الأرقام ----------
   const PAD = '<div class="pad">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].map(x => '<button type="button" data-k="' + x + '"' + (x === '⌫' ? ' aria-label="مسح رقم"' : '') + '>' + x + '</button>').join('') + '</div>';
   function typer(get, set) { let fresh = true; const f = k => { let v = fresh ? '' : String(get()); if (k === '⌫') v = fresh ? '' : v.slice(0, -1); else if (k === '.') { if (!v.includes('.')) v = (v || '0') + '.'; } else if (!/\.\d\d$/.test(v) && v.length < 9) v = v === '0' ? k : v + k; fresh = false; set(v); }; f.reset = () => { fresh = true; }; f.typed = () => { fresh = false; }; return f; }
-  function padDialog(title, label, val, quick, done, info) {
-    const d = modal('<h2>' + esc(title) + '</h2>' + (info || '') + '<div class="pay" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div class="stack"><label class="f">' + label + '<input id="pv" inputmode="decimal" value="' + qtyf(val).replace(/,/g, '') + '" style="font-size:26px;font-weight:700;text-align:center;min-height:60px" dir="ltr"></label><div class="chips" style="flex-wrap:wrap">' + quick.map(x => '<button class="chip" data-qv="' + x + '">' + x + '</button>').join('') + '</div></div>' + PAD + '</div><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok" style="min-width:140px">تأكيد</button></div>');
-    const i = $('#pv', d.el); const t = typer(() => i.value, v => { i.value = v; }); i.oninput = () => t.typed(); setTimeout(() => i.select(), 40);
-    $$('[data-k]', d.el).forEach(b => b.onclick = () => t(b.dataset.k)); $$('[data-qv]', d.el).forEach(b => b.onclick = () => { d.close(); done(+b.dataset.qv); });
-    const ok = () => { const v = r2(num(i.value)); if (!(v > 0)) return toast('اكتب رقم أكبر من صفر', true); d.close(); done(v); }; $('#ok', d.el).onclick = ok; i.onkeydown = e => { if (e.key === 'Enter') ok(); };
-  }
   function lineDialog(k) {
     const c = getCart(), i = c.items[k], p = prod(i.product_id), lim = limit(); let pct = i.pct || 0;
     const d = modal('<div class="row">' + swatch(p, '', 'width:52px;height:52px;border-radius:10px') + '<div style="flex:1"><h2>' + esc(p.name) + '</h2><span class="mute small"><span class="num">' + money(p.price) + '</span> ر.س لكل ' + esc(p.unit) + '، المتوفر <span class="num">' + qtyf(stockOf(p.id)) + '</span></span></div></div><div class="grid g2"><label class="f">الكمية (' + esc(p.unit) + ')<input id="lq" inputmode="decimal" dir="ltr" value="' + String(i.qty) + '"></label><label class="f">الخصم على الصنف (ر.س)<input id="ld" inputmode="decimal" dir="ltr" value="' + (i.discount || '') + '" placeholder="0.00"></label></div>' +
@@ -274,7 +298,7 @@
   // ---------- الأحداث ----------
   function scan(v) {
     tap = null;
-    const s = digits(v).trim(); const p = st().products.find(x => x.active && (x.barcode === s || x.sku.toLowerCase() === s.toLowerCase())) || st().products.find(x => x.active && (x.alt_barcodes || []).includes(s)); if (p) { ui.posQ = ''; $('#posQ').value = ''; drawGrid(); pick(p); return true; }
+    const s = digits(v).trim(); const p = st().products.find(x => x.active && (x.barcode === s || x.sku.toLowerCase() === s.toLowerCase())) || st().products.find(x => x.active && (x.alt_barcodes || []).includes(s)); if (p) { ui.posQ = ''; $('#posQ').value = ''; drawGrid(); add(p, 1); return true; }
     const sale = st().sales.find(x => x.no === s.toUpperCase()); if (sale) { ui.posQ = ''; $('#posQ').value = ''; drawGrid(); K.openSale(sale.id); return true; } return false;
   }
   Views.pos_bind = () => {
