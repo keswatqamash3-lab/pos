@@ -78,8 +78,7 @@
     if (z.L.length) B.push({ t: 'المصروفات والسحوبات', c: 'mv', head: ['البيان', 'الوقت', 'المبلغ'], rows: z.L.map(x => ['<b>' + esc(x.t) + '</b>' + (x.s ? ' <span class="m">' + esc(x.s) + '</span>' : ''), time(x.at), N(money(x.a))]) });
     if (sh.note) B.push(sec('ملاحظة', '<p>' + esc(sh.note) + '</p>'));
     B.push({ h: '<div class="zsg"><div>توقيع الكاشير</div><div>توقيع مدير الفرع</div><div>توقيع المستلم</div></div>' });
-    if (detail && z.goods.length) B.push({ nl: 1, t: 'الأصناف المباعة (' + N(z.goods.length) + ')', c: 'gd', head: ['الصنف', 'الكمية', 'المبلغ'], rows: z.goods.map(g => [esc(g.name), N(qtyf(g.q)) + ' ' + esc(g.unit), N(money(g.v))]) });
-    if (detail && z.sales.length) B.push({ t: 'الفواتير (' + N(z.sales.length) + ')', c: 'inv', head: ['الفاتورة', 'الوقت', 'البائع', 'الدفع', 'المبلغ'], rows: z.sales.map(x => [N(esc(x.no)) + (x.kind === 'invoice' ? '' : ' <span class="m">مرتجع</span>'), time(x.at), esc(x.salesperson_id ? staffName(x.salesperson_id) : '—'), esc(z.pays(x.id) || '—'), N(money(x.kind === 'invoice' ? x.total : -x.total))]) });
+    if (detail && z.sales.length) B.push({ nl: 1, t: 'الفواتير (' + N(z.sales.length) + ')', c: 'inv', head: ['الفاتورة', 'الوقت', 'البائع', 'الدفع', 'المبلغ'], rows: z.sales.map(x => [N(esc(x.no)) + (x.kind === 'invoice' ? '' : ' <span class="m">مرتجع</span>'), time(x.at), esc(x.salesperson_id ? staffName(x.salesperson_id) : '—'), esc(z.pays(x.id) || '—'), N(money(x.kind === 'invoice' ? x.total : -x.total))]) });
     return B;
   }
   // يوزع المحتوى على صفحات A4 بقياسه الحقيقي، وعناوين الجداول تتكرر في كل صفحة
@@ -94,7 +93,7 @@
       list.forEach(b => {
         if (b.nl) fresh(); if (b.h) { const n = el(b.h); if (over()) { n.forEach(x => x.remove()); fresh(); el(b.h); } return; }
         const start = cont => { const [s] = el('<div class="zs"><h4>' + b.t + (cont ? ' <small>تابع</small>' : '') + '</h4><table class="' + b.c + '"><thead><tr>' + b.head.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody></tbody></table></div>'); return s; };
-        let s = start(), tb = $('tbody', s); b.rows.forEach((r, i) => { const put = () => { const x = document.createElement('tr'); x.innerHTML = r.map(c => '<td>' + c + '</td>').join(''); tb.appendChild(x); return x; }; const x = put(); if (!over()) return; x.remove(); if (!tb.children.length) s.remove(); fresh(); s = start(i > 0); tb = $('tbody', s); put(); });
+        let s = start(), tb = $('tbody', s); b.rows.forEach((r, i) => { const put = () => { const x = document.createElement('tr'); x.innerHTML = r.map(c => '<td>' + c + '</td>').join(''); tb.appendChild(x); return x; }; const x = put(); if (!over()) return; x.remove(); const few = i > 0 && i < 3 && i < b.rows.length; if (i < 3) s.remove(); fresh(); s = start(i > 2); tb = $('tbody', s); if (few) b.rows.slice(0, i).forEach(q => { const y = document.createElement('tr'); y.innerHTML = q.map(c => '<td>' + c + '</td>').join(''); tb.appendChild(y); }); put(); });
       });
       pages.forEach((p, i) => { p.lastChild.innerHTML = '<span>' + esc(st().settings.company_name) + (API.live ? '' : '، نسخة تجريبية') + '</span><span>صفحة ' + N(i + 1) + ' من ' + N(pages.length) + '</span>'; });
       return host.innerHTML;
@@ -120,7 +119,7 @@
   async function zReport(sh, done) {
     const z = await ready(sh);
     paper({ done, title: (done ? 'انقفل الكاشير' : z.closed ? 'تقرير الإقفال' : 'تقرير الوردية الحالي') + ' <span class="num">' + esc(sh.no) + '</span>', sub: esc(branchName(sh.branch_id)) + '، ' + esc(sh.register_name) + '، ' + (z.closed ? 'أقفله ' + esc(staffName(sh.closed_by)) + ' ' + dt(sh.closed_at) : 'فتحه ' + esc(staffName(sh.opened_by)) + ' ' + dt(sh.opened_at)),
-      kinds: ['ملخص', 'مع كل الفواتير والأصناف'], html: k => sheets(z, k), name: docName(z), note: note(z), side: sumHtml(z), roll: () => printRoll(z), wa: 'إرسال الإقفال بالواتساب' });
+      kinds: ['ملخص', 'مع كل الفواتير'], html: k => sheets(z, k), name: docName(z), note: note(z), side: sumHtml(z), roll: () => printRoll(z), wa: 'إرسال الإقفال بالواتساب' });
   }
   // نافذة أي تقرير: معاينة الورقة، وإرسالها أو تنزيلها أو طباعتها
   function paper(o) {
