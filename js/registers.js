@@ -22,7 +22,7 @@
   const worksIn = (s, bid) => branchesOf(s).includes(bid);
   const branchStaff = bid => st().staff.filter(s => s.active && worksIn(s, bid) && SELL.includes(s.role)).sort(order);
   const sellers = bid => { const r = regOf(bid), l = r ? staffOf(r.id) : []; return l.length ? l : branchStaff(bid); };
-  const short = n => n.split(' ').slice(0, 2).join(' ');
+  const short = n => { const w = n.trim().split(/\s+/); return w.slice(0, w[1] === 'عبد' ? 3 : 2).join(' '); };
   const av = s => '<span class="av" aria-hidden="true">' + esc((s.full_name || '؟').trim()[0]) + '</span>';
   Object.assign(K, { regOf, openShiftOf, useReg, sellers, branchStaff, branchesOf, worksIn, SELL, regsOf, staffOf, shortName: short, avatar: av, savedBranch: () => get('branch') });
 

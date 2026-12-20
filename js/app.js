@@ -240,7 +240,7 @@ let g = null;
   function go() {
     const list = allowed(); const want = (location.hash || '').slice(1);
     const home = list.find(n => n[0] === (me().role === 'cashier' ? 'pos' : 'dash')) || list[0]; const v = list.find(n => n[0] === want) ? want : home[0];
-    App.view = v; document.body.classList.toggle('posmode', v === 'pos'); const tc = $('meta[name=theme-color]'); if (tc) tc.content = v === 'pos' ? '#4c6c86' : '#dbe6ef';
+    App.view = v; document.body.classList.toggle('posmode', v === 'pos'); const tc = $('meta[name=theme-color]'); if (tc) tc.content = v === 'pos' ? '#36566f' : '#dbe6ef';
     $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v)); const na = $('#nav a.on'); if (na) na.scrollIntoView({ block: 'nearest' });
     $('#side').classList.remove('open');
     render();

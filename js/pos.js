@@ -23,12 +23,22 @@
   // ---------- الرسم ----------
   Views.pos = () => {
     const bid = posBranch(), rg = K.regOf(bid), sh = K.openShiftOf(bid); const held = load('held', []);
-    return '<div class="posx"><header class="pbar"><button class="btn icon ghost" id="posMenu" aria-label="القائمة">' + icon('menu') + '</button><span class="wordmark" role="img" aria-label="كسوة قماش"></span>' +
-      '<button class="regb" id="posReg" title="تغيير الكاشير"><span class="sdot' + (sh ? '' : ' off') + '"></span><span><b>' + esc(rg ? rg.name : 'بدون كاشير') + '</b><span>' + esc(branchName(bid)) + '</span></span></button>' + '<div class="find">' + icon('scan') + '<input id="posQ" placeholder="امسح الباركود أو اكتب اسم الصنف" autocomplete="off" enterkeyhint="search" value="' + esc(ui.posQ || '') + '"></div><span class="sp"></span>' +
-(sh ? '<button class="btn sm" id="posEx" title="تسجيل مصروف من الدرج">' + icon('expenses') + '<span class="lbl">مصروف</span></button><button class="btn sm" id="posHo" title="استلام نقد من الدرج">' + icon('handover') + '<span class="lbl">استلام نقد</span></button><button class="btn sm" id="posSh" title="الوردية المفتوحة">' + icon('shifts') + '<span class="lbl">الوردية</span></button>' : '<button class="btn sm gold" id="openSh">فتح الكاشير</button>') +
-      K.syncBtn() + '<button class="btn sm" id="heldB" title="الفواتير المعلقة">' + icon('hold') + '<span class="lbl opt">المعلقة</span>' + (held.length ? '<span class="badge">' + held.length + '</span>' : '') + '</button><button class="btn sm" id="retB" title="مرتجع">' + icon('ret') + '<span class="lbl opt">مرتجع</span></button><button class="btn sm" id="lastB" title="الفواتير">' + icon('invoices') + '<span class="lbl">الفواتير</span></button></header>' +
+    const key = (id, ic, t, s, cls) => '<button class="key' + (cls ? ' ' + cls : '') + '" id="' + id + '"><span class="med">' + icon(ic) + '</span><span class="kt"><b>' + t + '</b><small>' + s + '</small></span></button>';
+    return '<div class="posx"><header class="phead"><div class="prow1"><button class="hbtn" id="posMenu" aria-label="القائمة">' + icon('menu') + '</button><span class="wordmark" role="img" aria-label="كسوة قماش"></span>' +
+      '<div class="find">' + icon('scan') + '<input id="posQ" placeholder="امسح الباركود أو اكتب اسم الصنف" autocomplete="off" enterkeyhint="search" value="' + esc(ui.posQ || '') + '"></div>' +
+      '<button class="regb" id="posReg" title="تغيير الكاشير"><span class="sdot' + (sh ? '' : ' off') + '"></span><span><b>' + esc(rg ? rg.name : 'بدون كاشير') + '</b><span>' + esc(branchName(bid)) + '</span></span></button>' + K.syncBtn() +
+      '<div class="pclk" id="pclk"></div><div class="pme">' + K.avatar(me()) + '<span><b>' + esc(K.shortName(me().full_name)) + '</b><small>' + esc(K.ROLE[me().role].replace(/ \(.*/, '')) + '</small></span></div></div>' +
+      '<nav class="dock" aria-label="أدوات الكاشير">' + (sh ? key('posSh', 'shifts', 'الوردية', '<span id="kSh"></span>', 'live') + key('posHo', 'handover', 'استلام نقد', 'من الدرج للمدير') + key('posEx', 'expenses', 'مصروف', 'يخصم من الدرج') : key('openSh', 'shifts', 'فتح الكاشير', 'ابدأ الوردية عشان تبيع', 'gold')) +
+      key('heldB', 'hold', 'المعلقة', '<span id="kHd"></span>') + key('retB', 'ret', 'مرتجع', 'برقم الفاتورة') + key('lastB', 'invoices', 'الفواتير', '<span id="kIn"></span>') + '</nav></header>' +
       '<div class="pbody"><section class="pleft">' + (API.live ? '' : '<div class="demo-bar" style="margin:0">نسخة تجربة ببيانات وهمية.</div>') + '<div class="ptools"><div class="cats" id="cats"></div><div class="ptr"><button class="fbtn" id="fltB">' + icon('filter') + '<span>فلترة</span><i id="fltN" class="num" hidden></i></button><div class="vseg" id="vs" role="group" aria-label="حجم البطاقات">' + VW.map(v => '<button data-vw="' + v[0] + '" title="بطاقات ' + v[1] + '" aria-label="بطاقات ' + v[1] + '">' + icon('v' + v[0]) + '</button>').join('') + '</div></div></div><div class="fon" id="fon" hidden></div><div class="pgrid" id="pg"></div></section><aside class="cart" id="cart" aria-label="الفاتورة"></aside></div><div class="cart-bar"><button class="paybtn" id="showCart"></button></div></div>';
   };
+  // الحالة الحية تحت أزرار الشريط، والساعة
+  function dockInfo() {
+    const bid = posBranch(), sh = K.openShiftOf(bid), h = load('held', []).length, n = st().sales.filter(s => s.branch_id === bid && s.kind === 'invoice' && K.localDay(s.at) === K.today()).length; const set = (id, t) => { const e = $(id); if (e && e.textContent !== t) e.textContent = t; }; const tm = d => new Date(d).toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit' });
+    if (sh) set('#kSh', 'من ' + tm(sh.opened_at)); set('#kHd', h ? h === 1 ? 'فاتورة تنتظر' : h === 2 ? 'فاتورتين تنتظر' : h + (h < 11 ? ' فواتير' : ' فاتورة') + ' تنتظر' : 'ما فيه معلّق'); const hb = $('#heldB'); if (hb) hb.classList.toggle('has', !!h); set('#kIn', n ? n + ' اليوم' : 'ما فيه اليوم');
+    const c = $('#pclk'); if (c) { const t = '<b>' + tm(Date.now()) + '</b><small>' + new Date().toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' }) + '</small>'; if (c._t !== t) { c._t = t; c.innerHTML = t; } }
+  }
+  setInterval(() => { if (App.view === 'pos' && $('#pclk')) dockInfo(); }, 10000);
   const norm = s => digits(String(s || '')).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').trim();
   // حجم البطاقات والترتيب محفوظة لكل جهاز، والألوان والسعر للبحث الحالي فقط
   const VW = [['l', 'كبيرة'], ['m', 'متوسطة'], ['w', 'عريضة'], ['s', 'صغيرة']];
@@ -109,7 +119,7 @@
   // موظفو الكاشير ظاهرين على الفاتورة: ضغطة وحدة تحدد البائع
   function sellerBar(c, need) {
     const l = K.sellers(posBranch()), sp = c.salesperson_id; const show = sp && !l.some(s => s.id === sp) ? l.concat(st().staff.filter(s => s.id === sp)) : l;
-    return '<div class="sellers' + (need ? ' need' : '') + '"><span class="small">' + (need ? 'اختر البائع' : 'البائع') + '</span><div class="sl">' + show.map(s => '<button data-sp="' + s.id + '" class="' + (s.id === sp ? 'on' : '') + '" aria-pressed="' + (s.id === sp) + '">' + esc(K.shortName(s.full_name)) + '</button>').join('') + '<button id="spB" class="more">' + (show.length ? 'غيرهم' : 'اختيار') + '</button></div></div>';
+    return '<div class="sellers' + (need ? ' need' : '') + '"><span class="small">' + (need ? 'اختر البائع' : 'البائع') + '</span><div class="sl">' + show.map(s => '<button data-sp="' + s.id + '" class="' + (s.id === sp ? 'on' : '') + '" aria-pressed="' + (s.id === sp) + '">' + K.avatar(s) + esc(K.shortName(s.full_name)) + '</button>').join('') + '<button id="spB" class="more">' + (show.length ? 'غيرهم' : 'اختيار') + '</button></div></div>';
   }
   let flash = null, shown = 0;
   function drawCart() {
@@ -120,7 +130,7 @@
       '<div class="sum"><div class="row"><button class="btn sm" id="dcB"' + (t.count ? '' : ' disabled') + '>' + icon('percent') + 'خصم على الفاتورة</button><button class="btn sm" id="ntB">' + icon('note') + (c.note ? 'الملاحظة مكتوبة' : 'ملاحظة') + '</button></div><div class="tot">' + (t.disc ? '<span>قبل الخصم</span><span class="num">' + money(t.gross) + '</span><span class="ok">الخصم</span><span class="num ok">' + money(t.disc) + '</span>' : '') + '<span>قبل الضريبة</span><span class="num">' + money(t.net) + '</span><span>الضريبة 15%</span><span class="num">' + money(t.vat) + '</span></div>' +
       '<button class="paybtn" id="pay"' + (t.count && sh ? '' : ' disabled') + '><span>' + (sh ? 'الدفع' : 'افتح الكاشير أولاً') + '</span><span class="num">' + money(t.total) + '</span></button></div>';
     $('#showCart').innerHTML = '<span>الفاتورة ' + (t.count ? '(' + t.count + ')' : '') + '</span><span class="num">' + money(t.total) + '</span>';
-    if (shown !== t.total) { shown = t.total; pop($('#pay .num')); pop($('#showCart .num')); } flash = null;
+    dockInfo(); if (shown !== t.total) { shown = t.total; pop($('#pay .num')); pop($('#showCart .num')); } flash = null;
     const by = (a, f) => $$('#cart [data-' + a + ']').forEach(b => b.onclick = () => f(+b.dataset[a]));
     by('inc', k => { const i = c.items[k]; i.qty = r2(+i.qty + 1); refit(i); flash = { id: i.product_id, k: 'bump' }; changed(); }); by('dec', k => { const i = c.items[k]; flash = { id: i.product_id, k: 'bump' }; i.qty = r2(+i.qty - 1); if (i.qty <= 0) c.items.splice(k, 1); else refit(i); changed(); });
     by('del', k => { c.items.splice(k, 1); changed(); }); by('ed', k => lineDialog(k));
@@ -277,7 +287,7 @@
   document.addEventListener('keydown', e => { if (App.view !== 'pos' || !$('#posQ') || $('.modal') || e.ctrlKey || e.metaKey || e.altKey) return; const a = document.activeElement; if (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) { if (e.key === 'F9') { e.preventDefault(); $('#pay').click(); } return; } if (e.key === 'F9') { e.preventDefault(); $('#pay').click(); } else if (e.key.length === 1 && e.key !== ' ') $('#posQ').focus(); });
   // أثر الضغط: موجة من مكان الإصبع، واهتزاز خفيف على الأجهزة اللي تدعمه
   document.addEventListener('pointerdown', e => {
-    const b = e.target.closest && e.target.closest('.hit,.paybtn,.meth button,.pad button,.notes button,.cat,.step button,.vpick button'); if (!b || b.disabled) return; if (e.pointerType === 'touch' && navigator.vibrate) navigator.vibrate(8); if (calm() || !b.animate) return;
+    const b = e.target.closest && e.target.closest('.hit,.key,.paybtn,.meth button,.pad button,.notes button,.cat,.step button,.vpick button'); if (!b || b.disabled) return; if (e.pointerType === 'touch' && navigator.vibrate) navigator.vibrate(8); if (calm() || !b.animate) return;
     const r = b.getBoundingClientRect(), z = Math.hypot(r.width, r.height) * 2, s = document.createElement('span'); s.className = 'rip'; s.style.cssText = 'width:' + z + 'px;height:' + z + 'px;left:' + (e.clientX - r.left - z / 2) + 'px;top:' + (e.clientY - r.top - z / 2) + 'px'; b.appendChild(s); s.animate([{ transform: 'scale(.08)', opacity: .32 }, { transform: 'scale(1)', opacity: 0 }], { duration: 480, easing: 'ease-out' }).onfinish = () => s.remove();
   }, { passive: true });
   // تغيرات الأجهزة الثانية: لو تغير الكاشير أو الوردية يُعاد رسم الشريط، وإلا الأصناف والفاتورة فقط
