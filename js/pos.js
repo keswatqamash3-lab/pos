@@ -97,8 +97,8 @@
   function bindGrid() {
     $('#pg').onclick = e => {
       const el = e.target.closest('.prod'); if (!el) return; const v = groups.get(el.dataset.p); if (!v) return; const p = v[0]; tap = { el: $('.pic', el), at: Date.now() };
-      if (e.target.closest('[data-cd]')) { const c = getCart(), k = c.items.findIndex(i => i.product_id === p.id); tap = null; if (k < 0) return; const i = c.items[k]; i.qty = r2(+i.qty - stepOf(p)); if (i.qty <= 0) c.items.splice(k, 1); else refit(i); act = p.id; flash = { id: p.id, k: 'bump' }; return changed(); }
-      if (e.target.closest('[data-ci]')) return add(p, stepOf(p)); v.length > 1 ? colorDialog(st().products.filter(x => x.active && x.model_id === p.model_id && v.includes(x))) : add(p, 1);
+      if (e.target.closest('[data-cd]')) { const c = getCart(), k = c.items.findIndex(i => i.product_id === p.id); tap = null; if (k < 0) return; const i = c.items[k]; i.qty = r2(+i.qty - 1); if (i.qty <= 0) c.items.splice(k, 1); else refit(i); flash = { id: p.id, k: 'bump' }; return changed(); }
+      if (e.target.closest('[data-ci]')) return add(p, 1); v.length > 1 ? colorDialog(st().products.filter(x => x.active && x.model_id === p.model_id && v.includes(x))) : add(p, 1);
     };
     // باقي الأصناف تنضاف وأنت تنزل
     const pg = $('#pg'); pg.onscroll = () => { if (lim >= cardsNow.length || pg.scrollTop + pg.clientHeight < pg.scrollHeight - 700) return; const more = cardsNow.slice(lim, lim + PAGE); lim += PAGE; pg.insertAdjacentHTML('beforeend', more.map(card).join('')); pg._h = null; marks(); };
@@ -125,31 +125,29 @@
     const l = K.sellers(posBranch()), sp = c.salesperson_id; const show = sp && !l.some(s => s.id === sp) ? l.concat(st().staff.filter(s => s.id === sp)) : l;
     return '<div class="sellers' + (need ? ' need' : '') + '"><span class="small">' + (need ? 'اختر البائع' : 'البائع') + '</span><div class="sl">' + show.map(s => '<button data-sp="' + s.id + '" class="' + (s.id === sp ? 'on' : '') + '" aria-pressed="' + (s.id === sp) + '">' + K.avatar(s) + esc(K.shortName(s.full_name)) + '</button>').join('') + '<button id="spB" class="more">' + (show.length ? 'غيرهم' : 'اختيار') + '</button></div></div>';
   }
-  let flash = null, shown = 0, act = ''; // act: السطر اللي عليه الشغل، تظهر تحته أزرار الأمتار
-  const METERS = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5], isM = p => p.unit === 'متر', stepOf = p => isM(p) ? 0.5 : 1; const qv = n => qtyf(n).replace(/,/g, '');
+  let flash = null, shown = 0;
+  const isM = p => p.unit === 'متر'; const qv = n => qtyf(n).replace(/,/g, '');
   const lineSub = (p, i) => '<span class="num">' + money(p.price) + '</span> لكل ' + esc(p.unit) + (i.discount ? ' <span class="ok">خصم <span class="num">' + money(i.discount) + '</span></span>' : '');
   const sumRows = t => (t.disc ? '<span>قبل الخصم</span><span class="num">' + money(t.gross) + '</span><span class="ok">الخصم</span><span class="num ok">' + money(t.disc) + '</span>' : '') + '<span>قبل الضريبة</span><span class="num">' + money(t.net) + '</span><span>الضريبة 15%</span><span class="num">' + money(t.vat) + '</span>';
   function lineHtml(i, k) {
     const p = prod(i.product_id), m = isM(p);
-    return '<div class="line' + (p.id === act ? ' act' : '') + (flash && flash.id === p.id ? ' ' + flash.k : '') + '" data-l="' + k + '">' + swatch(p) + '<button class="nm" data-ed="' + k + '"><b>' + esc(p.name) + '</b><span class="small mute sub">' + lineSub(p, i) + '</span></button><span class="lt num">' + money(lineT(i)) + '</span>' +
-      '<div class="ctl"><div class="qty"><button data-dec="' + k + '" aria-label="إنقاص">−</button><input class="v num" data-q="' + k + '" inputmode="' + (m ? 'decimal' : 'numeric') + '" autocomplete="off" dir="ltr" value="' + qv(i.qty) + '" aria-label="' + (m ? 'عدد الأمتار' : 'العدد') + '، ' + esc(p.name) + '"><button data-inc="' + k + '" aria-label="زيادة">+</button></div><span class="un small">' + esc(p.unit) + '</span><button class="ib del" data-del="' + k + '" aria-label="حذف ' + esc(p.name) + '" title="حذف">' + icon('trash') + '</button></div>' +
-      (m ? '<div class="mts" role="group" aria-label="عدد الأمتار">' + METERS.map(x => '<button class="num' + (+i.qty === x ? ' on' : '') + '" data-mt="' + k + '|' + x + '">' + x + '</button>').join('') + '</div>' : '') + '</div>';
+    return '<div class="line' + (flash && flash.id === p.id ? ' ' + flash.k : '') + '" data-l="' + k + '">' + swatch(p) + '<button class="nm" data-ed="' + k + '"><b>' + esc(p.name) + '</b><span class="small mute sub">' + lineSub(p, i) + '</span></button><span class="lt num">' + money(lineT(i)) + '</span>' +
+      '<div class="ctl"><div class="qty"><button data-dec="' + k + '" aria-label="إنقاص">−</button><input class="v num" data-q="' + k + '" inputmode="' + (m ? 'decimal' : 'numeric') + '" autocomplete="off" dir="ltr" value="' + qv(i.qty) + '" aria-label="' + (m ? 'عدد الأمتار' : 'العدد') + '، ' + esc(p.name) + '"><button data-inc="' + k + '" aria-label="زيادة">+</button></div><span class="un small">' + esc(p.unit) + '</span><button class="ib del" data-del="' + k + '" aria-label="حذف ' + esc(p.name) + '" title="حذف">' + icon('trash') + '</button></div>' + '</div>';
   }
   // الكتابة في خانة الكمية تحدّث المجاميع مكانها بدون إعادة رسم، عشان زر الدفع يشتغل من أول ضغطة
   function live(k) {
-    const i = getCart().items[k], p = prod(i.product_id), el = $('#cart [data-l="' + k + '"]'), t = totals(); $('.lt', el).textContent = money(lineT(i)); $('.sub', el).innerHTML = lineSub(p, i); $$('.mts button', el).forEach(b => b.classList.toggle('on', +b.dataset.mt.split('|')[1] === +i.qty));
+    const i = getCart().items[k], p = prod(i.product_id), el = $('#cart [data-l="' + k + '"]'), t = totals(); $('.lt', el).textContent = money(lineT(i)); $('.sub', el).innerHTML = lineSub(p, i);
     $('#cart .tot').innerHTML = sumRows(t); $('#pay .num').textContent = money(t.total); $('#showCart .num').textContent = money(t.total); shown = t.total; keep(); marks();
   }
   function bindQty() {
     const c = getCart();
-    $$('#cart [data-mt]').forEach(b => b.onclick = () => { const [k, x] = b.dataset.mt.split('|'), i = c.items[k]; i.qty = +x; refit(i); flash = { id: i.product_id, k: 'bump' }; changed(); });
     $$('#cart [data-q]').forEach(q => {
       const k = +q.dataset.q, i = c.items[k], p = prod(i.product_id), ok = v => v > 0 && v < 100000 && (isM(p) || v === Math.round(v));
-      q.onfocus = () => { act = p.id; $$('#cart .line').forEach(l => l.classList.toggle('act', l.dataset.l === String(k))); setTimeout(() => q.select(), 0); };
+      q.onfocus = () => { setTimeout(() => q.select(), 0); };
       q.oninput = () => { const v = r2(num(q.value)); if (!ok(v)) return; i.qty = v; refit(i); live(k); };
       q.onblur = () => { if (c.items[k] !== i || !q.isConnected) return; const v = r2(num(q.value)); if (v > 0 && !ok(v)) toast('هذا الصنف ينباع بالعدد، اكتب رقم صحيح', true); q.value = qv(i.qty); };
       q.onkeydown = e => {
-        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); const v = r2(+i.qty + (e.key === 'ArrowUp' ? 1 : -1) * stepOf(p)); if (v > 0) { i.qty = v; refit(i); q.value = qv(v); live(k); } return; }
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); const v = r2(+i.qty + (e.key === 'ArrowUp' ? 1 : -1) ); if (v > 0) { i.qty = v; refit(i); q.value = qv(v); live(k); } return; }
         if (e.key !== 'Enter') return; e.preventDefault(); const s = digits(q.value).trim();
         if (s.length > 6 && !s.includes('.')) { i.qty = +q.dataset.was; refit(i); q.value = qv(i.qty); live(k); q.blur(); if (!scan(s)) { beep(false); toast('ما فيه صنف بهذا الباركود: ' + s, true); } return; } q.blur();
       };
@@ -166,7 +164,7 @@
     $('#showCart').innerHTML = '<span>الفاتورة ' + (t.count ? '(' + t.count + ')' : '') + '</span><span class="num">' + money(t.total) + '</span>';
     $('#lines').scrollTop = top0; bindQty(); dockInfo(); if (shown !== t.total) { shown = t.total; pop($('#pay .num')); pop($('#showCart .num')); } flash = null;
     const by = (a, f) => $$('#cart [data-' + a + ']').forEach(b => b.onclick = () => f(+b.dataset[a]));
-    by('inc', k => { const i = c.items[k]; i.qty = r2(+i.qty + stepOf(prod(i.product_id))); refit(i); act = i.product_id; flash = { id: i.product_id, k: 'bump' }; changed(); }); by('dec', k => { const i = c.items[k]; act = i.product_id; flash = { id: i.product_id, k: 'bump' }; i.qty = r2(+i.qty - stepOf(prod(i.product_id))); if (i.qty <= 0) c.items.splice(k, 1); else refit(i); changed(); });
+    by('inc', k => { const i = c.items[k]; i.qty = r2(+i.qty + 1); refit(i); flash = { id: i.product_id, k: 'bump' }; changed(); }); by('dec', k => { const i = c.items[k]; flash = { id: i.product_id, k: 'bump' }; i.qty = r2(+i.qty - 1); if (i.qty <= 0) c.items.splice(k, 1); else refit(i); changed(); });
     by('del', k => { c.items.splice(k, 1); changed(); }); by('ed', k => lineDialog(k));
     $('#hold').onclick = hold; $('#newInv').onclick = () => { if (c.items.length) hold(); else { cart = blank(); changed(); } }; $$('#cart [data-sp]').forEach(b => b.onclick = () => { c.salesperson_id = c.salesperson_id === b.dataset.sp ? '' : b.dataset.sp; changed(); }); $('#clr').onclick = () => { const old = JSON.stringify(c); cart = blank(); changed(); undo('انلغت الفاتورة', () => { cart = JSON.parse(old); changed(); }); };
     $('#spB').onclick = salesDialog; $('#cuB').onclick = customerDialog; $('#dcB').onclick = discountDialog; $('#ntB').onclick = noteDialog; $('#pay').onclick = payDialog;
@@ -180,7 +178,7 @@
 
   // الضغطة تضيف على طول: متر واحد للقماش وقطعة للباقي، والكمية تتعدل من الفاتورة
   function add(p, qty) {
-    act = p.id; const c = getCart(); const ex = c.items.find(i => i.product_id === p.id); if (ex) { ex.qty = r2(+ex.qty + qty); refit(ex); } else c.items.push({ product_id: p.id, qty, discount: 0 });
+    const c = getCart(); const ex = c.items.find(i => i.product_id === p.id); if (ex) { ex.qty = r2(+ex.qty + qty); refit(ex); } else c.items.push({ product_id: p.id, qty, discount: 0 });
     beep(true); const left = stockOf(p.id) - c.items.find(i => i.product_id === p.id).qty; if (left < 0 && !st().settings.allow_negative_stock) toast('المتوفر من ' + p.name + ' أقل من الكمية المطلوبة', true);
     const l0 = $('#lines'), top = l0 ? l0.scrollTop : 0; flash = { id: p.id, k: ex ? 'bump' : 'fresh' }; changed(); fly(); const l = $('#lines'); if (l) { l.scrollTop = ex ? top : l.scrollHeight; const z = ex && $('.line.bump', l); if (z) z.scrollIntoView({ block: 'nearest' }); }
   }
