@@ -15,6 +15,26 @@
   const makeQR = (el, text) => { if (!el || !text) return; try { new QRCode(el, { text, width: 420, height: 420, correctLevel: text.length > 200 ? QRCode.CorrectLevel.L : QRCode.CorrectLevel.M }); } catch (e) { el.textContent = 'تعذر رسم الرمز'; } };
   const zatcaDevice = bid => (st().zatca_devices || []).find(d => d.branch_id === bid && d.status === 'active' && d.env === 'production');
 
+  // حالة الفاتورة عند الهيئة لفرع مربوط فعلياً. hold: فاتورة منشأة ما اعتمدتها الهيئة، فما تتسلم للمشتري
+  function zatcaState(sale) {
+    const dev = zatcaDevice(sale.branch_id), z = sale.zatca_status; if (!dev || Date.parse(sale.at) < Date.parse(dev.activated_at)) return null;
+    if (['cleared', 'reported', 'warning'].includes(z) || (z === 'signed' && !sale.buyer)) return { ok: true };
+    return { ok: false, hold: !!sale.buyer, rejected: z === 'rejected', unsigned: z === 'not_sent' };
+  }
+  const held = sale => { const z = zatcaState(sale); if (!z || !z.hold) return false; toast(z.rejected ? 'الهيئة رفضت هذه الفاتورة. صححها وأعد إرسالها قبل تسليمها للعميل' : 'انتظر اعتماد الهيئة قبل تسليم فاتورة المنشأة', true); return true; };
+  function zatcaBar(sale) {
+    const z = zatcaState(sale); if (!z) return ''; if (z.ok) return '';
+    const boss = ['admin', 'branch_manager'].includes(K.me().role), why = sale.zatca_error ? '<span class="small" dir="auto">' + esc(sale.zatca_error) + '</span>' : '';
+    if (z.rejected) return '<div class="zkbar bad"><b>الهيئة رفضت الفاتورة</b>' + why + '<span>' + (boss ? sale.buyer ? 'صحّح بيانات المنشأة ثم أعد الإرسال.' : 'عالج السبب ثم أعد الإرسال.' : 'بلّغ مدير الفرع يصححها ويعيد إرسالها.') + '</span>' + (boss ? '<span class="row">' + (sale.customer_id ? '<button class="btn sm" id="zcu">تعديل بيانات العميل</button>' : '') + '<button class="btn sm pri" id="zfx">إعادة الإرسال</button></span>' : '') + '</div>';
+    return '<div class="zkbar"><b>' + (z.hold ? 'بانتظار اعتماد الهيئة' : 'ما اكتمل توقيع الفاتورة لهيئة الزكاة') + '</b>' + why + '<span>' + (z.hold ? 'البيع انحفظ. الطباعة والإرسال يفتحون بعد الاعتماد، والنظام يعيد المحاولة كل 10 دقائق.' : 'البيع انحفظ. أعد المحاولة قبل الطباعة.') + '</span><span class="row"><button class="btn sm" id="zre">إعادة المحاولة</button></span></div>';
+  }
+  // again: يعيد رسم النافذة بعد تغير الحالة
+  function bindZatca(root, sale, again) {
+    const on = (id, f) => { const b = $(id, root); if (b) b.onclick = async () => { b.disabled = true; const s = await f().catch(() => null); if (b.isConnected) b.disabled = false; if (s === null) return; Object.assign(sale, st().sales.find(x => x.id === sale.id)); const z = zatcaState(sale); if (z && !z.ok) toast(z.rejected ? 'الهيئة رفضتها، والسبب مكتوب فوق' : z.hold ? 'ما وصل اعتماد الهيئة، حاول بعد شوي' : 'ما اكتمل التوقيع، حاول بعد شوي', true); else toast('تم، الفاتورة جاهزة للتسليم'); again(); }; };
+    on('#zre', () => run('zatca_sign', sale.id)); on('#zfx', () => run('zatca_retry', sale.id));
+    const c = $('#zcu', root); if (c) c.onclick = () => { const x = st().customers.find(v => v.id === sale.customer_id); if (x) K.customerDialog(x, () => toast('انحفظت بيانات العميل. اضغط إعادة الإرسال')); };
+  }
+
   function parts(sale) {
     const s = st().settings; const br = st().branches.find(b => b.id === sale.branch_id) || {};
     const o = opt(); if (sale.buyer && o.legal === 'none') o.legal = 'bottom'; return { s, br, o, items: sale._items || st().sale_items.filter(i => i.sale_id === sale.id), pays: sale._pays || st().sale_payments.filter(p => p.sale_id === sale.id),
@@ -70,7 +90,7 @@
     const was = document.activeElement; try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast('تعذرت الطباعة من هذا المتصفح', true); }
     f.blur(); window.focus(); if (was && was !== f && was.isConnected && was.focus) was.focus(); // حتى يصل المسح التالي للصفحة لا لإطار الطباعة
   }
-  const printReceipt = (sale, size) => { size = size || opt().paper; return printHTML(receiptHTML(sale, size), size, b => paint(b, sale)); };
+  const printReceipt = (sale, size) => { if (held(sale)) return; size = size || opt().paper; return printHTML(receiptHTML(sale, size), size, b => paint(b, sale)); };
 
   // ---------- PDF: نفس الفاتورة المعروضة بالضبط ----------
   // نرسم كل كلمة وخط ورمز من مكانه في الصفحة على لوحة، ثم نحفظها صفحة PDF بنفس مقاس الفاتورة
@@ -119,9 +139,9 @@
   const pdfName = s => (s.kind === 'credit_note' ? 'إشعار دائن ' : 'فاتورة ') + s.no;
   const pdfSize = sale => sale.buyer || opt().paper === 'a4' ? 'a4' : '80';
   const saveFile = f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
-  async function downloadPDF(sale) { try { const f = await makePDF(sale, pdfSize(sale)); saveFile(f); toast('نزلت ' + pdfName(sale) + ' بصيغة PDF'); } catch (e) { toast('تعذر تجهيز ملف PDF، جرّب مرة ثانية', true); } }
+  async function downloadPDF(sale) { if (held(sale)) return; try { const f = await makePDF(sale, pdfSize(sale)); saveFile(f); toast('نزلت ' + pdfName(sale) + ' بصيغة PDF'); } catch (e) { toast('تعذر تجهيز ملف PDF، جرّب مرة ثانية', true); } }
   const waPhone = v => { let d = K.digits(v).replace(/\D/g, ''); if (/^05\d{8}$/.test(d)) d = '966' + d.slice(1); else if (/^5\d{8}$/.test(d)) d = '966' + d; return /^\d{10,15}$/.test(d) ? d : ''; };
-  const shareWhatsApp = sale => shareDoc({ title: 'إرسال الفاتورة بالواتساب', name: pdfName(sale), phone: sale.customer_phone || '', make: () => makePDF(sale, pdfSize(sale)) });
+  const shareWhatsApp = sale => !held(sale) && shareDoc({ title: 'إرسال الفاتورة بالواتساب', name: pdfName(sale), phone: sale.customer_phone || '', make: () => makePDF(sale, pdfSize(sale)) });
   // o.note: رسالة مكتوبة مع المحادثة. o.anyone: الرقم اختياري، وبدونه يختار المستلم من واتساب
   function shareDoc(o) {
     let file = null; const touch = window.matchMedia('(pointer:coarse)').matches;
@@ -139,13 +159,14 @@
   function bindActions(root, sale) { root.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => { const a = b.dataset.a; if (a === 'wa') shareWhatsApp(sale); else if (a === 'pdf') { b.disabled = true; await downloadPDF(sale); b.disabled = false; } else printReceipt(sale, a === 'a4' ? 'a4' : null); }); }
 
   function showReceipt(sale, extra) {
-    const dev = zatcaDevice(sale.branch_id); const unsigned = dev && sale.zatca_status === 'not_sent' && Date.parse(sale.at) >= Date.parse(dev.activated_at); const size = opt().paper === 'a4' ? '80' : opt().paper;
+    const z = zatcaState(sale); const size = opt().paper === 'a4' ? '80' : opt().paper;
     const m = modal('<div class="row between"><h2>' + (sale.kind === 'credit_note' ? 'إشعار دائن ' : 'فاتورة ') + '<span class="num">' + esc(sale.no) + '</span></h2><button class="btn sm ghost" data-close>إغلاق</button></div>' +
-      (unsigned ? '<div class="demo-bar">الفاتورة انحفظت، لكن ما اكتمل توقيعها لهيئة الزكاة. <button class="btn sm" id="zre">إعادة المحاولة</button></div>' : '') +
-      '<div class="done rw1"><div class="rw" style="background:var(--sand);border-radius:12px;padding:16px;grid-column:1/-1">' + receiptHTML(sale, size) + '</div></div><div class="row">' + actions() + (extra || '') + '</div>' + (dev && !unsigned && sale.zatca_status !== 'not_sent' ? '<p class="mute small" style="margin:0">موقّعة لهيئة الزكاة (المرحلة الثانية).</p>' : ''), { noFocus: true });
+      zatcaBar(sale) +
+      '<div class="done rw1"><div class="rw" style="background:var(--sand);border-radius:12px;padding:16px;grid-column:1/-1">' + receiptHTML(sale, size) + '</div></div><div class="row">' + actions() + (extra || '') + '</div>' + (z && z.ok ? '<p class="mute small" style="margin:0">' + (sale.zatca_status === 'cleared' ? 'معتمدة من هيئة الزكاة (المرحلة الثانية).' : 'موقّعة لهيئة الزكاة (المرحلة الثانية).') + '</p>' : ''), { noFocus: true });
     paint(m.el, sale); bindActions(m.el, sale);
-    const zr = $('#zre', m.el); if (zr) zr.onclick = async () => { zr.disabled = true; const s = await run('zatca_sign', sale.id).catch(() => null); if (s && s.zatca_status !== 'not_sent') { m.close(); showReceipt(s, extra); } else { zr.disabled = false; toast('ما اكتمل التوقيع، حاول بعد شوي', true); } };
+    bindZatca(m.el, sale, () => { m.close(); K.openSale && extra ? K.openSale(sale.id) : showReceipt(sale, extra); });
+    if (z && z.rejected && sale.buyer && !sale.zatca_error) run('zatca_sign', sale.id).then(() => { Object.assign(sale, st().sales.find(x => x.id === sale.id)); const b = $('.zkbar', m.el); if (b && sale.zatca_error) b.firstChild.insertAdjacentHTML('afterend', '<span class="small" dir="auto">' + esc(sale.zatca_error) + '</span>'); }).catch(() => { }); // سبب الرفض من الخادم
     return m;
   }
-  Object.assign(K, { receiptHTML, paint, makeQR, barcode, printHTML, printReceipt, showReceipt, shareWhatsApp, shareDoc, saveFile, snap, buildPDF, makePDF, receiptActions: actions, bindActions });
+  Object.assign(K, { zatcaState, zatcaBar, bindZatca, receiptHTML, paint, makeQR, barcode, printHTML, printReceipt, showReceipt, shareWhatsApp, shareDoc, saveFile, snap, buildPDF, makePDF, receiptActions: actions, bindActions });
 })();

@@ -220,10 +220,15 @@
   async function zatcaSign(sale) {
     const d = (st.zatca_devices || []).find(x => x.branch_id === sale.branch_id && x.status === 'active');
     if (!d || Date.parse(sale.at) < Date.parse(d.activated_at)) return;
-    try {
-      const r = await Promise.race([fn('submit', { sale_id: sale.id }, 'zatca'), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 15000))]);
-      if (r.env === 'production' && r.qr) { const row = st.sales.find(x => x.id === sale.id) || sale; [row, sale].forEach(x => { x.qr = r.qr; x.zatca_status = r.status; }); }
-    } catch (e) { console.warn('zatca', e); }
+    const go = fn('submit', { sale_id: sale.id }, 'zatca');
+    if (d.env !== 'production') return void go.catch(e => console.warn('zatca', e)); // التجربة ما تغير الفاتورة، فما ننتظرها
+    // فاتورة المنشأة تنتظر اعتماد الهيئة قبل تسليمها، فمهلتها أطول
+    try { zatcaSet(sale, await Promise.race([go, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), sale.buyer ? 45000 : 15000))])); }
+    catch (e) { console.warn('zatca', e); if (sale.buyer) zatcaSet(sale, { error: 'ما وصل رد الهيئة' }); }
+  }
+  function zatcaSet(sale, r) {
+    const row = st.sales.find(x => x.id === sale.id) || sale;
+    [row, sale].forEach(x => { if (r.env === 'production' && r.qr) { x.qr = r.qr; x.zatca_status = r.status; } x.zatca_error = r.error || null; });
   }
   async function enter(user) {
     const { data, error } = await sb.from('staff').select('*').eq('id', user.id).maybeSingle();
@@ -254,6 +259,11 @@
     async call(name, ...args) {
       if (name === 'zatca_onboard') { const r = await fn('onboard', args[0], 'zatca'); lazy = {}; await sync().catch(() => { }); return r; }
       if (name === 'zatca_flush') { const r = await fn('flush', {}, 'zatca'); lazy = {}; return r; }
+      if (name === 'zatca_retry') {
+        const r = await fn('retry', { sale_id: args[0] }, 'zatca'); lazy = {}; const s = st.sales.find(x => x.id === args[0]);
+        if (s) { const { data } = await sb.from('sales').select('*').eq('id', s.id).maybeSingle(); if (data) Object.assign(s, data); zatcaSet(s, r); }
+        return r;
+      }
       if (name === 'zatca_sign') { const s = st.sales.find(x => x.id === args[0]); await zatcaSign(s); return s; }
       if (name === 'create_staff' || name === 'set_password' || name === 'create_login') { const r = await fn(name, args[0]); await sync().catch(() => { }); return r; }
       if (name === 'scan_invoice') { const r = await fn('scan', { paths: args[0] }, 'invoice-ai'); lazy = {}; return r; }

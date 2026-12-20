@@ -247,26 +247,50 @@
     return K.head('الإعدادات') + '<div class="tabs">' + TABS.map(([k, l]) => '<button data-t="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div><div class="card">' + body + '</div>';
   };
   // ---------- الربط مع هيئة الزكاة ----------
-  const ENV = { sandbox: 'بيئة المطورين', simulation: 'بيئة المحاكاة', production: 'الفعلية' };
-  const ZST = { signed: '<span class="tag warn">بانتظار الإرسال</span>', reported: '<span class="tag ok">وصلت للهيئة</span>', warning: '<span class="tag warn">وصلت مع تنبيه</span>', rejected: '<span class="tag bad">مرفوضة</span>' };
-  function zatcaBody() {
-    const dev = id => st().zatca_devices.find(d => d.branch_id === id && d.status === 'active');
-    const z = API.lazy('zatca', [], render); const d = z.data;
-    const H = ['الفرع', 'البيئة', 'الشهادة تنتهي', ''];
-    return '<div class="stack"><p class="mute" style="margin:0">كل فرع يتسجل كجهاز برمز OTP من بوابة فاتورة، وبعدها تتوقع كل فاتورة وترسل تلقائياً. بيئات التجربة ما تغير الفاتورة المطبوعة ولا تغني عن رواء.</p>' +
-      table(H, st().branches.map(b => { const v = dev(b.id); return tr([esc(b.name), v ? '<span class="tag ' + (v.env === 'production' ? 'ok' : 'warn') + '">' + ENV[v.env] + '</span>' : '<span class="tag bad">غير مربوط</span>', v && v.cert_expires_at ? dt(v.cert_expires_at) : '—', '<button class="btn sm" data-onb="' + b.id + '">' + (v ? 'تجديد أو تغيير' : 'ربط الفرع') + '</button>'], '', H); }), { stack: true }) +
-      '<div class="row between"><h2>الفواتير المرسلة</h2><button class="btn sm" id="zfl">إرسال المتأخر الآن</button></div>' +
-      (z.loading ? '<div class="empty">جاري التحميل…</div>' : z.error ? '<div class="empty bad">' + esc(z.error) + '</div>' : '<div>الموقّعة <b class="num">' + d.total + '</b> · بانتظار الإرسال <b class="num">' + d.waiting + '</b> · مرفوضة <b class="num ' + (d.rejected ? 'bad' : '') + '">' + d.rejected + '</b></div>' +
-        table(['الفاتورة', 'الفرع', 'البيئة', 'الحالة', 'ملاحظة الهيئة'], d.docs.map(x => tr(['<b class="num">' + esc((x.sales || {}).no) + '</b>', esc(branchName(x.zatca_devices.branch_id)), ENV[x.zatca_devices.env], ZST[x.status], '<span class="small" dir="auto">' + esc(x.last_error || '') + '</span>'], '', ['الفاتورة', 'الفرع', 'البيئة', 'الحالة', 'ملاحظة الهيئة'])), { stack: true, empty: 'ما فيه فواتير مرسلة' })) + '</div>';
+  const ENV = { sandbox: 'بيئة المطورين', simulation: 'ربط تجريبي', production: 'ربط رسمي' };
+  const ZST = { signed: '<span class="tag warn">بانتظار الإرسال</span>', reported: '<span class="tag ok">وصلت للهيئة</span>', cleared: '<span class="tag ok">معتمدة من الهيئة</span>', warning: '<span class="tag warn">وصلت مع تنبيه</span>', rejected: '<span class="tag bad">مرفوضة</span>' };
+  const zDev = id => st().zatca_devices.find(d => d.branch_id === id && d.status === 'active');
+  // نفس فحص الخادم قبل الربط، حتى يعرف المالك الناقص قبل ما يطلب الرموز
+  function zProblems() {
+    const s = st().settings, t = k => String(s[k] || '').trim(), p = [];
+    if (!/^3\d{13}3$/.test(t('vat_number')) || /^30{13}3$/.test(t('vat_number'))) p.push('الرقم الضريبي (15 رقم يبدأ وينتهي بـ 3)'); if (!/^\d{10}$/.test(t('cr_number'))) p.push('السجل التجاري (10 أرقام)'); if (!t('company_name')) p.push('اسم المنشأة');
+    if (!t('street')) p.push('الشارع'); if (!/^\d{4}$/.test(t('building_no'))) p.push('رقم المبنى (4 أرقام)'); if (!t('district')) p.push('الحي'); if (!t('city')) p.push('المدينة'); if (!/^\d{5}$/.test(t('postal_code'))) p.push('الرمز البريدي (5 أرقام)'); return p;
   }
+  function zatcaBody() {
+    const s = st().settings, bad = zProblems(), B = st().branches, live = B.filter(b => (zDev(b.id) || {}).env === 'production').length;
+    const z = API.lazy('zatca', [], render); const d = z.data;
+    const H = ['الفرع', 'الحالة', 'الشهادة تنتهي', ''], D = ['الفاتورة', 'الفرع', 'الربط', 'الحالة', 'ملاحظة الهيئة', ''];
+    return '<div class="stack"><div class="zhero"><div><h2>' + (live === B.length ? 'كل الفروع مربوطة رسمياً' : live ? live + ' من ' + B.length + ' فروع مربوطة رسمياً' : 'الفروع غير مربوطة رسمياً للحين') + '</h2><p>الربط للبرنامج نفسه، مرة وحدة لكل فرع. كل كمبيوتر أو جوال يدخل بحساب الفرع يشتغل على نفس الربط، وما يحتاج أي إعداد.</p></div>' + (API.live ? '<button class="btn pri" id="zall"' + (bad.length ? ' disabled' : '') + '>' + (live === B.length ? 'تجديد الربط' : 'ربط الفروع') + '</button>' : '') + '</div>' +
+      (bad.length ? '<div class="zkbar bad"><b>كمّل بيانات المنشأة قبل الربط</b><span>الناقص: ' + bad.join('، ') + '</span><span class="row"><button class="btn sm" data-t="co">فتح بيانات المنشأة</button></span></div>' : '<p class="mute small" style="margin:0">' + esc(s.company_name) + '، الرقم الضريبي ' + '<span class="num">' + esc(s.vat_number) + '</span>، السجل <span class="num">' + esc(s.cr_number) + '</span>. تأكد إنها مطابقة لشهادة ضريبة القيمة المضافة.</p>') +
+      table(H, B.map(b => { const v = zDev(b.id); return tr([esc(b.name), v ? '<span class="tag ' + (v.env === 'production' ? 'ok' : 'warn') + '">' + ENV[v.env] + '</span>' : '<span class="tag">غير مربوط</span>', v && v.cert_expires_at ? dt(v.cert_expires_at) : '—', API.live ? '<button class="btn sm" data-onb="' + b.id + '"' + (bad.length ? ' disabled' : '') + '>' + (v ? v.env === 'production' ? 'تجديد' : 'تحويل لرسمي' : 'ربط') + '</button>' : ''], '', H); }), { stack: true }) +
+      '<div class="zhow"><div><b>فاتورة الكاشير للأفراد</b><span>تنطبع فوراً، وتوصل للهيئة لحالها خلال لحظات.</span></div><div><b>فاتورة المنشآت الضريبية</b><span>تعتمدها الهيئة أولاً خلال ثواني، وبعدها تنفتح الطباعة والواتساب.</span></div><div><b>إذا انقطع الاتصال بالهيئة</b><span>البيع يتسجل، والنظام يعيد الإرسال كل 10 دقائق.</span></div></div>' +
+      '<div class="row between"><h2>الفواتير المرسلة</h2>' + (API.live ? '<button class="btn sm" id="zfl">إرسال المتأخر الآن</button>' : '') + '</div>' +
+      (z.loading ? '<div class="empty">جاري التحميل…</div>' : z.error ? '<div class="empty bad">' + esc(z.error) + '</div>' : '<div>الموقّعة <b class="num">' + d.total + '</b>، بانتظار الإرسال <b class="num">' + d.waiting + '</b>، مرفوضة <b class="num ' + (d.rejected ? 'bad' : '') + '">' + d.rejected + '</b></div>' +
+        table(D, d.docs.map(x => tr(['<b class="num">' + esc((x.sales || {}).no) + '</b>', esc(branchName(x.zatca_devices.branch_id)), ENV[x.zatca_devices.env], ZST[x.status], '<span class="small" dir="auto">' + esc(x.last_error || '') + '</span>', x.status === 'rejected' ? '<button class="btn sm" data-zrt="' + x.sale_id + '">إعادة الإرسال</button>' : ''], '', D)), { stack: true, empty: 'ما فيه فواتير مرسلة' })) + '</div>';
+  }
+  // نافذة وحدة لكل الفروع: رمز لكل فرع، والربط يمشي فرعاً فرعاً
   function onboardDialog(bid) {
-    const d = modal('<h2>ربط ' + esc(branchName(bid)) + ' مع هيئة الزكاة</h2><label class="f">البيئة<select id="ze"><option value="simulation">بيئة المحاكاة (OTP من بوابة المحاكاة)</option><option value="production">الفعلية (OTP من بوابة فاتورة)</option></select></label><label class="f">رمز OTP (٦ أرقام، صالح ساعة)<input id="zo" inputmode="numeric" maxlength="6" autocomplete="off"></label><div id="zw"></div><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">ربط</button></div>');
-    const w = () => { $('#zw', d.el).innerHTML = $('#ze', d.el).value === 'production' ? '<p class="small bad">بعد الربط الفعلي كل فاتورة من هذا الفرع توصل للهيئة رسمياً، وما ترجع لبيئة التجربة. لا تصدر نفس البيع من رواء.</p><label class="row"><input type="checkbox" id="zc"> بيانات المنشأة صحيحة، والبيانات التجريبية انمسحت</label>' : ''; };
-    $('#ze', d.el).onchange = w; w();
+    const ds = {}; let env = bid ? zDev(bid) ? 'production' : 'simulation' : st().branches.some(b => !zDev(b.id)) ? 'simulation' : 'production', busy = false;
+    const all = st().branches.filter(b => !bid || b.id === bid); const left = () => { const l = all.filter(b => env === 'production' ? (zDev(b.id) || {}).env !== 'production' : !zDev(b.id)); return l.length ? l : all.filter(b => env === 'production' || (zDev(b.id) || {}).env !== 'production'); };
+    const d = modal('<div class="row between"><h2>' + (bid ? 'ربط ' + esc(branchName(bid)) : 'ربط الفروع') + ' مع هيئة الزكاة</h2><button class="btn sm ghost" data-close>إغلاق</button></div><div class="seg" id="ze"><button data-v="simulation">تجربة</button><button data-v="production">رسمي</button></div><div id="zb" class="stack"></div><div class="row end"><button class="btn pri" id="ok">ربط</button></div>', { noFocus: true });
+    const draw = () => {
+      const L = left(), n = L.length, P = env === 'production'; $$('#ze button', d.el).forEach(b => b.classList.toggle('on', b.dataset.v === env));
+      $('#zb', d.el).innerHTML = '<p class="mute" style="margin:0">' + (P ? 'من لحظة الربط كل فاتورة تصدر من هذه الفروع توصل للهيئة رسمياً، وما ينفع ترجع للتجربة.' : 'يجرب الإرسال مع الهيئة بدون أثر رسمي. فواتيرك الرسمية تبقى على رواء.') + '</p>' +
+        '<ol class="zksteps"><li>افتح <a href="https://fatoora.zatca.gov.sa" target="_blank" rel="noopener">بوابة فاتورة</a> وادخل بحساب المنشأة الضريبي' + (P ? '.' : '، ثم اختر بوابة المحاكاة (Fatoora Simulation Portal).') + '</li><li>اختر «تسجيل جهاز جديد» (Onboard New Solution Unit/Device).</li><li>اكتب عدد الرموز <b class="num">' + n + '</b> واضغط إنشاء رمز (Generate OTP Code).</li><li>اكتب كل رمز قدام فرع، أي رمز لأي فرع. الرمز صالح ساعة ولمرة وحدة.</li></ol>' +
+        (n ? '' : '<p style="margin:0"><b>كل الفروع مربوطة رسمياً، وما تحتاج تجربة.</b></p>') + '<div class="zo">' + L.map(b => '<label data-b="' + b.id + '"><span><b>' + esc(b.name) + '</b><small>' + ((ds[b.id] || {}).t || '') + '</small></span><input inputmode="numeric" autocomplete="off" dir="ltr" placeholder="000000" data-otp="' + b.id + '" aria-label="رمز ' + esc(b.name) + '"></label>').join('') + '</div>' + (n > 1 ? '<p class="small mute" style="margin:0">تقدر تنسخ الرموز كلها وتلصقها في أول خانة، وتتوزع على الفروع. وتقدر تربط فرعاً واحداً وتترك الباقي.</p>' : '') +
+        (P ? '<label class="row zkc"><input type="checkbox" id="zc"><span>بيانات المنشأة صحيحة، وما راح أصدر نفس البيع من رواء ومن هذا النظام.</span></label>' : '');
+      const I = $$('[data-otp]', d.el); I.forEach((x, i) => x.oninput = () => { const v = K.digits(x.value), m = v.match(/\d{6}/g); if (m && m.length > 1) m.slice(0, I.length - i).forEach((c, j) => I[i + j].value = c); else { x.value = v.replace(/\D/g, '').slice(0, 6); if (x.value.length === 6 && I[i + 1] && !I[i + 1].value) I[i + 1].focus(); } });
+    };
+    $$('#ze button', d.el).forEach(b => b.onclick = () => { if (!busy) { env = b.dataset.v; draw(); } }); draw();
     $('#ok', d.el).onclick = async () => {
-      const env = $('#ze', d.el).value; if (env === 'production' && !$('#zc', d.el).checked) return toast('أكّد صحة البيانات أولاً', true);
-      toast('جاري التسجيل واختبارات المطابقة…');
-      try { await run('zatca_onboard', { branch_id: bid, env, otp: $('#zo', d.el).value.trim() }); d.close(); toast('تم ربط الفرع'); render(); } catch (e) { }
+      const I = $$('[data-otp]', d.el).filter(x => x.value && !x.disabled); if (!I.length) return toast('اكتب رمز فرع واحد على الأقل', true); const short = I.find(x => x.value.length !== 6); if (short) { toast('الرمز لازم 6 أرقام', true); return short.focus(); }
+      if (env === 'production' && !$('#zc', d.el).checked) return toast('أكّد صحة البيانات أولاً', true);
+      const b = $('#ok', d.el); busy = b.disabled = true; let ok = 0, no = 0;
+      for (const x of I) {
+        const l = x.closest('label'), n = $('small', l); l.className = ''; n.textContent = 'جاري التسجيل واختبار الفواتير…'; x.disabled = true;
+        try { await API.call('zatca_onboard', { branch_id: x.dataset.otp, env, otp: x.value }); ok++; l.className = 'ok'; n.textContent = 'انربط'; } catch (e) { no++; l.className = 'bad'; n.textContent = e.userMessage || e.message; x.disabled = false; x.value = ''; }
+      }
+      busy = b.disabled = false; render(); if (!no) { d.close(); toast(ok > 1 ? 'انربطت ' + ok + ' فروع' : 'تم ربط الفرع'); } else toast(ok ? 'انربط ' + ok + ' وتعذر ' + no + '. السبب مكتوب عند الفرع' : 'ما تم الربط. السبب مكتوب عند الفرع', true);
     };
   }
   function payBody() {
@@ -303,6 +327,8 @@
     const ax = $('#aix', m); if (ax) ax.onclick = async () => { try { await run('ai_key', null); toast('توقفت القراءة وانحذف المفتاح'); render(); } catch (x) { } };
     $$('[data-br]', m).forEach(r => r.onclick = () => branchDialog(st().branches.find(b => b.id === r.dataset.br)));
     $$('[data-onb]', m).forEach(b => b.onclick = () => onboardDialog(b.dataset.onb));
+    const za = $('#zall', m); if (za) za.onclick = () => onboardDialog();
+    $$('[data-zrt]', m).forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await run('zatca_retry', b.dataset.zrt); toast(['cleared', 'reported', 'warning'].includes(r.status) ? 'وصلت للهيئة' : r.error || 'انرسلت من جديد', r.status === 'rejected'); } catch (e) { } render(); });
     const zf = $('#zfl', m); if (zf) zf.onclick = async () => { try { const r = await run('zatca_flush'); toast('انرسل ' + r.reported + (r.failed ? ' · تعذر ' + r.failed : '')); render(); } catch (e) { } };
     const nb = $('#newBr', m); if (nb) nb.onclick = () => branchDialog();
     if (ui.seTab === 'inv') bindReceipt(m); if (ui.seTab === 'pay') bindPay(m);

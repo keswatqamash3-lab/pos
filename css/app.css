@@ -304,3 +304,10 @@ details summary{cursor:pointer;font-weight:500;color:var(--brand)}
 
 .inst{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;max-width:380px;min-height:46px;border:1px dashed #9db5c9;border-radius:12px;background:none;color:var(--brand);font-weight:500;cursor:pointer}.inst:hover{background:var(--sel)}.inst svg{width:19px;height:19px}#side .inst{margin:8px 12px;width:auto;font-size:13.5px;flex:none}
 .steps{list-style:none;counter-reset:s;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}.steps li{counter-increment:s;display:flex;gap:12px;align-items:flex-start}.steps li::before{content:counter(s);flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--sel);color:var(--brand);font-weight:600}
+
+/* هيئة الزكاة */
+.zkbar{background:var(--gold-soft);color:#6b4a12;border-radius:12px;padding:12px 14px;display:grid;gap:6px;font-size:13.5px}.zkbar.bad{background:#fbecea;color:#8a2f24}.zkbar b{font-size:14.5px}.zkbar .row{margin-top:4px}
+.zhero{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}.zhero>div{flex:1 1 340px}.zhero h2{margin:0 0 4px}.zhero p{margin:0;max-width:62ch;color:var(--mute)}
+.zhow{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 24px;padding:14px 0;border-block:1px solid var(--line)}.zhow div{display:grid;gap:2px;align-content:start}.zhow span{color:var(--mute);font-size:13px}
+.zksteps{margin:0;padding-inline-start:22px;display:grid;gap:6px}.zo{display:grid}.zo label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.zo label>span{display:grid;gap:2px}.zo small{font-size:12.5px;color:var(--mute);max-width:46ch}.zo input{width:132px;flex:none;text-align:center;font-size:18px;letter-spacing:.12em}.zo .ok small{color:var(--ok)}.zo .bad small{color:var(--bad)}.zkc input{width:20px;min-height:20px;height:20px;flex:none}.zkc{flex-wrap:nowrap;justify-content:flex-start}.zkc span{flex:1}
+#ze{flex:none}

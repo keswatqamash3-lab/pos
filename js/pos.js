@@ -272,9 +272,10 @@
     $('#pok', d.el).onclick = go; draw();
   }
   function doneDialog(sale) {
-    const ch = +sale.change_due || 0; const dev = (st().zatca_devices || []).some(x => x.branch_id === sale.branch_id && x.status === 'active' && x.env === 'production');
-    const m = modal('<div class="done"><div class="stack"><div class="row"><span class="tick">' + icon('check') + '</span><div><h2>صدرت الفاتورة <span class="num">' + esc(sale.no) + '</span></h2><span class="mute">الإجمالي <span class="num">' + money(sale.total) + '</span> ر.س</span></div></div><div><span class="mute">الباقي للعميل</span><div class="big num' + (ch ? ' ok' : '') + '">' + money(ch) + '</div></div>' + (dev && sale.zatca_status === 'not_sent' ? '<div class="demo-bar">ما اكتمل توقيع الفاتورة لهيئة الزكاة. افتحها من «آخر فاتورة» وأعد المحاولة قبل الطباعة.</div>' : '') + '<div class="row">' + K.receiptActions() + '</div><button class="paybtn" data-close id="nx" style="justify-content:center">فاتورة جديدة</button></div><div class="rw" id="rp">' + K.receiptHTML(sale, opt().paper === 'a4' ? '80' : null) + '</div></div>', { wide: true, noFocus: true });
-    K.paint(m.el, sale); K.bindActions(m.el, sale); $('#nx', m.el).focus(); beep(true); if (opt().autoprint) K.printReceipt(sale);
+    const ch = +sale.change_due || 0, z = K.zatcaState(sale);
+    const m = modal('<div class="done"><div class="stack"><div class="row"><span class="tick">' + icon('check') + '</span><div><h2>صدرت الفاتورة <span class="num">' + esc(sale.no) + '</span></h2><span class="mute">الإجمالي <span class="num">' + money(sale.total) + '</span> ر.س</span></div></div><div><span class="mute">الباقي للعميل</span><div class="big num' + (ch ? ' ok' : '') + '">' + money(ch) + '</div></div>' + K.zatcaBar(sale) + '<div class="row">' + K.receiptActions() + '</div><button class="paybtn" data-close id="nx" style="justify-content:center">فاتورة جديدة</button></div><div class="rw" id="rp">' + K.receiptHTML(sale, opt().paper === 'a4' ? '80' : null) + '</div></div>', { wide: true, noFocus: true });
+    K.paint(m.el, sale); K.bindActions(m.el, sale); $('#nx', m.el).focus(); beep(true); if (opt().autoprint && !(z && z.hold)) K.printReceipt(sale);
+    K.bindZatca(m.el, sale, () => { m.close(); K.showReceipt(sale); });
   }
 
   // ---------- فواتير الفرع: آخر فاتورة أولاً ----------
