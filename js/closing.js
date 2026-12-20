@@ -1,0 +1,143 @@
+// إقفال الكاشير: ملخص اليوم، عدّ الدرج، وتقرير الإقفال (PDF وطباعة وواتساب)
+(function () {
+  'use strict';
+  const { $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, st, me, can, opt, App, branchName, staffName, prod, payName, payMethods, modal, toast, run, icon, render, table, tr, Views } = K;
+  const ui = App.ui, DEN = [500, 200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.25];
+  const num = v => { const x = +K.digits(v).replace(/,/g, '').replace(/[^\d.]/g, ''); return isFinite(x) ? r2(x) : 0; };
+  const N = v => '<span class="n">' + v + '</span>';
+  const time = iso => new Date(iso).toLocaleTimeString('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', hour: 'numeric', minute: '2-digit' });
+  const add = (a, f) => r2(a.reduce((x, v) => x + (+f(v) || 0), 0));
+  const inv = (n, w) => n === 1 ? 'فاتورة وحدة' : n === 2 ? 'فاتورتين' : w(n) + (n > 2 && n < 11 ? ' فواتير' : ' فاتورة'), W = n => '<span class="num">' + n + '</span>';
+  const GROUP = { cash: 'نقداً', card: 'الشبكة', transfer: 'تحويل بنكي', wallet: 'المحافظ', installment: 'التقسيط' };
+
+  // ---------- كل أرقام الوردية ----------
+  function dataOf(sh) {
+    const S = st(), s = API.shiftSummary(S, sh), sales = S.sales.filter(x => x.shift_id === sh.id).sort((a, b) => a.at < b.at ? -1 : 1), ids = new Map(sales.map(x => [x.id, x]));
+    const items = S.sale_items.filter(i => ids.has(i.sale_id)), pays = S.sale_payments.filter(p => ids.has(p.sale_id)); const sg = x => x.kind === 'invoice' ? 1 : -1;
+    const kind = c => c === 'cash' ? 'cash' : (payMethods(true).find(m => m.code === c) || {}).kind || 'card';
+    const ways = {}; Object.entries(s.payments).forEach(([k, v]) => { const back = k.startsWith('refund_'), c = back ? k.slice(7) : k; const w = ways[c] = ways[c] || { c, name: payName(c), kind: kind(c), in: 0, out: 0 }; w[back ? 'out' : 'in'] += +v; });
+    const way = Object.values(ways).map(w => Object.assign(w, { net: r2(w.in - w.out), n: new Set(pays.filter(p => p.method === w.c && ids.get(p.sale_id).kind === 'invoice').map(p => p.sale_id)).size })).sort((a, b) => b.net - a.net);
+    const grp = k => add(way.filter(w => w.kind === k), w => w.net);
+    const team = new Map(); sales.forEach(x => { const k = x.salesperson_id || '', t = team.get(k) || { id: k, name: k ? staffName(k) : 'بدون بائع', n: 0, net: 0 }; if (x.kind === 'invoice') t.n++; t.net = r2(t.net + sg(x) * x.total); team.set(k, t); });
+    const goods = new Map(); items.forEach(i => { const x = ids.get(i.sale_id), k = i.product_id || i.name, g = goods.get(k) || { name: i.name, unit: (prod(i.product_id) || {}).unit || '', q: 0, v: 0 }; g.q = Math.round((g.q + sg(x) * i.qty) * 1000) / 1000; g.v = r2(g.v + sg(x) * i.line_total); goods.set(k, g); });
+    const L = K.drawerMoves(sh), mv = S.cash_moves.filter(m => m.shift_id === sh.id), out = k => add(mv.filter(m => m.move_type === 'withdrawal' && (m.kind || 'bank') === k), m => m.amount); const hand = out('handover'), bank = out('bank'), owner = out('owner');
+    const net = r2(s.sales_total - s.returns_total), closed = sh.status === 'closed', exp = closed ? +sh.expected_cash : s.expected_cash;
+    const who = [...new Set(mv.filter(m => m.move_type === 'withdrawal' && m.kind === 'handover' && m.receiver).map(m => m.receiver))].join('، ');
+    const flow = [['بداية الدرج (الافتتاحية)', +sh.opening_cash, 1], ['مبيعات نقداً', s.cash_in], s.cash_refunds && ['مرتجعات نقداً', -s.cash_refunds], s.deposits && ['إضافة نقد للدرج', s.deposits], hand && ['استلمتها الإدارة' + (who ? ' (' + who + ')' : ''), -hand], bank && ['إيداع في البنك', -bank], owner && ['مسحوبات شخصية للمالك', -owner], r2(s.withdrawals - hand - bank - owner) && ['سحوبات', -r2(s.withdrawals - hand - bank - owner)], s.cash_expenses && ['مصروفات من الدرج', -s.cash_expenses]].filter(Boolean);
+    return { sh, s, sales, closed, net, exp, way, flow, L, hand, cash: grp('cash'), card: grp('card'), other: ['transfer', 'wallet', 'installment'].map(k => [GROUP[k], grp(k)]).filter(x => x[1]), team: [...team.values()].sort((a, b) => b.net - a.net), goods: [...goods.values()].sort((a, b) => b.v - a.v), vat: add(sales, x => sg(x) * x.vat),
+      disc: add(items.filter(i => ids.get(i.sale_id).kind === 'invoice'), i => Math.max(0, i.qty * i.unit_price - i.line_total)), full: sales.filter(x => x.kind === 'invoice').length === s.invoices, pays: id => pays.filter(p => p.sale_id === id).map(p => payName(p.method)).join(' + '), diff: closed ? +sh.cash_diff : null };
+  }
+  // وردية قديمة: فواتيرها تنسحب من القاعدة أول
+  async function ready(sh) { if (API.ensure) try { await API.ensure(localDay(sh.opened_at)); } catch (e) { toast('ما قدرنا نجيب تفاصيل الفواتير، تأكد من الإنترنت', true); } return dataOf(sh); }
+  const diffTxt = v => !v ? 'مطابق' : v < 0 ? 'ناقص' : 'زايد', diffCls = v => !v ? 'ok' : v < 0 ? 'bad' : 'warn';
+  const shareOf = (v, all) => all > 0 ? Math.max(0, Math.min(100, v / all * 100)) : 0;
+
+  // ---------- الملخص على الشاشة ----------
+  function sumHtml(z) {
+    const tile = (t, v, sub, cls) => '<div class="zt ' + (cls || '') + '"><span>' + t + '</span><b class="num">' + money(v) + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
+    const cards = z.way.filter(w => w.kind === 'card').map(w => esc(w.name) + ' <span class="num">' + money(w.net) + '</span>').join('، ');
+    return '<div class="ztiles">' + tile('صافي المبيعات', z.net, inv(z.s.invoices, W) + (z.s.returns ? '، مرتجع <span class="num">' + money(z.s.returns_total) + '</span>' : ''), 'hero') + tile('الشبكة', z.card, cards) + tile('النقد', z.cash) + z.other.map(x => tile(x[0], x[1])).join('') + '</div>' +
+      '<section><h3>حركة النقد في الدرج</h3><div class="zflow">' + z.flow.map(f => '<span>' + esc(f[0]) + '</span><b class="num' + (f[1] < 0 ? ' bad' : '') + '">' + money(f[1]) + '</b>').join('') + '<span class="t">' + (z.closed ? 'كان لازم يكون في الدرج' : 'لازم يكون في الدرج الحين') + '</span><b class="num t">' + money(z.exp) + '</b>' + (z.closed ? '<span>آخر اليوم في الدرج (المعدود)</span><b class="num">' + money(z.sh.counted_cash) + '</b><span>الفرق</span><b class="num ' + diffCls(z.diff) + '">' + diffTxt(z.diff) + (z.diff ? ' ' + money(Math.abs(z.diff)) : '') + '</b>' : '') + '</div></section>' +
+      (z.team.length ? '<section><h3>مبيعات الموظفين</h3><div class="zteam">' + z.team.map(t => '<div><span>' + esc(t.name) + ' <small class="mute">' + inv(t.n, W) + '</small></span><b class="num">' + money(t.net) + '</b><i><u style="width:' + shareOf(t.net, z.net).toFixed(1) + '%"></u></i></div>').join('') + '</div></section>' : '') +
+      (z.L.length ? '<section><h3>المصروفات والسحوبات</h3><div class="zflow">' + z.L.map(x => '<span>' + esc(x.t) + '<small class="mute"> ' + time(x.at) + (x.s ? '، ' + esc(x.s) : '') + '</small></span><b class="num' + (x.a < 0 ? ' bad' : '') + '">' + money(x.a) + '</b>').join('') + '</div></section>' : '');
+  }
+
+  // ---------- نافذة الإقفال ----------
+  function closeShiftDialog(sh, o = {}) {
+    if (!sh) return; const z = dataOf(sh), mine = !can('cashier') || sh.opened_by === me().id; let way = 'den', counted = 0, typed = false;
+    const warn = [o.cart && 'فيه فاتورة مفتوحة ما اندفعت للحين', o.held && 'عندك ' + (o.held === 1 ? 'فاتورة معلقة' : o.held + ' فواتير معلقة')].filter(Boolean);
+    const d = modal('<div class="row between zhd"><div><h2>إقفال الكاشير</h2><p class="mute small" style="margin:0">' + esc(branchName(sh.branch_id)) + '، ' + esc(sh.register_name) + '، فتحه ' + esc(staffName(sh.opened_by)) + ' ' + dt(sh.opened_at) + '</p></div><button class="btn sm ghost" data-close>رجوع للبيع</button></div>' + (warn.length ? '<div class="demo-bar" style="margin:0">' + warn.join('، و') + '.</div>' : '') +
+      '<div class="zcols"><div class="zsum">' + sumHtml(z) + '</div><div class="zcount"><h3>عدّ النقد في الدرج</h3><div class="seg" id="zw"><button data-w="den">بالفئات</button><button data-w="sum">المبلغ كامل</button></div><div id="zd" class="denoms">' + DEN.map(v => '<label><span class="num">' + v + '</span><input inputmode="numeric" data-d="' + v + '" placeholder="0" dir="ltr" aria-label="عدد فئة ' + v + '"></label>').join('') + '</div><label class="f" id="zs" hidden>المبلغ الموجود في الدرج (ر.س)<input id="zc" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="0.00"></label>' +
+      '<div class="zdif"><span>لازم يكون</span><b class="num">' + money(z.exp) + '</b><span>المعدود</span><b class="num" id="cnt">0.00</b><span>الفرق</span><b id="dif">—</b></div><label class="f">ملاحظة<input id="nt" maxlength="200" placeholder="مثال: سبب الفرق"></label>' + (mine ? '<button class="btn pri" id="ok">' + icon('lock') + 'إقفال الكاشير</button>' : '<p class="small bad" style="margin:0">هذا الكاشير فتحه ' + esc(staffName(sh.opened_by)) + '، وهو أو مدير الفرع يقفله.</p>') +
+      '<div class="row zmore"><button class="btn sm" data-q="w">استلام نقد للإدارة</button><button class="btn sm" data-q="e">مصروف</button>' + (can('admin', 'branch_manager') ? '<button class="btn sm" data-q="d">إضافة نقد</button>' : '') + '<button class="btn sm" data-q="x">عرض التقرير</button></div></div></div>', { noFocus: true, wide: true }); d.el.firstElementChild.classList.add('zdlg');
+    const upd = () => {
+      const den = $$('[data-d]', d.el); counted = way === 'den' ? add(den, i => num(i.value) * +i.dataset.d) : num($('#zc', d.el).value); typed = way === 'den' ? den.some(i => i.value.trim()) : !!$('#zc', d.el).value.trim();
+      $('#cnt', d.el).textContent = money(counted); const e = $('#dif', d.el), df = r2(counted - z.exp); e.className = typed ? diffCls(df) : 'mute'; e.innerHTML = typed ? diffTxt(df) + (df ? ' <span class="num">' + money(Math.abs(df)) + '</span>' : '') : '—';
+    };
+    const setW = w => { way = w; $$('#zw button', d.el).forEach(b => b.classList.toggle('on', b.dataset.w === w)); $('#zd', d.el).hidden = w !== 'den'; $('#zs', d.el).hidden = w === 'den'; upd(); }; $$('#zw button', d.el).forEach(b => b.onclick = () => setW(b.dataset.w)); setW('den');
+    $$('[data-d],#zc', d.el).forEach(i => i.oninput = upd);
+    const A = { w: () => K.cashMoveDialog(sh, 'withdrawal'), d: () => K.cashMoveDialog(sh, 'deposit'), e: () => K.expenseDialog(sh), x: () => zReport(sh) }; $$('[data-q]', d.el).forEach(b => b.onclick = () => { if (b.dataset.q !== 'x') d.close(); A[b.dataset.q](); });
+    const go = async () => { try { const s = await run('close_shift', sh.id, counted, $('#nt', d.el).value.trim()); d.close(); render(); zReport(s, true); } catch (e) { /* الرسالة طلعت */ } };
+    const ok = $('#ok', d.el); if (ok) ok.onclick = () => {
+      if (!typed) return toast('عدّ النقد أول. إذا الدرج فاضي اكتب 0', true); const df = r2(counted - z.exp); if (!df) return go();
+      const w = modal('<h2>الدرج ' + diffTxt(df) + ' <span class="num">' + money(Math.abs(df)) + '</span> ر.س</h2><p class="mute" style="margin:0">لازم يكون <b class="num">' + money(z.exp) + '</b>، والمعدود <b class="num">' + money(counted) + '</b>. الفرق يتسجل على هذا الإقفال، وما يتعدل بعده.</p><div class="row end"><button class="btn" data-close>أعدّ مرة ثانية</button><button class="btn pri" id="y">إقفال مع الفرق</button></div>', { noFocus: true }); $('#y', w.el).onclick = () => { w.close(); go(); };
+    };
+  }
+
+  // ---------- ورقة التقرير A4 ----------
+  const bandOf = z => '<div class="zb"><img src="img/logo-white.png" alt=""><div class="t"><b>' + (z.closed ? 'تقرير إقفال الكاشير' : 'تقرير الوردية (الكاشير مفتوح)') + '</b><span>' + esc(branchName(z.sh.branch_id)) + '، ' + esc(z.sh.register_name) + '</span></div></div><div class="zg"></div>';
+  function blocks(z, detail) {
+    const { sh, s } = z, sec = (t, h) => ({ h: '<div class="zs"><h4>' + t + '</h4>' + h + '</div>' }); const kv = (a, b) => '<div><span>' + a + '</span><b>' + b + '</b></div>';
+    const tile = (t, v, sub, c) => '<div class="' + (c || '') + '"><span>' + t + '</span><b>' + N(money(v)) + '</b><small>' + (sub || '&nbsp;') + '</small></div>'; const max = Math.max(1, ...z.team.map(t => t.net));
+    const B = [{ h: bandOf(z) + '<div class="zi">' + kv(z.closed ? 'رقم الإقفال' : 'رقم الوردية', N(esc(sh.no))) + kv('الفتح', dt(sh.opened_at)) + kv(z.closed ? 'الإقفال' : 'وقت التقرير', dt(z.closed ? sh.closed_at : new Date().toISOString())) + kv(z.closed ? 'أقفله' : 'فتحه', esc(staffName(z.closed ? sh.closed_by : sh.opened_by))) + '</div>' },
+      { h: '<div class="zk">' + tile('صافي المبيعات', z.net, inv(s.invoices, N), 'a') + tile('مبيعات الشبكة', z.card, N(shareOf(z.card, z.net).toFixed(0) + '%') + ' من المبيعات') + tile('مبيعات النقد', z.cash, N(shareOf(z.cash, z.net).toFixed(0) + '%') + ' من المبيعات') + tile('متوسط الفاتورة', s.invoices ? s.sales_total / s.invoices : 0) + '</div>' },
+      { h: '<div class="z2"><div class="zs"><h4>المبيعات</h4><div class="zl">' + [['إجمالي المبيعات', s.sales_total], ['المرتجعات' + (s.returns ? ' (' + N(s.returns) + ')' : ''), -s.returns_total], z.full && z.disc ? ['خصومات ضمن الفواتير', z.disc, 1] : 0, z.full ? ['ضريبة القيمة المضافة ضمنها', z.vat, 1] : 0].filter(Boolean).map(r => '<span' + (r[2] ? ' class="m"' : '') + '>' + r[0] + '</span>' + N(money(r[1]))).join('') + '<b>الصافي</b><b class="n">' + money(z.net) + '</b></div></div>' +
+        '<div class="zs"><h4>طرق الدفع</h4><div class="zl">' + (z.way.length ? z.way.map(w => '<span>' + esc(w.name) + (z.full && w.n ? ' <i>' + N(w.n) + '</i>' : '') + '</span>' + N(money(w.net))).join('') : '<span class="m">ما فيه مبيعات</span><span></span>') + '<b>المجموع</b><b class="n">' + money(add(z.way, w => w.net)) + '</b></div></div></div>' },
+      { h: '<div class="zs"><h4>النقد في الدرج</h4><div class="zc"><div class="zl">' + z.flow.map(f => '<span>' + esc(f[0]) + '</span>' + N(money(f[1]))).join('') + '<b>لازم يكون في الدرج</b><b class="n">' + money(z.exp) + '</b></div><div class="zv"><span>بداية اليوم</span><b>' + N(money(sh.opening_cash)) + '</b><span>آخر اليوم (المعدود)</span><b>' + (z.closed ? N(money(sh.counted_cash)) : 'ما انعد للحين') + '</b><div class="zx ' + (z.closed ? diffCls(z.diff) : '') + '"><span>الفرق</span><b>' + (z.closed ? diffTxt(z.diff) + (z.diff ? ' ' + N(money(Math.abs(z.diff))) : '') : '—') + '</b></div></div></div></div>' }];
+    if (z.team.length) B.push({ t: 'مبيعات الموظفين', c: 'team', head: ['الموظف', 'الفواتير', 'الصافي', 'النسبة'], rows: z.team.map(t => ['<b>' + esc(t.name) + '</b>', N(t.n), N(money(t.net)), '<div class="zbar"><i style="width:' + (Math.max(0, t.net) / max * 100).toFixed(1) + '%"></i></div>' + N(shareOf(t.net, z.net).toFixed(0) + '%')]) });
+    if (z.L.length) B.push({ t: 'المصروفات والسحوبات', c: 'mv', head: ['البيان', 'الوقت', 'المبلغ'], rows: z.L.map(x => ['<b>' + esc(x.t) + '</b>' + (x.s ? ' <span class="m">' + esc(x.s) + '</span>' : ''), time(x.at), N(money(x.a))]) });
+    if (sh.note) B.push(sec('ملاحظة', '<p>' + esc(sh.note) + '</p>'));
+    B.push({ h: '<div class="zsg"><div>توقيع الكاشير</div><div>توقيع مدير الفرع</div><div>توقيع المستلم</div></div>' });
+    if (detail && z.goods.length) B.push({ nl: 1, t: 'الأصناف المباعة (' + N(z.goods.length) + ')', c: 'gd', head: ['الصنف', 'الكمية', 'المبلغ'], rows: z.goods.map(g => [esc(g.name), N(qtyf(g.q)) + ' ' + esc(g.unit), N(money(g.v))]) });
+    if (detail && z.sales.length) B.push({ t: 'الفواتير (' + N(z.sales.length) + ')', c: 'inv', head: ['الفاتورة', 'الوقت', 'البائع', 'الدفع', 'المبلغ'], rows: z.sales.map(x => [N(esc(x.no)) + (x.kind === 'invoice' ? '' : ' <span class="m">مرتجع</span>'), time(x.at), esc(x.salesperson_id ? staffName(x.salesperson_id) : '—'), esc(z.pays(x.id) || '—'), N(money(x.kind === 'invoice' ? x.total : -x.total))]) });
+    return B;
+  }
+  // يوزع المحتوى على صفحات A4 بقياسه الحقيقي، وعناوين الجداول تتكرر في كل صفحة
+  async function sheets(z, detail) {
+    await Promise.all([400, 500, 600, 700].map(w => document.fonts.load(w + ' 14px Readex', 'تقرير 0123').catch(() => 0)));
+    const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-12000px;top:0;width:820px'; host.setAttribute('aria-hidden', 'true'); document.body.appendChild(host);
+    const pages = []; let body, page; const over = () => body.scrollHeight > body.clientHeight + 1;
+    const fresh = first => { page = document.createElement('div'); page.className = 'zp'; page.innerHTML = '<div class="zm"></div><div class="zf"></div>'; host.appendChild(page); pages.push(page); body = page.firstChild; if (!first) body.insertAdjacentHTML('beforeend', '<div class="zh"><b>' + esc(branchName(z.sh.branch_id)) + '، ' + esc(z.sh.register_name) + '</b><span>إقفال ' + N(esc(z.sh.no)) + '</span></div>'); };
+    const el = h => { const t = document.createElement('div'); t.innerHTML = h; const n = [...t.childNodes]; n.forEach(x => body.appendChild(x)); return n; };
+    try {
+      fresh(true);
+      blocks(z, detail).forEach(b => {
+        if (b.nl) fresh(); if (b.h) { const n = el(b.h); if (over()) { n.forEach(x => x.remove()); fresh(); el(b.h); } return; }
+        const start = cont => { const [s] = el('<div class="zs"><h4>' + b.t + (cont ? ' <small>تابع</small>' : '') + '</h4><table class="' + b.c + '"><thead><tr>' + b.head.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody></tbody></table></div>'); return s; };
+        let s = start(), tb = $('tbody', s); b.rows.forEach((r, i) => { const put = () => { const x = document.createElement('tr'); x.innerHTML = r.map(c => '<td>' + c + '</td>').join(''); tb.appendChild(x); return x; }; const x = put(); if (!over()) return; x.remove(); if (!tb.children.length) s.remove(); fresh(); s = start(i > 0); tb = $('tbody', s); put(); });
+      });
+      pages.forEach((p, i) => { p.lastChild.innerHTML = '<span>' + esc(st().settings.company_name) + (API.live ? '' : '، نسخة تجريبية') + '</span><span>صفحة ' + N(i + 1) + ' من ' + N(pages.length) + '</span>'; });
+      return host.innerHTML;
+    } finally { host.remove(); }
+  }
+  const docName = z => (z.closed ? 'إقفال الكاشير ' : 'تقرير الوردية ') + z.sh.no + ' ' + localDay(z.closed ? z.sh.closed_at : new Date());
+  const pdfOf = async (z, detail) => K.buildPDF(await K.snap(await sheets(z, detail), 2.5), docName(z));
+  const note = z => [(z.closed ? 'إقفال الكاشير' : 'تقرير الوردية') + ' ' + z.sh.no, branchName(z.sh.branch_id) + '، ' + dt(z.closed ? z.sh.closed_at : new Date().toISOString()), '', 'صافي المبيعات: ' + money(z.net), 'الشبكة: ' + money(z.card), 'النقد: ' + money(z.cash)].concat(z.other.map(x => x[0] + ': ' + money(x[1])), z.s.cash_expenses ? ['المصروفات: ' + money(z.s.cash_expenses)] : [], z.hand ? ['استلمت الإدارة: ' + money(z.hand)] : [], z.closed ? ['في الدرج آخر اليوم: ' + money(z.sh.counted_cash), 'الفرق: ' + diffTxt(z.diff) + (z.diff ? ' ' + money(Math.abs(z.diff)) : '')] : []).join('\n');
+  function send(z, detail) {
+    let last = ''; try { last = localStorage.getItem('kiswa-zwa') || ''; } catch (e) { /* */ }
+    K.shareDoc({ title: 'إرسال الإقفال بالواتساب', name: docName(z), phone: last, anyone: true, note: note(z), make: () => pdfOf(z, detail), sent: v => { try { localStorage.setItem('kiswa-zwa', v); } catch (e) { /* */ } } });
+  }
+  // طابعة الكاشير: ورقة ٨٠ أو ٥٨ مم
+  function printRoll(z) {
+    const p = opt().paper === '58' ? '58' : '80', L = (a, b, strong) => '<span' + (strong ? ' style="font-weight:700"' : '') + '>' + a + '</span><span class="n"' + (strong ? ' style="font-weight:700"' : '') + '>' + b + '</span>', hr = '<span style="grid-column:1/-1;border-top:1px dotted #000"></span>', sh = z.sh;
+    K.printHTML('<div class="rcp' + (p === '58' ? ' w58' : '') + '"><img class="logo" src="img/logo.png" alt=""><div class="ttl">' + (z.closed ? 'إقفال الكاشير' : 'تقرير الوردية الحالي') + '</div><div class="kv"><span>الرقم</span><b class="n">' + esc(sh.no) + '</b><span>الفرع</span><span>' + esc(branchName(sh.branch_id)) + '</span><span>الكاشير</span><span>' + esc(sh.register_name) + '</span><span>الفتح</span><span>' + dt(sh.opened_at) + '</span>' + (z.closed ? '<span>الإقفال</span><span>' + dt(sh.closed_at) + '</span><span>أقفله</span><span>' + esc(staffName(sh.closed_by)) + '</span>' : '') + '</div><div class="sum">' +
+      L('الفواتير', z.s.invoices) + L('إجمالي المبيعات', money(z.s.sales_total)) + (z.s.returns ? L('المرتجعات', money(-z.s.returns_total)) : '') + L('الصافي', money(z.net), 1) + hr + z.way.map(w => L(esc(w.name), money(w.net))).join('') + hr + z.flow.map(f => L(esc(f[0]), money(f[1]))).join('') + L('لازم يكون في الدرج', money(z.exp), 1) + (z.closed ? L('المعدود', money(sh.counted_cash), 1) + L('الفرق (' + diffTxt(z.diff) + ')', money(z.diff), 1) : '') + (z.team.length ? hr + z.team.map(t => L(esc(t.name), money(t.net))).join('') : '') + '</div>' + (sh.note ? '<div class="note">ملاحظة: ' + esc(sh.note) + '</div>' : '') + '<div class="foot" style="margin-top:8mm">توقيع الكاشير ........................</div></div>', p);
+  }
+
+  // ---------- عرض التقرير: بعد الإقفال ومن صفحة التقارير ----------
+  async function zReport(sh, done) {
+    const z = await ready(sh); let detail = false, turn = 0;
+    const d = modal('<div class="row between zhd"><div class="row" style="flex-wrap:nowrap">' + (done ? '<span class="tick">' + icon('check') + '</span>' : '') + '<div><h2>' + (done ? 'انقفل الكاشير' : z.closed ? 'تقرير الإقفال' : 'تقرير الوردية الحالي') + ' <span class="num">' + esc(sh.no) + '</span></h2><p class="mute small" style="margin:0">' + esc(branchName(sh.branch_id)) + '، ' + esc(sh.register_name) + '، ' + (z.closed ? 'أقفله ' + esc(staffName(sh.closed_by)) + ' ' + dt(sh.closed_at) : 'فتحه ' + esc(staffName(sh.opened_by)) + ' ' + dt(sh.opened_at)) + '</p></div></div><button class="btn sm ghost" data-close>إغلاق</button></div>' +
+      '<div class="zcols rep"><div class="zside"><div class="seg" id="zk"><button data-k="0" class="on">ملخص</button><button data-k="1">مع كل الفواتير والأصناف</button></div><button class="btn pri" data-a="wa">' + icon('wa') + 'إرسال بالواتساب</button><div class="row zacts"><button class="btn" data-a="pdf">' + icon('down') + 'تنزيل PDF</button><button class="btn" data-a="a4">' + icon('print') + 'طباعة A4</button><button class="btn" data-a="roll">' + icon('print') + 'طابعة الكاشير</button></div><div class="zsum">' + sumHtml(z) + '</div></div><div class="zprev" id="zv" aria-label="معاينة التقرير"><div class="empty">جاري تجهيز التقرير…</div></div></div>', { noFocus: true, wide: true }); d.el.firstElementChild.classList.add('zdlg');
+    const V = $('#zv', d.el); const fit = () => { const w = V.clientWidth; if (w) V.style.setProperty('--k', Math.min(1, w / 794)); }; new ResizeObserver(fit).observe(V);
+    const draw = async () => { const my = ++turn, h = await sheets(z, detail); if (my !== turn || !d.el.isConnected) return; V.innerHTML = h; $$('.zp', V).forEach(p => { const w = document.createElement('div'); w.className = 'zw'; p.replaceWith(w); w.appendChild(p); }); fit(); }; draw();
+    $$('#zk button', d.el).forEach(b => b.onclick = () => { detail = b.dataset.k === '1'; $$('#zk button', d.el).forEach(x => x.classList.toggle('on', x === b)); draw(); });
+    const A = { wa: () => send(z, detail), pdf: async () => { const f = await pdfOf(z, detail); K.saveFile(f); toast('نزل ملف التقرير'); }, a4: async () => K.printHTML(await sheets(z, detail), 'a4'), roll: () => printRoll(z) };
+    $$('[data-a]', d.el).forEach(b => b.onclick = async () => { b.disabled = true; try { await A[b.dataset.a](); } catch (e) { console.error(e); toast('تعذر تجهيز التقرير، جرّب مرة ثانية', true); } b.disabled = false; });
+  }
+
+  // ---------- قائمة الإقفالات داخل التقارير ----------
+  const list = () => { const p = ui.zP || (ui.zP = K.periodOf('7d')), b = ui.zB || ''; return st().shifts.filter(s => K.seesBranch(s.branch_id) && (!b || s.branch_id === b) && s.status === 'closed' && K.inPeriod(s.closed_at, p)).sort((a, x) => x.closed_at < a.closed_at ? -1 : 1); };
+  function closings() {
+    const l = list(), p = ui.zP, b = ui.zB || '', open = st().shifts.filter(s => s.status === 'open' && K.seesBranch(s.branch_id) && (!b || s.branch_id === b)); const R = l.map(s => { const z = API.shiftSummary(st(), s), P = z.payments, kd = c => (payMethods(true).find(m => m.code === c) || {}).kind; return { s, net: r2(z.sales_total - z.returns_total), cash: r2((P.cash || 0) - (P.refund_cash || 0)), card: add(Object.entries(P), ([k, v]) => kd(k.replace('refund_', '')) === 'card' ? (k.startsWith('refund_') ? -v : v) : 0) }; });
+    const H = ['الإقفال', 'الفرع', 'أقفله', 'صافي المبيعات', 'الشبكة', 'النقد', 'الفرق', '']; const n = v => '<span class="num">' + money(v) + '</span>'; const df = add(l, s => s.cash_diff);
+    return K.periodChips(p, x => { ui.zP = x; render(); }) + (K.visibleBranches().length > 1 ? '<div class="row" style="margin:10px 0">' + K.branchSelect('zB', b, true) + '</div>' : '') +
+      '<div class="grid g3" style="margin-top:12px"><div class="card kpi hero"><div class="l">صافي مبيعات الإقفالات</div><div class="v">' + sar(add(R, x => x.net)) + '</div></div><div class="card kpi"><div class="l">عدد الإقفالات</div><div class="v num">' + l.length + '</div></div><div class="card kpi"><div class="l">مجموع الفروقات</div><div class="v ' + (df < 0 ? 'bad' : '') + '">' + sar(df) + '</div></div></div>' +
+      (open.length ? '<div class="card" style="margin-top:14px"><h2>مفتوح الحين</h2><div class="zopen">' + open.map(s => { const z = API.shiftSummary(st(), s); return '<div><span><b>' + esc(branchName(s.branch_id)) + '</b><span class="small mute">' + esc(s.register_name) + '، من ' + dt(s.opened_at) + '</span></span><b class="num">' + money(z.sales_total - z.returns_total) + '</b><button class="btn sm" data-zr="' + s.id + '">عرض</button>' + (can('accountant') ? '' : '<button class="btn sm pri" data-zc="' + s.id + '">إقفال</button>') + '</div>'; }).join('') + '</div></div>' : '') +
+      '<div class="card" style="margin-top:14px"><h2>الإقفالات السابقة</h2>' + table(H, R.map(x => tr(['<b class="num">' + esc(x.s.no) + '</b><br><span class="small mute">' + dt(x.s.closed_at) + '</span>', esc(branchName(x.s.branch_id)), esc(K.shortName(staffName(x.s.closed_by))), '<b>' + n(x.net) + '</b>', n(x.card), n(x.cash), '<b class="' + diffCls(+x.s.cash_diff) + '">' + diffTxt(+x.s.cash_diff) + (+x.s.cash_diff ? ' ' + n(Math.abs(x.s.cash_diff)) : '') + '</b>', '<div class="row" style="flex-wrap:nowrap"><button class="btn sm" data-zr="' + x.s.id + '">عرض</button><button class="btn sm" data-zs="' + x.s.id + '">' + icon('wa') + 'إرسال</button></div>'], '', H)), { stack: true, empty: 'ما فيه إقفالات في هذي الفترة' }) + '</div>';
+  }
+  function closingsBind(m) {
+    const S = id => st().shifts.find(s => s.id === id), on = (a, f) => $$('[data-' + a + ']', m).forEach(b => b.onclick = () => f(S(b.dataset[a]))); on('zr', s => zReport(s)); on('zc', s => closeShiftDialog(s)); on('zs', async s => send(await ready(s), false)); const b = $('#zB', m); if (b) b.onchange = () => { ui.zB = b.value; render(); };
+  }
+  Object.assign(K, { closeShiftDialog, zReport, closings, closingsBind });
+})();

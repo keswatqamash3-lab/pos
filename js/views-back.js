@@ -148,7 +148,9 @@
   };
 
   // ================= التقارير =================
+  const repTabs = t => can('cashier') ? '' : '<div class="tabs" style="margin-bottom:12px"><button data-rt="sales" class="' + (t === 'sales' ? 'on' : '') + '">المبيعات</button><button data-rt="z" class="' + (t === 'z' ? 'on' : '') + '">إقفالات الكاشير</button></div>';
   Views.reports = () => {
+    if (can('cashier') || ui.rpT === 'z') return K.head(can('cashier') ? 'إقفالات الكاشير' : 'التقارير') + repTabs('z') + K.closings();
     const p = ui.rpP || (ui.rpP = periodOf('7d')); const bid = ui.rpB || '';
     const list = K.salesIn(p, bid); const inv = list.filter(s => s.kind === 'invoice');
     const ids = new Set(list.map(s => s.id)); const items = st().sale_items.filter(i => ids.has(i.sale_id));
@@ -160,7 +162,7 @@
     const net = r2(list.reduce((a, s) => a + (s.kind === 'invoice' ? +s.subtotal : -s.subtotal), 0));
     const cogs = r2(items.reduce((a, i) => a + sign(i) * i.qty * i.unit_cost, 0));
     const pRows = Object.entries(byP).sort((a, b) => b[1].v - a[1].v);
-    return K.head('التقارير', '', exportBtn('التقارير')) + periodChips(p, np => { ui.rpP = np; render(); }) + '<div class="row" style="margin:10px 0">' + (visibleBranches().length > 1 ? branchSelect('rpB', bid, true) : '') + '</div>' +
+    return K.head('التقارير', '', exportBtn('التقارير')) + repTabs('sales') + periodChips(p, np => { ui.rpP = np; render(); }) + '<div class="row" style="margin:10px 0">' + (visibleBranches().length > 1 ? branchSelect('rpB', bid, true) : '') + '</div>' +
       '<div class="grid g4"><div class="card kpi hero"><div class="l">صافي المبيعات قبل الضريبة</div><div class="v">' + sar(net) + '</div></div><div class="card kpi"><div class="l">تكلفة البضاعة</div><div class="v">' + sar(cogs) + '</div></div><div class="card kpi"><div class="l">مجمل الربح</div><div class="v">' + sar(net - cogs) + '</div><div class="small mute">هامش ' + (net ? ((net - cogs) / net * 100).toFixed(1) : 0) + '٪</div></div><div class="card kpi"><div class="l">المرتجعات</div><div class="v">' + sar(list.filter(s => s.kind !== 'invoice').reduce((a, s) => a + +s.total, 0)) + '</div></div></div>' +
       '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>حسب اليوم</h2><div style="margin-top:10px">' + bars(Object.entries(byDay).sort().map(([k, v]) => [K.dshort(k + 'T12:00'), v])) + '</div></div>' +
       '<div class="card"><h2>حسب الفئة</h2><div style="margin-top:10px">' + bars(Object.entries(byCat).sort((a, b) => b[1] - a[1]), 'g') + '</div></div>' +
@@ -168,7 +170,7 @@
       '<div class="card"><h2>أوقات الذروة (عدد الفواتير)</h2><div style="margin-top:10px">' + bars(Object.entries(hours).sort((a, b) => a[0] - b[0]).map(([h, c]) => [h + ':00', c, c]), 'g') + '</div></div></div>' +
       '<div class="card" style="margin-top:14px"><h2>الأصناف</h2>' + table(['الصنف', 'الكمية', 'المبيعات', 'التكلفة', 'الربح'], pRows.map(([k, v]) => tr([esc(k), '<span class="num">' + qtyf(v.q) + '</span>', '<span class="num">' + money(v.v) + '</span>', '<span class="num">' + money(v.c) + '</span>', '<span class="num">' + money(v.v / 1.15 - v.c) + '</span>'], '', ['الصنف', 'الكمية', 'المبيعات', 'التكلفة', 'الربح'])), { stack: true }) + '</div>';
   };
-  Views.reports_bind = m => { const b = $('#rpB', m); if (b) b.onchange = () => { ui.rpB = b.value; render(); }; };
+  Views.reports_bind = m => { $$('[data-rt]', m).forEach(b => b.onclick = () => { ui.rpT = b.dataset.rt; render(); }); if (can('cashier') || ui.rpT === 'z') return K.closingsBind(m); const b = $('#rpB', m); if (b) b.onchange = () => { ui.rpB = b.value; render(); }; };
 
   // ================= المحاسبة =================
   Views.accounting = () => {

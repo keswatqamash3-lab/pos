@@ -70,19 +70,22 @@
 
   // ---------- PDF: نفس الفاتورة المعروضة بالضبط ----------
   // نرسم كل كلمة وخط ورمز من مكانه في الصفحة على لوحة، ثم نحفظها صفحة PDF بنفس مقاس الفاتورة
-  async function toCanvas(sale, size) {
-    const h = document.createElement('div'); h.style.cssText = 'position:fixed;left:-12000px;top:0;width:820px;background:#fff'; h.setAttribute('aria-hidden', 'true'); h.innerHTML = receiptHTML(sale, size); document.body.appendChild(h);
+  const toCanvas = (sale, size) => snap(receiptHTML(sale, size), size === 'a4' ? 2.5 : 4, h => paint(h, sale)).then(r => r[0]);
+  // يرجع لوحة لكل صفحة (كل عنصر رئيسي في القالب صفحة)
+  async function snap(html, k, prep) {
+    const h = document.createElement('div'); h.style.cssText = 'position:fixed;left:-12000px;top:0;width:820px;background:#fff'; h.setAttribute('aria-hidden', 'true'); h.innerHTML = html; document.body.appendChild(h);
     try {
-      const root = h.firstElementChild; root.removeAttribute('id'); root.style.margin = '0'; root.style.maxWidth = 'none'; paint(h, sale);
-      await Promise.all([400, 500, 600, 700].map(w => document.fonts.load(w + ' 14px Readex', 'فاتورة 0123').catch(() => 0))); await Promise.all([...h.querySelectorAll('img.logo')].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 4000); })));
-      const B = root.getBoundingClientRect(), k = size === 'a4' ? 2.5 : 4, cv = document.createElement('canvas'); cv.width = Math.round(B.width * k); cv.height = Math.ceil(B.height * k); const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.scale(k, k); x.translate(-B.left, -B.top);
+      const roots = [...h.children]; roots.forEach(root => { root.removeAttribute('id'); root.style.margin = '0'; root.style.maxWidth = 'none'; }); if (prep) prep(h);
+      await Promise.all([400, 500, 600, 700].map(w => document.fonts.load(w + ' 14px Readex', 'فاتورة 0123').catch(() => 0))); await Promise.all([...h.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 4000); })));
+      return roots.map(root => {
+      const B = root.getBoundingClientRect(), cv = document.createElement('canvas'); cv.width = Math.round(B.width * k); cv.height = Math.ceil(B.height * k); const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.scale(k, k); x.translate(-B.left, -B.top);
       const walk = el => {
         const s = getComputedStyle(el); if (s.display === 'none') return; const r = el.getBoundingClientRect();
         if (el.hasAttribute('data-qr')) { const q = el.querySelector('canvas'); if (q) { x.imageSmoothingEnabled = false; x.drawImage(q, r.left, r.top, r.width, r.height); x.imageSmoothingEnabled = true; } return; }
         if (el.tagName === 'IMG') { if (el.naturalWidth) x.drawImage(el, r.left, r.top, r.width, r.height); return; }
         if (el.tagName === 'svg') { const v = el.viewBox.baseVal; x.save(); x.translate(r.left, r.top); x.scale(r.width / v.width, r.height / v.height); x.fillStyle = '#000'; x.fill(new Path2D(el.querySelector('path').getAttribute('d'))); x.restore(); return; }
-        if (!/^rgba\(0, 0, 0, 0\)$|transparent/.test(s.backgroundColor)) { x.fillStyle = s.backgroundColor; x.fillRect(r.left, r.top, r.width, r.height); }
-        const W = ['Top', 'Right', 'Bottom', 'Left'].map(n => s['border' + n + 'Style'] === 'none' ? 0 : parseFloat(s['border' + n + 'Width'])), rad = parseFloat(s.borderTopLeftRadius) || 0;
+        if (!/^rgba\(0, 0, 0, 0\)$|transparent/.test(s.backgroundColor)) { x.fillStyle = s.backgroundColor; const q = Math.min(parseFloat(s.borderTopLeftRadius) || 0, r.width / 2, r.height / 2); if (q) { x.beginPath(); x.moveTo(r.left + q, r.top); x.arcTo(r.right, r.top, r.right, r.bottom, q); x.arcTo(r.right, r.bottom, r.left, r.bottom, q); x.arcTo(r.left, r.bottom, r.left, r.top, q); x.arcTo(r.left, r.top, r.right, r.top, q); x.closePath(); x.fill(); } else x.fillRect(r.left, r.top, r.width, r.height); }
+        const W = ['Top', 'Right', 'Bottom', 'Left'].map(n => s['border' + n + 'Style'] === 'none' ? 0 : parseFloat(s['border' + n + 'Width'])), rad = Math.min(parseFloat(s.borderTopLeftRadius) || 0, r.width / 2, r.height / 2);
         const pen = (n, w) => { x.strokeStyle = s['border' + n + 'Color']; x.lineWidth = w; x.setLineDash(/dash|dot/.test(s['border' + n + 'Style']) ? [3, 3] : []); };
         if (rad && W.every(w => w)) { const w = W[0]; pen('Top', w); x.beginPath(); const a = r.left + w / 2, b = r.top + w / 2, c = r.right - w / 2, d = r.bottom - w / 2, q = rad - w / 2; x.moveTo(a + q, b); x.arcTo(c, b, c, d, q); x.arcTo(c, d, a, d, q); x.arcTo(a, d, a, b, q); x.arcTo(a, b, c, b, q); x.closePath(); x.stroke(); }
         else [['Top', r.left, r.top + W[0] / 2, r.right, r.top + W[0] / 2], ['Right', r.right - W[1] / 2, r.top, r.right - W[1] / 2, r.bottom], ['Bottom', r.left, r.bottom - W[2] / 2, r.right, r.bottom - W[2] / 2], ['Left', r.left + W[3] / 2, r.top, r.left + W[3] / 2, r.bottom]].forEach(([n, a, b, c, d], i) => { if (!W[i]) return; pen(n, W[i]); x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); });
@@ -93,33 +96,40 @@
         });
       };
       walk(root); return { cv, mm: [B.width / 96 * 25.4, B.height / 96 * 25.4] };
+      });
     } finally { h.remove(); }
   }
-  async function makePDF(sale, size) {
-    const { cv, mm } = await toCanvas(sale, size); const img = new Uint8Array(await (await new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error('pdf')), 'image/jpeg', .94))).arrayBuffer()); const w = (mm[0] / 25.4 * 72).toFixed(2), h = (mm[1] / 25.4 * 72).toFixed(2);
+  const makePDF = async (sale, size) => buildPDF([await toCanvas(sale, size)], pdfName(sale));
+  async function buildPDF(pages, title) {
+    const imgs = []; for (const p of pages) imgs.push(new Uint8Array(await (await new Promise((ok, no) => p.cv.toBlob(b => b ? ok(b) : no(new Error('pdf')), 'image/jpeg', .94))).arrayBuffer()));
     const enc = new TextEncoder(), out = [], at = []; let n = 0; const put = v => { const b = typeof v === 'string' ? enc.encode(v) : v; out.push(b); n += b.length; }; const obj = (i, ...v) => { at[i] = n; put(i + ' 0 obj\n'); v.forEach(put); put('\nendobj\n'); };
-    const hex = t => '<FEFF' + [...t].map(c => c.charCodeAt(0).toString(16).padStart(4, '0')).join('') + '>'; const body = 'q ' + w + ' 0 0 ' + h + ' 0 0 cm /I Do Q';
-    put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10])); obj(1, '<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</DisplayDocTitle true>>>>'); obj(2, '<</Type/Pages/Kids[3 0 R]/Count 1>>'); obj(3, '<</Type/Page/Parent 2 0 R/MediaBox[0 0 ' + w + ' ' + h + ']/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>');
-    obj(4, '<</Type/XObject/Subtype/Image/Width ' + cv.width + '/Height ' + cv.height + '/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ' + img.length + '>>stream\n', img, '\nendstream'); obj(5, '<</Length ' + body.length + '>>stream\n' + body + '\nendstream'); obj(6, '<</Title' + hex(pdfName(sale)) + '/Author' + hex(st().settings.company_name || '') + '>>');
-    const x0 = n; put('xref\n0 7\n0000000000 65535 f \n' + [1, 2, 3, 4, 5, 6].map(i => String(at[i]).padStart(10, '0') + ' 00000 n \n').join('') + 'trailer\n<</Size 7/Root 1 0 R/Info 6 0 R>>\nstartxref\n' + x0 + '\n%%EOF');
-    return new File(out, pdfName(sale) + '.pdf', { type: 'application/pdf' });
+    const hex = t => '<FEFF' + [...t].map(c => c.charCodeAt(0).toString(16).padStart(4, '0')).join('') + '>', pt = mm => (mm / 25.4 * 72).toFixed(2), P = i => 4 + i * 3, N = 4 + pages.length * 3;
+    put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10])); obj(1, '<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</DisplayDocTitle true>>>>'); obj(2, '<</Type/Pages/Kids[' + pages.map((_, i) => P(i) + ' 0 R').join(' ') + ']/Count ' + pages.length + '>>'); obj(3, '<</Title' + hex(title) + '/Author' + hex(st().settings.company_name || '') + '>>');
+    pages.forEach((p, i) => {
+      const w = pt(p.mm[0]), h = pt(p.mm[1]), o = P(i), body = 'q ' + w + ' 0 0 ' + h + ' 0 0 cm /I Do Q'; obj(o, '<</Type/Page/Parent 2 0 R/MediaBox[0 0 ' + w + ' ' + h + ']/Resources<</XObject<</I ' + (o + 1) + ' 0 R>>>>/Contents ' + (o + 2) + ' 0 R>>');
+      obj(o + 1, '<</Type/XObject/Subtype/Image/Width ' + p.cv.width + '/Height ' + p.cv.height + '/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ' + imgs[i].length + '>>stream\n', imgs[i], '\nendstream'); obj(o + 2, '<</Length ' + body.length + '>>stream\n' + body + '\nendstream');
+    });
+    const x0 = n; put('xref\n0 ' + N + '\n0000000000 65535 f \n' + at.slice(1).map(v => String(v).padStart(10, '0') + ' 00000 n \n').join('') + 'trailer\n<</Size ' + N + '/Root 1 0 R/Info 3 0 R>>\nstartxref\n' + x0 + '\n%%EOF');
+    return new File(out, title + '.pdf', { type: 'application/pdf' });
   }
   const pdfName = s => (s.kind === 'credit_note' ? 'إشعار دائن ' : 'فاتورة ') + s.no;
   const pdfSize = () => opt().paper === 'a4' ? 'a4' : '80';
   const saveFile = f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
   async function downloadPDF(sale) { try { const f = await makePDF(sale, pdfSize()); saveFile(f); toast('نزلت ' + pdfName(sale) + ' بصيغة PDF'); } catch (e) { toast('تعذر تجهيز ملف PDF، جرّب مرة ثانية', true); } }
   const waPhone = v => { let d = K.digits(v).replace(/\D/g, ''); if (/^05\d{8}$/.test(d)) d = '966' + d.slice(1); else if (/^5\d{8}$/.test(d)) d = '966' + d; return /^\d{10,15}$/.test(d) ? d : ''; };
-  function shareWhatsApp(sale) {
+  const shareWhatsApp = sale => shareDoc({ title: 'إرسال الفاتورة بالواتساب', name: pdfName(sale), phone: sale.customer_phone || '', make: () => makePDF(sale, pdfSize()) });
+  // o.note: رسالة مكتوبة مع المحادثة. o.anyone: الرقم اختياري، وبدونه يختار المستلم من واتساب
+  function shareDoc(o) {
     let file = null; const touch = window.matchMedia('(pointer:coarse)').matches;
-    const d = modal('<div class="row between"><h2>إرسال الفاتورة بالواتساب</h2><button class="btn sm ghost" data-close>إغلاق</button></div><div class="pdfc"><span class="pdfi">PDF</span><span><b>' + esc(pdfName(sale)) + '.pdf</b><span class="small mute" id="wst">جاري تجهيز الملف…</span></span></div><label class="f">جوال العميل<input id="wp" inputmode="tel" placeholder="05xxxxxxxx" dir="ltr" value="' + esc(sale.customer_phone || '') + '"></label><div class="stack" id="wb" style="gap:8px"></div><p class="small mute" id="wh" style="margin:0"></p>', { noFocus: !!sale.customer_phone || touch });
+    const d = modal('<div class="row between"><h2>' + o.title + '</h2><button class="btn sm ghost" data-close>إغلاق</button></div><div class="pdfc"><span class="pdfi">PDF</span><span><b>' + esc(o.name) + '.pdf</b><span class="small mute" id="wst">جاري تجهيز الملف…</span></span></div><label class="f">' + (o.anyone ? 'رقم المستلم (اختياري)' : 'جوال العميل') + '<input id="wp" inputmode="tel" placeholder="05xxxxxxxx" dir="ltr" value="' + esc(o.phone) + '"></label><div class="stack" id="wb" style="gap:8px"></div><p class="small mute" id="wh" style="margin:0"></p>', { noFocus: !!o.phone || touch });
     const draw = () => {
       const can = !!(file && navigator.canShare && navigator.canShare({ files: [file] })), first = can && touch; const A = (id, t, p) => '<button class="btn' + (p ? ' pri' : '') + '" id="' + id + '" style="min-height:50px"' + (file ? '' : ' disabled') + '>' + t + '</button>';
-      $('#wb', d.el).innerHTML = first ? A('wsh', K.icon('wa') + 'إرسال ملف PDF', 1) + A('wop', 'فتح محادثة الرقم') : A('wop', K.icon('wa') + 'تنزيل الملف وفتح محادثة العميل', 1) + (can ? A('wsh', 'مشاركة الملف من الجهاز') : '');
-      $('#wh', d.el).textContent = first ? 'اختر واتساب من القائمة ثم العميل، والملف يوصله كمرفق. إذا الرقم مو محفوظ عندك استخدم «فتح محادثة الرقم»: ينزل الملف وتفتح المحادثة، وترفقه من الملفات.' : 'تفتح محادثة العميل والملف ينزل في التنزيلات. اسحبه للمحادثة واضغط إرسال.';
-      const s = $('#wsh', d.el), o = $('#wop', d.el); if (s) s.onclick = async () => { try { await navigator.share({ files: [file] }); d.close(); } catch (e) { if (e.name !== 'AbortError') { saveFile(file); toast('تعذرت المشاركة من هذا المتصفح، ونزل الملف على الجهاز', true); } } };
-      o.onclick = () => { const n = waPhone($('#wp', d.el).value); if (!n) { toast('اكتب رقم جوال العميل', true); return $('#wp', d.el).focus(); } saveFile(file); window.open('https://wa.me/' + n, '_blank', 'noopener'); $('#wst', d.el).textContent = 'نزل الملف. أرفقه في المحادثة المفتوحة'; };
+      $('#wb', d.el).innerHTML = first ? A('wsh', K.icon('wa') + 'إرسال ملف PDF', 1) + A('wop', o.anyone ? 'فتح واتساب' : 'فتح محادثة الرقم') : A('wop', K.icon('wa') + (o.anyone ? 'تنزيل الملف وفتح واتساب' : 'تنزيل الملف وفتح محادثة العميل'), 1) + (can ? A('wsh', 'مشاركة الملف من الجهاز') : '');
+      $('#wh', d.el).textContent = first ? 'اختر واتساب من القائمة ثم المستلم، والملف يوصله كمرفق.' + (o.anyone ? '' : ' إذا الرقم مو محفوظ عندك استخدم «فتح محادثة الرقم»: ينزل الملف وتفتح المحادثة، وترفقه من الملفات.') : 'تفتح المحادثة والملف ينزل في التنزيلات. اسحبه للمحادثة واضغط إرسال.';
+      const s = $('#wsh', d.el), op = $('#wop', d.el); if (s) s.onclick = async () => { try { await navigator.share({ files: [file] }); d.close(); } catch (e) { if (e.name !== 'AbortError') { saveFile(file); toast('تعذرت المشاركة من هذا المتصفح، ونزل الملف على الجهاز', true); } } };
+      op.onclick = () => { const v = $('#wp', d.el).value.trim(), n = waPhone(v); if (!n && (v || !o.anyone)) { toast(v ? 'رقم الجوال غير صحيح' : 'اكتب رقم جوال العميل', true); return $('#wp', d.el).focus(); } if (o.sent) o.sent(v); saveFile(file); window.open('https://wa.me/' + n + (o.note ? '?text=' + encodeURIComponent(o.note) : ''), '_blank', 'noopener'); $('#wst', d.el).textContent = 'نزل الملف. أرفقه في المحادثة المفتوحة'; };
     };
-    draw(); makePDF(sale, pdfSize()).then(f => { file = f; if (!d.el.isConnected) return; $('#wst', d.el).textContent = 'جاهز، ' + Math.max(1, Math.round(f.size / 1024)) + ' كيلوبايت'; draw(); }).catch(() => { if (d.el.isConnected) $('#wst', d.el).textContent = 'تعذر تجهيز الملف. أغلق النافذة وجرّب مرة ثانية'; });
+    draw(); o.make().then(f => { file = f; if (!d.el.isConnected) return; $('#wst', d.el).textContent = 'جاهز، ' + Math.max(1, Math.round(f.size / 1024)) + ' كيلوبايت'; draw(); }).catch(() => { if (d.el.isConnected) $('#wst', d.el).textContent = 'تعذر تجهيز الملف. أغلق النافذة وجرّب مرة ثانية'; });
   }
   const actions = () => '<button class="btn pri" data-a="print">' + K.icon('print') + 'طباعة</button><button class="btn" data-a="wa">' + K.icon('wa') + 'واتساب</button><button class="btn" data-a="pdf">' + K.icon('down') + 'PDF</button><button class="btn" data-a="a4">طباعة A4</button>';
   function bindActions(root, sale) { root.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => { const a = b.dataset.a; if (a === 'wa') shareWhatsApp(sale); else if (a === 'pdf') { b.disabled = true; await downloadPDF(sale); b.disabled = false; } else printReceipt(sale, a === 'a4' ? 'a4' : null); }); }
@@ -133,5 +143,5 @@
     const zr = $('#zre', m.el); if (zr) zr.onclick = async () => { zr.disabled = true; const s = await run('zatca_sign', sale.id).catch(() => null); if (s && s.zatca_status !== 'not_sent') { m.close(); showReceipt(s, extra); } else { zr.disabled = false; toast('ما اكتمل التوقيع، حاول بعد شوي', true); } };
     return m;
   }
-  Object.assign(K, { receiptHTML, paint, makeQR, barcode, printHTML, printReceipt, showReceipt, shareWhatsApp, makePDF, receiptActions: actions, bindActions });
+  Object.assign(K, { receiptHTML, paint, makeQR, barcode, printHTML, printReceipt, showReceipt, shareWhatsApp, shareDoc, saveFile, snap, buildPDF, makePDF, receiptActions: actions, bindActions });
 })();

@@ -280,8 +280,8 @@
     async ensure(from, start) {
       const want = new Date(from + 'T00:00:00+03:00').toISOString(); if (!floor || want >= floor) return false;
       if (start) start(); const my = gen, to = floor; const old = (t, c, a, b) => readAll(n => q(t, n).gte(c, a).lt(c, b).order(c).order('id'));
-      const r = await Promise.all([old('sales', 'at', want, to), old('sale_items', 'created_at', want, to), old('sale_payments', 'created_at', want, to), old('expenses', 'date', from, '9999-12-31')]);
-      if (my !== gen) return false; ['sales', 'sale_items', 'sale_payments', 'expenses'].forEach((t, i) => merge(st, t, r[i])); floor = want; return true;
+      const r = await Promise.all([old('sales', 'at', want, to), old('sale_items', 'created_at', want, to), old('sale_payments', 'created_at', want, to), old('expenses', 'date', from, '9999-12-31'), old('cash_moves', 'created_at', want, to)]);
+      if (my !== gen) return false; ['sales', 'sale_items', 'sale_payments', 'expenses', 'cash_moves'].forEach((t, i) => merge(st, t, r[i])); floor = want; return true;
     },
     async findSale(no) {
       const a = await sb.from('sales').select('*').eq('no', no).maybeSingle(); if (a.error || !a.data) return null; const id = a.data.id;

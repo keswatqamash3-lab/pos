@@ -28,7 +28,7 @@
 
   function openShiftDialog(rid) {
     const r = reg(rid); if (!r) return toast('ما فيه كاشير مسند لك في هذا الفرع', true); const last = st().shifts.filter(s => s.register_id === rid && s.status === 'closed').slice(-1)[0];
-    const d = modal('<h2>فتح ' + esc(r.name) + '</h2><p class="mute" style="margin:0">' + esc(branchName(r.branch_id)) + '</p><label class="f">النقد الموجود في الدرج الآن (ر.س)<input id="oc" inputmode="decimal" dir="ltr" value="' + (last ? +last.opening_cash : 500) + '"></label><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">فتح الكاشير</button></div>');
+    const d = modal('<h2>فتح ' + esc(r.name) + '</h2><p class="mute" style="margin:0">' + esc(branchName(r.branch_id)) + '</p><label class="f">النقد الموجود في الدرج الآن (ر.س)<input id="oc" inputmode="decimal" dir="ltr" value="' + (last ? +(last.counted_cash != null ? last.counted_cash : last.opening_cash) : 500) + '"></label>' + (last ? '<p class="small mute" style="margin:0">آخر إقفال كان في الدرج <span class="num">' + money(last.counted_cash || 0) + '</span> ر.س. غيّر الرقم إذا الموجود الحين مختلف.</p>' : '') + '<div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">فتح الكاشير</button></div>');
     $('#ok', d.el).onclick = async () => { try { await run('open_register', rid, +K.digits($('#oc', d.el).value).replace(/[^\d.]/g, '') || 0); useReg(r); d.close(); toast('انفتح ' + r.name); render(); } catch (e) { } };
   }
   K.openShiftDialog = openShiftDialog;
