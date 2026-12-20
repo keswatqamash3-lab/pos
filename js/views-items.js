@@ -56,7 +56,7 @@
   const SORT = { name: 'الاسم', sold: 'الأكثر مبيعاً', qty: 'الأقل كمية', value: 'الأعلى قيمة', last: 'الأحدث إضافة' };
   function pick() {
     const f = ui.stF || '', w = ui.stW; let l = groups(st().products.filter(p => (!ui.stC || p.category === ui.stC)));
-    if (ui.stQ) { const ws = norm(ui.stQ).split(' ').filter(Boolean); l = l.filter(g => { const t = norm(g.v.map(p => p.name + ' ' + p.sku + ' ' + (p.barcode || '') + ' ' + Object.values(p.specs || {}).join(' ')).join(' ') + ' ' + g.p.category); return ws.every(x => t.includes(x)); }); }
+    if (ui.stQ) { const ws = norm(ui.stQ).split(' ').filter(Boolean); l = l.filter(g => { const t = norm(g.v.map(p => p.name + ' ' + p.sku + ' ' + (p.barcode || '') + ' ' + (p.alt_barcodes || []).join(' ') + ' ' + Object.values(p.specs || {}).join(' ')).join(' ') + ' ' + g.p.category); return ws.every(x => t.includes(x)); }); }
     if (f === 'hidden') l = l.filter(g => g.v.some(p => !p.active)); else if (f) l = l.filter(g => g.v.some(p => { const q = qOf(p, w); return p.active && (f === 'out' ? q <= 0 : q > 0 && q <= minOf(p)); }));
     const sd = sold30().q; l.forEach(g => { g.q = r3(g.v.reduce((a, p) => a + qOf(p, w), 0)); g.val = r2(g.v.reduce((a, p) => a + Math.max(0, qOf(p, w)) * p.cost, 0)); g.sold = r3(g.v.reduce((a, p) => a + (sd[p.id] || 0), 0)); });
     const s = ui.stS || 'name'; l.sort((a, b) => s === 'sold' ? b.sold - a.sold : s === 'qty' ? a.q - b.q : s === 'value' ? b.val - a.val : s === 'last' ? String(b.p.created_at || '').localeCompare(String(a.p.created_at || '')) : a.p.category.localeCompare(b.p.category, 'ar') || a.name.localeCompare(b.name, 'ar')); return l;

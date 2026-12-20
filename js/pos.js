@@ -51,7 +51,7 @@
   // الأصناف بعد البحث والقسم والفلترة، ألوان الصنف الواحد ببطاقة واحدة
   function cardsOf(f) {
     const words = norm(ui.posQ).split(/\s+/).filter(Boolean), cat = ui.posCat || '';
-    const list = st().products.filter(p => p.active && (!cat || p.category === cat) && words.every(w => norm(p.name + ' ' + p.sku + ' ' + (p.barcode || '')).includes(w)) && (!f.avail || stockOf(p.id) > 0) && (!f.min || +p.price >= f.min) && (!f.max || +p.price <= f.max) && (!f.colors.length || f.colors.includes((K.hue(p) || [])[0])));
+    const list = st().products.filter(p => p.active && (!cat || p.category === cat) && words.every(w => norm(p.name + ' ' + p.sku + ' ' + (p.barcode || '') + ' ' + (p.alt_barcodes || []).join(' ')).includes(w)) && (!f.avail || stockOf(p.id) > 0) && (!f.min || +p.price >= f.min) && (!f.max || +p.price <= f.max) && (!f.colors.length || f.colors.includes((K.hue(p) || [])[0])));
     const gm = new Map(); list.forEach(p => { const k = p.model_id || p.id; gm.has(k) ? gm.get(k).push(p) : gm.set(k, [p]); }); const c = [...gm.values()]; if (!f.sort) return c.map((v, i) => [v, i]).sort((x, y) => rank(x[0][0].category) - rank(y[0][0].category) || x[1] - y[1]).map(x => x[0]);
     const lo = v => Math.min(...v.map(x => +x.price)), nm = v => v.length > 1 ? v[0].model_name : v[0].name; const sm = f.sort === 'top' ? soldMap() : null, sold = v => v.reduce((a, x) => a + (sm[x.id] || 0), 0);
     return c.sort(f.sort === 'top' ? (a, b) => sold(b) - sold(a) : f.sort === 'new' ? (a, b) => String(b[0].created_at || '').localeCompare(String(a[0].created_at || '')) : f.sort === 'lo' ? (a, b) => lo(a) - lo(b) : f.sort === 'hi' ? (a, b) => lo(b) - lo(a) : (a, b) => nm(a).localeCompare(nm(b), 'ar'));
@@ -274,7 +274,7 @@
   // ---------- الأحداث ----------
   function scan(v) {
     tap = null;
-    const s = digits(v).trim(); const p = st().products.find(x => x.active && (x.barcode === s || x.sku.toLowerCase() === s.toLowerCase())); if (p) { ui.posQ = ''; $('#posQ').value = ''; drawGrid(); pick(p); return true; }
+    const s = digits(v).trim(); const p = st().products.find(x => x.active && (x.barcode === s || x.sku.toLowerCase() === s.toLowerCase())) || st().products.find(x => x.active && (x.alt_barcodes || []).includes(s)); if (p) { ui.posQ = ''; $('#posQ').value = ''; drawGrid(); pick(p); return true; }
     const sale = st().sales.find(x => x.no === s.toUpperCase()); if (sale) { ui.posQ = ''; $('#posQ').value = ''; drawGrid(); K.openSale(sale.id); return true; } return false;
   }
   Views.pos_bind = () => {

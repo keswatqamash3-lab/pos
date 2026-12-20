@@ -328,7 +328,7 @@
   function import_products(rows, wid, upd) {
     need('admin'); const c = { created: 0, updated: 0, skipped: 0 };
     rows.forEach(r => { try {
-      const x = (r.barcode && S.products.find(p => p.barcode === r.barcode)) || (r.sku && S.products.find(p => p.sku === r.sku));
+      const x = (r.barcode && S.products.find(p => p.barcode === r.barcode)) || (r.sku && S.products.find(p => p.sku === r.sku)); if (!x && S.products.some(p => (p.alt_barcodes || []).some(b => b === r.barcode || b === r.sku))) { c.skipped++; return; }
       if (x) { if (!upd) { c.skipped++; return; } const o = {}; if (!x.model_id) { if (r.name) o.name = r.name; if (r.category) o.category = r.category; } ['barcode', 'cost', 'price'].forEach(k => { if (r[k] != null && r[k] !== '') o[k] = r[k]; }); save_product(Object.assign({}, x, o)); c.updated++; }
       else { save_product(Object.assign({}, r, { category: r.category || 'أقمشة', barcode: r.barcode || 'auto', active: +r.price > 0, opening: +r.qty > 0 ? [{ warehouse_id: wid, qty: +r.qty }] : [] })); c.created++; }
     } catch (e) { err('السطر ' + r.row + ': ' + (e.userMessage || e.message)); } }); return c;

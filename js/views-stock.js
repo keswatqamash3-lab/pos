@@ -6,7 +6,7 @@
   const r3 = n => Math.round((+n + Number.EPSILON) * 1000) / 1000;
   const num = v => { const n = +digits(v).replace(/,/g, '').replace(/[^\d.]/g, ''); return isFinite(n) ? n : 0; };
   const norm = s => digits(String(s || '')).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[ًٌٍَُِّْـ]/g, '').replace(/\s+/g, ' ').trim();
-  const hit = (p, q) => { const t = norm(p.name + ' ' + p.sku + ' ' + (p.barcode || '') + ' ' + p.category); return norm(q).split(' ').filter(Boolean).every(w => t.includes(w)); };
+  const hit = (p, q) => { const t = norm(p.name + ' ' + p.sku + ' ' + (p.barcode || '') + ' ' + (p.alt_barcodes || []).join(' ') + ' ' + p.category); return norm(q).split(' ').filter(Boolean).every(w => t.includes(w)); };
   const UNITS = ['متر', 'قطعة', 'طقم', 'كرتون', 'حبة', 'لفة', 'درزن'];
   // أقسام المحل نفسها، الأكثر أصنافاً أولاً، وإذا كانت قليلة تنضاف الأقسام المقترحة
   const cats = () => { const m = {}; st().products.forEach(p => m[p.category] = (m[p.category] || 0) + 1); const l = Object.keys(m).sort((a, b) => m[b] - m[a]); return l.length > 8 ? l : [...new Set(['أقمشة', 'أطقم صلاة', 'شراشف صلاة', 'سجاد', 'بوكسات هدايا', 'إكسسوارات'].concat(l))]; };
@@ -61,7 +61,7 @@
     const on = (id, f) => { const b = $(id, m); if (b) b.onclick = f; }; on('#newPr', () => K.stock.edit()); on('#stIm', () => K.stock.importDialog()); on('#stBuy', () => newPurchase()); on('#stLb', () => labelsDialog(st().products.filter(p => p.active && p.barcode && (!ui.stC || p.category === ui.stC) && (!ui.stQ || hit(p, ui.stQ))).map(p => ({ p, n: 1 }))));
     if (ui.stTab === 'count') bindCount(m);
   };
-  const byCode = v => { const s = digits(v).trim().toLowerCase(); return s && st().products.find(p => (p.barcode || '').toLowerCase() === s || p.sku.toLowerCase() === s); };
+  const byCode = v => { const s = digits(v).trim().toLowerCase(); return s && st().products.find(p => (p.barcode || '').toLowerCase() === s || p.sku.toLowerCase() === s) || s && st().products.find(p => (p.alt_barcodes || []).includes(s)); };
 
   function qtyDialog(p, wid, done) {
     const cur = qAt(wid, p.id); let mode = 'add';
