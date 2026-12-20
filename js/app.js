@@ -98,7 +98,9 @@
   const branchName = id => (st().branches.find(b => b.id === id) || {}).name || 'الإدارة';
   const whName = id => (st().warehouses.find(w => w.id === id) || {}).name || '';
   const staffName = id => (st().staff.find(s => s.id === id) || {}).full_name || '—';
-  const prod = id => st().products.find(p => p.id === id) || {};
+  // فهرس للأصناف: مع آلاف الأصناف البحث الخطي يبطّئ التقارير
+  let pix = new Map(), pixA = null, pixN = -1;
+  const prod = id => { const a = st().products; if (a !== pixA || a.length !== pixN) { pixA = a; pixN = a.length; pix = new Map(a.map((p, i) => [p.id, i])); } const p = a[pix.get(id)]; return p && p.id === id ? p : a.find(x => x.id === id) || {}; };
   const visibleBranches = () => isGlobal() ? st().branches : st().branches.filter(b => b.id === me().branch_id);
   const seesBranch = bid => isGlobal() || bid === me().branch_id;
   const visibleWarehouses = () => {
@@ -118,12 +120,12 @@
   const CAT = { 'أقمشة': 'fabric', 'أطقم صلاة': 'set', 'سجاد': 'rug', 'بوكسات هدايا': 'gift', 'إكسسوارات': 'acc' };
   // لون الصنف: المكتوب عليه، أو المفهوم من اسمه
   const hue = p => { const t = ' ' + (p.name || '').replace(/[أإآ]/g, 'ا').replace(/\s+/g, ' ').replace(/ ال/g, ' ') + ' '; return p.color ? [p.color, p.color_hex] : COL.find(x => t.includes(' ' + x[0] + ' ')) || null; };
-  const catIcon = c => CAT[c] || 'stock';
+  const catIcon = c => CAT[c] || (/صلا|شراشف|شرشف/.test(c) ? 'set' : /سجاد/.test(c) ? 'rug' : /بوكس|هدا/.test(c) ? 'gift' : /إكسسوار|وسائد|خدمات|طلبات|أخرى/.test(c) ? 'acc' : 'fabric');
   function swatch(p, inner, style) {
     const n = p.name || ''; const c = p.color_hex || (!p.color && hue(p) || [])[1]; const src = p.image_url || (p.images || [])[0] || '';
     const photo = /^(https:|data:image\/)/.test(src) ? "--img:url('" + esc(src).replace(/[()'\\]/g, '') + "');" : '';
     const plain = !photo && !c;
-    return '<span class="swatch ' + (photo ? 'photo' : plain ? 'plain' : /دانتيل|شيفون|تول/.test(n) ? 'sheer' : /مخمل|سجاد/.test(n) ? 'pile' : '') + '" style="' + (c ? '--c:' + c + ';' : '') + photo + (style || '') + '">' + (plain ? icon(CAT[p.category] || 'stock') : '') + (inner || '') + '</span>';
+    return '<span class="swatch ' + (photo ? 'photo' : plain ? 'plain' : /دانتيل|شيفون|تول/.test(n) ? 'sheer' : /مخمل|سجاد/.test(n) ? 'pile' : '') + '" style="' + (c ? '--c:' + c + ';' : '') + photo + (style || '') + '">' + (plain ? icon(catIcon(p.category)) : '') + (inner || '') + '</span>';
   }
   let ac = null;
   function beep(ok) { if (!opt().sound) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = ok ? 1250 : 240; g.gain.setValueAtTime(0.06, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + (ok ? 0.09 : 0.3)); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + (ok ? 0.1 : 0.32)); } catch (e) { /* بدون صوت */ } }

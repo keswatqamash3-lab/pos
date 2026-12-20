@@ -8,7 +8,8 @@
   const norm = s => digits(String(s || '')).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[ًٌٍَُِّْـ]/g, '').replace(/\s+/g, ' ').trim();
   const hit = (p, q) => { const t = norm(p.name + ' ' + p.sku + ' ' + (p.barcode || '') + ' ' + p.category); return norm(q).split(' ').filter(Boolean).every(w => t.includes(w)); };
   const UNITS = ['متر', 'قطعة', 'طقم', 'كرتون', 'حبة', 'لفة', 'درزن'];
-  const cats = () => [...new Set(['أقمشة', 'أطقم صلاة', 'شراشف صلاة', 'سجاد', 'بوكسات هدايا', 'إكسسوارات'].concat(st().products.map(p => p.category)))];
+  // أقسام المحل نفسها، الأكثر أصنافاً أولاً، وإذا كانت قليلة تنضاف الأقسام المقترحة
+  const cats = () => { const m = {}; st().products.forEach(p => m[p.category] = (m[p.category] || 0) + 1); const l = Object.keys(m).sort((a, b) => m[b] - m[a]); return l.length > 8 ? l : [...new Set(['أقمشة', 'أطقم صلاة', 'شراشف صلاة', 'سجاد', 'بوكسات هدايا', 'إكسسوارات'].concat(l))]; };
   const opts = (l, cur) => l.map(x => '<option' + (x === cur ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
   const whOpts = (l, cur) => l.map(w => '<option value="' + w.id + '"' + (w.id === cur ? ' selected' : '') + '>' + esc(w.name) + '</option>').join('');
   const writable = () => { const r = me().role, a = st().warehouses.filter(w => w.active !== false); return r === 'admin' ? a : r === 'warehouse' ? a.filter(w => !w.branch_id || w.branch_id === me().branch_id) : r === 'branch_manager' ? a.filter(w => w.branch_id === me().branch_id) : []; };
