@@ -240,7 +240,7 @@
     users: () => [],
     async signIn(email, password) {
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) throw fail(/fetch|network/i.test(error.message) ? error : 'الإيميل أو كلمة المرور غير صحيحة');
+      if (error) throw fail(/fetch|network/i.test(error.message) ? error : 'الإيميل أو كلمة المرور غير صحيحة، أو الحساب ما فتحه المالك للحين');
       return enter(data.user);
     },
     async signOut() { leave(); await sb.auth.signOut({ scope: 'local' }); },
