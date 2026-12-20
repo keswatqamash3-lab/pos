@@ -83,15 +83,15 @@
     return B;
   }
   // يوزع المحتوى على صفحات A4 بقياسه الحقيقي، وعناوين الجداول تتكرر في كل صفحة
-  async function sheets(z, detail) {
+  async function layout(list, slim) {
     await Promise.all([400, 500, 600, 700].map(w => document.fonts.load(w + ' 14px Readex', 'تقرير 0123').catch(() => 0)));
     const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-12000px;top:0;width:820px'; host.setAttribute('aria-hidden', 'true'); document.body.appendChild(host);
     const pages = []; let body, page; const over = () => body.scrollHeight > body.clientHeight + 1;
-    const fresh = first => { page = document.createElement('div'); page.className = 'zp'; page.innerHTML = '<div class="zm"></div><div class="zf"></div>'; host.appendChild(page); pages.push(page); body = page.firstChild; if (!first) body.insertAdjacentHTML('beforeend', '<div class="zh"><b>' + esc(branchName(z.sh.branch_id)) + '، ' + esc(z.sh.register_name) + '</b><span>إقفال ' + N(esc(z.sh.no)) + '</span></div>'); };
+    const fresh = first => { page = document.createElement('div'); page.className = 'zp'; page.innerHTML = '<div class="zm"></div><div class="zf"></div>'; host.appendChild(page); pages.push(page); body = page.firstChild; if (!first) body.insertAdjacentHTML('beforeend', '<div class="zh"><b>' + slim[0] + '</b><span>' + slim[1] + '</span></div>'); };
     const el = h => { const t = document.createElement('div'); t.innerHTML = h; const n = [...t.childNodes]; n.forEach(x => body.appendChild(x)); return n; };
     try {
       fresh(true);
-      blocks(z, detail).forEach(b => {
+      list.forEach(b => {
         if (b.nl) fresh(); if (b.h) { const n = el(b.h); if (over()) { n.forEach(x => x.remove()); fresh(); el(b.h); } return; }
         const start = cont => { const [s] = el('<div class="zs"><h4>' + b.t + (cont ? ' <small>تابع</small>' : '') + '</h4><table class="' + b.c + '"><thead><tr>' + b.head.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody></tbody></table></div>'); return s; };
         let s = start(), tb = $('tbody', s); b.rows.forEach((r, i) => { const put = () => { const x = document.createElement('tr'); x.innerHTML = r.map(c => '<td>' + c + '</td>').join(''); tb.appendChild(x); return x; }; const x = put(); if (!over()) return; x.remove(); if (!tb.children.length) s.remove(); fresh(); s = start(i > 0); tb = $('tbody', s); put(); });
@@ -100,13 +100,15 @@
       return host.innerHTML;
     } finally { host.remove(); }
   }
+  const sheets = (z, detail) => layout(blocks(z, detail), [esc(branchName(z.sh.branch_id)) + '، ' + esc(z.sh.register_name), 'إقفال ' + N(esc(z.sh.no))]);
   const docName = z => (z.closed ? 'إقفال الكاشير ' : 'تقرير الوردية ') + z.sh.no + ' ' + localDay(z.closed ? z.sh.closed_at : new Date());
   const pdfOf = async (z, detail) => K.buildPDF(await K.snap(await sheets(z, detail), 2.5), docName(z));
   const note = z => [(z.closed ? 'إقفال الكاشير' : 'تقرير الوردية') + ' ' + z.sh.no, branchName(z.sh.branch_id) + '، ' + dt(z.closed ? z.sh.closed_at : new Date().toISOString()), '', 'صافي المبيعات: ' + money(z.net), 'الشبكة: ' + money(z.card), 'النقد: ' + money(z.cash)].concat(z.other.map(x => x[0] + ': ' + money(x[1])), z.s.cash_expenses ? ['المصروفات: ' + money(z.s.cash_expenses)] : [], z.hand ? ['استلمت الإدارة: ' + money(z.hand)] : [], z.closed ? ['في الدرج آخر اليوم: ' + money(z.sh.counted_cash), 'الفرق: ' + diffTxt(z.diff) + (z.diff ? ' ' + money(Math.abs(z.diff)) : '')] : []).join('\n');
-  function send(z, detail) {
+  function share(title, name, text, make) {
     let last = ''; try { last = localStorage.getItem('kiswa-zwa') || ''; } catch (e) { /* */ }
-    K.shareDoc({ title: 'إرسال الإقفال بالواتساب', name: docName(z), phone: last, anyone: true, note: note(z), make: () => pdfOf(z, detail), sent: v => { try { localStorage.setItem('kiswa-zwa', v); } catch (e) { /* */ } } });
+    K.shareDoc({ title, name, phone: last, anyone: true, note: text, make, sent: v => { try { localStorage.setItem('kiswa-zwa', v); } catch (e) { /* */ } } });
   }
+  const send = (z, detail) => share('إرسال الإقفال بالواتساب', docName(z), note(z), () => pdfOf(z, detail));
   // طابعة الكاشير: ورقة ٨٠ أو ٥٨ مم
   function printRoll(z) {
     const p = opt().paper === '58' ? '58' : '80', L = (a, b, strong) => '<span' + (strong ? ' style="font-weight:700"' : '') + '>' + a + '</span><span class="n"' + (strong ? ' style="font-weight:700"' : '') + '>' + b + '</span>', hr = '<span style="grid-column:1/-1;border-top:1px dotted #000"></span>', sh = z.sh;
@@ -116,13 +118,20 @@
 
   // ---------- عرض التقرير: بعد الإقفال ومن صفحة التقارير ----------
   async function zReport(sh, done) {
-    const z = await ready(sh); let detail = false, turn = 0;
-    const d = modal('<div class="row between zhd"><div class="row" style="flex-wrap:nowrap">' + (done ? '<span class="tick">' + icon('check') + '</span>' : '') + '<div><h2>' + (done ? 'انقفل الكاشير' : z.closed ? 'تقرير الإقفال' : 'تقرير الوردية الحالي') + ' <span class="num">' + esc(sh.no) + '</span></h2><p class="mute small" style="margin:0">' + esc(branchName(sh.branch_id)) + '، ' + esc(sh.register_name) + '، ' + (z.closed ? 'أقفله ' + esc(staffName(sh.closed_by)) + ' ' + dt(sh.closed_at) : 'فتحه ' + esc(staffName(sh.opened_by)) + ' ' + dt(sh.opened_at)) + '</p></div></div><button class="btn sm ghost" data-close>إغلاق</button></div>' +
-      '<div class="zcols rep"><div class="zside"><div class="seg" id="zk"><button data-k="0" class="on">ملخص</button><button data-k="1">مع كل الفواتير والأصناف</button></div><button class="btn pri" data-a="wa">' + icon('wa') + 'إرسال بالواتساب</button><div class="row zacts"><button class="btn" data-a="pdf">' + icon('down') + 'تنزيل PDF</button><button class="btn" data-a="a4">' + icon('print') + 'طباعة A4</button><button class="btn" data-a="roll">' + icon('print') + 'طابعة الكاشير</button></div><div class="zsum">' + sumHtml(z) + '</div></div><div class="zprev" id="zv" aria-label="معاينة التقرير"><div class="empty">جاري تجهيز التقرير…</div></div></div>', { noFocus: true, wide: true }); d.el.firstElementChild.classList.add('zdlg');
+    const z = await ready(sh);
+    paper({ done, title: (done ? 'انقفل الكاشير' : z.closed ? 'تقرير الإقفال' : 'تقرير الوردية الحالي') + ' <span class="num">' + esc(sh.no) + '</span>', sub: esc(branchName(sh.branch_id)) + '، ' + esc(sh.register_name) + '، ' + (z.closed ? 'أقفله ' + esc(staffName(sh.closed_by)) + ' ' + dt(sh.closed_at) : 'فتحه ' + esc(staffName(sh.opened_by)) + ' ' + dt(sh.opened_at)),
+      kinds: ['ملخص', 'مع كل الفواتير والأصناف'], html: k => sheets(z, k), name: docName(z), note: note(z), side: sumHtml(z), roll: () => printRoll(z), wa: 'إرسال الإقفال بالواتساب' });
+  }
+  // نافذة أي تقرير: معاينة الورقة، وإرسالها أو تنزيلها أو طباعتها
+  function paper(o) {
+    let detail = false, turn = 0;
+    const d = modal('<div class="row between zhd"><div class="row" style="flex-wrap:nowrap">' + (o.done ? '<span class="tick">' + icon('check') + '</span>' : '') + '<div><h2>' + o.title + '</h2><p class="mute small" style="margin:0">' + o.sub + '</p></div></div><button class="btn sm ghost" data-close>إغلاق</button></div>' +
+      '<div class="zcols rep"><div class="zside"><div class="seg" id="zk"><button data-k="0" class="on">' + o.kinds[0] + '</button><button data-k="1">' + o.kinds[1] + '</button></div><button class="btn pri" data-a="wa">' + icon('wa') + 'إرسال بالواتساب</button><div class="row zacts"><button class="btn" data-a="pdf">' + icon('down') + 'تنزيل PDF</button><button class="btn" data-a="a4">' + icon('print') + 'طباعة A4</button>' + (o.roll ? '<button class="btn" data-a="roll">' + icon('print') + 'طابعة الكاشير</button>' : '') + '</div><div class="zsum">' + o.side + '</div></div><div class="zprev" id="zv" aria-label="معاينة التقرير"><div class="empty">جاري تجهيز التقرير…</div></div></div>', { noFocus: true, wide: true }); d.el.firstElementChild.classList.add('zdlg');
     const V = $('#zv', d.el); const fit = () => { const w = V.clientWidth; if (w) V.style.setProperty('--k', Math.min(1, w / 794)); }; new ResizeObserver(fit).observe(V);
-    const draw = async () => { const my = ++turn, h = await sheets(z, detail); if (my !== turn || !d.el.isConnected) return; V.innerHTML = h; $$('.zp', V).forEach(p => { const w = document.createElement('div'); w.className = 'zw'; p.replaceWith(w); w.appendChild(p); }); fit(); }; draw();
+    const draw = async () => { const my = ++turn, h = await o.html(detail); if (my !== turn || !d.el.isConnected) return; V.innerHTML = h; $$('.zp', V).forEach(p => { const w = document.createElement('div'); w.className = 'zw'; p.replaceWith(w); w.appendChild(p); }); fit(); }; draw();
     $$('#zk button', d.el).forEach(b => b.onclick = () => { detail = b.dataset.k === '1'; $$('#zk button', d.el).forEach(x => x.classList.toggle('on', x === b)); draw(); });
-    const A = { wa: () => send(z, detail), pdf: async () => { const f = await pdfOf(z, detail); K.saveFile(f); toast('نزل ملف التقرير'); }, a4: async () => K.printHTML(await sheets(z, detail), 'a4'), roll: () => printRoll(z) };
+    const pdf = async k => K.buildPDF(await K.snap(await o.html(k), 2.5), o.name);
+    const A = { wa: () => { const k = detail; share(o.wa, o.name, o.note, () => pdf(k)); }, pdf: async () => { K.saveFile(await pdf(detail)); toast('نزل ملف التقرير'); }, a4: async () => K.printHTML(await o.html(detail), 'a4'), roll: () => o.roll() };
     $$('[data-a]', d.el).forEach(b => b.onclick = async () => { b.disabled = true; try { await A[b.dataset.a](); } catch (e) { console.error(e); toast('تعذر تجهيز التقرير، جرّب مرة ثانية', true); } b.disabled = false; });
   }
 
@@ -131,7 +140,7 @@
   function closings() {
     const l = list(), p = ui.zP, b = ui.zB || '', open = st().shifts.filter(s => s.status === 'open' && K.seesBranch(s.branch_id) && (!b || s.branch_id === b)); const R = l.map(s => { const z = API.shiftSummary(st(), s), P = z.payments, kd = c => (payMethods(true).find(m => m.code === c) || {}).kind; return { s, net: r2(z.sales_total - z.returns_total), cash: r2((P.cash || 0) - (P.refund_cash || 0)), card: add(Object.entries(P), ([k, v]) => kd(k.replace('refund_', '')) === 'card' ? (k.startsWith('refund_') ? -v : v) : 0) }; });
     const H = ['الإقفال', 'الفرع', 'أقفله', 'صافي المبيعات', 'الشبكة', 'النقد', 'الفرق', '']; const n = v => '<span class="num">' + money(v) + '</span>'; const df = add(l, s => s.cash_diff);
-    return K.periodChips(p, x => { ui.zP = x; render(); }) + (K.visibleBranches().length > 1 ? '<div class="row" style="margin:10px 0">' + K.branchSelect('zB', b, true) + '</div>' : '') +
+    return K.periodChips(p, x => { ui.zP = x; render(); }, 1) + (K.visibleBranches().length > 1 ? '<div class="row" style="margin:10px 0">' + K.branchSelect('zB', b, true) + '</div>' : '') +
       '<div class="grid g3" style="margin-top:12px"><div class="card kpi hero"><div class="l">صافي مبيعات الإقفالات</div><div class="v">' + sar(add(R, x => x.net)) + '</div></div><div class="card kpi"><div class="l">عدد الإقفالات</div><div class="v num">' + l.length + '</div></div><div class="card kpi"><div class="l">مجموع الفروقات</div><div class="v ' + (df < 0 ? 'bad' : '') + '">' + sar(df) + '</div></div></div>' +
       (open.length ? '<div class="card" style="margin-top:14px"><h2>مفتوح الحين</h2><div class="zopen">' + open.map(s => { const z = API.shiftSummary(st(), s); return '<div><span><b>' + esc(branchName(s.branch_id)) + '</b><span class="small mute">' + esc(s.register_name) + '، من ' + dt(s.opened_at) + '</span></span><b class="num">' + money(z.sales_total - z.returns_total) + '</b><button class="btn sm" data-zr="' + s.id + '">عرض</button>' + (can('accountant') ? '' : '<button class="btn sm pri" data-zc="' + s.id + '">إقفال</button>') + '</div>'; }).join('') + '</div></div>' : '') +
       '<div class="card" style="margin-top:14px"><h2>الإقفالات السابقة</h2>' + table(H, R.map(x => tr(['<b class="num">' + esc(x.s.no) + '</b><br><span class="small mute">' + dt(x.s.closed_at) + '</span>', esc(branchName(x.s.branch_id)), esc(K.shortName(staffName(x.s.closed_by))), '<b>' + n(x.net) + '</b>', n(x.card), n(x.cash), '<b class="' + diffCls(+x.s.cash_diff) + '">' + diffTxt(+x.s.cash_diff) + (+x.s.cash_diff ? ' ' + n(Math.abs(x.s.cash_diff)) : '') + '</b>', '<div class="row" style="flex-wrap:nowrap"><button class="btn sm" data-zr="' + x.s.id + '">عرض</button><button class="btn sm" data-zs="' + x.s.id + '">' + icon('wa') + 'إرسال</button></div>'], '', H)), { stack: true, empty: 'ما فيه إقفالات في هذي الفترة' }) + '</div>';
@@ -139,5 +148,5 @@
   function closingsBind(m) {
     const S = id => st().shifts.find(s => s.id === id), on = (a, f) => $$('[data-' + a + ']', m).forEach(b => b.onclick = () => f(S(b.dataset[a]))); on('zr', s => zReport(s)); on('zc', s => closeShiftDialog(s)); on('zs', async s => send(await ready(s), false)); const b = $('#zB', m); if (b) b.onchange = () => { ui.zB = b.value; render(); };
   }
-  Object.assign(K, { closeShiftDialog, zReport, closings, closingsBind });
+  Object.assign(K, { paper, layout, closeShiftDialog, zReport, closings, closingsBind });
 })();

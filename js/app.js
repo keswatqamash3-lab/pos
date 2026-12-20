@@ -140,7 +140,8 @@
   // حسب الفترة
   function inPeriod(d, p) { const k = localDay(d); return k >= p.from && k <= p.to; }
   function periodOf(key) {
-    const t = new Date(); const f = new Date();
+    const t = new Date(); const f = new Date(), m = /^(q[1-4]|y)-(\d{4})$/.exec(key);
+    if (m) { const a = m[1] === 'y' ? 0 : (+m[1][1] - 1) * 3, n = m[1] === 'y' ? 12 : 3, P = x => String(x).padStart(2, '0'), end = m[2] + '-' + P(a + n) + '-' + P(new Date(+m[2], a + n, 0).getDate()); return { key, from: m[2] + '-' + P(a + 1) + '-01', to: end > today() ? today() : end }; }
     if (key === 'today') { } else if (key === 'yesterday') { f.setDate(f.getDate() - 1); t.setDate(t.getDate() - 1); }
     else if (key === '7d') f.setDate(f.getDate() - 6);
     else if (key === 'month') f.setDate(1);
@@ -150,14 +151,25 @@
   }
   const PERIODS = [['today', 'اليوم'], ['yesterday', 'أمس'], ['7d', 'آخر ٧ أيام'], ['month', 'هذا الشهر'], ['30d', 'آخر ٣٠ يوم'], ['last', 'الشهر الماضي']];
   async function usePeriod(p, onPick) { if (API.ensure) { try { if (await API.ensure(p.from, () => toast('جاري تحميل الفترة…'))) toast('اكتمل التحميل'); } catch (e) { return toast(e.userMessage || e.message, true); } } onPick(p); }
-  function periodChips(cur, onPick) {
+  const QN = ['الأول', 'الثاني', 'الثالث', 'الرابع'], QM = ['يناير إلى مارس', 'أبريل إلى يونيو', 'يوليو إلى سبتمبر', 'أكتوبر إلى ديسمبر'];
+  const periodName = p => { const m = /^(q[1-4]|y)-(\d{4})$/.exec(p.key); return m ? m[1] === 'y' ? 'سنة ' + m[2] : 'الربع ' + QN[m[1][1] - 1] + ' ' + m[2] : p.key === 'custom' ? 'فترة مخصصة' : (PERIODS.find(x => x[0] === p.key) || [0, ''])[1]; };
+  // الأرباع: صف ثاني تحت الفترات، والسنة تتغير بالأسهم
+  let qYear = 0;
+  function quarterChips(cur, onPick) {
+    const now = +today().slice(0, 4), id = 'q' + Math.random().toString(36).slice(2, 7), m = /-(\d{4})$/.exec(/^(q|y)/.test(cur.key) ? cur.key : ''); if (!qYear) qYear = m ? +m[1] : now;
+    const draw = () => { const b = $('#' + id); if (!b) return; b.innerHTML = '<span class="yr"><button data-y="-1" aria-label="السنة اللي قبل">' + icon('back') + '</button><b class="num">' + qYear + '</b><button data-y="1" aria-label="السنة اللي بعد"' + (qYear >= now ? ' disabled' : '') + '><i>' + icon('back') + '</i></button></span>' + QN.map((n, i) => { const k = 'q' + (i + 1) + '-' + qYear, off = qYear + '-' + String(i * 3 + 1).padStart(2, '0') + '-01' > today(); return '<button class="chip' + (cur.key === k ? ' on' : '') + '" data-k="' + k + '"' + (off ? ' disabled' : '') + ' title="' + QM[i] + '">الربع ' + n + '<small>' + QM[i] + '</small></button>'; }).join('') + '<button class="chip' + (cur.key === 'y-' + qYear ? ' on' : '') + '" data-k="y-' + qYear + '">السنة كاملة<small>' + qYear + '</small></button>';
+      const on = $('.chip.on', b); if (on) { const r = on.getBoundingClientRect(), z = b.getBoundingClientRect(); if (r.left < z.left) b.scrollLeft += r.left - z.left - 12; }
+      $$('[data-y]', b).forEach(x => x.onclick = () => { qYear += +x.dataset.y; draw(); }); $$('.chip', b).forEach(x => x.onclick = () => usePeriod(periodOf(x.dataset.k), onPick)); };
+    setTimeout(draw); return '<div class="chips qchips" id="' + id + '"></div>';
+  }
+  function periodChips(cur, onPick, q) {
     const id = 'p' + Math.random().toString(36).slice(2, 7);
     setTimeout(() => $$('#' + id + ' .chip').forEach(b => b.onclick = () => {
       if (b.dataset.k !== 'custom') return usePeriod(periodOf(b.dataset.k), onPick);
       const d = modal('<h2>فترة مخصصة</h2><div class="grid g2"><label class="f">من<input id="pf" type="date" value="' + cur.from + '" max="' + today() + '"></label><label class="f">إلى<input id="pt" type="date" value="' + cur.to + '" max="' + today() + '"></label></div><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">عرض</button></div>');
       $('#ok', d.el).onclick = () => { const f = $('#pf', d.el).value, t = $('#pt', d.el).value; if (!f || !t || f > t) return toast('تاريخ البداية لازم قبل النهاية', true); d.close(); usePeriod({ key: 'custom', from: f, to: t }, onPick); };
     }));
-    return '<div class="chips" id="' + id + '">' + PERIODS.map(([k, l]) => '<button class="chip' + (cur.key === k ? ' on' : '') + '" data-k="' + k + '">' + l + '</button>').join('') + '<button class="chip' + (cur.key === 'custom' ? ' on' : '') + '" data-k="custom">' + (cur.key === 'custom' ? '<span class="num">' + cur.from + '</span> إلى <span class="num">' + cur.to + '</span>' : 'فترة مخصصة') + '</button></div>';
+    return '<div class="chips" id="' + id + '">' + PERIODS.map(([k, l]) => '<button class="chip' + (cur.key === k ? ' on' : '') + '" data-k="' + k + '">' + l + '</button>').join('') + '<button class="chip' + (cur.key === 'custom' ? ' on' : '') + '" data-k="custom">' + (cur.key === 'custom' ? '<span class="num">' + cur.from + '</span> إلى <span class="num">' + cur.to + '</span>' : 'فترة مخصصة') + '</button></div>' + (q ? quarterChips(cur, onPick) : '');
   }
   function branchSelect(id, cur, withAll) {
     const bs = visibleBranches();
@@ -275,7 +287,7 @@ let g = null;
     const list = allowed(); const want = (location.hash || '').slice(1);
     const v = list.find(n => n[0] === want) ? want : homeView();
     if (App.view && App.view !== v && !App.fromHome) { if (trail[trail.length - 1] === v) trail.pop(); else { trail.push(App.view); if (trail.length > 30) trail.shift(); } } App.fromHome = false;
-    App.view = v; document.body.classList.toggle('posmode', v === 'pos'); const tc = $('meta[name=theme-color]'); if (tc) tc.content = v === 'pos' ? '#36566f' : '#dbe6ef';
+    App.view = v; document.body.classList.toggle('posmode', v === 'pos'); const tc = $('meta[name=theme-color]'); if (tc) tc.content = v === 'pos' ? '#4b6d87' : '#dbe6ef';
     $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v)); const na = $('#nav a.on'); if (na) na.scrollIntoView({ block: 'nearest' });
     $('#side').classList.remove('open');
     render();
@@ -346,7 +358,7 @@ let g = null;
   window.addEventListener('hashchange', () => { if (me() && $('#main')) go(); });
 
   const Views = {};
-  window.K = { navBtns, $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, inPeriod, periodOf, periodChips, branchSelect, toast, modal, run, head, syncBtn, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, hue, catIcon, PAL, beep, csv, exportBtn, drawer, render, Views };
+  window.K = { navBtns, $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, inPeriod, periodOf, periodName, periodChips, branchSelect, toast, modal, run, head, syncBtn, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, hue, catIcon, PAL, beep, csv, exportBtn, drawer, render, Views };
 
   document.addEventListener('DOMContentLoaded', async () => {
     API.onSignedOut = () => { $$('.modal').forEach(m => m.remove()); loginView(); };

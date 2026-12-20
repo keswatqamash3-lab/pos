@@ -104,7 +104,7 @@
     let body;
     if (tab === 'com') {
       const rows = commissions(p); const H = ['الموظف', 'الفرع', 'فواتيره', 'مبيعاته', 'العمولة على', 'النسبة', 'العمولة'];
-      body = periodChips(p, np => { ui.comP = np; render(); }) + '<p class="mute small">البائع يأخذ نسبته من مبيعاته، ومدير الفرع من مبيعات الفرع كلها. المبالغ قبل الضريبة وبعد خصم المرتجعات.</p>' +
+      body = periodChips(p, np => { ui.comP = np; render(); }, 1) + '<p class="mute small">البائع يأخذ نسبته من مبيعاته، ومدير الفرع من مبيعات الفرع كلها. المبالغ قبل الضريبة وبعد خصم المرتجعات.</p>' +
         table(H, rows.map(r => tr(['<b>' + esc(r.s.full_name) + '</b>' + (r.boss ? ' <span class="tag">مدير الفرع</span>' : ''), esc(branchesTxt(r.s)), '<span class="num">' + r.count + '</span>', sar(r.net), sar(r.base) + (r.boss ? '<br><span class="small mute">مبيعات الفرع كلها</span>' : ''), '<span class="num">' + r.s.commission_rate + '٪</span>', '<b>' + sar(r.com) + '</b>'], '', H)), { stack: true, foot: '<tfoot><tr><td colspan="6">إجمالي العمولات</td><td>' + sar(rows.reduce((a, r) => a + r.com, 0)) + '</td></tr></tfoot>' });
     } else {
       const list = st().staff.filter(s => isGlobal() || K.worksIn(s, me().branch_id));
@@ -161,16 +161,17 @@
     const hours = {}; inv.forEach(s => { const h = new Date(s.at).getHours(); hours[h] = (hours[h] || 0) + 1; });
     const net = r2(list.reduce((a, s) => a + (s.kind === 'invoice' ? +s.subtotal : -s.subtotal), 0));
     const cogs = r2(items.reduce((a, i) => a + sign(i) * i.qty * i.unit_cost, 0));
-    const pRows = Object.entries(byP).sort((a, b) => b[1].v - a[1].v);
-    return K.head('التقارير', '', exportBtn('التقارير')) + repTabs('sales') + periodChips(p, np => { ui.rpP = np; render(); }) + '<div class="row" style="margin:10px 0">' + (visibleBranches().length > 1 ? branchSelect('rpB', bid, true) : '') + '</div>' +
+    const R = K.reportData(p, bid); const pRows = Object.entries(byP).sort((a, b) => b[1].v - a[1].v);
+    return K.head('التقارير', '', '<button class="btn pri" id="rpDoc">' + icon('reports') + 'تقرير PDF للإدارة</button>' + exportBtn('التقارير')) + repTabs('sales') + periodChips(p, np => { ui.rpP = np; render(); }, 1) + '<div class="row" style="margin:10px 0">' + (visibleBranches().length > 1 ? branchSelect('rpB', bid, true) : '') + '</div>' +
       '<div class="grid g4"><div class="card kpi hero"><div class="l">صافي المبيعات قبل الضريبة</div><div class="v">' + sar(net) + '</div></div><div class="card kpi"><div class="l">تكلفة البضاعة</div><div class="v">' + sar(cogs) + '</div></div><div class="card kpi"><div class="l">مجمل الربح</div><div class="v">' + sar(net - cogs) + '</div><div class="small mute">هامش ' + (net ? ((net - cogs) / net * 100).toFixed(1) : 0) + '٪</div></div><div class="card kpi"><div class="l">المرتجعات</div><div class="v">' + sar(list.filter(s => s.kind !== 'invoice').reduce((a, s) => a + +s.total, 0)) + '</div></div></div>' +
-      '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>حسب اليوم</h2><div style="margin-top:10px">' + bars(Object.entries(byDay).sort().map(([k, v]) => [K.dshort(k + 'T12:00'), v])) + '</div></div>' +
+      (R.nocost > 0 ? '<p class="small warn" style="margin:12px 0 0">' + K.costNote(R) + '</p>' : '') + '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>حسب اليوم</h2><div style="margin-top:10px">' + bars(Object.entries(byDay).sort().map(([k, v]) => [K.dshort(k + 'T12:00'), v])) + '</div></div>' +
+      '<div class="card"><h2>مبيعات الموظفين</h2><div style="margin-top:10px">' + bars(R.team.map(t => [t.name, t.net])) + '</div></div><div class="card"><h2>طرق الدفع</h2><div style="margin-top:10px">' + bars(R.ways.map(w => [w.name, w.net]), 'g') + '</div></div>' +
       '<div class="card"><h2>حسب الفئة</h2><div style="margin-top:10px">' + bars(Object.entries(byCat).sort((a, b) => b[1] - a[1]), 'g') + '</div></div>' +
       '<div class="card"><h2>حسب الفرع</h2><div style="margin-top:10px">' + bars(visibleBranches().filter(b => !bid || b.id === bid).map(b => [b.name, K.netSales(list.filter(s => s.branch_id === b.id))]).sort((a, b) => b[1] - a[1])) + '</div></div>' +
       '<div class="card"><h2>أوقات الذروة (عدد الفواتير)</h2><div style="margin-top:10px">' + bars(Object.entries(hours).sort((a, b) => a[0] - b[0]).map(([h, c]) => [h + ':00', c, c]), 'g') + '</div></div></div>' +
       '<div class="card" style="margin-top:14px"><h2>الأصناف</h2>' + table(['الصنف', 'الكمية', 'المبيعات', 'التكلفة', 'الربح'], pRows.map(([k, v]) => tr([esc(k), '<span class="num">' + qtyf(v.q) + '</span>', '<span class="num">' + money(v.v) + '</span>', '<span class="num">' + money(v.c) + '</span>', '<span class="num">' + money(v.v / 1.15 - v.c) + '</span>'], '', ['الصنف', 'الكمية', 'المبيعات', 'التكلفة', 'الربح'])), { stack: true }) + '</div>';
   };
-  Views.reports_bind = m => { $$('[data-rt]', m).forEach(b => b.onclick = () => { ui.rpT = b.dataset.rt; render(); }); if (can('cashier') || ui.rpT === 'z') return K.closingsBind(m); const b = $('#rpB', m); if (b) b.onchange = () => { ui.rpB = b.value; render(); }; };
+  Views.reports_bind = m => { $$('[data-rt]', m).forEach(b => b.onclick = () => { ui.rpT = b.dataset.rt; render(); }); if (can('cashier') || ui.rpT === 'z') return K.closingsBind(m); $('#rpDoc', m).onclick = () => K.salesReport(ui.rpP, ui.rpB || ''); const b = $('#rpB', m); if (b) b.onchange = () => { ui.rpB = b.value; render(); }; };
 
   // ================= المحاسبة =================
   Views.accounting = () => {
@@ -216,7 +217,7 @@
     }
     if (note && tab !== 'coa') body = note;
     const TABS = [['tb', 'ميزان المراجعة'], ['pl', 'قائمة الدخل'], ['vat', 'ملخص الضريبة'], ['je', 'القيود اليومية'], ['coa', 'دليل الحسابات']];
-    return K.head('المحاسبة', '', exportBtn('المحاسبة')) + periodChips(p, np => { ui.acP = np; render(); }) + '<div class="tabs" style="margin-top:10px">' + TABS.map(([k, l]) => '<button data-t="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div><div class="card">' + body + '</div>';
+    return K.head('المحاسبة', '', exportBtn('المحاسبة')) + periodChips(p, np => { ui.acP = np; render(); }, 1) + '<div class="tabs" style="margin-top:10px">' + TABS.map(([k, l]) => '<button data-t="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div><div class="card">' + body + '</div>';
   };
   Views.accounting_bind = m => $$('[data-t]', m).forEach(b => b.onclick = () => { ui.acTab = b.dataset.t; render(); });
 
