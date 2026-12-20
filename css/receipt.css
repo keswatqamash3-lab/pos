@@ -1,37 +1,37 @@
 /* الفاتورة: نفس الملف للشاشة وللطباعة. الحراري أسود صافي لأن الطابعة ما تطبع رمادي */
-.rcp{--w:80mm;background:#fff;color:#000;width:var(--w);max-width:100%;margin:0 auto;padding:4mm 4mm 5mm;font:500 12px/1.5 Readex,system-ui,sans-serif;direction:rtl;font-variant-numeric:tabular-nums}
+.rcp{--w:80mm;background:#fff;color:#000;width:var(--w);max-width:100%;margin:0 auto;padding:5mm 4.5mm 6mm;font:400 11.5px/1.55 Readex,system-ui,sans-serif;direction:rtl;font-variant-numeric:tabular-nums}
 .rcp *{box-sizing:border-box}
 .rcp.w58{--w:58mm;padding:3mm 2mm;font-size:10.5px}
-.rcp .logo{display:block;width:62%;margin:0 auto 2mm}
+.rcp .logo{display:block;width:56%;margin:0 auto 2.6mm}.rcp .nm0{font-size:16px;font-weight:600}
 .rcp .c{text-align:center}.rcp .en{direction:ltr;unicode-bidi:isolate}
-.rcp .rwho{line-height:1.6}.rcp .rwho b{display:block;font-size:13.5px}.rcp .rwho>span{font-weight:400}
-.rcp .ttl{margin:3mm 0 2mm;text-align:center;font-weight:700;font-size:14.5px}.rcp .ttl .en{display:block;font-size:10.5px;font-weight:500}
-.rcp .kv{display:grid;grid-template-columns:auto 1fr;gap:1.1mm 3mm}.rcp .kv>:nth-child(even){text-align:end}.rcp .kv>span{font-weight:400}.rcp:not(.a4) .kv{border:1.5px solid #000;border-radius:2.5mm;padding:2mm 3mm}.rcp .kv b{font-weight:600}
-.rcp .its{margin-top:2mm}.rcp .its>div{display:grid;grid-template-columns:1fr auto;gap:.2mm 3mm;padding:2mm 0;border-bottom:1px dashed #000}.rcp .its b{font-weight:600;font-size:12.5px}.rcp .its b:nth-child(2){font-size:13px}.rcp .its>div>span{font-weight:400}.rcp .its>div>:nth-child(even){text-align:end}
+.rcp .rwho{line-height:1.65}.rcp .rwho b{display:block;font-size:12.5px;font-weight:600}.rcp .rwho>span{display:block;font-size:11px}
+.rcp .ttl{margin:3.2mm 0 0;padding-top:2.6mm;border-top:1px solid #000;text-align:center;font-weight:600;font-size:13px}.rcp .ttl .en{display:block;font-size:10.5px;font-weight:500}
+.rcp .kv{display:grid;grid-template-columns:auto 1fr;gap:1.1mm 3mm}.rcp .kv>:nth-child(even){text-align:end}.rcp .kv>span{font-weight:400}.rcp:not(.a4) .kv{padding:2mm 0 2.4mm;border-bottom:1px solid #000;gap:.8mm 3mm}.rcp .kv b{font-weight:500}
+.rcp .its{margin-top:.6mm}.rcp .its>div{display:grid;grid-template-columns:1fr auto;gap:.2mm 3mm;padding:1.9mm 0;border-bottom:1px dotted #000}.rcp .its b{font-weight:500;font-size:12px}.rcp .its>div>span{font-size:11px}.rcp .its>div>span{font-weight:400}.rcp .its>div>:nth-child(even){text-align:end}
 .rcp table{width:100%;border-collapse:collapse;font-size:inherit;margin-top:2.5mm}
 .rcp th{font-size:10.5px;font-weight:600;color:#000;border-block:1px solid #000;padding:1mm 0;text-align:start;white-space:normal}.rcp th:last-child,.rcp td:last-child{text-align:end}
 .rcp td{padding:.6mm 0;border:0;vertical-align:top}.rcp tr.it td{padding-top:1.4mm;font-weight:600}.rcp tbody tr.q td{border-bottom:1px dotted #000;padding-bottom:1.2mm}
 .rcp .sum{display:grid;grid-template-columns:1fr auto;gap:.8mm 3mm;margin-top:2.2mm}.rcp .sum>span:not(.n){font-weight:400}
-.rcp .gt{display:flex;justify-content:space-between;align-items:center;border:2px solid #000;border-radius:2.5mm;padding:1.2mm 3mm;margin:2.5mm 0;font-weight:700;font-size:15px}.rcp .gt b{font-size:22px}
-.rcp .qr{width:34mm;height:34mm;margin:3mm auto 2mm}.rcp .qr.p2{width:42mm;height:42mm}.rcp .qr img,.rcp .qr canvas,.rcp .bc svg{display:block;width:100%;height:100%}
-.rcp .bc{width:46mm;height:8mm;margin:3mm auto 0}.rcp .note{margin-top:2mm}
+.rcp .gt{display:flex;justify-content:space-between;align-items:center;border:solid #000;border-width:1px 0;padding:1.6mm 0;margin:2.4mm 0 2mm;font-weight:500;font-size:13px}.rcp .gt b{font-size:21px;font-weight:600}
+.rcp .qr{width:31mm;height:31mm;margin:4mm auto 2.5mm}.rcp .qr.p2{width:42mm;height:42mm}.rcp .qr img,.rcp .qr canvas,.rcp .bc svg{display:block;width:100%;height:100%}
+.rcp .bc{width:44mm;height:7mm;margin:3.2mm auto 0}.rcp .lg{text-align:center;font-size:10px;margin-top:2.4mm}.rcp .note{margin-top:2mm}
 .rcp .n{direction:ltr;unicode-bidi:isolate}
-.rcp .foot{margin-top:2.5mm;text-align:center;white-space:pre-line;font-weight:400;font-size:11.5px}
+.rcp .foot{margin-top:2.5mm;text-align:center;white-space:pre-line;font-weight:400;font-size:10.5px;line-height:1.7}
 .rcp .demo{border:1.5px solid #000;text-align:center;font-weight:700;padding:1mm;margin-bottom:2mm}
 /* A4 */
 .rcp.a4{--w:210mm;min-height:290mm;padding:16mm 15mm;font-size:13px;display:flex;flex-direction:column}
-.rcp.a4 .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10mm;border-bottom:2px solid #26303a;padding-bottom:6mm}.rcp.a4 .logo{width:58mm;margin:0 0 3mm}
-.rcp.a4 .ttl{border:0;text-align:end;font-size:21px;margin:0 0 3mm;padding:0}.rcp.a4 .ttl span{font-size:12.5px}
+.rcp.a4 .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10mm;border-bottom:1px solid #26303a;padding-bottom:6mm}.rcp.a4 .logo{width:58mm;margin:0 0 3mm}
+.rcp.a4 .ttl{border:0;text-align:end;font-size:20px;font-weight:600;margin:0 0 3mm;padding:0}.rcp.a4 .ttl span{font-size:12.5px}
 .rcp.a4 table{margin-top:8mm}.rcp.a4 th{background:#f0f2f1;border:0;padding:2.4mm 3mm;font-size:12px}.rcp.a4 td{padding:2.6mm 3mm;border-bottom:1px solid #ddd;text-align:start}
 .rcp.a4 .end{display:flex;justify-content:space-between;gap:12mm;margin-top:8mm}.rcp.a4 .end>div:last-child{width:82mm}.rcp.a4 .qr{width:38mm;height:38mm;margin:0}
 .rcp.a4 .foot{margin-top:auto;padding-top:8mm;border-top:1px solid #ddd}
 .rcp td,.rcp th{color:#000}.rcp.w58 .gt{font-size:13px}.rcp .gt>span{white-space:nowrap}
-.rcp:not(.a4) th{background:none}.rcp .gt{flex-wrap:wrap;column-gap:2mm}.rcp .gt>span:last-child{margin-inline-start:auto}.rcp:not(.a4) .gt{font-size:15px}.rcp.w58 .gt{font-size:11.5px}.rcp.w58 .gt b{font-size:17px}
+.rcp:not(.a4) th{background:none}.rcp .gt{flex-wrap:wrap;column-gap:2mm}.rcp .gt>span:last-child{margin-inline-start:auto}.rcp:not(.a4) .gt{font-size:13px}.rcp.w58 .gt{font-size:11.5px}.rcp.w58 .gt b{font-size:17px}
 
 /* ملصقات الباركود */
 .lab{box-sizing:border-box;background:#fff;color:#000;font-family:Readex,system-ui,sans-serif;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:1mm 2mm;width:50mm;height:25mm;direction:rtl;break-after:page;break-inside:avoid;line-height:1.25}
 .lab b{font-size:8.5px;font-weight:600;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.lab .bc{width:100%;height:9mm;margin:.6mm 0 .2mm}.lab .bc svg{width:100%;height:100%;display:block}.lab .n{direction:ltr;unicode-bidi:isolate;font-size:8px;letter-spacing:.4px}.lab strong{font-size:10.5px;font-weight:700}.lab strong .n{font-size:12px;letter-spacing:0}
 .lab.l40x30{width:40mm;height:30mm}.lab.l40x30 .bc{height:11mm}.lab.l58x30{width:58mm;height:30mm}.lab.l58x30 .bc{height:12mm}.lab.l58x30 b{font-size:10px}
 .labs.sheet{width:210mm;display:grid;grid-template-columns:repeat(3,70mm);grid-auto-rows:37mm;direction:rtl}.lab.la4{width:70mm;height:37mm;padding:3mm 6mm;break-after:auto}.lab.la4 .bc{height:13mm}.lab.la4 b{font-size:10.5px}
-.rcp .kv>.n,.rcp .sum>.n{text-align:left}.rcp .sum>span:not(.n) .n{font-weight:400}.rcp.a4 td:nth-child(2){white-space:nowrap}.rcp.w58 .kv{font-size:10px;padding:1.6mm 2mm;column-gap:2mm}.rcp.w58 .its b,.rcp.w58 .its b:nth-child(2){font-size:11px}
-.rcp .co{font-weight:600;font-size:12.5px}.rcp .rwho b{font-size:12.5px}
+.rcp .kv>.n,.rcp .sum>.n{text-align:left}.rcp .sum>span:not(.n) .n{font-weight:400}.rcp.a4 td:nth-child(2){white-space:nowrap}.rcp.w58 .kv{font-size:10px;column-gap:2mm}.rcp.w58 .its b,.rcp.w58 .its b:nth-child(2){font-size:11px}
+.rcp .co{font-weight:500;font-size:11.5px}
