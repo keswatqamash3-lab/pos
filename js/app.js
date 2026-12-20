@@ -278,19 +278,28 @@ document.body.className = ''; const art = '<div class="art"><span class="wordmar
   function shell() {
     const root = $('#root');
 let g = null;
-    root.innerHTML = '<div class="app"><aside class="side" id="side"><a href="#' + allowed()[0][0] + '" aria-label="الرئيسية"><span class="wordmark"></span></a><nav class="nav" id="nav">' +
+    root.innerHTML = '<div class="app"><aside class="side" id="side"><a href="#' + allowed()[0][0] + '" aria-label="الرئيسية"><span class="wordmark"></span></a><nav class="nav" id="nav" aria-label="القائمة الرئيسية"><i class="glide" aria-hidden="true"></i>' +
       allowed().map(n => { const t = n[3] && n[3] !== g ? '<span class="gt">' + n[3] + '</span>' : ''; g = n[3]; return t + '<a href="#' + n[0] + '" data-v="' + n[0] + '"' + (n[0] === 'pos' ? ' class="sell"' : '') + '>' + icon(n[0]) + '<span>' + n[1] + '</span></a>'; }).join('') + '</nav>' + instBtn() + '<div class="who"><span class="av">' + icon('mine') + '</span><div class="wn"><b>' + esc(me().full_name) + '</b>' + ROLE[me().role] + '، ' + esc(me().branch_id ? branchName(me().branch_id) : 'كل الفروع') + '</div>' + (API.live ? '<button class="ib" id="chp" title="تغيير كلمة المرور" aria-label="تغيير كلمة المرور">' + icon('key') + '</button>' : '') + '<button class="ib" id="out" title="' + (API.live ? 'تسجيل الخروج' : 'تبديل المستخدم') + '" aria-label="' + (API.live ? 'تسجيل الخروج' : 'تبديل المستخدم') + '">' + icon('out') + '</button></div></aside><main class="main" id="main"></main></div>';
+    const nv = $('#nav'); nv.onpointerover = e => { const a = e.target.closest('a'); if (a && e.pointerType === 'mouse') glide(a); }; nv.onpointerleave = () => glide();
     $('#out').onclick = async () => { await API.signOut(); location.hash = ''; loginView(); };
     const cp = $('#chp'); if (cp) cp.onclick = passwordDialog;
   }
-  const drawer = on => $('#side').classList.toggle('open', on);
+  const drawer = on => { $('#side').classList.toggle('open', on); glide(null, true); };
+  // الإضاءة تنزلق من عنصر لعنصر مع الماوس، وترجع للصفحة المفتوحة
+  function glide(a, snap) {
+    const n = $('#nav'); if (!n) return; a = a || $('a.on', n); const g = $('.glide', n); if (!a || !a.offsetHeight) { g.style.opacity = 0; return; }
+    if (snap || g.style.opacity !== '1') { g.style.transition = 'none'; requestAnimationFrame(() => requestAnimationFrame(() => { g.style.transition = ''; })); }
+    g.style.transform = 'translateY(' + a.offsetTop + 'px)'; g.style.height = a.offsetHeight + 'px'; g.style.opacity = 1; $$('a', n).forEach(x => x.classList.toggle('hov', x === a));
+  }
+  window.addEventListener('resize', () => glide(null, true));
+  document.addEventListener('keydown', e => { const sd = $('#side'); if (e.key === 'Escape' && sd && sd.classList.contains('open')) sd.classList.remove('open'); });
   document.addEventListener('click', e => { const sd = $('#side'); if (sd && sd.classList.contains('open') && !e.target.closest('#side,#menuBtn,#posMenu')) sd.classList.remove('open'); });
   function go() {
     const list = allowed(); const want = (location.hash || '').slice(1);
     const v = list.find(n => n[0] === want) ? want : homeView();
     if (App.view && App.view !== v && !App.fromHome) { if (trail[trail.length - 1] === v) trail.pop(); else { trail.push(App.view); if (trail.length > 30) trail.shift(); } } App.fromHome = false;
-    App.view = v; document.body.classList.toggle('posmode', v === 'pos'); const tc = $('meta[name=theme-color]'); if (tc) tc.content = v === 'pos' ? '#4b6d87' : '#dbe6ef';
-    $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v)); const na = $('#nav a.on'); if (na) na.scrollIntoView({ block: 'nearest' });
+    App.view = v; document.body.classList.toggle('posmode', v === 'pos'); const tc = $('meta[name=theme-color]'); if (tc) tc.content = '#4b6d87';
+    $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v)); const na = $('#nav a.on'); if (na) na.scrollIntoView({ block: 'nearest' }); glide();
     $('#side').classList.remove('open');
     render();
   }
