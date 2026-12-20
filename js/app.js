@@ -112,7 +112,7 @@
     return st().warehouses.filter(w => w.branch_id === me().branch_id);
   };
   const digits = v => String(v == null ? '' : v).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g, c => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/٫/g, '.');
-  const OPT = { paper: '80', logo: true, legal: 'bottom', addr: true, tel: true, barcode: true, showSales: true, autoprint: false, requireSales: false, requireRef: false, sound: true };
+  const OPT = { paper: '80', logo: true, legal: 'bottom', addr: true, tel: true, barcode: true, showSales: true, autoprint: false, requireRef: false, sound: true };
   const opt = () => Object.assign({}, OPT, (st().settings || {}).options);
   const payMethods = all => (st().payment_methods || []).filter(m => all || m.active).slice().sort((a, b) => a.sort - b.sort);
   const payName = c => ((st() && st().payment_methods || []).find(m => m.code === c) || {}).name || PAY[c] || c;
