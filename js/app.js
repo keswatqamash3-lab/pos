@@ -18,6 +18,8 @@
   const PAY = { cash: 'نقداً', mada: 'مدى', visa: 'فيزا', mastercard: 'ماستركارد', transfer: 'تحويل بنكي', bank: 'بنك', credit: 'آجل' };
   // أيقونات Lucide (ترخيص ISC)
   const I = {
+    eye: '<path d="M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+    eyeoff: '<path d="M9.900 5.200A9.800 9.800 0 0 1 12 5c6.400 0 10 7 10 7a17 17 0 0 1-2.700 3.600"/><path d="M6.600 6.600A16.500 16.500 0 0 0 2 12s3.600 7 10 7a9.700 9.700 0 0 0 5.400-1.600"/><path d="M9.900 9.900a3 3 0 0 0 4.200 4.200"/><path d="m3 3 18 18"/>',
     minus: '<path d="M5 12h14"/>',
     filter: '<path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>',
     all: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/>',
@@ -193,12 +195,18 @@
   const tr = (cells, attrs, heads) => '<tr ' + (attrs || '') + '>' + cells.map((c, i) => '<td' + (heads ? ' data-l="' + esc(heads[i]) + '"' : '') + '>' + c + '</td>').join('') + '</tr>';
 
   // ---------- الدخول ----------
+  const EYE = () => '<button type="button" class="eye" aria-label="إظهار كلمة المرور" aria-pressed="false" title="إظهار كلمة المرور">' + icon('eye') + '</button>';
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.eye'); if (!b) return; e.preventDefault(); const i = b.parentElement.querySelector('input'), on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.innerHTML = icon(on ? 'eyeoff' : 'eye'); b.setAttribute('aria-pressed', on); b.title = on ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'; b.setAttribute('aria-label', b.title); i.focus();
+  });
+  const LASTM = 'kiswa-pos-last-email', lastMail = v => { try { if (v) localStorage.setItem(LASTM, v); return localStorage.getItem(LASTM) || ''; } catch (e) { return ''; } };
   function loginView() {
     const root = $('#root');
 document.body.className = ''; const art = '<div class="art"><span class="wordmark" role="img" aria-label="كسوة قماش"></span></div>';
     if (API.live) {
-      root.innerHTML = '<div class="login">' + art + '<div class="pick"><h1>تسجيل الدخول</h1><form id="lf" class="stack" style="max-width:380px"><label class="f">الإيميل<input id="le" type="email" autocomplete="username" required></label><label class="f">كلمة المرور<input id="lp" type="password" autocomplete="current-password" required></label><button class="btn pri" id="lb">دخول</button></form><div class="row small"><button class="btn sm ghost" id="own" style="padding-inline:0">تفعيل حساب المالك</button><a href="?demo">تجربة ببيانات وهمية</a></div><p class="mute small">نسيت كلمة المرور؟ المالك يعطيك كلمة جديدة من شاشة الموظفين.</p></div></div>';
-      $('#lf').onsubmit = async e => { e.preventDefault(); const b = $('#lb'); b.disabled = true; b.textContent = 'جاري الدخول…'; try { await API.signIn($('#le').value.trim(), $('#lp').value); start(); } catch (x) { toast(x.message, true); b.disabled = false; b.textContent = 'دخول'; } };
+      root.innerHTML = '<div class="login">' + art + '<div class="pick"><h1>تسجيل الدخول</h1><form id="lf" class="stack" style="max-width:380px"><label class="f">الإيميل<input id="le" type="email" dir="ltr" autocomplete="username" placeholder="name@gmail.com" required value="' + esc(lastMail()) + '"></label><label class="f">كلمة المرور<span class="pwf"><input id="lp" type="password" dir="ltr" autocomplete="current-password" required>' + EYE() + '</span></label><button class="btn pri" id="lb">دخول</button></form><div class="row small"><button class="btn sm ghost" id="own" style="padding-inline:0">تفعيل حساب المالك</button><a href="?demo">تجربة ببيانات وهمية</a></div><p class="mute small">نسيت كلمة المرور؟ المالك يعطيك كلمة جديدة من شاشة الموظفين.</p></div></div>';
+      if ($('#le').value) $('#lp').focus();
+      $('#lf').onsubmit = async e => { e.preventDefault(); const b = $('#lb'); b.disabled = true; b.textContent = 'جاري الدخول…'; try { await API.signIn($('#le').value.trim(), $('#lp').value); lastMail($('#le').value.trim()); start(); } catch (x) { toast(x.message, true); b.disabled = false; b.textContent = 'دخول'; } };
       $('#own').onclick = ownerDialog;
       return;
     }
@@ -209,7 +217,7 @@ document.body.className = ''; const art = '<div class="art"><span class="wordmar
   }
 
   function ownerDialog() {
-    const d = modal('<h2>تفعيل حساب المالك</h2><p class="mute small">يشتغل مرة وحدة برمز التفعيل، وأنت تختار كلمة المرور.</p><label class="f">الإيميل<input id="oe" type="email" autocomplete="username"></label><label class="f">رمز التفعيل<input id="ok1" autocomplete="off" dir="ltr"></label><label class="f">اسمك<input id="on"></label><label class="f">كلمة المرور الجديدة (٨ خانات أو أكثر)<input id="op" type="password" autocomplete="new-password"></label><label class="f">أعد كتابة كلمة المرور<input id="op2" type="password" autocomplete="new-password"></label><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">تفعيل</button></div>');
+    const d = modal('<h2>تفعيل حساب المالك</h2><p class="mute small">يشتغل مرة وحدة برمز التفعيل، وأنت تختار كلمة المرور.</p><label class="f">الإيميل<input id="oe" type="email" autocomplete="username"></label><label class="f">رمز التفعيل<input id="ok1" autocomplete="off" dir="ltr"></label><label class="f">اسمك<input id="on"></label><label class="f">كلمة المرور الجديدة (٨ خانات أو أكثر)<span class="pwf"><input id="op" type="password" dir="ltr" autocomplete="new-password">' + EYE() + '</span></label><label class="f">أعد كتابة كلمة المرور<span class="pwf"><input id="op2" type="password" dir="ltr" autocomplete="new-password">' + EYE() + '</span></label><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">تفعيل</button></div>');
     $('#ok', d.el).onclick = async () => {
       const v = id => $('#' + id, d.el).value; if (v('op') !== v('op2')) return toast('كلمتا المرور غير متطابقتين', true);
       $('#ok', d.el).disabled = true;
@@ -218,7 +226,7 @@ document.body.className = ''; const art = '<div class="art"><span class="wordmar
     };
   }
   function passwordDialog() {
-    const d = modal('<h2>تغيير كلمة المرور</h2><label class="f">كلمة المرور الجديدة (٨ خانات أو أكثر)<input id="np" type="password" autocomplete="new-password"></label><label class="f">أعد كتابتها<input id="np2" type="password" autocomplete="new-password"></label><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">حفظ</button></div>');
+    const d = modal('<h2>تغيير كلمة المرور</h2><label class="f">كلمة المرور الجديدة (٨ خانات أو أكثر)<span class="pwf"><input id="np" type="password" dir="ltr" autocomplete="new-password">' + EYE() + '</span></label><label class="f">أعد كتابتها<span class="pwf"><input id="np2" type="password" dir="ltr" autocomplete="new-password">' + EYE() + '</span></label><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">حفظ</button></div>');
     $('#ok', d.el).onclick = async () => {
       const a = $('#np', d.el).value; if (a.length < 8) return toast('كلمة المرور لازم ٨ خانات على الأقل', true); if (a !== $('#np2', d.el).value) return toast('كلمتا المرور غير متطابقتين', true);
       try { await API.changePassword(a); d.close(); toast('تغيرت كلمة المرور'); } catch (x) { toast(x.userMessage || x.message, true); }
