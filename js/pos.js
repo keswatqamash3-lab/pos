@@ -24,7 +24,7 @@
   Views.pos = () => {
     const bid = posBranch(), rg = K.regOf(bid), sh = K.openShiftOf(bid); const held = load('held', []);
     const key = (id, ic, t, title, cls) => '<button class="key' + (cls ? ' ' + cls : '') + '" id="' + id + '" title="' + title + '">' + icon(ic) + '<span>' + t + '</span></button>';
-    return '<div class="posx"><header class="phead"><button class="hbtn" id="posMenu" aria-label="القائمة">' + icon('menu') + '</button><span class="wordmark" role="img" aria-label="كسوة قماش"></span>' +
+    return '<div class="posx"><header class="phead"><button class="hbtn" id="posMenu" aria-label="القائمة">' + icon('menu') + '</button>' + K.navBtns(false, 'hbtn nv') + '<span class="wordmark" role="img" aria-label="كسوة قماش"></span>' +
       '<button class="regb" id="posReg" title="تغيير الكاشير"><span class="sdot' + (sh ? '' : ' off') + '"></span><span><b>' + esc(rg ? rg.name : 'بدون كاشير') + '</b><span>' + esc(branchName(bid)) + '</span></span></button>' +
       '<nav class="dock" aria-label="أدوات الكاشير">' + (sh ? key('posSh', 'shifts', 'الوردية', 'الوردية المفتوحة') + key('posHo', 'handover', 'استلام نقد', 'استلام نقد من الدرج') + key('posEx', 'expenses', 'مصروف', 'تسجيل مصروف من الدرج') : key('openSh', 'shifts', 'فتح الكاشير', 'ابدأ الوردية عشان تبيع', 'gold')) +
       key('heldB', 'hold', 'المعلقة<i class="num" id="kHd" hidden></i>', 'الفواتير المعلقة') + key('retB', 'ret', 'مرتجع', 'مرتجع برقم الفاتورة') + key('lastB', 'invoices', 'الفواتير', 'فواتير الفرع') + '</nav>' + K.syncBtn() +

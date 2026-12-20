@@ -49,7 +49,7 @@
     scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 7v10"/><path d="M12 7v10"/><path d="M17 7v10"/>',
     hold: '<rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/>',
     ret: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/>',
-    back: '<path d="m9 18 6-6-6-6"/>',
+    back: '<path d="m9 18 6-6-6-6"/>', goback: '<path d="M4 12h15"/><path d="m13 6 6 6-6 6"/>', home: '<path d="m3.500 11 8.500-7 8.500 7"/><path d="M5.500 9.500V20h13V9.500"/><path d="M10 20v-5.500h4V20"/>',
     print: '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>',
     wa: '<path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',
@@ -191,7 +191,14 @@
     catch (e) { toast(e.userMessage || e.message || 'صار خطأ', true); throw e; }
     finally { busy[name] = false; document.body.classList.toggle('busy', Object.values(busy).some(Boolean)); }
   }
-  const head = (title, sub, actions) => '<div class="top"><div class="row"><button class="btn menu-btn" id="menuBtn" aria-label="القائمة">' + icon('menu') + '</button><div class="tt"><h1>' + title + '</h1>' + (sub ? '<div class="mute small">' + sub + '</div>' : '') + '</div></div><div class="row">' + syncBtn() + (actions || '') + '</div></div>';
+  // رجوع والرئيسية: في كل صفحة ما عدا الصفحة الأولى. «رجوع» داخل صنف أو فاتورة يطلع للقائمة، وبعدها للصفحة اللي قبل
+  const trail = [];
+  const homeView = () => { const l = allowed(); return (l.find(n => n[0] === (me().role === 'cashier' ? 'pos' : 'dash')) || l[0])[0]; };
+  const navBtns = (sub, cls) => App.view === homeView() && !sub ? '' : '<button class="' + (cls || 'btn bkb') + '" data-nav="back" title="رجوع"' + (cls ? ' aria-label="رجوع"' : '') + '>' + icon('goback') + (cls ? '' : '<span>رجوع</span>') + '</button><button class="' + (cls || 'btn icon hmb') + '" data-nav="home" title="الصفحة الرئيسية" aria-label="الصفحة الرئيسية">' + icon('home') + '</button>';
+  function navBack() { const up = $('#main #bk') || $('#main #pc'); if (up) return up.click(); const l = allowed(); while (trail.length) { const v = trail[trail.length - 1]; if (v !== App.view && l.some(n => n[0] === v)) { location.hash = v; return; } trail.pop(); } navHome(); }
+  function navHome() { trail.length = 0; App.fromHome = true; const h = homeView(); if (App.view === h) go(); else location.hash = h; }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-nav]'); if (b) b.dataset.nav === 'back' ? navBack() : navHome(); });
+  const head = (title, sub, actions) => '<div class="top"><div class="row tl"><button class="btn menu-btn" id="menuBtn" aria-label="القائمة">' + icon('menu') + '</button>' + navBtns(/id="bk"/.test(title) || /id="pc"/.test(actions || '')) + '<div class="tt"><h1>' + title + '</h1>' + (sub ? '<div class="mute small">' + sub + '</div>' : '') + '</div></div><div class="row">' + syncBtn() + (actions || '') + '</div></div>';
   const bars = (rows, cls) => { const max = Math.max(1, ...rows.map(r => r[1])); return rows.length ? '<div class="bars">' + rows.map(r => '<div class="bar ' + (cls || '') + '"><span>' + esc(r[0]) + '</span><span class="t"><i style="width:' + (r[1] / max * 100).toFixed(1) + '%"></i></span><b class="num">' + (r[2] != null ? r[2] : money(r[1])) + '</b></div>').join('') + '</div>' : '<div class="empty">ما فيه بيانات في هذي الفترة</div>'; };
   const table = (headers, rows, opts = {}) => rows.length ? '<div class="scroll"><table class="' + (opts.stack ? 'stk' : '') + '"><thead><tr>' + headers.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody>' + (opts.foot || '') + '</table></div>' : '<div class="empty">' + (opts.empty || 'لا توجد بيانات') + '</div>';
   const tr = (cells, attrs, heads) => '<tr ' + (attrs || '') + '>' + cells.map((c, i) => '<td' + (heads ? ' data-l="' + esc(heads[i]) + '"' : '') + '>' + c + '</td>').join('') + '</tr>';
@@ -266,7 +273,8 @@ let g = null;
   document.addEventListener('click', e => { const sd = $('#side'); if (sd && sd.classList.contains('open') && !e.target.closest('#side,#menuBtn,#posMenu')) sd.classList.remove('open'); });
   function go() {
     const list = allowed(); const want = (location.hash || '').slice(1);
-    const home = list.find(n => n[0] === (me().role === 'cashier' ? 'pos' : 'dash')) || list[0]; const v = list.find(n => n[0] === want) ? want : home[0];
+    const v = list.find(n => n[0] === want) ? want : homeView();
+    if (App.view && App.view !== v && !App.fromHome) { if (trail[trail.length - 1] === v) trail.pop(); else { trail.push(App.view); if (trail.length > 30) trail.shift(); } } App.fromHome = false;
     App.view = v; document.body.classList.toggle('posmode', v === 'pos'); const tc = $('meta[name=theme-color]'); if (tc) tc.content = v === 'pos' ? '#36566f' : '#dbe6ef';
     $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v)); const na = $('#nav a.on'); if (na) na.scrollIntoView({ block: 'nearest' });
     $('#side').classList.remove('open');
@@ -286,7 +294,7 @@ let g = null;
   async function start() {
     if (!me()) return loginView();
     App.ui = Object.assign(App.ui, { posBranch: null, posQ: '', posCat: '' });
-    if (window.K.resetCart) K.resetCart();
+    if (window.K.resetCart) K.resetCart(); trail.length = 0; App.view = null;
     shell(); go();
   }
   // المزامنة: التغيير من أي جهاز يوصل خلال ثواني. لو المستخدم يكتب، ينتظر لين يخلص أو يضغط زر التحديث فوق
@@ -338,7 +346,7 @@ let g = null;
   window.addEventListener('hashchange', () => { if (me() && $('#main')) go(); });
 
   const Views = {};
-  window.K = { $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, inPeriod, periodOf, periodChips, branchSelect, toast, modal, run, head, syncBtn, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, hue, catIcon, PAL, beep, csv, exportBtn, drawer, render, Views };
+  window.K = { navBtns, $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, inPeriod, periodOf, periodChips, branchSelect, toast, modal, run, head, syncBtn, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, hue, catIcon, PAL, beep, csv, exportBtn, drawer, render, Views };
 
   document.addEventListener('DOMContentLoaded', async () => {
     API.onSignedOut = () => { $$('.modal').forEach(m => m.remove()); loginView(); };
