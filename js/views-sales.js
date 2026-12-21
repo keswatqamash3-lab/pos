@@ -8,6 +8,24 @@
   Object.assign(K, { salesIn, netSales });
 
   // ================= لوحة التحكم =================
+  // يحتاج انتباهك: كل بند معه الصفحة اللي ينحل فيها. go: [الشاشة، مفاتيح الحالة]
+  function attention() {
+    const A = [], t = today(), adm = can('admin'), mgr = can('admin', 'branch_manager'), act = st().products.filter(p => p.active), add = (c, n, t1, sub, go, btn) => n && A.push({ c, n, t: t1, sub, go, btn });
+    const rej = st().sales.filter(s => s.zatca_status === 'rejected' && seesBranch(s.branch_id)).length;
+    add('bad', rej, rej === 1 ? 'فاتورة رفضتها هيئة الزكاة' : 'فواتير رفضتها هيئة الزكاة', 'لازم تتصحح وتنرسل من جديد', adm ? ['settings', { seTab: 'zatca' }] : ['invoices', {}], 'راجعها');
+    const old = st().shifts.filter(s => s.status === 'open' && seesBranch(s.branch_id) && localDay(s.opened_at) < t);
+    add('warn', old.length, old.length === 1 ? 'كاشير مفتوح من يوم سابق' : 'كاشيرات مفتوحة من أيام سابقة', old.map(s => esc(branchName(s.branch_id))).join('، ') + '. أقفلها عشان تنضبط أرقام كل يوم', ['shifts', {}], 'الكاشيرات');
+    const wk = localDay(new Date(Date.now() - 6 * 864e5)), dif = st().shifts.filter(s => s.status === 'closed' && seesBranch(s.branch_id) && +s.cash_diff && localDay(s.closed_at) >= wk), short = r2(dif.filter(s => s.cash_diff < 0).reduce((a, s) => a + +s.cash_diff, 0));
+    add(short ? 'bad' : 'warn', dif.length, dif.length === 1 ? 'إقفال فيه فرق في الدرج' : 'إقفالات فيها فرق في الدرج', 'آخر 7 أيام' + (short ? '، الناقص <span class="num">' + money(-short) + '</span> ر.س' : ''), ['reports', { rpT: 'z' }], 'الإقفالات');
+    const ws = K.visibleWarehouses(), low = act.filter(p => ws.some(w => { const q = (st().stock[w.id] || {})[p.id] || 0; return p.min_qty != null ? q <= +p.min_qty : q > 0 && q <= (p.unit === 'متر' ? 10 : 3); })).length;
+    add('warn', low, low === 1 ? 'صنف قرب يخلص' : 'أصناف قربت تخلص', 'حسب الحد الأدنى لكل صنف', ['stock', { stTab: 'items', stF: 'low' }], 'عرضها');
+    if (adm) { const nc = act.filter(p => !(+p.cost > 0)).length; add('info', nc, 'صنف بدون تكلفة', 'بدونها يطلع الربح في التقارير أعلى من الحقيقي', ['stock', { stTab: 'items', stF: 'nocost' }], 'أكملها'); }
+    if (adm) { const z = st().staff.filter(s => s.active && K.SELL.includes(s.role) && !(+s.commission_rate > 0)).length; add('info', z, z === 1 ? 'موظف بدون نسبة عمولة' : 'موظفين بدون نسبة عمولة', 'العمولات تطلع صفر لين تتحدد', ['staff', { sfTab: 'com', rates: 1 }], 'حددها'); }
+    void mgr;
+    ui._att = A.map(x => x.go);
+    if (!A.length) return '<div class="attn ok"><span class="ai">' + icon('check') + '</span><b>كل شيء تمام</b><span class="mute small">ما فيه شيء يحتاج انتباهك الحين</span></div>';
+    return '<div class="card attn"><h2>يحتاج انتباهك</h2><div class="al">' + A.map((x, i) => '<div class="ar ' + x.c + '"><b class="an num">' + x.n + '</b><span><b>' + x.t + '</b><small>' + x.sub + '</small></span><button class="btn sm" data-att="' + i + '">' + x.btn + '</button></div>').join('') + '</div></div>';
+  }
   Views.dash = () => {
     const p = ui.dashP || (ui.dashP = periodOf('today'));
     const list = salesIn(p); const inv = list.filter(s => s.kind === 'invoice');
@@ -19,10 +37,9 @@
     const open = st().shifts.filter(s => s.status === 'open' && seesBranch(s.branch_id));
     const days = []; for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = localDay(d); days.push([k, netSales(st().sales.filter(s => seesBranch(s.branch_id) && localDay(s.at) === k))]); }
     const dmax = Math.max(1, ...days.map(d => d[1]));
-    const low = [];
-    K.visibleWarehouses().forEach(w => st().products.forEach(pr => { const q = (st().stock[w.id] || {})[pr.id] || 0; if (q <= (pr.unit === 'متر' ? 10 : 3)) low.push([w, pr, q]); }));
     const recent = inv.slice().sort((a, b) => b.at < a.at ? -1 : 1).slice(0, 6);
-    return K.head(isGlobal() ? 'نظرة عامة' : branchName(me().branch_id), '', can('admin', 'branch_manager') ? '<a class="btn pri" href="#pos">' + icon('pos') + 'فتح الكاشير</a>' : '') + periodChips(p, np => { ui.dashP = np; render(); }) +
+    const att = attention();
+    return K.head(isGlobal() ? 'نظرة عامة' : branchName(me().branch_id), '', can('admin', 'branch_manager') ? '<a class="btn pri" href="#pos">' + icon('pos') + 'فتح الكاشير</a>' : '') + periodChips(p, np => { ui.dashP = np; render(); }) + att +
       '<div class="grid g4" style="margin-top:12px"><div class="card kpi hero"><div class="l">صافي المبيعات شامل الضريبة</div><div class="v">' + sar(net) + '</div>' + (dl == null ? '' : '<div class="small mute"><span class="dl ' + (dl < 0 ? 'dn' : 'up') + ' num">' + (dl > 0 ? '+' : '') + dl + '%</span> عن ' + (span === 1 ? 'اليوم السابق' : 'الأيام السابقة') + '</div>') + '</div>' +
       '<div class="card kpi"><div class="l">عدد الفواتير</div><div class="v num">' + inv.length + '</div><div class="small mute">متوسط الفاتورة ' + money(inv.length ? net / inv.length : 0) + '</div></div>' +
       '<div class="card kpi"><div class="l">ضريبة القيمة المضافة</div><div class="v">' + sar(vat) + '</div></div>' +
@@ -31,9 +48,13 @@
       '<div class="card"><h2>آخر ٧ أيام</h2><div class="cols">' + days.map(d => '<div class="' + (d[0] === today() ? 'today' : '') + '" title="' + money(d[1]) + '"><span class="cv">' + (d[1] >= 1000 ? (d[1] / 1000).toFixed(1) + ' ألف' : Math.round(d[1])) + '</span><i style="height:' + (d[1] / dmax * 100) + '%"></i><span>' + dshort(d[0] + 'T12:00') + '</span></div>').join('') + '</div></div>' +
       '<div class="card"><h2>طرق الدفع</h2><div style="margin-top:12px">' + bars(Object.entries(pays).map(([k, v]) => [payName(k), r2(v)]).sort((a, b) => b[1] - a[1]), 'g') + '</div></div>' +
       '<div class="card"><h2>آخر الفواتير</h2>' + table(['الفاتورة', 'الفرع', 'الوقت', 'الإجمالي'], recent.map(s => tr(['<b class="num">' + esc(s.no) + '</b>', esc(branchName(s.branch_id)), '<span class="num">' + new Date(s.at).toLocaleTimeString('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit' }) + '</span>', sar(s.total)], 'class="click" data-sale="' + s.id + '"'))) + '</div></div>' +
-      (low.length ? '<div class="card" style="margin-top:14px"><h2>أصناف قربت تخلص (' + low.length + ')</h2>' + table(['الصنف', 'المستودع', 'الرصيد'], low.slice(0, 12).map(([w, pr, q]) => tr([esc(pr.name), esc(w.name), '<b class="num ' + (q <= 0 ? 'bad' : 'warn') + '">' + qtyf(q) + '</b> ' + esc(pr.unit)]))) + '</div>' : '');
+      '';
   };
-  Views.dash_bind = m => $$('[data-sale]', m).forEach(r => r.onclick = () => showReceipt(st().sales.find(s => s.id === r.dataset.sale)));
+  Views.dash_bind = m => {
+    $$('[data-sale]', m).forEach(r => r.onclick = () => showReceipt(st().sales.find(s => s.id === r.dataset.sale)));
+    const G = ui._att || [];
+    $$('[data-att]', m).forEach(b => b.onclick = () => { const [v, k0] = G[+b.dataset.att], k = Object.assign({}, k0), r = k.rates; delete k.rates; Object.assign(ui, k); if (location.hash.slice(1) === v) render(); else location.hash = v; if (r) setTimeout(() => { const x = $('#rates'); if (x) x.click(); }, 300); });
+  };
 
   // ================= الكاشيرات =================
   // ---------- حركة الدرج: استلام الإدارة، إيداع البنك، مسحوبات المالك ----------

@@ -15,15 +15,6 @@ window.SEED = {
 },
 "branches": [
 {
-"id": "1c4606a0-2351-41b5-9fe1-fbf7e3889435",
-"code": "MZN",
-"name": "محل المزيني للأقمشة",
-"city": "الرياض",
-"address": "شارع الإمام الشافعي",
-"phone": "0500000006",
-"active": true
-},
-{
 "id": "c08c15c7-a44c-4bc3-9ca3-2f81b9e54d1f",
 "code": "NRJ",
 "name": "فرع النرجس",
@@ -75,13 +66,6 @@ window.SEED = {
 "code": "MAIN",
 "name": "المستودع الرئيسي",
 "branch_id": null,
-"active": true
-},
-{
-"id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"code": "WH-MZN",
-"name": "مستودع محل المزيني للأقمشة",
-"branch_id": "1c4606a0-2351-41b5-9fe1-fbf7e3889435",
 "active": true
 },
 {
@@ -752,156 +736,6 @@ window.SEED = {
 "warehouse_id": "7c410c47-962e-4ed4-9407-f55882f0dd18",
 "product_id": "de7effd1-5240-4a9e-abcc-aa155408ec8f",
 "qty": 22.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "2a8b95ad-a6b2-4482-a386-62fc3ddfbecc",
-"qty": 108.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "e453ffb8-9699-4078-8d7f-327964652ca7",
-"qty": 127.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "bed8ca12-2caa-4772-b3d6-02515492ef64",
-"qty": 97.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "85c37c4d-0cc2-4b74-8537-aef4062e1545",
-"qty": 95.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "e57fb801-f169-4e7a-a5ef-cef538e5a293",
-"qty": 96.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "e2b1b2ae-6ab6-45ad-8326-e2a199142b95",
-"qty": 92.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "381e65d1-ddb9-44c3-9b13-e95feb9d7150",
-"qty": 107.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "b987387b-66fa-4542-9157-6c844d3c4157",
-"qty": 136.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "b3acf8a6-afc6-47dd-81e9-faa8fbe46128",
-"qty": 139.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "c54ac96e-d6d4-4d6c-b7bb-b9a5942557f8",
-"qty": 104.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "63965bb7-459e-457a-b187-1449de5708b4",
-"qty": 22.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "cf6dc0af-380d-4b3b-8bc4-1a7a2025eb68",
-"qty": 27.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "44decfa0-0e1f-4ed4-97e7-cfa3dbb7ca7f",
-"qty": 25.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "83e264b3-9af5-4101-8d2e-e3cef52848ae",
-"qty": 30.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "844aee89-2e3e-4fa1-85c8-cd1b9b741769",
-"qty": 21.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "43d95f88-60f2-44f0-aee0-df128066d076",
-"qty": 22.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "b1e1555d-4d9d-4e01-9e8e-578629757444",
-"qty": 14.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "4d7e2e03-728c-4f4e-bce9-7300d2391cb3",
-"qty": 12.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "756be08a-053d-45d9-9cc1-5c040ebcd955",
-"qty": 23.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "3524538e-443c-4054-89c5-9c6a86e33a4f",
-"qty": 9.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "660927a1-ba3a-4397-8b49-fc6cf03ddc94",
-"qty": 11.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "e0bca834-97e2-4f18-b993-14f8d35e8c91",
-"qty": 30.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "b1b9b650-87c8-4909-8c49-3cf08f71b3c7",
-"qty": 36.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "35581f60-20fe-4eb7-aa88-081e65589019",
-"qty": 25.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "01455174-eed7-466d-a9d1-fa2c601cffeb",
-"qty": 21.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "351345d9-bbf9-40e4-8508-35a3aa5bf882",
-"qty": 29.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "8f242cc0-8f30-4dab-8f07-8dbae0139785",
-"qty": 32.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "226e0fc7-e5ae-4f21-a35f-864e03a8a45e",
-"qty": 24.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "78bbe74d-48b4-4f62-9140-a26e32e7172c",
-"qty": 25.0
-},
-{
-"warehouse_id": "8e1c8901-1893-4fb9-a3cb-f0220a654512",
-"product_id": "de7effd1-5240-4a9e-abcc-aa155408ec8f",
-"qty": 28.0
 },
 {
 "warehouse_id": "8fff0823-e7fe-4b93-92ea-8424fc05965b",

@@ -46,13 +46,11 @@
     ['mgr.nsm@kiswa.demo', 'مدير فرع النسيم (عينة)', 'branch_manager', 'NSM', 0],
     ['mgr.nrj@kiswa.demo', 'مدير فرع النرجس (عينة)', 'branch_manager', 'NRJ', 0],
     ['mgr.qsm@kiswa.demo', 'مدير فرع القصيم (عينة)', 'branch_manager', 'QSM', 0],
-    ['mgr.mzn@kiswa.demo', 'مدير محل المزيني (عينة)', 'branch_manager', 'MZN', 0],
     ['sales.slm1@kiswa.demo', 'بائع السلام 1 (عينة)', 'salesperson', 'SLM1', 2],
     ['sales.slm2@kiswa.demo', 'بائع السلام 2 (عينة)', 'salesperson', 'SLM2', 2],
     ['sales.nsm@kiswa.demo', 'بائع النسيم (عينة)', 'salesperson', 'NSM', 2],
     ['sales.nrj@kiswa.demo', 'بائع النرجس (عينة)', 'salesperson', 'NRJ', 2],
     ['sales.qsm@kiswa.demo', 'بائع القصيم (عينة)', 'salesperson', 'QSM', 2],
-    ['sales.mzn@kiswa.demo', 'بائع المزيني (عينة)', 'salesperson', 'MZN', 2],
     ['cashier.slm1@kiswa.demo', 'كاشير السلام 1 (عينة)', 'cashier', 'SLM1', 0],
     ['cashier.nsm@kiswa.demo', 'كاشير النسيم (عينة)', 'cashier', 'NSM', 0],
   ];
@@ -433,7 +431,7 @@
     me = owner;
     receive_purchase({ supplier_id: S.suppliers[0].id, warehouse_id: main.id, supplier_invoice_no: 'INV-88214', pay_method: 'credit', items: products.filter(p => p.category === 'أطقم صلاة').map(p => ({ product_id: p.id, qty: 40, unit_cost: p.cost })) }, d0.toISOString());
     receive_purchase({ supplier_id: S.suppliers[1].id, warehouse_id: main.id, supplier_invoice_no: 'F-1207', pay_method: 'bank', items: products.filter(p => p.category === 'أقمشة').slice(0, 4).map(p => ({ product_id: p.id, qty: 200, unit_cost: p.cost })) }, new Date(d0.getTime() + 86400e3).toISOString());
-    const weight = { SLM1: 1.2, SLM2: 0.8, NSM: 1.4, NRJ: 0.9, QSM: 0.7, MZN: 0.6 };
+    const weight = { SLM1: 1.2, SLM2: 0.8, NSM: 1.4, NRJ: 0.9, QSM: 0.7 };
     for (let day = 8; day >= 0; day--) {
       S.branches.forEach(b => {
         const mgr = S.staff.find(s => s.role === 'branch_manager' && s.branch_id === b.id);
