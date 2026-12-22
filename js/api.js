@@ -198,6 +198,7 @@
     bulk_products: (ids, a, v, r) => ({ p_ids: ids, p_action: a, p_value: String(v), p_round: r || 0 }),
     import_products: (r, w, u) => ({ p_rows: r, p_warehouse_id: w, p_update: u !== false }),
     delete_product: id => ({ p_product_id: id }),
+    delete_products: ids => ({ p_ids: ids }),
     change_stock: (w, p, d, n) => ({ p_warehouse_id: w, p_product_id: p, p_delta: d, p_note: n }),
     void_purchase: (id, r) => ({ p_purchase_id: id, p_reason: r }),
     post_sale: p => ({ p_payload: p }),

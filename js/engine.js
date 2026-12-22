@@ -312,6 +312,7 @@
     (v.opening || []).forEach(w => +w.qty && checkQty(o, +w.qty)); const p = Object.assign({ id: uid() }, o); S.products.push(p); const now = new Date().toISOString();
     (v.opening || []).filter(w => +w.qty > 0).forEach(w => { move(now, w.warehouse_id, p.id, +w.qty, 'opening', 'stock_moves', null, p.cost, 'رصيد افتتاحي'); const a = r2(w.qty * p.cost); if (a) journal(now, null, 'manual', null, 'رصيد افتتاحي ' + p.name, [['1200', a, 0], ['3100', 0, a]]); }); return p;
   }
+  function delete_products(ids) { need('admin'); let d = 0, k = 0; (ids || []).forEach(id => { try { delete_product(id); d++; } catch (e) { k++; } }); return { deleted: d, kept: k }; }
   function delete_product(id) { need('admin'); if (S.stock_moves.some(m => m.product_id === id) || S.sale_items.some(m => m.product_id === id)) err('الصنف له حركة سابقة فما ينحذف. أخفه من الكاشير بدل الحذف'); S.products.splice(S.products.findIndex(p => p.id === id), 1); return true; }
   const full_ = (n, c, z) => [n, c, z].map(t => (t || '').trim()).filter(Boolean).join(' ');
   function save_model(v) {
@@ -476,7 +477,7 @@
   }
   function reset() { try { localStorage.removeItem(KEY); } catch (e) { /* */ } fresh(); save(); return S; }
 
-  const OPS = { save_customer, delete_customer, open_register, save_register, delete_register, set_register_staff, add_seller, open_shift, close_shift, add_cash_move, post_sale, return_sale, add_expense, receive_purchase, send_transfer, receive_transfer, adjust_stock, save_row, save_settings, save_method, pay_supplier, save_product, save_model, change_stock_many, bulk_products, import_products, delete_product, change_stock, void_purchase, scan_invoice };
+  const OPS = { save_customer, delete_customer, open_register, save_register, delete_register, set_register_staff, add_seller, open_shift, close_shift, add_cash_move, post_sale, return_sale, add_expense, receive_purchase, send_transfer, receive_transfer, adjust_stock, save_row, save_settings, save_method, pay_supplier, save_product, delete_products, save_model, change_stock_many, bulk_products, import_products, delete_product, change_stock, void_purchase, scan_invoice };
   function call(name, ...args) {
     const snap = JSON.stringify(S);
     try { const r = OPS[name](...args); save(); return r; } catch (e) { S = JSON.parse(snap); throw e; }
