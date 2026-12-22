@@ -15,7 +15,7 @@
   const writable = () => { const r = me().role, a = st().warehouses.filter(w => w.active !== false); return r === 'admin' ? a : r === 'warehouse' ? a.filter(w => !w.branch_id || w.branch_id === me().branch_id) : r === 'branch_manager' ? a.filter(w => w.branch_id === me().branch_id) : []; };
   // خانة «مخزون منتجات الصلاة»: وصول سريع للسجاد والأطقم والشراشف داخل نفس المخزون
   const PRAYER = new Set(['سجاد', 'أطقم صلاة', 'شراشف صلاة']);
-  K.inGroup = p => !ui.stG || (p && PRAYER.has(p.category));
+  K.inGroup = p => !ui.stG || (p && p.active && PRAYER.has(p.category));
   try { if (ui.stG == null) ui.stG = localStorage.getItem('kiswa-pos-stG') || ''; } catch (e) { ui.stG = ''; }
   const grpBar = () => { const n = st().products.filter(p => p.active && PRAYER.has(p.category)).length; return '<div class="grpbar" role="group" aria-label="المجموعة"><button data-g="" class="' + (ui.stG ? '' : 'on') + '">كل المخزون</button><button data-g="prayer" class="' + (ui.stG ? 'on' : '') + '">' + icon('rug') + 'مخزون منتجات الصلاة <span class="num">' + n + '</span></button></div>'; };
   const buyWh = () => me().role === 'accountant' ? st().warehouses.filter(w => w.active !== false) : writable();
