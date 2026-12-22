@@ -185,3 +185,7 @@
 .pic:has(>.swatch.plain) .pcat{display:block}.pic .swatch.plain svg{color:var(--ti)}.v-s .pcat,.v-w .pcat{display:none!important}
 .v-m .prod b{font-size:15px}.v-m .prod .p{font-size:19px}
 .pic .swatch.plain{background:repeating-linear-gradient(0deg,#ffffff33 0 1px,#0000 1px 4px),repeating-linear-gradient(90deg,#32465a0a 0 1px,#0000 1px 4px),var(--t)}.pic .swatch.plain::after{opacity:.45}
+
+.npb{color:var(--brand);border-color:#b9cbd9;background:#f3f7fa}.npb svg{width:18px;height:18px}.npb:hover{background:var(--brand);border-color:var(--brand);color:#fff}
+.empty.blank .btn.pri svg{width:18px;height:18px}
+@media (max-width:1100px){.ptools .npb span{display:none}}
