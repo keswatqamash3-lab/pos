@@ -7,6 +7,8 @@
   const save = (k, v) => { try { localStorage.setItem(key(k), JSON.stringify(v)); } catch (e) { /* مساحة */ } };
   const num = v => { const n = +digits(v).replace(',', '.').replace(/[^\d.]/g, ''); return isFinite(n) ? n : 0; };
   const posBranch = () => { if (!isGlobal()) return me().branch_id; const sv = ui.posBranch || K.savedBranch(); return sv && st().branches.some(b => b.id === sv) ? (ui.posBranch = sv) : (ui.posBranch = ((st().shifts.find(s => s.status === 'open') || {}).branch_id || st().branches[0].id)); };
+  // صنف خاص بفرع: يظهر في كاشير ذاك الفرع فقط
+  const here = p => p.active && (!p.only_branch || p.only_branch === posBranch());
   const whOf = bid => st().warehouses.find(w => w.branch_id === bid && w.active !== false);
   const blank = () => ({ items: [], salesperson_id: '', customer_id: '', customer_name: '', customer_phone: '', note: '' });
   let cart = null, cartOf = null;
@@ -59,7 +61,7 @@
   // الأصناف بعد البحث والقسم والفلترة، ألوان الصنف الواحد ببطاقة واحدة
   function cardsOf(f) {
     const words = norm(ui.posQ).split(/\s+/).filter(Boolean), cat = ui.posCat || '';
-    const list = st().products.filter(p => p.active && (!cat || p.category === cat) && words.every(w => norm(p.name + ' ' + p.sku + ' ' + (p.barcode || '') + ' ' + (p.alt_barcodes || []).join(' ')).includes(w)) && (!f.avail || stockOf(p.id) > 0) && (!f.min || +p.price >= f.min) && (!f.max || +p.price <= f.max) && (!f.colors.length || f.colors.includes((K.hue(p) || [])[0])));
+    const list = st().products.filter(p => here(p) && (!cat || p.category === cat) && words.every(w => norm(p.name + ' ' + p.sku + ' ' + (p.barcode || '') + ' ' + (p.alt_barcodes || []).join(' ')).includes(w)) && (!f.avail || stockOf(p.id) > 0) && (!f.min || +p.price >= f.min) && (!f.max || +p.price <= f.max) && (!f.colors.length || f.colors.includes((K.hue(p) || [])[0])));
     const gm = new Map(); list.forEach(p => { const k = p.model_id || p.id; gm.has(k) ? gm.get(k).push(p) : gm.set(k, [p]); }); const c = [...gm.values()]; if (!f.sort) return c.map((v, i) => [v, i]).sort((x, y) => rank(x[0][0].category) - rank(y[0][0].category) || x[1] - y[1]).map(x => x[0]);
     const lo = v => Math.min(...v.map(x => +x.price)), nm = v => v.length > 1 ? v[0].model_name : v[0].name; const sm = f.sort === 'top' ? soldMap() : null, sold = v => v.reduce((a, x) => a + (sm[x.id] || 0), 0);
     return c.sort(f.sort === 'top' ? (a, b) => sold(b) - sold(a) : f.sort === 'new' ? (a, b) => String(b[0].created_at || '').localeCompare(String(a[0].created_at || '')) : f.sort === 'lo' ? (a, b) => lo(a) - lo(b) : f.sort === 'hi' ? (a, b) => lo(b) - lo(a) : (a, b) => nm(a).localeCompare(nm(b), 'ar'));
@@ -91,7 +93,7 @@
   const calm = () => window.matchMedia('(prefers-reduced-motion:reduce)').matches;
   const put = (el, h) => { if (el._h === h) return false; el._h = h; el.innerHTML = h; return true; };
   function drawGrid(swap) {
-    const cat = ui.posCat || '', act = st().products.filter(p => p.active), g = new Map(); act.forEach(p => { const k = p.category; g.has(k) || g.set(k, new Set()); g.get(k).add(p.model_id || p.id); }); const all = [...g.values()].reduce((a, x) => a + x.size, 0);
+    const cat = ui.posCat || '', act = st().products.filter(here), g = new Map(); act.forEach(p => { const k = p.category; g.has(k) || g.set(k, new Set()); g.get(k).add(p.model_id || p.id); }); const all = [...g.values()].reduce((a, x) => a + x.size, 0);
     if (cat && !g.has(cat)) ui.posCat = '';
     if (put($('#cats'), [['', all]].concat([...g].sort((x, y) => rank(x[0]) - rank(y[0]) || y[1].size - x[1].size).map(([c, x]) => [c, x.size])).map(([x, n]) => '<button class="cat" data-cat="' + esc(x) + '">' + icon(x ? K.catIcon(x) : 'all') + '<span>' + esc(x || 'الكل') + '</span><span class="num">' + n + '</span></button>').join(''))) $$('#cats [data-cat]').forEach(b => b.onclick = () => { ui.posCat = b.dataset.cat; b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm() ? 'auto' : 'smooth' }); drawGrid(true); });
     $$('#cats .cat').forEach(b => { const on = b.dataset.cat === (ui.posCat || ''); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
@@ -123,7 +125,7 @@
     g.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(' + dx * .5 + 'px,' + (dy * .5 - 46) + 'px) scale(.8)', opacity: 1, offset: .5 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.3)', opacity: .2 }], { duration: 380, easing: 'cubic-bezier(.4,0,.5,1)' }).onfinish = () => g.remove(); setTimeout(() => g.remove(), 700);
   }
   function filterDialog() {
-    const D = { colors: F.colors.slice(), min: F.min, max: F.max, avail: F.avail, sort: F.sort }; const cols = new Map(); st().products.forEach(p => { if (!p.active || (ui.posCat && p.category !== ui.posCat)) return; const h = K.hue(p); if (h) cols.set(h[0], h[1]); }); D.colors.forEach(c => cols.has(c) || cols.set(c, ''));
+    const D = { colors: F.colors.slice(), min: F.min, max: F.max, avail: F.avail, sort: F.sort }; const cols = new Map(); st().products.forEach(p => { if (!here(p) || (ui.posCat && p.category !== ui.posCat)) return; const h = K.hue(p); if (h) cols.set(h[0], h[1]); }); D.colors.forEach(c => cols.has(c) || cols.set(c, ''));
     const d = modal('<div class="row between"><h2>فلترة الأصناف</h2><button class="btn sm ghost" data-close>إغلاق</button></div><div class="f">الترتيب<div class="opts">' + SORT.map(x => '<button data-so="' + x[0] + '">' + x[1] + '</button>').join('') + '</div></div>' + (cols.size ? '<div class="f">اللون<div class="opts">' + [...cols].map(([n, h]) => '<button data-co="' + esc(n) + '"><i class="cdot' + (h ? '' : ' none') + '"' + (h ? ' style="background:' + esc(h) + '"' : '') + '></i>' + esc(n) + '</button>').join('') + '</div></div>' : '') +
       '<div class="grid g2"><label class="f">السعر من<input id="fMin" inputmode="decimal" dir="ltr" placeholder="0" value="' + (D.min || '') + '"></label><label class="f">السعر إلى<input id="fMax" inputmode="decimal" dir="ltr" placeholder="بدون حد" value="' + (D.max || '') + '"></label></div><label class="sw"><input type="checkbox" id="fAv"' + (D.avail ? ' checked' : '') + '><span></span>المتوفر في الفرع فقط</label><div class="row between"><button class="btn" id="fRs">مسح الكل</button><button class="btn pri" id="ok" style="min-width:170px"></button></div>', { noFocus: true });
     const draw = () => { $$('[data-so]', d.el).forEach(b => b.classList.toggle('on', b.dataset.so === D.sort)); $$('[data-co]', d.el).forEach(b => b.classList.toggle('on', D.colors.includes(b.dataset.co))); const n = cardsOf(D).length; $('#ok', d.el).innerHTML = n ? 'عرض <span class="num">' + n + '</span> صنف' : 'ما فيه نتائج'; };
@@ -349,7 +351,7 @@
   }
   function scan(v) {
     tap = null;
-    const s = digits(v).trim(); const p = st().products.find(x => x.active && (x.barcode === s || x.sku.toLowerCase() === s.toLowerCase())) || st().products.find(x => x.active && (x.alt_barcodes || []).includes(s)); if (p) { ui.posQ = ''; $('#posQ').value = ''; drawGrid(); add(p, 1); return true; }
+    const s = digits(v).trim(); const p = st().products.find(x => here(x) && (x.barcode === s || x.sku.toLowerCase() === s.toLowerCase())) || st().products.find(x => here(x) && (x.alt_barcodes || []).includes(s)); if (p) { ui.posQ = ''; $('#posQ').value = ''; drawGrid(); add(p, 1); return true; }
     const sale = st().sales.find(x => x.no === s.toUpperCase()); if (sale) { ui.posQ = ''; $('#posQ').value = ''; drawGrid(); K.openSale(sale.id); return true; } return false;
   }
   Views.pos_bind = () => {
