@@ -13,6 +13,11 @@
   const opts = (l, cur) => l.map(x => '<option' + (x === cur ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
   const whOpts = (l, cur) => l.map(w => '<option value="' + w.id + '"' + (w.id === cur ? ' selected' : '') + '>' + esc(w.name) + '</option>').join('');
   const writable = () => { const r = me().role, a = st().warehouses.filter(w => w.active !== false); return r === 'admin' ? a : r === 'warehouse' ? a.filter(w => !w.branch_id || w.branch_id === me().branch_id) : r === 'branch_manager' ? a.filter(w => w.branch_id === me().branch_id) : []; };
+  // خانة «مخزون منتجات الصلاة»: وصول سريع للسجاد والأطقم والشراشف داخل نفس المخزون
+  const PRAYER = new Set(['سجاد', 'أطقم صلاة', 'شراشف صلاة']);
+  K.inGroup = p => !ui.stG || (p && PRAYER.has(p.category));
+  try { if (ui.stG == null) ui.stG = localStorage.getItem('kiswa-pos-stG') || ''; } catch (e) { ui.stG = ''; }
+  const grpBar = () => { const n = st().products.filter(p => p.active && PRAYER.has(p.category)).length; return '<div class="grpbar" role="group" aria-label="المجموعة"><button data-g="" class="' + (ui.stG ? '' : 'on') + '">كل المخزون</button><button data-g="prayer" class="' + (ui.stG ? 'on' : '') + '">' + icon('rug') + 'مخزون منتجات الصلاة <span class="num">' + n + '</span></button></div>'; };
   const buyWh = () => me().role === 'accountant' ? st().warehouses.filter(w => w.active !== false) : writable();
   const qAt = (w, p) => +(st().stock[w] || {})[p] || 0;
   const qOf = (p, wid) => wid === 'all' ? r3(visibleWarehouses().reduce((a, w) => a + qAt(w.id, p.id), 0)) : qAt(wid, p.id);
@@ -41,24 +46,25 @@
       body = K.stock.list();
     } else if (tab === 'all') {
       const H = ['الصنف'].concat(whs.map(w => esc(w.name.replace(/^(ال)?مستودع /, '')))).concat(['الإجمالي']);
-      body = '<div class="card">' + table(H, st().products.map(p => tr(['<b>' + esc(p.name) + '</b>'].concat(whs.map(w => { const q = qAt(w.id, p.id); return '<span class="num ' + (q <= 0 ? 'bad' : '') + '">' + qtyf(q) + '</span>'; })).concat(['<b class="num">' + qtyf(qOf(p, 'all')) + '</b>']), 'class="click" data-pr="' + p.id + '"'))) + '</div>';
+      body = '<div class="card">' + table(H, st().products.filter(K.inGroup).map(p => tr(['<b>' + esc(p.name) + '</b>'].concat(whs.map(w => { const q = qAt(w.id, p.id); return '<span class="num ' + (q <= 0 ? 'bad' : '') + '">' + qtyf(q) + '</span>'; })).concat(['<b class="num">' + qtyf(qOf(p, 'all')) + '</b>']), 'class="click" data-pr="' + p.id + '"'))) + '</div>';
     } else if (tab === 'count') body = countBody();
     else {
-      const wid = ui.stW === 'all' ? whs[0].id : ui.stW; const lz = API.live ? API.lazy('moves', [wid], render) : null; const mv = lz ? lz.data || [] : st().stock_moves.filter(m => m.warehouse_id === wid).slice(-200).reverse(); const H = ['الوقت', 'الصنف', 'الحركة', 'الكمية', 'ملاحظة', 'بواسطة'];
+      const wid = ui.stW === 'all' ? whs[0].id : ui.stW; const lz = API.live ? API.lazy('moves', [wid], render) : null; const mv = (lz ? lz.data || [] : st().stock_moves.filter(m => m.warehouse_id === wid).slice(-200).reverse()).filter(m => K.inGroup(prod(m.product_id))); const H = ['الوقت', 'الصنف', 'الحركة', 'الكمية', 'ملاحظة', 'بواسطة'];
       body = '<div class="card"><p class="mute small" style="margin-top:0">آخر الحركات في ' + esc(whName(wid)) + '</p>' + table(H, mv.map(m => moveRow(m, H, true)), { stack: true, empty: lz && lz.loading ? 'جاري التحميل…' : lz && lz.error ? esc(lz.error) : 'ما فيه حركة' }) + '</div>';
     }
     const TB = [['items', 'الأصناف']].concat(whs.length > 1 ? [['all', 'توزيع الفروع']] : [], writable().length ? [['count', 'الجرد']] : [], [['mv', 'حركة المخزون']]);
     return K.head('المخزون', '', (adm ? '<button class="btn pri" id="newPr">' + icon('plus') + 'صنف جديد</button><button class="btn" id="stIm">استيراد من إكسل</button>' : '') + (buyWh().length ? '<button class="btn" id="stBuy">' + icon('purchases') + 'فاتورة شراء</button>' : '') + '<button class="btn" id="stLb">' + icon('scan') + 'طباعة باركود</button>' + exportBtn('المخزون')) +
-      '<div class="row between"><div class="tabs" style="flex:1;margin:0">' + TB.map(([k, l]) => '<button data-t="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' + (tab === 'all' ? '' : '<select id="stW" style="width:auto;max-width:260px">' + (whs.length > 1 && tab === 'items' ? '<option value="all"' + (ui.stW === 'all' ? ' selected' : '') + '>كل المستودعات</option>' : '') + whOpts(tab === 'count' ? writable() : whs, tab === 'count' ? countWh() : ui.stW) + '</select>') + '</div>' + body.replace(/^<div class="card"/, '<div class="card" style="margin-top:16px"').replace(/^<div class="grid g4"/, '<div class="grid g4" style="margin-top:16px"');
+      grpBar() + '<div class="row between"><div class="tabs" style="flex:1;margin:0">' + TB.map(([k, l]) => '<button data-t="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' + (tab === 'all' ? '' : '<select id="stW" style="width:auto;max-width:260px">' + (whs.length > 1 && tab === 'items' ? '<option value="all"' + (ui.stW === 'all' ? ' selected' : '') + '>كل المستودعات</option>' : '') + whOpts(tab === 'count' ? writable() : whs, tab === 'count' ? countWh() : ui.stW) + '</select>') + '</div>' + body.replace(/^<div class="card"/, '<div class="card" style="margin-top:16px"').replace(/^<div class="grid g4"/, '<div class="grid g4" style="margin-top:16px"');
   };
   const moveRow = (m, H, withName) => tr([dt(m.at)].concat(withName ? ['<b>' + esc(prod(m.product_id).name) + '</b>'] : [esc(whName(m.warehouse_id))], [MOVE[m.move_type] || m.move_type, '<b class="num ' + (m.qty < 0 ? 'bad' : 'ok') + '">' + (m.qty > 0 ? '+' : '') + qtyf(m.qty) + '</b>', esc(m.note || ''), m.created_by ? esc(staffName(m.created_by)) : '']), '', H);
   Views.stock_bind = m => {
     if (ui.ed) return K.stock.editorBind(m); if (ui.it) return K.stock.pageBind(m);
     $$('[data-t]', m).forEach(b => b.onclick = () => { ui.stTab = b.dataset.t; render(); });
+    $$('[data-g]', m).forEach(b => b.onclick = () => { ui.stG = b.dataset.g; ui.stC = ''; try { localStorage.setItem('kiswa-pos-stG', ui.stG); } catch (e) { /* مساحة */ } render(); });
     const W = $('#stW', m); if (W) W.onchange = () => { if (ui.stTab === 'count') { ui.cnt = { w: W.value, q: {} }; } else ui.stW = W.value; render(); };
     if ((ui.stTab || 'items') === 'items') K.stock.listBind(m);
     $$('[data-pr]', m).forEach(r => r.onclick = () => K.productSheet(prod(r.dataset.pr)));
-    const on = (id, f) => { const b = $(id, m); if (b) b.onclick = f; }; on('#newPr', () => K.stock.edit()); on('#stIm', () => K.stock.importDialog()); on('#stBuy', () => newPurchase()); on('#stLb', () => labelsDialog(st().products.filter(p => p.active && p.barcode && (!ui.stC || p.category === ui.stC) && (!ui.stQ || hit(p, ui.stQ))).map(p => ({ p, n: 1 }))));
+    const on = (id, f) => { const b = $(id, m); if (b) b.onclick = f; }; on('#newPr', () => K.stock.edit()); on('#stIm', () => K.stock.importDialog()); on('#stBuy', () => newPurchase()); on('#stLb', () => labelsDialog(st().products.filter(p => p.active && p.barcode && K.inGroup(p) && (!ui.stC || p.category === ui.stC) && (!ui.stQ || hit(p, ui.stQ))).map(p => ({ p, n: 1 }))));
     if (ui.stTab === 'count') bindCount(m);
   };
   const byCode = v => { const s = digits(v).trim().toLowerCase(); return s && st().products.find(p => (p.barcode || '').toLowerCase() === s || p.sku.toLowerCase() === s) || s && st().products.find(p => (p.alt_barcodes || []).includes(s)); };
@@ -87,7 +93,7 @@
   // ---------- الجرد ----------
   const countWh = () => { const w = writable(); if (!ui.cnt || !w.some(x => x.id === ui.cnt.w)) ui.cnt = { w: (w.find(x => x.id === ui.stW) || w[0]).id, q: {} }; return ui.cnt.w; };
   function countBody() {
-    const w = countWh(), c = ui.cnt; const list = st().products.filter(p => p.active || qAt(w, p.id)); const H = ['الصنف', 'في النظام', 'العدد الفعلي', 'الفرق'];
+    const w = countWh(), c = ui.cnt; const list = st().products.filter(p => (p.active || qAt(w, p.id)) && K.inGroup(p)); const H = ['الصنف', 'في النظام', 'العدد الفعلي', 'الفرق'];
     return '<div class="card"><div class="row between"><div class="filters" style="flex:1"><div class="find">' + icon('scan') + '<input id="cq" placeholder="امسح الباركود: كل مسحة تزيد العدد واحد" autocomplete="off"></div></div><span id="cs" class="mute"></span><button class="btn pri" id="cok">حفظ الجرد</button></div><p class="small mute">اكتب العدد الفعلي للأصناف اللي عدّيتها فقط. الفارغ ما يتغير.</p>' + table(H, list.map(p => tr(['<span class="row" style="flex-wrap:nowrap">' + thumb(p, 36) + '<b>' + esc(p.name) + '</b></span>', '<span class="num">' + qtyf(qAt(w, p.id)) + '</span> ' + esc(p.unit), '<input data-c="' + p.id + '" inputmode="decimal" dir="ltr" style="width:110px" value="' + (c.q[p.id] == null ? '' : c.q[p.id]) + '">', '<b class="num" data-d="' + p.id + '"></b>'], 'data-row="' + p.id + '"', H)), { stack: true }) + '</div>';
   }
   function bindCount(m) {

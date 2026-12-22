@@ -55,7 +55,7 @@
   // ================= القائمة =================
   const SORT = { name: 'الاسم', sold: 'الأكثر مبيعاً', qty: 'الأقل كمية', value: 'الأعلى قيمة', last: 'الأحدث إضافة' };
   function pick() {
-    const f = ui.stF || '', w = ui.stW; let l = groups(st().products.filter(p => (!ui.stC || p.category === ui.stC)));
+    const f = ui.stF || '', w = ui.stW; let l = groups(st().products.filter(p => (!ui.stC || p.category === ui.stC) && (!K.inGroup || K.inGroup(p))));
     if (ui.stQ) { const ws = norm(ui.stQ).split(' ').filter(Boolean); l = l.filter(g => { const t = norm(g.v.map(p => p.name + ' ' + p.sku + ' ' + (p.barcode || '') + ' ' + (p.alt_barcodes || []).join(' ') + ' ' + Object.values(p.specs || {}).join(' ')).join(' ') + ' ' + g.p.category); return ws.every(x => t.includes(x)); }); }
     if (f === 'hidden') l = l.filter(g => g.v.some(p => !p.active)); else if (f === 'nocost') l = l.filter(g => g.v.some(p => p.active && !(+p.cost > 0))); else if (f) l = l.filter(g => g.v.some(p => { const q = qOf(p, w); return p.active && (f === 'out' ? q <= 0 : q > 0 && q <= minOf(p)); }));
     const sd = sold30().q; l.forEach(g => { g.q = r3(g.v.reduce((a, p) => a + qOf(p, w), 0)); g.val = r2(g.v.reduce((a, p) => a + Math.max(0, qOf(p, w)) * p.cost, 0)); g.sold = r3(g.v.reduce((a, p) => a + (sd[p.id] || 0), 0)); });
@@ -67,7 +67,7 @@
   const face = (g, n) => swatch(Object.assign({}, g.p, { name: g.name, image_url: photos(g.p)[0] || (g.v.find(p => p.image_url) || {}).image_url, color_hex: g.p.color_hex }), '', 'width:' + (n || 48) + (n ? 'px' : 'px') + ';height:' + (n || 48) + 'px;border-radius:10px;flex:none');
   const sel = () => ui.sel = ui.sel || new Set();
   S.list = () => {
-    const all = st().products, act = all.filter(p => p.active), w = ui.stW, adm = can('admin'); const val = r2(all.reduce((a, p) => a + Math.max(0, qOf(p, w)) * p.cost, 0)), sell = r2(act.reduce((a, p) => a + Math.max(0, qOf(p, w)) * p.price, 0)), pf = profit(sell, val);
+    const all = st().products.filter(p => !K.inGroup || K.inGroup(p)), act = all.filter(p => p.active), w = ui.stW, adm = can('admin'); const val = r2(all.reduce((a, p) => a + Math.max(0, qOf(p, w)) * p.cost, 0)), sell = r2(act.reduce((a, p) => a + Math.max(0, qOf(p, w)) * p.price, 0)), pf = profit(sell, val);
     const low = act.filter(p => { const q = qOf(p, w); return q > 0 && q <= minOf(p); }).length, out = act.filter(p => qOf(p, w) <= 0).length; const l = pick(), sg = adm && !ui.sgHide ? suggestions() : [], cards = ui.stV === 'cards'; const s = sel(); [...s].forEach(k => { if (!l.some(g => g.k === k)) s.delete(k); });
     const FL = [['', 'الكل', groups(all).length], ['low', 'قارب ينفد', low], ['out', 'نفد', out], ['hidden', 'مخفي من الكاشير', all.length - act.length]].concat(adm ? [['nocost', 'بدون تكلفة', groups(act.filter(p => !(+p.cost > 0))).length]] : []); const H = (adm ? ['<input type="checkbox" id="sa" aria-label="تحديد الكل"' + (l.length && s.size === l.length ? ' checked' : '') + '>'] : []).concat(['الصنف', 'الألوان والمقاسات', 'الكمية', 'رأس المال', 'سعر البيع', 'الربح', 'المباع 30 يوم']); const HL = adm ? [''].concat(H.slice(1)) : H;
     const prc = g => g.v.some(p => +p.price) ? '<b class="num">' + span(g.v.filter(p => +p.price), p => +p.price) + '</b>' : '<span class="tag warn">بدون سعر</span>';
