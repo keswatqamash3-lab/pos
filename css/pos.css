@@ -189,3 +189,41 @@
 .npb{color:var(--brand);border-color:#b9cbd9;background:#f3f7fa}.npb svg{width:18px;height:18px}.npb:hover{background:var(--brand);border-color:var(--brand);color:#fff}
 .empty.blank .btn.pri svg{width:18px;height:18px}
 @media (max-width:1100px){.ptools .npb span{display:none}}
+
+/* ===== تصميم الكاشير الجديد: شريط أخف، بطاقات أكثر، سلة أوضح ===== */
+@media (min-width:821px){
+  .phead{min-height:76px;padding-block:10px 12px}
+  .tray{padding:4px;border-radius:17px}
+  .tray .key{min-height:46px;min-width:0;flex-direction:row;gap:7px;padding-inline:12px;font-size:13px;font-weight:500;letter-spacing:0;color:#e9f0f5}
+  .tray .key svg{width:18px;height:18px;opacity:.85}
+  .tray .key:hover{color:#fff}.tray .key:hover svg{opacity:1}
+  .tray .key::after{bottom:3px}
+  .phead .regb{min-height:48px}.phead .regb b{font-size:13.5px}
+  .phead .brand .wordmark{width:148px}
+  .pbody{grid-template-columns:minmax(0,1fr) 440px}
+}
+@media (min-width:1181px) and (max-width:1300px){.pbody{grid-template-columns:minmax(0,1fr) 400px}}
+@media (max-width:1180px) and (min-width:821px){.pbody{grid-template-columns:minmax(0,1fr) 370px}}
+.pbody .v-m{grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:10px}
+.v-m .pic{height:70px;border-radius:13px 13px 0 0}.v-m .prod{border-radius:14px}
+.v-m .pic .swatch.plain svg{display:none}
+.pic .swatch.plain{background:repeating-linear-gradient(115deg,#ffffff38 0 2px,#0000 2px 7px),repeating-linear-gradient(25deg,#32465a12 0 1px,#0000 1px 6px),var(--t,#dfe9f1)}
+.v-m .prod .b{padding:8px 11px 10px;gap:4px}
+.v-m .prod b{font-size:13.5px;font-weight:600;-webkit-line-clamp:1;flex:none}
+.v-m .prod .p{font-size:16.5px}
+.v-m .pcat{font-size:10.5px;padding:2px 7px}
+.cart .line{min-height:64px;padding:10px 16px;border-bottom:1px solid #32465a12}
+.cart .line b{font-size:14.5px;font-weight:600}
+.cart .sum{padding:12px 16px 16px;gap:10px;border-top:1px solid var(--line);background:#f6f9fb}
+.cart .sum .tot{font-size:13px;gap:2px 12px}
+.cart .paybtn{min-height:64px;border-radius:16px}.cart .paybtn .num{font-size:29px}
+@media (max-width:600px){.pbody .v-m{grid-template-columns:repeat(2,minmax(0,1fr))}.v-m .pic{height:64px}}
+
+/* ===== تفاعل سلس للأزرار ===== */
+.prod{transition:transform .22s cubic-bezier(.23,1,.32,1),box-shadow .22s cubic-bezier(.23,1,.32,1)}
+@media (hover:hover){.prod:hover{transform:translateY(-2px)}}
+.prod:has(.hit:active){transform:scale(.97)}
+.cart .line{transition:background .18s}.cart .line:hover{background:#f4f8fb}
+.qty button,.step button{transition:transform .14s cubic-bezier(.23,1,.32,1),background .16s}.qty button:active,.step button:active{transform:scale(.88)}
+.cart .paybtn{transition:transform .16s cubic-bezier(.23,1,.32,1),box-shadow .2s,background .2s}
+@media (hover:hover){.cart .paybtn:not(:disabled):hover{box-shadow:0 14px 26px -14px #32465ab3}}
