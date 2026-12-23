@@ -402,3 +402,35 @@ div.attn.ok{display:flex;align-items:center;gap:10px;padding:12px 16px;border-ra
 @media (max-width:600px){.icards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ic-b{padding:10px 11px 8px}.ic-a{margin:4px -11px 0;padding:2px 4px 0}.ic-qv b{font-size:19px}.ic-t{font-size:14.5px}.ic-go{display:none}.ic-st{font-size:12px;padding:2px 8px}}
 @media (prefers-reduced-motion:reduce){.icard,.ccat{transition:none}.icard:hover{transform:none}}
 .btn.more{display:flex;margin:16px auto 0;min-width:220px}
+/* شريط الفروع */
+.whbar{display:flex;gap:8px;overflow-x:auto;margin-top:14px;padding:2px 2px 4px;scrollbar-width:none;scroll-snap-type:x proximity}
+.whbar::-webkit-scrollbar{display:none}
+.whb{flex:none;scroll-snap-align:start;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:start;min-width:132px;min-height:56px;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;color:var(--ink);transition:background .15s,border-color .15s,box-shadow .2s cubic-bezier(.23,1,.32,1),transform .12s}
+.whb svg{grid-row:1/3;width:20px;height:20px;color:var(--brand2)}
+.whb .whn{font-weight:600;font-size:14.5px;white-space:nowrap}
+.whb .whq{font-size:13px;color:var(--mute)}
+.whb:hover{border-color:var(--line2);box-shadow:0 6px 16px -10px #4a6b8780}
+.whb:active{transform:scale(.97)}
+.whb.on{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 8px 18px -10px #4a6b87b3}.whb.on svg,.whb.on .whq{color:#ffffffd9}
+/* تفاعل البطاقة مع الماوس */
+.ic-m{overflow:hidden}
+.ic-m>.swatch{transition:transform .45s cubic-bezier(.23,1,.32,1)}
+.ic-hv{position:absolute;inset:auto 8px 8px 8px;background:#fdfeffeb;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:12px;padding:8px 10px;box-shadow:0 6px 18px -8px #26303a66;display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;font-size:12.5px;opacity:0;transform:translateY(8px);transition:opacity .18s ease-out,transform .22s cubic-bezier(.23,1,.32,1);pointer-events:none}
+.ic-hv>b{grid-column:1/-1;font-size:12px;color:var(--mute);font-weight:500;margin-bottom:2px}
+.ic-hv span{display:flex;justify-content:space-between;gap:6px;min-width:0}
+.ic-hv i{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.ic-hv span b{font-weight:600}
+.ic-hv .z b{color:var(--bad)}.ic-hv .z i{color:var(--mute)}
+.ic-hv .cur{color:var(--brand);font-weight:600}.ic-hv .cur i{color:var(--brand)}
+.ic-a .ib{transition:color .15s,background .15s,transform .12s}.ic-a .ib:active{transform:scale(.92)}
+.ic-go svg{transition:transform .2s cubic-bezier(.23,1,.32,1)}
+@media (hover:hover) and (pointer:fine){
+ .icard:hover .ic-m>.swatch{transform:scale(1.05)}
+ .icard:hover .ic-hv,.icard:focus-visible .ic-hv{opacity:1;transform:none}
+ .icard:hover .ic-n{opacity:0}
+ .icard:hover .ic-go svg{transform:scaleX(-1) translateX(3px)}
+ .icard:hover .ic-t{color:var(--brand)}
+}
+.ic-n,.ic-t{transition:opacity .15s,color .15s}
+@media (prefers-reduced-motion:reduce){.ic-m>.swatch,.ic-hv,.whb{transition:none}.icard:hover .ic-m>.swatch{transform:none}}
+@media (min-width:900px){.whbar{flex-wrap:wrap;overflow:visible}}

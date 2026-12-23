@@ -39,6 +39,14 @@
   }
 
   // ================= المخزون =================
+  // شريط الفروع: تشوف مخزون أي فرع بضغطة
+  const short = n => String(n || '').replace(/^مستودع\s+/, '').replace(/^فرع\s+/, 'فرع ');
+  function whBar(whs, tab) {
+    if (whs.length < 2) return '';
+    const ps = st().products.filter(p => p.active && K.inGroup(p)), tot = id => ps.reduce((a, p) => a + Math.max(0, +((st().stock[id] || {})[p.id] || 0)), 0);
+    const l = (tab === 'items' ? [['all', 'كل الفروع', ps.reduce((a, p) => a + whs.reduce((b, w) => b + Math.max(0, +((st().stock[w.id] || {})[p.id] || 0)), 0), 0), 'all']] : []).concat(whs.map(w => [w.id, short(w.name), tot(w.id), w.branch_id ? 'pos' : 'stock']));
+    return '<div class="whbar" role="group" aria-label="مخزون الفرع">' + l.map(([id, n, q, ic]) => (on => '<button class="whb' + (on ? ' on' : '') + '" data-wh="' + id + '" aria-pressed="' + on + '">')(ui.stW === id || (tab === 'mv' && ui.stW === 'all' && id === whs[0].id)) + icon(ic) + '<span class="whn">' + esc(n) + '</span><span class="whq num">' + K.qtyf(Math.round(q)) + '</span></button>').join('') + '</div>';
+  }
   function stView() { const whs = visibleWarehouses(); if (!ui.stW || (ui.stW !== 'all' && !whs.some(w => w.id === ui.stW))) ui.stW = whs.length > 1 ? 'all' : whs[0].id; return whs; }
   Views.stock = () => {
     const whs = stView(); if (ui.ed) return K.stock.editor(); if (ui.it) { const h = K.stock.page(); if (h) return h; } const tab = ui.stTab || 'items', adm = can('admin'); let body = '';
@@ -54,13 +62,14 @@
     }
     const TB = [['items', 'الأصناف']].concat(whs.length > 1 ? [['all', 'توزيع الفروع']] : [], writable().length ? [['count', 'الجرد']] : [], [['mv', 'حركة المخزون']]);
     return K.head('المخزون', '', (adm ? '<button class="btn pri" id="newPr">' + icon('plus') + 'صنف جديد</button><button class="btn" id="stIm">استيراد من إكسل</button>' : '') + (buyWh().length ? '<button class="btn" id="stBuy">' + icon('purchases') + 'فاتورة شراء</button>' : '') + '<button class="btn" id="stLb">' + icon('scan') + 'طباعة باركود</button>' + exportBtn('المخزون')) +
-      grpBar() + '<div class="row between"><div class="tabs" style="flex:1;margin:0">' + TB.map(([k, l]) => '<button data-t="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' + (tab === 'all' ? '' : '<select id="stW" style="width:auto;max-width:260px">' + (whs.length > 1 && tab === 'items' ? '<option value="all"' + (ui.stW === 'all' ? ' selected' : '') + '>كل المستودعات</option>' : '') + whOpts(tab === 'count' ? writable() : whs, tab === 'count' ? countWh() : ui.stW) + '</select>') + '</div>' + body.replace(/^<div class="card"/, '<div class="card" style="margin-top:16px"').replace(/^<div class="grid g4"/, '<div class="grid g4" style="margin-top:16px"');
+      grpBar() + '<div class="row between"><div class="tabs" style="flex:1;margin:0">' + TB.map(([k, l]) => '<button data-t="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' + (tab !== 'count' ? '' : '<select id="stW" style="width:auto;max-width:260px">' + (whs.length > 1 && tab === 'items' ? '<option value="all"' + (ui.stW === 'all' ? ' selected' : '') + '>كل المستودعات</option>' : '') + whOpts(tab === 'count' ? writable() : whs, tab === 'count' ? countWh() : ui.stW) + '</select>') + '</div>' + (tab === 'items' || tab === 'mv' ? whBar(whs, tab) : '') + body.replace(/^<div class="card"/, '<div class="card" style="margin-top:16px"').replace(/^<div class="grid g4"/, '<div class="grid g4" style="margin-top:16px"');
   };
   const moveRow = (m, H, withName) => tr([dt(m.at)].concat(withName ? ['<b>' + esc(prod(m.product_id).name) + '</b>'] : [esc(whName(m.warehouse_id))], [MOVE[m.move_type] || m.move_type, '<b class="num ' + (m.qty < 0 ? 'bad' : 'ok') + '">' + (m.qty > 0 ? '+' : '') + qtyf(m.qty) + '</b>', esc(m.note || ''), m.created_by ? esc(staffName(m.created_by)) : '']), '', H);
   Views.stock_bind = m => {
     if (ui.ed) return K.stock.editorBind(m); if (ui.it) return K.stock.pageBind(m);
     $$('[data-t]', m).forEach(b => b.onclick = () => { ui.stTab = b.dataset.t; render(); });
     $$('[data-g]', m).forEach(b => b.onclick = () => { ui.stG = b.dataset.g; ui.stC = ''; try { localStorage.setItem('kiswa-pos-stG', ui.stG); } catch (e) { /* مساحة */ } render(); });
+    $$('[data-wh]', m).forEach(b => b.onclick = () => { ui.stW = b.dataset.wh; ui.stN = 0; App.keepScroll = true; render(); });
     const W = $('#stW', m); if (W) W.onchange = () => { if (ui.stTab === 'count') { ui.cnt = { w: W.value, q: {} }; } else ui.stW = W.value; render(); };
     if ((ui.stTab || 'items') === 'items') K.stock.listBind(m);
     $$('[data-pr]', m).forEach(r => r.onclick = () => K.productSheet(prod(r.dataset.pr)));

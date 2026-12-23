@@ -68,11 +68,18 @@
   const sel = () => ui.sel = ui.sel || new Set();
   // حالة الصنف بكلمة ولون: نفد، قارب ينفد، مخفي، متوفر
   function status(g) { const w = ui.stW, a = g.v.filter(p => p.active); if (!a.length) return ['مخفي', 'hid']; const o = a.filter(p => qOf(p, w) <= 0).length, lw = a.filter(p => { const q = qOf(p, w); return q > 0 && q <= minOf(p); }).length; if (o === a.length) return ['نفد', 'bad']; if (o) return ['نفد ' + o + ' من ' + a.length, 'bad']; if (lw) return [a.length === 1 ? 'قارب ينفد' : 'قارب ينفد ' + lw, 'warn']; return ['متوفر', 'ok']; }
+  // لوحة تطلع لما تمرر الماوس: كمية الصنف في كل فرع
+  const shortW = n => String(n || '').replace(/^مستودع\s+/, '').replace(/^المستودع\s+/, '').replace(/^فرع\s+/, '').split(' - ')[0];
+  function hover(g) {
+    const whs = K.visibleWarehouses(); if (whs.length < 2) return '';
+    return '<div class="ic-hv" aria-hidden="true"><b>الكمية في الفروع</b>' + whs.map(w => { const q = r3(g.v.reduce((a, p) => a + qOf(p, w.id), 0)); return '<span class="' + (q <= 0 ? 'z' : '') + (ui.stW === w.id ? ' cur' : '') + '"><i>' + esc(shortW(w.name)) + '</i><b class="num">' + qtyf(q) + '</b></span>'; }).join('') + '</div>';
+  }
   function card(g, s, adm, prc) {
     const st_ = status(g), img = photos(g.p)[0] || (g.v.find(p => p.image_url) || {}).image_url, on = g.v.some(p => p.active), n = esc(g.name);
     return '<div class="icard' + (s.has(g.k) ? ' picked' : '') + '" role="button" tabindex="0" data-it="' + g.k + '" aria-label="' + n + '">' +
       '<div class="ic-m">' + swatch(Object.assign({}, g.p, { name: g.name, image_url: img }), '', 'width:100%;aspect-ratio:4/3') +
       '<span class="ic-st ' + st_[1] + '">' + st_[0] + '</span>' +
+      hover(g) +
       (adm ? '<label class="ic-ck" title="تحديد"><input type="checkbox" data-sl="' + g.k + '" aria-label="تحديد ' + n + '"' + (s.has(g.k) ? ' checked' : '') + '></label>' : '') +
       (g.v.length > 1 ? '<span class="ic-n">' + count(g) + '</span>' : '') + '</div>' +
       '<div class="ic-b"><b class="ic-t">' + n + '</b>' + (dots(g) || '<span class="small mute">' + esc(g.p.category) + '</span>') +
