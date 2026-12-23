@@ -20,7 +20,9 @@
   const grpBar = () => { const n = st().products.filter(p => p.active && PRAYER.has(p.category)).length; return '<div class="grpbar" role="group" aria-label="المجموعة"><button data-g="" class="' + (ui.stG ? '' : 'on') + '">كل المخزون</button><button data-g="prayer" class="' + (ui.stG ? 'on' : '') + '">' + icon('rug') + 'مخزون منتجات الصلاة <span class="num">' + n + '</span></button></div>'; };
   const buyWh = () => me().role === 'accountant' ? st().warehouses.filter(w => w.active !== false) : writable();
   const qAt = (w, p) => +(st().stock[w] || {})[p] || 0;
-  const qOf = (p, wid) => wid === 'all' ? r3(visibleWarehouses().reduce((a, w) => a + qAt(w.id, p.id), 0)) : qAt(wid, p.id);
+  const isKit = p => !!(p && Array.isArray(p.kit) && p.kit.length);
+  const kitQ = (w, p) => Math.max(0, Math.min(...p.kit.map(c => Math.floor(qAt(w, c.product_id) / (+c.qty || 1)))));
+  const qOf = (p, wid) => isKit(p) ? (wid === 'all' ? visibleWarehouses().reduce((a, w) => a + kitQ(w.id, p), 0) : kitQ(wid, p)) : wid === 'all' ? r3(visibleWarehouses().reduce((a, w) => a + qAt(w.id, p.id), 0)) : qAt(wid, p.id);
   const minOf = p => p.min_qty != null ? +p.min_qty : p.unit === 'متر' ? 10 : 3;
   const state = (p, q) => q <= 0 ? ['نفد', 'bad'] : q <= minOf(p) ? ['قارب ينفد', 'warn'] : ['متوفر', 'ok'];
   const profit = (price, cost) => { const net = r2(price * 100 / (100 + +st().settings.vat_rate)); return { amt: r2(net - cost), pct: net > 0 ? Math.round((net - cost) / net * 100) : 0 }; };

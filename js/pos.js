@@ -21,7 +21,8 @@
   const lineT = i => r2(gross(i) - (i.discount || 0));
   function totals() { let t = 0, v = 0, d = 0, g = 0; getCart().items.forEach(i => { const l = lineT(i); t += l; g += gross(i); v += r2(l * 15 / 115); d += +i.discount || 0; }); return { total: r2(t), vat: r2(v), net: r2(t - v), disc: r2(d), gross: r2(g), count: cart.items.length }; }
   const limit = () => me().role === 'cashier' ? +(st().settings.cashier_max_discount_pct || 0) : 100;
-  const stockOf = id => { const w = whOf(posBranch()); return w ? (st().stock[w.id] || {})[id] || 0 : 0; };
+  // البكج ما له مخزون لحاله: المتوفر منه = أقل عدد تكفيه قطعه في الفرع
+  const stockOf = id => { const w = whOf(posBranch()); if (!w) return 0; const s = st().stock[w.id] || {}, p = K.prod(id); if (p && Array.isArray(p.kit) && p.kit.length) return Math.max(0, Math.min(...p.kit.map(c => Math.floor((+s[c.product_id] || 0) / (+c.qty || 1))))); return s[id] || 0; };
 
   const lastZ = rg => rg && st().shifts.filter(s => s.register_id === rg.id && s.status === 'closed').sort((a, b) => b.closed_at < a.closed_at ? -1 : 1)[0];
   // ---------- الرسم ----------
