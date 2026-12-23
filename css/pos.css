@@ -257,3 +257,6 @@
 .v-m .step .qv,.v-s .step .qv{font-size:13px}
 .v-w .step button{width:30px;height:30px}.v-w .step svg{width:15px;height:15px}
 .v-m .prod b{-webkit-line-clamp:2;min-height:calc(13.5px * 1.55 * 2);line-height:1.55}
+/* ===== عرض المربعات: ٤ بطاقات في الصف ===== */
+@media (min-width:821px){.pbody .v-m{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.v-m .pic{height:92px}.v-m .prod b{font-size:14px}.v-m .prod .p{font-size:17.5px}.v-m .prod .b{padding:10px 12px 12px}}
+@media (min-width:1600px){.pbody .v-m{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}}
