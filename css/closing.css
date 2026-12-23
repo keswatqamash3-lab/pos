@@ -38,3 +38,5 @@
 
 .mx th:not(:first-child){width:100px}.mx th:nth-child(2){width:72px}.mx td,.gd td,.mv td{font-variant-numeric:tabular-nums}.cz th:nth-child(2){width:150px!important}
 .mt th:nth-child(2){width:165px}.cz th:nth-child(n+3){width:84px!important}.zch div span{white-space:nowrap}.zch i{flex:none}
+
+.brs th,.brs td{white-space:nowrap}.brs td:first-child{white-space:normal}.brs th:nth-child(2){width:60px}.brs th:last-child{width:120px}.brs td:last-child{display:flex;align-items:center;gap:8px}.brs tr:last-child td{border-top:1.5px solid #c9d5de}

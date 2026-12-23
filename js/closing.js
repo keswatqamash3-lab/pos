@@ -107,6 +107,36 @@
     let last = ''; try { last = localStorage.getItem('kiswa-zwa') || ''; } catch (e) { /* */ }
     K.shareDoc({ title, name, phone: last, anyone: true, note: text, make, sent: v => { try { localStorage.setItem('kiswa-zwa', v); } catch (e) { /* */ } } });
   }
+  // ---------- تقرير كل الفروع ليوم واحد: صفحة ملخص ثم صفحة لكل إقفال ----------
+  async function allReport(day, shs) {
+    shs = shs.slice().sort((a, b) => branchName(a.branch_id).localeCompare(branchName(b.branch_id), 'ar') || (a.closed_at < b.closed_at ? -1 : 1));
+    if (API.ensure) try { await API.ensure(day); } catch (e) { toast('ما قدرنا نجيب تفاصيل الفواتير، تأكد من الإنترنت', true); }
+    const Z = shs.map(dataOf), T = k => add(Z, z => z[k]), diff = add(Z, z => z.diff), dayTxt = dshort(day + 'T12:00:00');
+    const miss = K.visibleBranches().filter(b => !shs.some(s => s.branch_id === b.id)).map(b => b.name).filter(n => n);
+    const kv = (a, b) => '<div><span>' + a + '</span><b>' + b + '</b></div>';
+    const tile = (t, v, sub, c) => '<div class="' + (c || '') + '"><span>' + t + '</span><b>' + N(money(v)) + '</b><small>' + (sub || '&nbsp;') + '</small></div>';
+    const cover = () => {
+      const max = Math.max(1, ...Z.map(z => z.net));
+      const B = [{ h: '<div class="zb"><img src="img/logo-white.png" alt=""><div class="t"><b>إقفالات كل الفروع</b><span>' + esc(dayTxt) + '</span></div></div><div class="zg"></div><div class="zi">' + kv('اليوم', esc(dayTxt)) + kv('عدد الإقفالات', N(Z.length)) + kv('الفروع', N(new Set(shs.map(s => s.branch_id)).size)) + kv('مجموع الفروقات', '<span class="' + diffCls(diff) + '">' + diffTxt(diff) + (diff ? ' ' + N(money(Math.abs(diff))) : '') + '</span>') + '</div>' },
+        { h: '<div class="zk">' + tile('صافي مبيعات الفروع', T('net'), inv(add(Z, z => z.s.invoices), N), 'a') + tile('الشبكة', T('card'), N(shareOf(T('card'), T('net')).toFixed(0) + '%') + ' من المبيعات') + tile('النقد', T('cash'), N(shareOf(T('cash'), T('net')).toFixed(0) + '%') + ' من المبيعات') + tile('المصروفات', add(Z, z => z.s.cash_expenses)) + '</div>' },
+        { t: 'الفروع', c: 'brs', head: ['الفرع', 'الإقفال', 'الصافي', 'الشبكة', 'النقد', 'الفرق', 'النسبة'], rows: Z.map(z => ['<b>' + esc(branchName(z.sh.branch_id).replace(/^فرع /, '')) + '</b>', N(esc(z.sh.no.replace(/^SH-0*/, ''))), N(money(z.net)), N(money(z.card)), N(money(z.cash)), '<span class="' + diffCls(z.diff) + '">' + diffTxt(z.diff) + (z.diff ? ' ' + N(money(Math.abs(z.diff))) : '') + '</span>', '<div class="zbar"><i style="width:' + (Math.max(0, z.net) / max * 100).toFixed(1) + '%"></i></div>' + N(shareOf(z.net, T('net')).toFixed(0) + '%')]).concat([['<b>المجموع</b>', '', '<b>' + N(money(T('net'))) + '</b>', '<b>' + N(money(T('card'))) + '</b>', '<b>' + N(money(T('cash'))) + '</b>', '<b class="' + diffCls(diff) + '">' + diffTxt(diff) + (diff ? ' ' + N(money(Math.abs(diff))) : '') + '</b>', '']]) }];
+      if (miss.length) B.push({ h: '<div class="zs"><h4>ما أقفلت في هذا اليوم</h4><p>' + miss.map(esc).join('، ') + '</p></div>' });
+      return B;
+    };
+    const html = async detail => { let L = cover(); Z.forEach(z => { const b = blocks(z, detail); b[0] = Object.assign({}, b[0], { nl: 1 }); L = L.concat(b); }); return layout(L, ['إقفالات كل الفروع', esc(dayTxt)]); };
+    const name = 'إقفالات كل الفروع ' + day;
+    const note = ['إقفالات كل الفروع ' + dayTxt, ''].concat(Z.map(z => branchName(z.sh.branch_id) + ': ' + money(z.net) + ' (شبكة ' + money(z.card) + '، نقد ' + money(z.cash) + (z.diff ? '، ' + diffTxt(z.diff) + ' ' + money(Math.abs(z.diff)) : '') + ')'), ['', 'المجموع: ' + money(T('net')), 'الشبكة: ' + money(T('card')), 'النقد: ' + money(T('cash'))], miss.length ? ['', 'ما أقفل: ' + miss.join('، ')] : []).join('\n');
+    const side = '<div class="zl">' + Z.map(z => '<span>' + esc(branchName(z.sh.branch_id)) + '</span>' + N(money(z.net))).join('') + '<b>المجموع</b><b class="n">' + money(T('net')) + '</b></div>';
+    paper({ title: 'إقفالات كل الفروع', sub: esc(dayTxt) + '، ' + Z.length + ' إقفال، كل إقفال في صفحة', kinds: ['ملخص', 'مع كل الفواتير'], html, name, note, side, wa: 'إرسال إقفالات كل الفروع' });
+  }
+  function allDialog() {
+    const g = new Map(); list().forEach(s => { const d = localDay(s.closed_at); if (!g.has(d)) g.set(d, []); g.get(d).push(s); });
+    if (!g.size) return toast('ما فيه إقفالات في هذي الفترة', true);
+    if (g.size === 1) { const [d, l] = [...g][0]; return allReport(d, l); }
+    const days = [...g].sort((a, b) => a[0] < b[0] ? 1 : -1);
+    const m = modal('<div class="row between"><h2>تقرير كل الفروع</h2><button class="btn sm ghost" data-close>إلغاء</button></div><p class="mute" style="margin:0">اختر اليوم، ويطلع ملف واحد: صفحة ملخص وبعدها صفحة لكل فرع.</p><div class="cat-g">' + days.map(([d, l]) => '<button data-dy="' + d + '">' + esc(dshort(d + 'T12:00:00')) + ' <span class="num small mute">' + l.length + ' إقفال</span></button>').join('') + '</div>', { noFocus: true });
+    $$('[data-dy]', m.el).forEach(b => b.onclick = () => { m.close(); allReport(b.dataset.dy, g.get(b.dataset.dy)); });
+  }
   const send = (z, detail) => share('إرسال الإقفال بالواتساب', docName(z), note(z), () => pdfOf(z, detail));
   // طابعة الكاشير: ورقة ٨٠ أو ٥٨ مم
   function printRoll(z) {
@@ -142,10 +172,10 @@
     return K.periodChips(p, x => { ui.zP = x; render(); }, 1) + (K.visibleBranches().length > 1 ? '<div class="row" style="margin:10px 0">' + K.branchSelect('zB', b, true) + '</div>' : '') +
       '<div class="grid g3" style="margin-top:12px"><div class="card kpi hero"><div class="l">صافي مبيعات الإقفالات</div><div class="v">' + sar(add(R, x => x.net)) + '</div></div><div class="card kpi"><div class="l">عدد الإقفالات</div><div class="v num">' + l.length + '</div></div><div class="card kpi"><div class="l">مجموع الفروقات</div><div class="v ' + (df < 0 ? 'bad' : '') + '">' + sar(df) + '</div></div></div>' +
       (open.length ? '<div class="card" style="margin-top:14px"><h2>مفتوح الحين</h2><div class="zopen">' + open.map(s => { const z = API.shiftSummary(st(), s); return '<div><span><b>' + esc(branchName(s.branch_id)) + '</b><span class="small mute">' + esc(s.register_name) + '، من ' + dt(s.opened_at) + '</span></span><b class="num">' + money(z.sales_total - z.returns_total) + '</b><button class="btn sm" data-zr="' + s.id + '">عرض</button>' + (can('accountant') ? '' : '<button class="btn sm pri" data-zc="' + s.id + '">إقفال</button>') + '</div>'; }).join('') + '</div></div>' : '') +
-      '<div class="card" style="margin-top:14px"><h2>الإقفالات السابقة</h2>' + table(H, R.map(x => tr(['<b class="num">' + esc(x.s.no) + '</b><br><span class="small mute">' + dt(x.s.closed_at) + '</span>', esc(branchName(x.s.branch_id)), esc(K.shortName(staffName(x.s.closed_by))), '<b>' + n(x.net) + '</b>', n(x.card), n(x.cash), '<b class="' + diffCls(+x.s.cash_diff) + '">' + diffTxt(+x.s.cash_diff) + (+x.s.cash_diff ? ' ' + n(Math.abs(x.s.cash_diff)) : '') + '</b>', '<div class="row" style="flex-wrap:nowrap"><button class="btn sm" data-zr="' + x.s.id + '">عرض</button><button class="btn sm" data-zs="' + x.s.id + '">' + icon('wa') + 'إرسال</button></div>'], '', H)), { stack: true, empty: 'ما فيه إقفالات في هذي الفترة' }) + '</div>';
+      '<div class="card" style="margin-top:14px"><div class="row between" style="margin-bottom:8px"><h2 style="margin:0">الإقفالات السابقة</h2>' + (l.length && !b ? '<button class="btn sm pri" id="zAll">' + icon('wa') + 'تقرير كل الفروع</button>' : '') + '</div>' + table(H, R.map(x => tr(['<b class="num">' + esc(x.s.no) + '</b><br><span class="small mute">' + dt(x.s.closed_at) + '</span>', esc(branchName(x.s.branch_id)), esc(K.shortName(staffName(x.s.closed_by))), '<b>' + n(x.net) + '</b>', n(x.card), n(x.cash), '<b class="' + diffCls(+x.s.cash_diff) + '">' + diffTxt(+x.s.cash_diff) + (+x.s.cash_diff ? ' ' + n(Math.abs(x.s.cash_diff)) : '') + '</b>', '<div class="row" style="flex-wrap:nowrap"><button class="btn sm" data-zr="' + x.s.id + '">عرض</button><button class="btn sm" data-zs="' + x.s.id + '">' + icon('wa') + 'إرسال</button></div>'], '', H)), { stack: true, empty: 'ما فيه إقفالات في هذي الفترة' }) + '</div>';
   }
   function closingsBind(m) {
-    const S = id => st().shifts.find(s => s.id === id), on = (a, f) => $$('[data-' + a + ']', m).forEach(b => b.onclick = () => f(S(b.dataset[a]))); on('zr', s => zReport(s)); on('zc', s => closeShiftDialog(s)); on('zs', async s => send(await ready(s), false)); const b = $('#zB', m); if (b) b.onchange = () => { ui.zB = b.value; render(); };
+    const S = id => st().shifts.find(s => s.id === id), on = (a, f) => $$('[data-' + a + ']', m).forEach(b => b.onclick = () => f(S(b.dataset[a]))); on('zr', s => zReport(s)); on('zc', s => closeShiftDialog(s)); on('zs', async s => send(await ready(s), false)); const za = $('#zAll', m); if (za) za.onclick = allDialog; const b = $('#zB', m); if (b) b.onchange = () => { ui.zB = b.value; render(); };
   }
   Object.assign(K, { paper, layout, closeShiftDialog, zReport, closings, closingsBind });
 })();
