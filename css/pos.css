@@ -227,3 +227,7 @@
 .qty button,.step button{transition:transform .14s cubic-bezier(.23,1,.32,1),background .16s}.qty button:active,.step button:active{transform:scale(.88)}
 .cart .paybtn{transition:transform .16s cubic-bezier(.23,1,.32,1),box-shadow .2s,background .2s}
 @media (hover:hover){.cart .paybtn:not(:disabled):hover{box-shadow:0 14px 26px -14px #32465ab3}}
+/* زر رجوع واضح في نافذة الدفع */
+.paydlg .pbk{min-height:38px;padding-inline:12px 14px;gap:6px;border:1px solid var(--line);background:#fff;color:#3d5d76;font-weight:600;border-radius:11px}
+.paydlg .pbk svg{width:17px;height:17px}
+@media (hover:hover){.paydlg .pbk:hover{background:#eef3f7;border-color:#b9cad8}}
