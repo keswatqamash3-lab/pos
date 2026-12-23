@@ -281,3 +281,10 @@ html[data-theme=night] .tray .key.gold svg{color:#16191d}
 .cart .line.pic .qty{background:var(--chip);border-radius:99px;padding:2px}
 .cart .line.pic .swatch.plain svg{width:22px;height:22px;padding:0;border-radius:0;background:none;box-shadow:none;opacity:.7}
 .cart .line.pic>.swatch.plain{display:grid;place-items:center}
+/* زر القائمة الوحيد في رأس الكاشير */
+.hnav{padding:0;background:none}
+.hbtn.pmenu{display:inline-flex;align-items:center;gap:9px;width:auto;height:48px;padding-inline:14px 18px;border-radius:15px;color:#fff;font:inherit;font-size:14px;font-weight:600;background:linear-gradient(180deg,#ffffff24,#ffffff0d);box-shadow:inset 0 1px 0 #ffffff2e,inset 0 -1px 0 #00000026,0 0 0 1px #ffffff1a,0 8px 18px -12px #000000a6;transition:transform .16s cubic-bezier(.23,1,.32,1),box-shadow .2s,background .2s}
+.hbtn.pmenu svg{width:20px;height:20px;color:var(--pl,#e6cf9a)}
+@media (hover:hover){.hbtn.pmenu:hover{background:linear-gradient(180deg,#ffffff33,#ffffff14);box-shadow:inset 0 1px 0 #ffffff3d,0 0 0 1px #e6cf9a66,0 10px 22px -12px #000000bf}}
+.hbtn.pmenu:active{transform:scale(.96)}
+@media (max-width:1100px){.hbtn.pmenu span{display:none}.hbtn.pmenu{padding-inline:12px}}
