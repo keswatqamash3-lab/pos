@@ -23,7 +23,8 @@
   const branchStaff = bid => st().staff.filter(s => s.active && worksIn(s, bid) && SELL.includes(s.role)).sort(order);
   const sellers = bid => { const r = regOf(bid), l = r ? staffOf(r.id) : []; return l.length ? l : branchStaff(bid); };
   const short = n => { const w = n.trim().split(/\s+/); return w.slice(0, w[1] === 'عبد' ? 3 : 2).join(' '); };
-  const av = s => '<span class="av" aria-hidden="true">' + esc((s.full_name || '؟').trim()[0]) + '</span>';
+  const pic = s => s && /^(https:\/\/|data:image\/)/.test(s.photo_url || '') ? String(s.photo_url).replace(/[()'"\\\s]/g, '') : '';
+  const av = s => { const u = pic(s); return '<span class="av' + (u ? ' ph' : '') + '" aria-hidden="true"' + (u ? ' style="background-image:url(\'' + esc(u) + '\')"' : '') + '>' + (u ? '' : esc(((s && s.full_name) || '؟').trim()[0])) + '</span>'; };
   Object.assign(K, { regOf, openShiftOf, useReg, sellers, branchStaff, branchesOf, worksIn, SELL, regsOf, staffOf, shortName: short, avatar: av, savedBranch: () => get('branch') });
 
   function openShiftDialog(rid) {

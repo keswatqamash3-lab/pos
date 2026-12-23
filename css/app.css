@@ -444,3 +444,8 @@ div.attn.ok{display:flex;align-items:center;gap:10px;padding:12px 16px;border-ra
 }
 :is(.btn,.chip,.fbtn,.cat,.pick-b,.mini,.seg button,.tabs button,.ib,.key,.cat-g button):focus-visible{outline:2px solid #7fa3c2;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.prod:hover,.prod:has(.hit:active){transform:none}}
+/* صورة الموظف */
+.av.ph{background-size:cover;background-position:center;background-color:var(--chip);color:transparent;box-shadow:0 0 0 1px #0000000f}
+.sph{display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:14px;background:var(--chip)}
+.sph .av{width:64px;height:64px;font-size:24px}
+.spg .av.ph{box-shadow:0 0 0 2px var(--card),0 4px 10px -6px #0006}
