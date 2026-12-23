@@ -37,7 +37,7 @@ html[data-theme=sage] .tray,html[data-theme=sage] .phead .regb{background:#fffff
 /* --- ليلي وذهبي (البرنامج كله داكن) --- */
 html[data-theme=night]{color-scheme:dark;--bg:#121519;--card:#1b1f24;--chip:#242a31;--sand:#242a31;--sel:#262d35;--shell:#1b1f24;--shell2:#171a1f;--line:#2a3038;--line2:#38404a;--ink:#eef1f4;--mute:#98a2ab;--brand:#c8a96a;--brand2:#b4965c;--on-brand:#16191d;--night:#0e1114;--plain:#2a2f36;--plain-ink:#c8a96a;--side:#0e1114;--side-ink:#d9dee3;--line-acc:#c8a96a80;--soft:#1f242a;--gold:#d4b77a;--ok:#5fbf93;--bad:#e07a72;--warn:#e0b25a;--pay:linear-gradient(135deg,#d4b77a,#b8975a)}
 html[data-theme=night] body{background:var(--bg);color:var(--ink)}
-html[data-theme=night] :is(.card,.dlg,.prod,.cart,.cat,.fbtn,.kpi,.tabs,.icard,.facts,.zsum,.pmid,.pnum,.lines,.ch,.sum,.menu,.hsheet,.drawer){background-color:var(--card);color:var(--ink);border-color:var(--line)}
+html[data-theme=night] :is(.card,.dlg,.prod,.cart,.cat,.fbtn,.kpi,.tabs,.icard,.facts,.zsum,.pmid,.pnum,.cart .lines,.cart .ch,.cart .sum,.menu,.hsheet,.drawer){background-color:var(--card);color:var(--ink);border-color:var(--line)}
 html[data-theme=night] .cart .sum{background:#16191e}
 html[data-theme=night] :is(input,select,textarea,.find input,.qty input.v){background:#141820;color:var(--ink);border-color:var(--line2);box-shadow:0 0 0 1px var(--line2)}
 html[data-theme=night] :is(input,textarea)::placeholder{color:#6f7a85}
@@ -98,3 +98,32 @@ html[data-theme=night]{--gold-soft:#2a2416}
 html[data-theme=night] .sl button{background:#242a31;color:var(--ink);border-color:var(--line2)}
 html[data-theme=night] .sl button.on{background:#343c46;color:var(--gold);border-color:var(--gold)}
 html[data-theme=night] .meth .mi{background:#2a3038}
+
+/* ===== ورق التقارير والـ PDF: رأس الصفحة والبطاقات بلون الشكل المختار، والورق يبقى أبيض ===== */
+html[data-theme=graphite]{--pb:#1d1d1f;--pa:#2c2c2e;--pt:#f2f2f4;--pl:#b9a77e;--pbar:#8e8e93;--pv:#e8e8ec}
+html[data-theme=night]{--pb:#14171b;--pa:#b8975a;--pt:#f4f1ea;--pl:#c8a96a;--pbar:#c8a96a;--pv:#262c33}
+html[data-theme=ivory]{--pb:#22304a;--pa:#2f3f5f;--pt:#f3eee5;--pl:#b8955a;--pbar:#8c7a55;--pv:#e9e3d8}
+html[data-theme=sage]{--pb:#45523f;--pa:#56654f;--pt:#eff1ea;--pl:#c9b98a;--pbar:#8a977f;--pv:#e3e6dd}
+/* الشكل الليلي ما يلمس الورق */
+html[data-theme=night] .zp :is(th){background:var(--pt);color:#4b5b68;border:0}
+html[data-theme=night] .zp :is(td){background:transparent;color:#26303a;border-color:#e4ebf0}
+html[data-theme=night] .zp tr:hover td{background:transparent}
+html[data-theme=night] .zp :is(.zk>div:not(.a)){background:var(--pt);color:#26303a}
+html[data-theme=night] .zp a{color:inherit}
+html[data-theme=night] .zp .zs h4{color:#14171b}
+html[data-theme=night] .zp .zk .a,html[data-theme=night] .zp .zk .a *{color:#16191d}
+
+/* ===== القائمة الجانبية: عمق، والشعار داخل لوحة فخمة ===== */
+.side{box-shadow:inset 1px 0 0 #ffffff14,-10px 0 30px -22px #00000080}
+.side>a:first-child{position:relative;display:flex;align-items:center;justify-content:center;margin:0 2px 2px;padding:14px 12px 13px;border-radius:16px;background:linear-gradient(160deg,#ffffff1f,#ffffff08 55%,#00000014);box-shadow:inset 0 1px 0 #ffffff2e,inset 0 -1px 0 #00000026,0 14px 26px -18px #000000b3,0 0 0 1px #ffffff12;overflow:hidden;transition:transform .2s cubic-bezier(.23,1,.32,1),box-shadow .25s}
+.side>a:first-child::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 80% at 85% 0%,#ffffff26,#0000 60%);pointer-events:none}
+.side>a:first-child::after{content:"";position:absolute;inset-inline:22%;bottom:0;height:2px;border-radius:2px;background:linear-gradient(90deg,#0000,var(--pl,#dcc796),#0000);opacity:.85}
+.side>a:first-child .wordmark{margin:0;width:140px;filter:drop-shadow(0 2px 6px #0000004d)}
+@media (hover:hover){.side>a:first-child:hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 #ffffff33,inset 0 -1px 0 #00000026,0 18px 30px -18px #000000cc,0 0 0 1px #ffffff1a}}
+html[data-theme=graphite] .side>a:first-child{background:linear-gradient(160deg,#3a3a3c,#232325 60%,#1a1a1c)}
+html[data-theme=night] .side>a:first-child{background:linear-gradient(160deg,#20252b,#15181c 60%,#101316);box-shadow:inset 0 1px 0 #ffffff14,0 14px 26px -18px #000,0 0 0 1px #c8a96a33}
+/* الفاتورة والملصقات تبقى ورق أبيض وأسود في كل الأشكال */
+html[data-theme=night] :is(.rcp,.lab) :is(th,td,tr){background:transparent;color:#000}
+html[data-theme=night] .rcp th{border-block:1px solid #000}
+html[data-theme=night] :is(.rcp,.lab){color:#000}
+html[data-theme=night] .a4 th{background:#f0f2f1}
