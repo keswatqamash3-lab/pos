@@ -310,8 +310,11 @@ let g = null;
     $('#side').classList.remove('open');
     render();
   }
+  // شكل البرنامج من الإعدادات ← المظهر
+  const THEMES = { blue: '#4b6d87', graphite: '#1d1d1f', night: '#0e1114', ivory: '#22304a', sage: '#45523f' };
+  function applyTheme(t) { t = THEMES[t] ? t : THEMES[(opt() || {}).theme] ? opt().theme : 'blue'; const h = document.documentElement; if (h.getAttribute('data-theme') !== t) h.setAttribute('data-theme', t); try { localStorage.setItem('kiswa-theme', t); } catch (e) { /* */ } const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = THEMES[t]; }
   async function render() {
-    const main = $('#main'); if (!main) return;
+    const main = $('#main'); try { applyTheme(); } catch (e) { /* */ } if (!main) return;
     const sy = window.scrollY;
     try { main.innerHTML = (API.live || App.view === 'pos' ? '' : '<div class="demo-bar">نسخة تجربة ببيانات وهمية. ' + (window.KISWA_CONFIG.supabaseUrl ? '<a href="./">الدخول للنظام الحقيقي</a> ' : '') + '<button class="btn sm" id="rst">إرجاع البيانات للبداية</button></div>') + Views[App.view](); }
     catch (e) { console.error(e); main.innerHTML = '<div class="card bad">صار خطأ في عرض الصفحة: ' + esc(e.message) + '</div>'; }
@@ -377,7 +380,7 @@ let g = null;
   window.addEventListener('hashchange', () => { if (me() && $('#main')) go(); });
 
   const Views = {};
-  window.K = { navBtns, $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, inPeriod, periodOf, periodName, periodChips, branchSelect, toast, modal, run, head, syncBtn, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, hue, catIcon, PAL, beep, csv, exportBtn, drawer, render, Views };
+  window.K = { applyTheme, navBtns, $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, inPeriod, periodOf, periodName, periodChips, branchSelect, toast, modal, run, head, syncBtn, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, hue, catIcon, PAL, beep, csv, exportBtn, drawer, render, Views };
 
   document.addEventListener('DOMContentLoaded', async () => {
     API.onSignedOut = () => { $$('.modal').forEach(m => m.remove()); loginView(); };
