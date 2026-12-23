@@ -109,7 +109,7 @@ tfoot td{font-weight:600;border-top:1px solid var(--line2)}
 .swatch.plain{background:var(--chip);color:#7d93a6;display:grid;place-items:center}.swatch.plain svg{width:46%;height:46%;max-width:26px;stroke-width:1.5}
 .swatch.sheer{background-image:repeating-linear-gradient(45deg,#fff5 0 2px,#0000 2px 7px),repeating-linear-gradient(-45deg,#fff5 0 2px,#0000 2px 7px)}
 .swatch.pile{background-image:radial-gradient(#0002 1px,#0000 1.3px),radial-gradient(#fff2 1px,#0000 1.3px);background-size:5px 5px,5px 5px;background-position:0 0,2.5px 2.5px}
-.swatch.photo{background-image:var(--img)}
+.swatch.photo.seen{background-image:var(--img)}@media print{.swatch.photo{background-image:var(--img)}}
 
 /* نقطة البيع: شاشة كاملة */
 .posx{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--bg)}
@@ -401,3 +401,4 @@ div.attn.ok{display:flex;align-items:center;gap:10px;padding:12px 16px;border-ra
 .kpi-a{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.kpi-a .chip{min-height:32px;padding:2px 10px;font-size:13px}
 @media (max-width:600px){.icards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ic-b{padding:10px 11px 8px}.ic-a{margin:4px -11px 0;padding:2px 4px 0}.ic-qv b{font-size:19px}.ic-t{font-size:14.5px}.ic-go{display:none}.ic-st{font-size:12px;padding:2px 8px}}
 @media (prefers-reduced-motion:reduce){.icard,.ccat{transition:none}.icard:hover{transform:none}}
+.btn.more{display:flex;margin:16px auto 0;min-width:220px}

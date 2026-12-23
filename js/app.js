@@ -129,6 +129,10 @@
     const plain = !photo && !c;
     return '<span class="swatch ' + (photo ? 'photo' : plain ? 'plain' : /دانتيل|شيفون|تول/.test(n) ? 'sheer' : /مخمل|سجاد/.test(n) ? 'pile' : '') + '" style="' + (c ? '--c:' + c + ';' : '') + photo + (style || '') + '">' + (plain ? icon(catIcon(p.category)) : '') + (inner || '') + '</span>';
   }
+  // الصور تتحمل لما تقرب من الشاشة بس، عشان الصفحات الكبيرة تفتح بسرعة
+  const seenIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('seen'); seenIO.unobserve(e.target); } }), { rootMargin: '600px 300px' }) : null;
+  const watchImgs = r => { if (!r || !r.querySelectorAll) return; const l = r.matches && r.matches('.swatch.photo') ? [r] : []; l.concat([...r.querySelectorAll('.swatch.photo:not(.seen)')]).forEach(x => seenIO ? seenIO.observe(x) : x.classList.add('seen')); };
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) watchImgs(n); }))).observe(document.documentElement, { childList: true, subtree: true });
   let ac = null;
   function beep(ok) { if (!opt().sound) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = ok ? 1250 : 240; g.gain.setValueAtTime(0.06, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + (ok ? 0.09 : 0.3)); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + (ok ? 0.1 : 0.32)); } catch (e) { /* بدون صوت */ } }
   // تصدير يفتح في إكسل مباشرة
