@@ -146,7 +146,7 @@
   const sumRows = t => (t.disc ? '<span>قبل الخصم</span><span class="num">' + money(t.gross) + '</span><span class="ok">الخصم</span><span class="num ok">' + money(t.disc) + '</span>' : '') + '<span>قبل الضريبة</span><span class="num">' + money(t.net) + '</span><span>الضريبة</span><span class="num">' + money(t.vat) + '</span>';
   function lineHtml(i, k) {
     const p = prod(i.product_id), m = isM(p);
-    return '<div class="line' + ((p.images || []).length || p.image ? ' pic' : '') + (flash && flash.id === p.id ? ' ' + flash.k : '') + '" data-l="' + k + '">' + swatch(p) + '<button class="nm" data-ed="' + k + '"><b>' + esc(p.name) + '</b><span class="small mute sub">' + lineSub(p, i) + '</span></button><span class="lt num">' + money(lineT(i)) + '</span>' +
+    return '<div class="line pic' + (flash && flash.id === p.id ? ' ' + flash.k : '') + '" data-l="' + k + '">' + swatch(p) + '<button class="nm" data-ed="' + k + '"><b>' + esc(p.name) + '</b><span class="small mute sub">' + lineSub(p, i) + '</span></button><span class="lt num">' + money(lineT(i)) + '</span>' +
       '<div class="qty"><button data-dec="' + k + '" aria-label="إنقاص">−</button><input class="v num" data-q="' + k + '" inputmode="' + (m ? 'decimal' : 'numeric') + '" autocomplete="off" dir="ltr" value="' + qv(i.qty) + '" aria-label="' + (m ? 'عدد الأمتار' : 'العدد') + '، ' + esc(p.name) + '"><button data-inc="' + k + '" aria-label="زيادة">+</button></div><button class="ib del" data-del="' + k + '" aria-label="حذف ' + esc(p.name) + '" title="حذف">' + icon('trash') + '</button></div>';
   }
   // الكتابة في خانة الكمية تحدّث المجاميع مكانها بدون إعادة رسم، عشان زر الدفع يشتغل من أول ضغطة
