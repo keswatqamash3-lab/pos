@@ -449,3 +449,8 @@ div.attn.ok{display:flex;align-items:center;gap:10px;padding:12px 16px;border-ra
 .sph{display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:14px;background:var(--chip)}
 .sph .av{width:64px;height:64px;font-size:24px}
 .spg .av.ph{box-shadow:0 0 0 2px var(--card),0 4px 10px -6px #0006}
+/* اختيار مستلم النقد */
+.rcvg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:6px}
+.rcv{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);font:inherit;color:var(--ink);cursor:pointer;transition:border-color .16s,box-shadow .16s,transform .14s}
+.rcv:active{transform:scale(.97)}.rcv b{font-size:15px}
+.rcv.on{border-color:var(--brand);box-shadow:0 0 0 2px color-mix(in srgb,var(--brand) 25%,transparent);background:color-mix(in srgb,var(--brand) 6%,var(--card))}
