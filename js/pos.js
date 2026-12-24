@@ -293,13 +293,14 @@
   }
   function quotesDialog() {
     let f = 'open', qq = '';
-    const d = modal('<div class="row between"><h2>عروض الأسعار</h2><button class="btn sm ghost" data-close>إغلاق</button></div><div class="filters"><div class="find">' + icon('scan') + '<input id="qq" placeholder="رقم العرض أو اسم العميل أو الجوال" autocomplete="off"></div><div class="seg" id="qf"><button data-v="open">المفتوحة</button><button data-v="all">الكل</button></div></div><div id="ql"></div>', { wide: true, noFocus: true });
+    const d = modal('<div class="row between"><h2>عروض الأسعار</h2><div class="row"><button class="btn sm pri" id="qnew">' + icon('plus') + 'عرض سعر جديد</button><button class="btn sm ghost" data-close>إغلاق</button></div></div><div class="filters"><div class="find">' + icon('scan') + '<input id="qq" placeholder="رقم العرض أو اسم العميل أو الجوال" autocomplete="off"></div><div class="seg" id="qf"><button data-v="open">المفتوحة</button><button data-v="all">الكل</button></div></div><div id="ql"></div>', { wide: true, noFocus: true });
     const draw = () => {
       $$('#qf [data-v]', d.el).forEach(b => b.classList.toggle('on', b.dataset.v === f)); const n = norm(qq);
       const l = (st().quotes || []).filter(q => q.branch_id === posBranch() && (f === 'all' || q.status === 'open') && (!n || norm(q.no + ' ' + (q.customer_name || '') + ' ' + (q.customer_phone || '')).includes(n))).sort((a, b) => a.at < b.at ? 1 : -1);
-      $('#ql', d.el).innerHTML = l.length ? '<div class="stack">' + l.slice(0, 100).map(q => { const [tc, tl] = qState(q); return '<button class="prow qrow" data-q="' + q.id + '"><div><b class="num">' + esc(q.no) + '</b> <span class="tag ' + tc + '">' + tl + '</span><div class="small mute">' + esc(q.customer_name || q.customer_phone || '') + '، ' + K.dt(q.at) + '، ' + (q.items || []).length + ' صنف</div></div><span class="num">' + money(q.total) + '</span></button>'; }).join('') + '</div>' : '<div class="empty">' + (qq ? 'ما فيه عرض يطابق البحث' : f === 'open' ? 'ما فيه عروض مفتوحة. أضف أصناف للسلة واضغط «عرض سعر».' : 'ما فيه عروض أسعار للحين') + '</div>';
+      $('#ql', d.el).innerHTML = l.length ? '<div class="stack">' + l.slice(0, 100).map(q => { const [tc, tl] = qState(q); return '<button class="prow qrow" data-q="' + q.id + '"><div><b class="num">' + esc(q.no) + '</b> <span class="tag ' + tc + '">' + tl + '</span><div class="small mute">' + esc(q.customer_name || q.customer_phone || '') + '، ' + K.dt(q.at) + '، ' + (q.items || []).length + ' صنف</div></div><span class="num">' + money(q.total) + '</span></button>'; }).join('') + '</div>' : '<div class="empty">' + (qq ? 'ما فيه عرض يطابق البحث' : f === 'open' ? 'ما فيه عروض مفتوحة. اضغط «عرض سعر جديد»، أو أضف الأصناف للسلة واضغط «عرض سعر» جنب زر الدفع.' : 'ما فيه عروض أسعار للحين') + '</div>';
       $$('[data-q]', d.el).forEach(b => b.onclick = () => { const q = st().quotes.find(x => x.id === b.dataset.q); d.close(); quoteView(q); });
     };
+    $('#qnew', d.el).onclick = () => { d.close(); if (getCart().items.length) return quoteDialog(); toast('اختر الأصناف من القائمة، وبعدها اضغط «عرض سعر» جنب زر الدفع'); const q = $('#posQ'); if (q) q.focus(); };
     $$('#qf [data-v]', d.el).forEach(b => b.onclick = () => { f = b.dataset.v; draw(); }); $('#qq', d.el).oninput = e => { qq = e.target.value; draw(); }; draw();
   }
   // ---------- المعلقة ----------
