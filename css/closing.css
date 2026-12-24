@@ -42,3 +42,5 @@
 .brs th,.brs td{white-space:nowrap}.brs td:first-child{white-space:normal}.brs th:nth-child(2){width:60px}.brs th:last-child{width:120px}.brs td:last-child{display:flex;align-items:center;gap:8px}.brs tr:last-child td{border-top:1.5px solid #c9d5de}
 .days th,.days td{white-space:nowrap}.zday{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--mute,#6b7985)}.zday input{min-height:38px;padding:4px 10px;border-radius:10px;border:1px solid var(--line,#d5dee5);background:var(--field,#fff);font:inherit;color:inherit}
 .mv td:nth-child(2){white-space:nowrap}
+.zcount .zbig input{font-size:26px;font-weight:700;min-height:58px;text-align:center;letter-spacing:.5px}
+.zcount textarea{resize:vertical;min-height:58px}
