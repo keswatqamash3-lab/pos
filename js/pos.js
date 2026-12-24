@@ -22,7 +22,9 @@
   function totals() { let t = 0, v = 0, d = 0, g = 0; getCart().items.forEach(i => { const l = lineT(i); t += l; g += gross(i); v += r2(l * 15 / 115); d += +i.discount || 0; }); return { total: r2(t), vat: r2(v), net: r2(t - v), disc: r2(d), gross: r2(g), count: cart.items.length }; }
   const limit = () => me().role === 'cashier' ? +(st().settings.cashier_max_discount_pct || 0) : 100;
   // البكج ما له مخزون لحاله: المتوفر منه = أقل عدد تكفيه قطعه في الفرع
-  const stockOf = id => { const w = whOf(posBranch()); if (!w) return 0; const s = st().stock[w.id] || {}, p = K.prod(id); if (p && Array.isArray(p.kit) && p.kit.length) return Math.max(0, Math.min(...p.kit.map(c => Math.floor((+s[c.product_id] || 0) / (+c.qty || 1))))); return s[id] || 0; };
+  const stockOf = id => { const w = whOf(posBranch()); if (!w) return 0; const s = st().stock[w.id] || {}, p = K.prod(id); const ch = p && p.kit_choice && Array.isArray(p.kit_choice.options) ? p.kit_choice : null; if (p && ((Array.isArray(p.kit) && p.kit.length) || ch)) { const f = (p.kit || []).map(c => Math.floor((+s[c.product_id] || 0) / (+c.qty || 1))); if (ch) f.push(Math.max(0, ...ch.options.map(o => Math.floor((+s[o] || 0) / (+ch.qty || 1))))); return Math.max(0, Math.min(...f)); } return s[id] || 0; };
+  // كم طقم يطلع من هذا النقش بالذات
+  const choiceStock = (p, o) => { const w = whOf(posBranch()); if (!w) return 0; const s = st().stock[w.id] || {}, ch = p.kit_choice; return Math.max(0, Math.min(Math.floor((+s[o] || 0) / (+ch.qty || 1)), ...(p.kit || []).map(c => Math.floor((+s[c.product_id] || 0) / (+c.qty || 1))))); };
 
   const lastZ = rg => rg && st().shifts.filter(s => s.register_id === rg.id && s.status === 'closed').sort((a, b) => b.closed_at < a.closed_at ? -1 : 1)[0];
   // ---------- الرسم ----------
@@ -142,7 +144,8 @@
   }
   let flash = null, shown = 0;
   const isM = p => p.unit === 'متر'; const qv = n => qtyf(n).replace(/,/g, '');
-  const lineSub = (p, i) => '<span class="eprice" title="تعديل السعر لهذي الفاتورة"><span class="num' + (i.price != null ? ' chp' : '') + '">' + money(priceOf(i)) + '</span> لكل ' + esc(p.unit) + icon('pen') + '</span>' + (i.price != null ? ' <s class="num">' + money(p.price) + '</s>' : '') + (i.discount ? ' <span class="ok">خصم <span class="num">' + money(i.discount) + '</span></span>' : '');
+  const chName = i => i.choice ? (prod(i.choice) || {}).name || '' : '';
+  const lineSub = (p, i) => (i.choice ? '<span class="chs" data-chg>' + esc((p.kit_choice || {}).label || 'النوع') + ': <b>' + esc(chName(i)) + '</b>' + icon('pen') + '</span><br>' : '') + '<span class="eprice" title="تعديل السعر لهذي الفاتورة"><span class="num' + (i.price != null ? ' chp' : '') + '">' + money(priceOf(i)) + '</span> لكل ' + esc(p.unit) + icon('pen') + '</span>' + (i.price != null ? ' <s class="num">' + money(p.price) + '</s>' : '') + (i.discount ? ' <span class="ok">خصم <span class="num">' + money(i.discount) + '</span></span>' : '');
   const sumRows = t => (t.disc ? '<span>قبل الخصم</span><span class="num">' + money(t.gross) + '</span><span class="ok">الخصم</span><span class="num ok">' + money(t.disc) + '</span>' : '') + '<span>قبل الضريبة</span><span class="num">' + money(t.net) + '</span><span>الضريبة</span><span class="num">' + money(t.vat) + '</span>';
   function lineHtml(i, k) {
     const p = prod(i.product_id), m = isM(p);
@@ -180,7 +183,7 @@
     $('#lines').scrollTop = top0; bindQty(); dockInfo(); if (shown !== t.total) { shown = t.total; pop($('#pay .num')); pop($('#showCart .num')); } flash = null;
     const by = (a, f) => $$('#cart [data-' + a + ']').forEach(b => b.onclick = () => f(+b.dataset[a]));
     by('inc', k => { const i = c.items[k]; i.qty = r2(+i.qty + 1); refit(i); flash = { id: i.product_id, k: 'bump' }; changed(); }); by('dec', k => { const i = c.items[k]; flash = { id: i.product_id, k: 'bump' }; i.qty = r2(+i.qty - 1); if (i.qty <= 0) c.items.splice(k, 1); else refit(i); changed(); });
-    by('del', k => { c.items.splice(k, 1); changed(); }); $$('#cart [data-ed]').forEach(b => b.onclick = e => lineDialog(+b.dataset.ed, !!e.target.closest('.sub')));
+    by('del', k => { c.items.splice(k, 1); changed(); }); $$('#cart [data-ed]').forEach(b => b.onclick = e => { const k = +b.dataset.ed, i = c.items[k]; if (e.target.closest('[data-chg]')) return choiceDialog(prod(i.product_id), o => { i.choice = o; changed(); }, i.choice); lineDialog(k, !!e.target.closest('.eprice')); });
     $('#hold').onclick = hold; $('#newInv').onclick = () => { if (c.items.length) hold(); else { cart = blank(); changed(); } }; $('#clr').onclick = () => { const old = JSON.stringify(c); cart = blank(); changed(); undo('انلغت الفاتورة', () => { cart = JSON.parse(old); changed(); }); };
     $('#cuB').onclick = customerDialog; const sb = $('#spC'); if (sb) sb.onclick = () => salesDialog(changed); $('#dcB').onclick = discountDialog; $('#ntB').onclick = noteDialog; $('#qtB').onclick = () => quoteDialog(); $('#pay').onclick = payDialog;
     const hc = $('#hideCart'); hc.style.display = window.innerWidth <= 820 ? '' : 'none'; hc.onclick = () => $('#cart').classList.remove('open'); $('#showCart').onclick = () => $('#cart').classList.add('open');
@@ -192,10 +195,17 @@
   const floor2 = n => Math.floor(n * 100 + 1e-6) / 100;
 
   // الضغطة تضيف على طول: متر واحد للقماش وقطعة للباقي، والكمية تتعدل من الفاتورة
-  function add(p, qty) {
-    const c = getCart(); const ex = c.items.find(i => i.product_id === p.id); if (ex) { ex.qty = r2(+ex.qty + qty); refit(ex); } else c.items.push({ product_id: p.id, qty, discount: 0 });
-    beep(true); const left = stockOf(p.id) - c.items.find(i => i.product_id === p.id).qty; if (left < 0 && !st().settings.allow_negative_stock) toast('المتوفر من ' + p.name + ' أقل من الكمية المطلوبة', true);
+  function add(p, qty, ch) {
+    if (p.kit_choice && !ch) return choiceDialog(p, o => add(p, qty, o));
+    const c = getCart(), same = i => i.product_id === p.id && (i.choice || '') === (ch || ''); const ex = c.items.find(same); if (ex) { ex.qty = r2(+ex.qty + qty); refit(ex); } else c.items.push(Object.assign({ product_id: p.id, qty, discount: 0 }, ch ? { choice: ch } : {}));
+    beep(true); const left = (ch ? choiceStock(p, ch) : stockOf(p.id)) - c.items.filter(i => i.product_id === p.id && (i.choice || '') === (ch || '')).reduce((a, i) => a + +i.qty, 0); if (left < 0 && !st().settings.allow_negative_stock) toast('المتوفر من ' + p.name + ' أقل من الكمية المطلوبة', true);
     const l0 = $('#lines'), top = l0 ? l0.scrollTop : 0; flash = { id: p.id, k: ex ? 'bump' : 'fresh' }; changed(); fly(); const l = $('#lines'); if (l) { l.scrollTop = ex ? top : l.scrollHeight; const z = ex && $('.line.bump', l); if (z) z.scrollIntoView({ block: 'nearest' }); }
+  }
+  // نافذة اختيار النقش: إجبارية، وكل نقش جنبه كم طقم يطلع منه في الفرع
+  function choiceDialog(p, done, cur) {
+    const ch = p.kit_choice, opts = (ch.options || []).map(prod).filter(o => o && o.active !== false);
+    const d = modal('<div class="row between"><div><h2>' + esc(ch.label || 'اختر النوع') + '</h2><span class="mute small">' + esc(p.name) + '</span></div><button class="btn sm ghost" data-close>إغلاق</button></div><div class="chg">' + opts.map(o => { const n = choiceStock(p, o.id); return '<button class="chc' + (o.id === cur ? ' on' : '') + (n ? '' : ' out') + '" data-o="' + o.id + '">' + swatch(o, '', 'width:100%;height:120px;border-radius:12px') + '<b>' + esc(o.name) + '</b><span class="small ' + (n ? 'mute' : 'bad') + '">' + (n ? 'متوفر ' + n : 'غير متوفر') + '</span></button>'; }).join('') + '</div>', { wide: true, noFocus: true });
+    $$('[data-o]', d.el).forEach(b => b.onclick = () => { d.close(); done(b.dataset.o); });
   }
   function colorDialog(v) {
     const p = v[0], one = new Set(v.map(x => +x.price)).size === 1; const d = modal('<div class="row between"><div><h2>' + esc(p.model_name) + '</h2>' + (one ? '<span class="mute small"><span class="num">' + money(p.price) + '</span> ر.س لكل ' + esc(p.unit) + '</span>' : '') + '</div><button class="btn sm ghost" data-close>إلغاء</button></div><div class="vpick">' + v.map(x => { const s = stockOf(x.id); return '<button data-v="' + x.id + '" class="' + (s <= 0 ? 'out' : '') + '">' + swatch(x) + '<span><b>' + esc([x.color, x.size].filter(Boolean).join('، ') || x.name) + '</b><span class="small mute">' + (one ? '' : '<b class="num" style="display:inline">' + money(x.price) + '</b>، ') + (s <= 0 ? 'نفد' : '<span class="num">' + qtyf(s) + '</span> ' + esc(x.unit)) + '</span></span></button>'; }).join('') + '</div>', { wide: v.length > 6, noFocus: true });
@@ -253,7 +263,7 @@
   const PAYT = ['نقداً عند الاستلام', 'تحويل بنكي قبل التوريد', '50% مقدم والباقي عند الاستلام', 'آجل 30 يوم من تاريخ الفاتورة'];
   function quoteDialog(fromList) {
     const c = getCart(), fromCart = c.items.length > 0; let days = +opt().quote_days || 7, kind = c.company ? 'company' : 'person', cuId = c.customer_id || '';
-    let items = c.items.map(i => ({ product_id: i.product_id, qty: +i.qty, price: priceOf(i), discount: +i.discount || 0 }));
+    let items = c.items.map(i => ({ product_id: i.product_id, choice: i.choice || '', qty: +i.qty, price: priceOf(i), discount: +i.discount || 0 }));
     const cu0 = cuId ? st().customers.find(x => x.id === cuId) || {} : {};
     const F = (id, label, v, extra) => '<label class="f"><span>' + label + '</span><input id="' + id + '" value="' + esc(v || '') + '" autocomplete="off"' + (extra || '') + '></label>';
     const d = modal('<div class="row between"><h2>عرض سعر جديد</h2><button class="btn sm ghost" data-close>إغلاق</button></div>' +
@@ -276,14 +286,14 @@
     const lt = i => r2(i.qty * i.price - (i.discount || 0));
     const drawItems = () => {
       const tot = r2(items.reduce((a, i) => a + lt(i), 0)), vat = r2(tot * 15 / 115);
-      $d('#qits').innerHTML = items.length ? '<div class="qtab"><div class="qh"><span>الصنف</span><span>الكمية</span><span>سعر الوحدة</span><span>الإجمالي</span><span></span></div>' + items.map((i, k) => { const p = prod(i.product_id); return '<div class="qr">' + swatch(p) + '<b>' + esc(p.name) + (i.discount ? '<small class="ok"> خصم ' + money(i.discount) + '</small>' : '') + '</b><label class="qin"><input class="num" data-qq="' + k + '" inputmode="decimal" dir="ltr" value="' + qv(i.qty) + '"><small>' + esc(p.unit) + '</small></label><input class="num qpr" data-qpr="' + k + '" inputmode="decimal" dir="ltr" value="' + i.price.toFixed(2) + '"><span class="num" data-qt="' + k + '">' + money(lt(i)) + '</span><button class="ib del" data-qx="' + k + '" aria-label="حذف ' + esc(p.name) + '">' + icon('trash') + '</button></div>'; }).join('') + '</div>' : '<div class="empty" style="padding:18px">ما فيه أصناف. أضفها من خانة البحث فوق.</div>';
+      $d('#qits').innerHTML = items.length ? '<div class="qtab"><div class="qh"><span>الصنف</span><span>الكمية</span><span>سعر الوحدة</span><span>الإجمالي</span><span></span></div>' + items.map((i, k) => { const p = prod(i.product_id); return '<div class="qr">' + swatch(p) + '<b>' + esc(p.name) + (i.choice ? '<small class="mute">' + esc((p.kit_choice || {}).label || '') + ': ' + esc(chName(i)) + '</small>' : '') + (i.discount ? '<small class="ok"> خصم ' + money(i.discount) + '</small>' : '') + '</b><label class="qin"><input class="num" data-qq="' + k + '" inputmode="decimal" dir="ltr" value="' + qv(i.qty) + '"><small>' + esc(p.unit) + '</small></label><input class="num qpr" data-qpr="' + k + '" inputmode="decimal" dir="ltr" value="' + i.price.toFixed(2) + '"><span class="num" data-qt="' + k + '">' + money(lt(i)) + '</span><button class="ib del" data-qx="' + k + '" aria-label="حذف ' + esc(p.name) + '">' + icon('trash') + '</button></div>'; }).join('') + '</div>' : '<div class="empty" style="padding:18px">ما فيه أصناف. أضفها من خانة البحث فوق.</div>';
       $d('#qtot').innerHTML = '<span>' + (items.length === 1 ? 'صنف واحد' : '<b class="num">' + items.length + '</b> أصناف') + '، الضريبة <span class="num">' + money(vat) + '</span></span><b><span class="num">' + money(tot) + '</span> ر.س</b>';
       $$('[data-qq]', d.el).forEach(x => x.oninput = () => { const i = items[+x.dataset.qq], v = r2(num(x.value)); if (v > 0) { i.qty = v; i.discount = Math.min(i.discount, r2(i.qty * i.price)); upd(); } });
       $$('[data-qpr]', d.el).forEach(x => x.oninput = () => { const i = items[+x.dataset.qpr], v = r2(num(x.value)); if (x.value.trim() !== '' && v >= 0) { i.price = v; i.discount = Math.min(i.discount, r2(i.qty * i.price)); upd(); } });
       $$('[data-qx]', d.el).forEach(b => b.onclick = () => { items.splice(+b.dataset.qx, 1); drawItems(); });
     };
     const upd = () => { items.forEach((i, k) => { const e = $('[data-qt="' + k + '"]', d.el); if (e) e.textContent = money(lt(i)); }); const tot = r2(items.reduce((a, i) => a + lt(i), 0)); $d('#qtot').innerHTML = '<span>' + (items.length === 1 ? 'صنف واحد' : '<b class="num">' + items.length + '</b> أصناف') + '، الضريبة <span class="num">' + money(r2(tot * 15 / 115)) + '</span></span><b><span class="num">' + money(tot) + '</span> ر.س</b>'; };
-    const addP = p => { const ex = items.find(i => i.product_id === p.id); if (ex) ex.qty = r2(ex.qty + 1); else items.push({ product_id: p.id, qty: 1, price: +p.price, discount: 0 }); $d('#qs').value = ''; $d('#qsug').hidden = true; drawItems(); const r = $$('[data-qq]', d.el); const t = r[items.indexOf(ex || items[items.length - 1])]; if (t) { t.focus(); t.select(); } };
+    const addP = (p, ch) => { if (p.kit_choice && !ch) return choiceDialog(p, o => addP(p, o)); const ex = items.find(i => i.product_id === p.id && (i.choice || '') === (ch || '')); if (ex) ex.qty = r2(ex.qty + 1); else items.push({ product_id: p.id, choice: ch || '', qty: 1, price: +p.price, discount: 0 }); $d('#qs').value = ''; $d('#qsug').hidden = true; drawItems(); const r = $$('[data-qq]', d.el); const t = r[items.indexOf(ex || items[items.length - 1])]; if (t) { t.focus(); t.select(); } };
     let sug = [];
     $d('#qs').oninput = () => { const v = norm($d('#qs').value); if (!v) { $d('#qsug').hidden = true; return; } const ws = v.split(/\s+/); sug = st().products.filter(p => here(p) && ws.every(w => norm(p.name + ' ' + p.sku + ' ' + (p.barcode || '') + ' ' + (p.alt_barcodes || []).join(' ')).includes(w))).slice(0, 8); $d('#qsug').innerHTML = sug.length ? sug.map((p, k) => '<button type="button" data-sg="' + k + '">' + swatch(p) + '<b>' + esc(p.name) + '</b><span class="num">' + money(p.price) + '</span></button>').join('') : '<div class="mute small" style="padding:10px">ما فيه صنف بهذا الاسم</div>'; $d('#qsug').hidden = false; $$('[data-sg]', d.el).forEach(b => b.onclick = () => addP(sug[+b.dataset.sg])); };
     $d('#qs').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const v = digits($d('#qs').value).trim(); const p = st().products.find(x => here(x) && (x.barcode === v || (x.alt_barcodes || []).includes(v))) || sug[0]; if (p) addP(p); } if (e.key === 'Escape') $d('#qsug').hidden = true; };
@@ -299,7 +309,7 @@
       const buyer = co ? { kind: 'company', name: n, vat_number: vat || null, cr_number: digits(val('#qcr')) || null, city: val('#qcity') || null, address: val('#qaddr') || null, attention: val('#qatt') || null, email: val('#qmail') || null } : null;
       busy = true; const b = $d('#qok'); b.disabled = true; b.textContent = 'جاري الحفظ…';
       try {
-        const q = await run('save_quote', { branch_id: posBranch(), salesperson_id: c.salesperson_id || null, customer_id: cuId || null, customer_name: n || null, customer_phone: ph || null, buyer, subject: val('#qsub') || null, payment_terms: val('#qpt') || null, delivery: val('#qdel') || null, note: val('#qo') || null, valid_days: days, items: items.map(i => ({ product_id: i.product_id, qty: i.qty, unit_price: i.price, discount: i.discount || 0 })) });
+        const q = await run('save_quote', { branch_id: posBranch(), salesperson_id: c.salesperson_id || null, customer_id: cuId || null, customer_name: n || null, customer_phone: ph || null, buyer, subject: val('#qsub') || null, payment_terms: val('#qpt') || null, delivery: val('#qdel') || null, note: val('#qo') || null, valid_days: days, items: items.map(i => ({ product_id: i.product_id, choice_id: i.choice || undefined, qty: i.qty, unit_price: i.price, discount: i.discount || 0 })) });
         d.close(); if (fromCart) { cart = blank(); keep(); } render(); quoteView(q, true);
       } catch (e) { busy = false; b.disabled = false; b.textContent = 'حفظ عرض السعر'; }
     };
@@ -319,7 +329,7 @@
   }
   function quoteToCart(q) {
     const c = getCart(); if (c.items.length) hold();
-    const items = (q.items || []).filter(i => (prod(i.product_id) || {}).active).map(i => { const p = prod(i.product_id); return { product_id: i.product_id, qty: +i.qty, discount: +i.discount || 0, price: +i.unit_price !== +p.price ? +i.unit_price : undefined }; });
+    const items = (q.items || []).filter(i => (prod(i.product_id) || {}).active).map(i => { const p = prod(i.product_id); return Object.assign({ product_id: i.product_id, qty: +i.qty, discount: +i.discount || 0, price: +i.unit_price !== +p.price ? +i.unit_price : undefined }, i.choice_id ? { choice: i.choice_id } : {}); });
     if (!items.length) return toast('أصناف العرض ما عادت متوفرة للبيع', true);
     cart = Object.assign(blank(), { items, salesperson_id: q.salesperson_id || '', customer_id: q.customer_id || '', customer_name: q.customer_name || '', customer_phone: q.customer_phone || '', quote_id: q.id });
     items.forEach(i => { if (i.price === undefined) delete i.price; }); keep(); render();
@@ -383,7 +393,7 @@
     async function go() {
       if (sent) return; sent = true; const b = $('#pok', d.el); b.disabled = true; b.firstChild.textContent = 'جاري الإصدار…'; const sh = K.openShiftOf(bid);
       try {
-        const sale = await run('post_sale', { client_ref: ref, branch_id: bid, shift_id: sh && sh.id, salesperson_id: c.salesperson_id || null, customer_id: c.customer_id || null, customer_name: c.customer_name || null, customer_phone: c.customer_phone || null, note: c.note || null, items: c.items.map(i => ({ product_id: i.product_id, qty: i.qty, unit_price: i.price != null ? i.price : undefined, discount: i.discount || 0 })), payments: pays.map(p => ({ method: p.method, amount: num(p.amount), reference: p.ref.trim() || null })) });
+        const sale = await run('post_sale', { client_ref: ref, branch_id: bid, shift_id: sh && sh.id, salesperson_id: c.salesperson_id || null, customer_id: c.customer_id || null, customer_name: c.customer_name || null, customer_phone: c.customer_phone || null, note: c.note || null, items: c.items.map(i => ({ product_id: i.product_id, choice_id: i.choice || undefined, qty: i.qty, unit_price: i.price != null ? i.price : undefined, discount: i.discount || 0 })), payments: pays.map(p => ({ method: p.method, amount: num(p.amount), reference: p.ref.trim() || null })) });
         const qid = c.quote_id; d.close(); cart = blank(); keep(); render(); doneDialog(sale); if (qid) run('set_quote_status', qid, 'sold', sale.id).catch(() => { });
       } catch (e) { sent = false; b.firstChild.textContent = 'إصدار الفاتورة'; chk(); }
     }
