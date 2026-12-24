@@ -22,6 +22,7 @@
   };
   const KIND = {
     'أقمشة': { unit: 'متر', f: ['material', 'width', 'weight', 'opacity', 'roll', 'origin', 'care'], sizes: [], hint: 'مثال: كريب ملكي اندنوسي', what: 'لون' },
+    'أطقم الصلاة والسجاد': { unit: 'قطعة', f: ['material', 'cut', 'pieces', 'opacity', 'origin', 'care'], sizes: ['مقاس واحد', 'صغير', 'وسط', 'كبير', 'أطفال'], hint: 'مثال: جلال صلاة مربع' },
     'أطقم صلاة': { unit: 'قطعة', f: ['material', 'cut', 'pieces', 'opacity', 'origin', 'care'], sizes: ['مقاس واحد', 'صغير', 'وسط', 'كبير', 'أطفال'], hint: 'مثال: جلال صلاة مربع' },
     'شراشف صلاة': { unit: 'قطعة', f: ['material', 'cut', 'opacity', 'origin', 'care'], sizes: ['مقاس واحد', 'صغير', 'وسط', 'كبير', 'أطفال'], hint: 'مثال: شرشف صلاة قطن' },
     'سجاد': { unit: 'قطعة', f: ['material', 'thick', 'back', 'origin', 'care'], sizes: ['60×110', '70×110', '70×120', '80×120', '100×150', '120×180', '160×230', '200×300'], hint: 'مثال: سجادة صلاة مخمل' },
