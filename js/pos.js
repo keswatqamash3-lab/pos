@@ -142,7 +142,7 @@
   }
   let flash = null, shown = 0;
   const isM = p => p.unit === 'متر'; const qv = n => qtyf(n).replace(/,/g, '');
-  const lineSub = (p, i) => '<span class="num' + (i.price != null ? ' chp' : '') + '">' + money(priceOf(i)) + '</span> لكل ' + esc(p.unit) + (i.price != null ? ' <s class="num">' + money(p.price) + '</s>' : '') + (i.discount ? ' <span class="ok">خصم <span class="num">' + money(i.discount) + '</span></span>' : '');
+  const lineSub = (p, i) => '<span class="eprice" title="تعديل السعر لهذي الفاتورة"><span class="num' + (i.price != null ? ' chp' : '') + '">' + money(priceOf(i)) + '</span> لكل ' + esc(p.unit) + icon('pen') + '</span>' + (i.price != null ? ' <s class="num">' + money(p.price) + '</s>' : '') + (i.discount ? ' <span class="ok">خصم <span class="num">' + money(i.discount) + '</span></span>' : '');
   const sumRows = t => (t.disc ? '<span>قبل الخصم</span><span class="num">' + money(t.gross) + '</span><span class="ok">الخصم</span><span class="num ok">' + money(t.disc) + '</span>' : '') + '<span>قبل الضريبة</span><span class="num">' + money(t.net) + '</span><span>الضريبة</span><span class="num">' + money(t.vat) + '</span>';
   function lineHtml(i, k) {
     const p = prod(i.product_id), m = isM(p);
