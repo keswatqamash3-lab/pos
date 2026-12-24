@@ -268,6 +268,8 @@
       if (name === 'zatca_sign') { const s = st.sales.find(x => x.id === args[0]); await zatcaSign(s); return s; }
       if (name === 'create_staff' || name === 'set_password' || name === 'create_login') { const r = await fn(name, args[0]); await sync().catch(() => { }); return r; }
       if (name === 'scan_invoice') { const r = await fn('scan', { paths: args[0] }, 'invoice-ai'); lazy = {}; return r; }
+      if (name === 'wa_config') { const r = await fn(args[0] ? 'set_config' : 'remove_config', args[0] || {}, 'whatsapp'); lazy = {}; await sync(['settings']).catch(() => { }); return r; }
+      if (name === 'wa_send') return fn('send', args[0], 'whatsapp');
       if (name === 'ai_key') { const r = await fn(args[0] ? 'set_key' : 'remove_key', { key: args[0] }, 'invoice-ai'); st.settings.ai_ready = r.ready; lazy = {}; await sync(['settings']).catch(() => { }); return r; }
       if (name === 'save_row') {
         const [table, row] = args; const { id, ...v } = row;

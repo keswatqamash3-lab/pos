@@ -143,7 +143,7 @@
   const waPhone = v => { let d = K.digits(v).replace(/\D/g, ''); if (/^05\d{8}$/.test(d)) d = '966' + d.slice(1); else if (/^5\d{8}$/.test(d)) d = '966' + d; return /^\d{10,15}$/.test(d) ? d : ''; };
   const waNote = sale => { const p = parts(sale), s = p.s, br = p.br; return [(sale.kind === 'credit_note' ? 'إشعار دائن' : 'فاتورتك') + ' رقم ' + sale.no + ' من ' + (s.company_name || 'كسوة قماش') + (br.name ? '، ' + br.name : ''), 'المبلغ: ' + money(sale.total) + ' ر.س', br.address ? 'العنوان: ' + br.address : '', br.phone ? 'للتواصل: ' + br.phone : '', 'شكراً لزيارتكم'].filter(Boolean).join('\n'); };
   const custPhone = sale => sale.customer_phone || ((st().customers || []).find(c => c.id === sale.customer_id) || {}).phone || '';
-  const shareWhatsApp = sale => !held(sale) && shareDoc({ title: 'إرسال الفاتورة بالواتساب', name: pdfName(sale), phone: custPhone(sale), anyone: true, pdfOnly: true, make: () => makePDF(sale, pdfSize(sale)) });
+  const shareWhatsApp = sale => !held(sale) && shareDoc({ title: 'إرسال الفاتورة بالواتساب', name: pdfName(sale), phone: custPhone(sale), anyone: true, pdfOnly: true, direct: window.API && API.live && st().settings.wa_ready ? sale : null, make: () => makePDF(sale, pdfSize(sale)) });
   // o.note: رسالة مكتوبة مع المحادثة. o.anyone: الرقم اختياري، وبدونه يختار المستلم من واتساب
   function shareDoc(o) {
     let file = null; const touch = window.matchMedia('(pointer:coarse)').matches;
@@ -152,13 +152,22 @@
       const can = !!(file && navigator.canShare && navigator.canShare({ files: [file] })), first = can && (touch || !!o.note); const A = (id, t, p) => '<button class="btn' + (p ? ' pri' : '') + '" id="' + id + '" style="min-height:50px"' + (file ? '' : ' disabled') + '>' + t + '</button>';
       if (o.pdfOnly) {
         const ph = waPhone($('#wp', d.el).value.trim());
+        if (o.direct) {
+          $('#wb', d.el).innerHTML = A('wdr', K.icon('wa') + 'إرسال للعميل مباشرة', 1) + (can ? A('wsh', 'مشاركة الملف من الجهاز') : '');
+          $('#wh', d.el).textContent = ph ? 'توصل الفاتورة PDF على واتساب ' + $('#wp', d.el).value.trim() + ' من رقم المنشأة، بدون ما تفتح واتساب.' : 'اكتب رقم جوال العميل، وتوصله الفاتورة PDF على واتساب من رقم المنشأة.';
+        } else {
         $('#wb', d.el).innerHTML = (can ? A('wsh', K.icon('wa') + 'إرسال الفاتورة PDF بالواتساب', 1) : '') + A('wop', can ? (ph ? 'فتح محادثة العميل وتنزيل الملف' : 'تنزيل الملف وفتح واتساب') : K.icon('wa') + (ph ? 'فتح محادثة العميل وتنزيل الملف' : 'تنزيل الملف وفتح واتساب'), !can);
         $('#wh', d.el).textContent = can ? 'تطلع قائمة المشاركة: اختر واتساب، وبعدها ' + (ph ? 'ابحث عن رقم العميل ' + $('#wp', d.el).value.trim() : 'العميل') + '. ينرسل ملف الفاتورة نفسه بدون أي كلام.' : 'ينزل ملف الفاتورة وتنفتح المحادثة. اسحب الملف للمحادثة واضغط إرسال.';
+        }
       } else
       $('#wb', d.el).innerHTML = first ? A('wsh', K.icon('wa') + 'إرسال ملف PDF', 1) + A('wop', o.anyone ? 'فتح واتساب' : 'فتح محادثة الرقم') : A('wop', K.icon('wa') + (o.anyone ? 'تنزيل الملف وفتح واتساب' : 'تنزيل الملف وفتح محادثة العميل'), 1) + (can ? A('wsh', 'مشاركة الملف من الجهاز') : '');
       if (!o.pdfOnly) $('#wh', d.el).textContent = first ? 'اختر واتساب من القائمة ثم المستلم، والملف يوصله كمرفق.' + (o.anyone ? '' : ' إذا الرقم مو محفوظ عندك استخدم «فتح محادثة الرقم»: ينزل الملف وتفتح المحادثة، وترفقه من الملفات.') : 'تفتح المحادثة والملف ينزل في التنزيلات. اسحبه للمحادثة واضغط إرسال.';
       const s = $('#wsh', d.el), op = $('#wop', d.el); if (s) s.onclick = async () => { try { await navigator.share(o.note ? { files: [file], text: o.note } : { files: [file] }); d.close(); } catch (e) { if (e.name !== 'AbortError') { saveFile(file); toast('تعذرت المشاركة من هذا المتصفح، ونزل الملف على الجهاز', true); } } };
-      op.onclick = () => { const v = $('#wp', d.el).value.trim(), n = waPhone(v); if (!n && (v || !o.anyone)) { toast(v ? 'رقم الجوال غير صحيح' : 'اكتب رقم جوال العميل', true); return $('#wp', d.el).focus(); } if (o.sent) o.sent(v); saveFile(file); window.open('https://wa.me/' + (n || '') + (o.note ? '?text=' + encodeURIComponent(o.note) : ''), '_blank', 'noopener'); $('#wst', d.el).textContent = 'نزل الملف. أرفقه في المحادثة المفتوحة'; };
+      const dr = $('#wdr', d.el); if (dr) dr.onclick = async () => { const v = $('#wp', d.el).value.trim(); if (!waPhone(v)) { toast(v ? 'رقم الجوال غير صحيح' : 'اكتب رقم جوال العميل', true); return $('#wp', d.el).focus(); }
+        dr.disabled = true; $('#wst', d.el).textContent = 'جاري الإرسال…';
+        try { const b64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(file); }); await run('wa_send', { sale_id: o.direct.id, phone: v, pdf: b64 }); toast('انرسلت الفاتورة PDF على واتساب ' + v); d.close(); }
+        catch (e) { dr.disabled = false; if (d.el.isConnected) $('#wst', d.el).textContent = 'ما انرسلت. جرّب مرة ثانية أو شارك الملف من الجهاز'; } };
+      if (op) op.onclick = () => { const v = $('#wp', d.el).value.trim(), n = waPhone(v); if (!n && (v || !o.anyone)) { toast(v ? 'رقم الجوال غير صحيح' : 'اكتب رقم جوال العميل', true); return $('#wp', d.el).focus(); } if (o.sent) o.sent(v); saveFile(file); window.open('https://wa.me/' + (n || '') + (o.note ? '?text=' + encodeURIComponent(o.note) : ''), '_blank', 'noopener'); $('#wst', d.el).textContent = 'نزل الملف. أرفقه في المحادثة المفتوحة'; };
     };
     draw(); $('#wp', d.el).oninput = () => { if (o.pdfOnly && file) draw(); }; o.make().then(f => { file = f; if (!d.el.isConnected) return; $('#wst', d.el).textContent = 'جاهز، ' + Math.max(1, Math.round(f.size / 1024)) + ' كيلوبايت'; draw(); }).catch(() => { if (d.el.isConnected) $('#wst', d.el).textContent = 'تعذر تجهيز الملف. أغلق النافذة وجرّب مرة ثانية'; });
   }
