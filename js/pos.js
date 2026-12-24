@@ -65,10 +65,14 @@
   function cardsOf(f) {
     const words = norm(ui.posQ).split(/\s+/).filter(Boolean), cat = ui.posCat || '';
     const list = st().products.filter(p => here(p) && (!cat || p.category === cat) && words.every(w => norm(p.name + ' ' + p.sku + ' ' + (p.barcode || '') + ' ' + (p.alt_barcodes || []).join(' ')).includes(w)) && (!f.avail || stockOf(p.id) > 0) && (!f.min || +p.price >= f.min) && (!f.max || +p.price <= f.max) && (!f.colors.length || f.colors.includes((K.hue(p) || [])[0])));
-    const gm = new Map(); list.forEach(p => { const k = p.model_id || p.id; gm.has(k) ? gm.get(k).push(p) : gm.set(k, [p]); }); const c = [...gm.values()]; if (!f.sort) return c.map((v, i) => [v, i]).sort((x, y) => rank(x[0][0].category) - rank(y[0][0].category) || x[1] - y[1]).map(x => x[0]);
+    const gm = new Map(); list.forEach(p => { const k = p.model_id || p.id; gm.has(k) ? gm.get(k).push(p) : gm.set(k, [p]); }); const c = [...gm.values()]; const cn = {}; list.forEach(p => { cn[p.category] = (cn[p.category] || 0) + 1; }); if (!f.sort) return c.map((v, i) => [v, i]).sort((x, y) => rank(x[0][0].category) - rank(y[0][0].category) || (cat ? 0 : (cn[y[0][0].category] - cn[x[0][0].category]) || String(x[0][0].category).localeCompare(String(y[0][0].category), 'ar')) || x[1] - y[1]).map(x => x[0]);
     const lo = v => Math.min(...v.map(x => +x.price)), nm = v => v.length > 1 ? v[0].model_name : v[0].name; const sm = f.sort === 'top' ? soldMap() : null, sold = v => v.reduce((a, x) => a + (sm[x.id] || 0), 0);
-    return c.sort(f.sort === 'top' ? (a, b) => sold(b) - sold(a) : f.sort === 'new' ? (a, b) => String(b[0].created_at || '').localeCompare(String(a[0].created_at || '')) : f.sort === 'lo' ? (a, b) => lo(a) - lo(b) : f.sort === 'hi' ? (a, b) => lo(b) - lo(a) : (a, b) => nm(a).localeCompare(nm(b), 'ar'));
+    // في «الكل» الأقمشة دايماً أول، وأطقم الصلاة والسجاد بعدها، وأي ترتيب مختار يشتغل داخل كل مجموعة
+    const grp = (a, b) => cat ? 0 : rank(a[0].category) - rank(b[0].category), by = f.sort === 'top' ? (a, b) => sold(b) - sold(a) : f.sort === 'new' ? (a, b) => String(b[0].created_at || '').localeCompare(String(a[0].created_at || '')) : f.sort === 'lo' ? (a, b) => lo(a) - lo(b) : f.sort === 'hi' ? (a, b) => lo(b) - lo(a) : (a, b) => nm(a).localeCompare(nm(b), 'ar');
+    return c.sort((a, b) => grp(a, b) || by(a, b));
   }
+  // الأقسام فوق: «الكل» ثم أطقم الصلاة والسجاد ثم الأقمشة
+  const tabRank = c => K.catIcon(c) === 'set' || K.catIcon(c) === 'rug' ? -1 : rank(c);
   const rank = c => { const i = ['fabric', 'set', 'rug', 'gift', 'acc'].indexOf(K.catIcon(c)); return i < 0 ? 9 : i; }; // القماش أولاً
   let groups = new Map(), names = new Map(), cardsNow = [], lim = 0; const PAGE = 120;
   // وجه البطاقة: صورة الصنف، أو ألوانه كلفّات قماش جنب بعض
@@ -98,7 +102,7 @@
   function drawGrid(swap) {
     const cat = ui.posCat || '', act = st().products.filter(here), g = new Map(); act.forEach(p => { const k = p.category; g.has(k) || g.set(k, new Set()); g.get(k).add(p.model_id || p.id); }); const all = [...g.values()].reduce((a, x) => a + x.size, 0);
     if (cat && !g.has(cat)) ui.posCat = '';
-    if (put($('#cats'), [['', all]].concat([...g].sort((x, y) => rank(x[0]) - rank(y[0]) || y[1].size - x[1].size).map(([c, x]) => [c, x.size])).map(([x, n]) => '<button class="cat" data-cat="' + esc(x) + '">' + icon(x ? K.catIcon(x) : 'all') + '<span>' + esc(x || 'الكل') + '</span><span class="num">' + n + '</span></button>').join(''))) $$('#cats [data-cat]').forEach(b => b.onclick = () => { ui.posCat = b.dataset.cat; b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm() ? 'auto' : 'smooth' }); drawGrid(true); });
+    if (put($('#cats'), [['', all]].concat([...g].sort((x, y) => tabRank(x[0]) - tabRank(y[0]) || y[1].size - x[1].size).map(([c, x]) => [c, x.size])).map(([x, n]) => '<button class="cat" data-cat="' + esc(x) + '">' + icon(x ? K.catIcon(x) : 'all') + '<span>' + esc(x || 'الكل') + '</span><span class="num">' + n + '</span></button>').join(''))) $$('#cats [data-cat]').forEach(b => b.onclick = () => { ui.posCat = b.dataset.cat; b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm() ? 'auto' : 'smooth' }); drawGrid(true); });
     $$('#cats .cat').forEach(b => { const on = b.dataset.cat === (ui.posCat || ''); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     $$('#vs button').forEach(b => { const on = b.dataset.vw === F.view; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     const n = filtersOn(); $('#fltN').hidden = !n; $('#fltN').textContent = n; $('#fltB').classList.toggle('on', !!n);
