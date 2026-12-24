@@ -36,7 +36,7 @@
   }
 
   function parts(sale) {
-    const s = st().settings; const br = st().branches.find(b => b.id === sale.branch_id) || {};
+    const s = st().settings; const br0 = st().branches.find(b => b.id === sale.branch_id) || {}; const mgr = (st().staff || []).find(x => x.active && x.role === 'branch_manager' && x.branch_id === br0.id && x.phone); const br = Object.assign({}, br0, { phone: br0.phone || (mgr ? mgr.phone : '') });
     const o = opt(); if (sale.buyer && o.legal === 'none') o.legal = 'bottom'; return { s, br, o, items: sale._items || st().sale_items.filter(i => i.sale_id === sale.id), pays: sale._pays || st().sale_payments.filter(p => p.sale_id === sale.id),
       orig: sale.original_sale_id ? st().sales.find(x => x.id === sale.original_sale_id) : null, cn: sale.kind === 'credit_note', unit: i => (K.prod(i.product_id) || {}).unit || '' };
   }
