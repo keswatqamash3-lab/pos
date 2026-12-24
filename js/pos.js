@@ -175,14 +175,14 @@
     const top0 = ($('#lines') || {}).scrollTop || 0; $('#cart').innerHTML = '<div class="ch"><button class="btn icon ghost sm" id="hideCart" aria-label="رجوع للأصناف" style="display:none">' + icon('back') + '</button>' + (canSell().length ? '<button class="pick-b spk' + (sp ? ' set' : '') + '" id="spC" title="' + esc(sp ? 'البائع: ' + sp.full_name : 'اختيار البائع') + '">' + (sp ? K.avatar(sp) : icon('staff')) + '<span>' + esc(sp ? K.shortName(sp.full_name) : 'البائع') + '</span></button>' : '') + '<button class="pick-b' + (who ? ' set' : '') + '" id="cuB" title="' + esc(who || 'إضافة عميل') + '">' + icon('mine') + '<span>' + esc(who || 'العميل') + (c.company ? ' <em class="tag">ضريبية</em>' : '') + '</span></button>' + tool('newInv', 'plus', 'فاتورة جديدة') + tool('hold', 'hold', 'تعليق الفاتورة', !t.count) + tool('clr', 'trash', 'إلغاء الفاتورة', !t.count, ' red') + '</div>' +
       '<div class="lines" id="lines">' + (c.items.length ? c.items.map(lineHtml).join('') : '<div class="empty blank">' + icon('scan') + '<b>الفاتورة فاضية</b><span>امسح الباركود أو اختر صنف من القائمة</span></div>') + '</div>' +
       '<div class="sum"><div class="sx"><button class="mini' + (t.disc ? ' set' : '') + '" id="dcB"' + (t.count ? '' : ' disabled') + '>' + icon('percent') + 'خصم</button><button class="mini' + (c.note ? ' set' : '') + '" id="ntB"' + (c.note ? ' title="' + esc(c.note) + '"' : '') + '>' + icon('note') + 'ملاحظة</button><div class="tot">' + sumRows(t) + '</div></div>' +
-      '<div class="payrow"><button class="qtb" id="qtB"' + (t.count ? '' : ' disabled') + ' title="عرض سعر للعميل بالأصناف الحالية">' + icon('quote') + '<span>عرض سعر</span></button><button class="paybtn" id="pay"' + (t.count && sh ? '' : ' disabled') + '><span>' + (sh ? 'الدفع' + (t.count ? ' <small>' + (t.count === 1 ? 'صنف واحد' : t.count === 2 ? 'صنفين' : '<i class="num">' + t.count + '</i> ' + (t.count < 11 ? 'أصناف' : 'صنف')) + '</small>' : '') : 'افتح الكاشير أولاً') + '</span><span class="num">' + money(t.total) + '</span></button></div></div>';
+      '<div class="payrow"><button class="qtb" id="qtB" title="عرض سعر للعميل بالأصناف الحالية">' + icon('quote') + '<span>عرض سعر</span></button><button class="paybtn" id="pay"' + (t.count && sh ? '' : ' disabled') + '><span>' + (sh ? 'الدفع' + (t.count ? ' <small>' + (t.count === 1 ? 'صنف واحد' : t.count === 2 ? 'صنفين' : '<i class="num">' + t.count + '</i> ' + (t.count < 11 ? 'أصناف' : 'صنف')) + '</small>' : '') : 'افتح الكاشير أولاً') + '</span><span class="num">' + money(t.total) + '</span></button></div></div>';
     $('#showCart').innerHTML = '<span>الفاتورة ' + (t.count ? '(' + t.count + ')' : '') + '</span><span class="num">' + money(t.total) + '</span>';
     $('#lines').scrollTop = top0; bindQty(); dockInfo(); if (shown !== t.total) { shown = t.total; pop($('#pay .num')); pop($('#showCart .num')); } flash = null;
     const by = (a, f) => $$('#cart [data-' + a + ']').forEach(b => b.onclick = () => f(+b.dataset[a]));
     by('inc', k => { const i = c.items[k]; i.qty = r2(+i.qty + 1); refit(i); flash = { id: i.product_id, k: 'bump' }; changed(); }); by('dec', k => { const i = c.items[k]; flash = { id: i.product_id, k: 'bump' }; i.qty = r2(+i.qty - 1); if (i.qty <= 0) c.items.splice(k, 1); else refit(i); changed(); });
     by('del', k => { c.items.splice(k, 1); changed(); }); $$('#cart [data-ed]').forEach(b => b.onclick = e => lineDialog(+b.dataset.ed, !!e.target.closest('.sub')));
     $('#hold').onclick = hold; $('#newInv').onclick = () => { if (c.items.length) hold(); else { cart = blank(); changed(); } }; $('#clr').onclick = () => { const old = JSON.stringify(c); cart = blank(); changed(); undo('انلغت الفاتورة', () => { cart = JSON.parse(old); changed(); }); };
-    $('#cuB').onclick = customerDialog; const sb = $('#spC'); if (sb) sb.onclick = () => salesDialog(changed); $('#dcB').onclick = discountDialog; $('#ntB').onclick = noteDialog; $('#qtB').onclick = quoteDialog; $('#pay').onclick = payDialog;
+    $('#cuB').onclick = customerDialog; const sb = $('#spC'); if (sb) sb.onclick = () => salesDialog(changed); $('#dcB').onclick = discountDialog; $('#ntB').onclick = noteDialog; $('#qtB').onclick = () => quoteDialog(); $('#pay').onclick = payDialog;
     const hc = $('#hideCart'); hc.style.display = window.innerWidth <= 820 ? '' : 'none'; hc.onclick = () => $('#cart').classList.remove('open'); $('#showCart').onclick = () => $('#cart').classList.add('open');
   }
   function changed() { keep(); drawCart(); marks(); }
@@ -249,27 +249,61 @@
   // ---------- عروض الأسعار ----------
   // العرض ما يمس المخزون ولا الوردية: يتحفظ برقم ويتأرسل للعميل، وبعدين يتحول لفاتورة بنفس الأصناف والأسعار
   const qState = q => q.status === 'sold' ? ['ok', 'انباع'] : q.status === 'cancelled' ? ['bad', 'ملغي'] : q.valid_until && q.valid_until < K.localDay(new Date()) ? ['warn', 'منتهي'] : ['', 'مفتوح'];
-  function quoteDialog() {
-    const c = getCart(), t = totals(); if (!t.count) return; let days = +opt().quote_days || 7;
-    const sp = st().staff.find(x => x.id === c.salesperson_id), D = [3, 7, 15, 30];
-    const d = modal('<div class="row between"><h2>عرض سعر</h2><button class="btn sm ghost" data-close>إغلاق</button></div><div class="qsum"><span>' + (t.count === 1 ? 'صنف واحد' : '<b class="num">' + t.count + '</b> أصناف') + (sp ? '، البائع ' + esc(K.shortName(sp.full_name)) : '') + '</span><b><span class="num">' + money(t.total) + '</span> ر.س</b></div>' +
-      '<div class="grid g2"><label class="f">اسم العميل<input id="qn" value="' + esc(c.customer_name || '') + '" placeholder="مثال: أبو محمد" autocomplete="off"></label><label class="f">جوال العميل<input id="qp" inputmode="tel" dir="ltr" value="' + esc(c.customer_phone || '') + '" placeholder="05xxxxxxxx" autocomplete="off"></label></div>' +
-      '<button class="btn sm ghost" id="qcu" style="align-self:flex-start">' + icon('mine') + 'اختيار من العملاء</button>' +
-      '<div class="f"><span>العرض صالح لمدة</span><div class="seg" id="qd">' + D.map(x => '<button type="button" data-d="' + x + '">' + x + ' أيام</button>').join('').replace('>30 أيام<', '>30 يوم<').replace('>15 أيام<', '>15 يوم<') + '</div></div>' +
-      '<label class="f">ملاحظات تطلع في العرض <span class="mute small">(اختياري)</span><textarea id="qo" rows="2" placeholder="مثال: التوصيل خلال 3 أيام، الكمية متوفرة"></textarea></label>' +
-      '<div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="qok" style="min-width:170px">حفظ عرض السعر</button></div>', { noFocus: !!(c.customer_name || c.customer_phone) });
+  // عرض السعر: فرد أو منشأة، الأصناف تتعدل هنا بدون ما تتغير السلة، وشروط الدفع والتوريد تطلع في المستند
+  const PAYT = ['نقداً عند الاستلام', 'تحويل بنكي قبل التوريد', '50% مقدم والباقي عند الاستلام', 'آجل 30 يوم من تاريخ الفاتورة'];
+  function quoteDialog(fromList) {
+    const c = getCart(), fromCart = c.items.length > 0; let days = +opt().quote_days || 7, kind = c.company ? 'company' : 'person', cuId = c.customer_id || '';
+    let items = c.items.map(i => ({ product_id: i.product_id, qty: +i.qty, price: priceOf(i), discount: +i.discount || 0 }));
+    const cu0 = cuId ? st().customers.find(x => x.id === cuId) || {} : {};
+    const F = (id, label, v, extra) => '<label class="f"><span>' + label + '</span><input id="' + id + '" value="' + esc(v || '') + '" autocomplete="off"' + (extra || '') + '></label>';
+    const d = modal('<div class="row between"><h2>عرض سعر جديد</h2><button class="btn sm ghost" data-close>إغلاق</button></div>' +
+      '<div class="qform"><section class="qsec"><div class="row between"><h3>العميل</h3><button class="btn sm ghost" id="qcu">' + icon('mine') + 'اختيار من العملاء</button></div><div class="seg" id="qk"><button type="button" data-k="person">فرد</button><button type="button" data-k="company">شركة أو مؤسسة</button></div>' +
+        '<div class="grid g2 qco">' + F('qn', '<span id="qnl">اسم العميل</span>', c.customer_name || cu0.name) + F('qp', '<span id="qpl">الجوال</span>', c.customer_phone || cu0.phone, ' inputmode="tel" dir="ltr" placeholder="05xxxxxxxx"') + '</div>' +
+        '<div class="grid g2 qbiz">' + F('qvat', 'الرقم الضريبي <span class="mute small">(اختياري)</span>', cu0.vat_number, ' inputmode="numeric" dir="ltr" placeholder="3xxxxxxxxxxxxx3"') + F('qcr', 'السجل التجاري <span class="mute small">(اختياري)</span>', cu0.cr_number, ' inputmode="numeric" dir="ltr"') + F('qcity', 'المدينة', cu0.city) + F('qaddr', 'العنوان <span class="mute small">(الحي والشارع)</span>', [cu0.district, cu0.street].filter(Boolean).join('، ')) + F('qatt', 'اسم المسؤول <span class="mute small">(لعناية)</span>', '', ' placeholder="مثال: أ. خالد، مدير المشتريات"') + F('qmail', 'البريد الإلكتروني <span class="mute small">(اختياري)</span>', '', ' type="email" dir="ltr"') + '</div></section>' +
+      '<section class="qsec"><h3>الأصناف</h3><div class="qadd"><input id="qs" placeholder="أضف صنف: اكتب الاسم أو امسح الباركود" autocomplete="off"><div class="qsug" id="qsug" hidden></div></div><div id="qits"></div></section>' +
+      '<section class="qsec"><h3>تفاصيل العرض</h3>' + F('qsub', 'موضوع العرض <span class="mute small">(اختياري)</span>', '', ' placeholder="مثال: توريد سجاد صلاة لمسجد الحي"') +
+        '<div class="f"><span>العرض صالح لمدة</span><div class="seg" id="qd">' + [3, 7, 15, 30].map(x => '<button type="button" data-d="' + x + '">' + x + (x > 10 ? ' يوم' : ' أيام') + '</button>').join('') + '</div></div>' +
+        '<label class="f"><span>شروط الدفع</span><input id="qpt" autocomplete="off" placeholder="اختر من تحت أو اكتب"></label><div class="chips" id="qptc">' + PAYT.map(t => '<button type="button" class="chip" data-pt="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>' +
+        F('qdel', 'مدة التوريد <span class="mute small">(اختياري)</span>', '', ' placeholder="مثال: خلال 5 أيام عمل من تأكيد الطلب"') +
+        '<label class="f"><span>ملاحظات وشروط إضافية <span class="mute small">(اختياري)</span></span><textarea id="qo" rows="2" placeholder="مثال: الأسعار تشمل التوصيل داخل الرياض"></textarea></label></section></div>' +
+      '<div class="qfoot"><div class="qtot" id="qtot"></div><div class="row"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="qok" style="min-width:170px">حفظ عرض السعر</button></div></div>', { wide: true, noFocus: true });
+    const $d = x => $(x, d.el), val = x => $d(x).value.trim();
+    const setKind = k => { kind = k; $$('#qk [data-k]', d.el).forEach(b => b.classList.toggle('on', b.dataset.k === k)); $d('.qbiz').hidden = k !== 'company'; $d('#qnl').textContent = k === 'company' ? 'اسم الشركة أو المؤسسة' : 'اسم العميل'; $d('#qpl').textContent = k === 'company' ? 'جوال المسؤول' : 'الجوال'; };
+    $$('#qk [data-k]', d.el).forEach(b => b.onclick = () => setKind(b.dataset.k)); setKind(kind);
+    $d('#qcu').onclick = () => { const tmp = {}; K.customerPicker(tmp, x => { if (!x) return; cuId = x.id; $d('#qn').value = x.name || ''; $d('#qp').value = x.phone || ''; $d('#qvat').value = x.vat_number || ''; $d('#qcr').value = x.cr_number || ''; $d('#qcity').value = x.city || ''; $d('#qaddr').value = [x.district, x.street].filter(Boolean).join('، '); setKind(x.kind === 'company' ? 'company' : 'person'); }); };
     const seg = () => $$('#qd [data-d]', d.el).forEach(b => b.classList.toggle('on', +b.dataset.d === days)); seg(); $$('#qd [data-d]', d.el).forEach(b => b.onclick = () => { days = +b.dataset.d; seg(); });
-    $('#qcu', d.el).onclick = () => K.customerPicker(c, x => { setCust(c, x); keep(); $('#qn', d.el).value = c.customer_name || ''; $('#qp', d.el).value = c.customer_phone || ''; });
+    const ptc = () => $$('#qptc [data-pt]', d.el).forEach(b => b.classList.toggle('on', b.dataset.pt === val('#qpt'))); $$('#qptc [data-pt]', d.el).forEach(b => b.onclick = () => { $d('#qpt').value = b.dataset.pt; ptc(); }); $d('#qpt').oninput = ptc;
+    const lt = i => r2(i.qty * i.price - (i.discount || 0));
+    const drawItems = () => {
+      const tot = r2(items.reduce((a, i) => a + lt(i), 0)), vat = r2(tot * 15 / 115);
+      $d('#qits').innerHTML = items.length ? '<div class="qtab"><div class="qh"><span>الصنف</span><span>الكمية</span><span>سعر الوحدة</span><span>الإجمالي</span><span></span></div>' + items.map((i, k) => { const p = prod(i.product_id); return '<div class="qr">' + swatch(p) + '<b>' + esc(p.name) + (i.discount ? '<small class="ok"> خصم ' + money(i.discount) + '</small>' : '') + '</b><label class="qin"><input class="num" data-qq="' + k + '" inputmode="decimal" dir="ltr" value="' + qv(i.qty) + '"><small>' + esc(p.unit) + '</small></label><input class="num qpr" data-qpr="' + k + '" inputmode="decimal" dir="ltr" value="' + i.price.toFixed(2) + '"><span class="num" data-qt="' + k + '">' + money(lt(i)) + '</span><button class="ib del" data-qx="' + k + '" aria-label="حذف ' + esc(p.name) + '">' + icon('trash') + '</button></div>'; }).join('') + '</div>' : '<div class="empty" style="padding:18px">ما فيه أصناف. أضفها من خانة البحث فوق.</div>';
+      $d('#qtot').innerHTML = '<span>' + (items.length === 1 ? 'صنف واحد' : '<b class="num">' + items.length + '</b> أصناف') + '، الضريبة <span class="num">' + money(vat) + '</span></span><b><span class="num">' + money(tot) + '</span> ر.س</b>';
+      $$('[data-qq]', d.el).forEach(x => x.oninput = () => { const i = items[+x.dataset.qq], v = r2(num(x.value)); if (v > 0) { i.qty = v; i.discount = Math.min(i.discount, r2(i.qty * i.price)); upd(); } });
+      $$('[data-qpr]', d.el).forEach(x => x.oninput = () => { const i = items[+x.dataset.qpr], v = r2(num(x.value)); if (x.value.trim() !== '' && v >= 0) { i.price = v; i.discount = Math.min(i.discount, r2(i.qty * i.price)); upd(); } });
+      $$('[data-qx]', d.el).forEach(b => b.onclick = () => { items.splice(+b.dataset.qx, 1); drawItems(); });
+    };
+    const upd = () => { items.forEach((i, k) => { const e = $('[data-qt="' + k + '"]', d.el); if (e) e.textContent = money(lt(i)); }); const tot = r2(items.reduce((a, i) => a + lt(i), 0)); $d('#qtot').innerHTML = '<span>' + (items.length === 1 ? 'صنف واحد' : '<b class="num">' + items.length + '</b> أصناف') + '، الضريبة <span class="num">' + money(r2(tot * 15 / 115)) + '</span></span><b><span class="num">' + money(tot) + '</span> ر.س</b>'; };
+    const addP = p => { const ex = items.find(i => i.product_id === p.id); if (ex) ex.qty = r2(ex.qty + 1); else items.push({ product_id: p.id, qty: 1, price: +p.price, discount: 0 }); $d('#qs').value = ''; $d('#qsug').hidden = true; drawItems(); const r = $$('[data-qq]', d.el); const t = r[items.indexOf(ex || items[items.length - 1])]; if (t) { t.focus(); t.select(); } };
+    let sug = [];
+    $d('#qs').oninput = () => { const v = norm($d('#qs').value); if (!v) { $d('#qsug').hidden = true; return; } const ws = v.split(/\s+/); sug = st().products.filter(p => here(p) && ws.every(w => norm(p.name + ' ' + p.sku + ' ' + (p.barcode || '') + ' ' + (p.alt_barcodes || []).join(' ')).includes(w))).slice(0, 8); $d('#qsug').innerHTML = sug.length ? sug.map((p, k) => '<button type="button" data-sg="' + k + '">' + swatch(p) + '<b>' + esc(p.name) + '</b><span class="num">' + money(p.price) + '</span></button>').join('') : '<div class="mute small" style="padding:10px">ما فيه صنف بهذا الاسم</div>'; $d('#qsug').hidden = false; $$('[data-sg]', d.el).forEach(b => b.onclick = () => addP(sug[+b.dataset.sg])); };
+    $d('#qs').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const v = digits($d('#qs').value).trim(); const p = st().products.find(x => here(x) && (x.barcode === v || (x.alt_barcodes || []).includes(v))) || sug[0]; if (p) addP(p); } if (e.key === 'Escape') $d('#qsug').hidden = true; };
+    drawItems();
     let busy = false;
-    $('#qok', d.el).onclick = async () => {
-      if (busy) return; const n = $('#qn', d.el).value.trim(), ph = digits($('#qp', d.el).value).replace(/[^\d+]/g, '');
-      if (!n && !ph) { toast('اكتب اسم العميل أو جواله', true); return $('#qn', d.el).focus(); } if (ph && !/^(05\d{8}|5\d{8}|\+?\d{10,15})$/.test(ph)) { toast('رقم الجوال غير صحيح', true); return $('#qp', d.el).focus(); }
-      busy = true; const b = $('#qok', d.el); b.disabled = true; b.textContent = 'جاري الحفظ…';
+    $d('#qok').onclick = async () => {
+      if (busy) return; const n = val('#qn'), ph = digits(val('#qp')).replace(/[^\d+]/g, ''), vat = digits(val('#qvat')).replace(/\s/g, ''), co = kind === 'company';
+      if (!items.length) return toast('أضف صنف واحد على الأقل', true);
+      if (co && !n) { toast('اكتب اسم الشركة أو المؤسسة', true); return $d('#qn').focus(); }
+      if (!n && !ph) { toast('اكتب اسم العميل أو جواله', true); return $d('#qn').focus(); }
+      if (ph && !/^(05\d{8}|5\d{8}|\+?\d{10,15})$/.test(ph)) { toast('رقم الجوال غير صحيح', true); return $d('#qp').focus(); }
+      if (co && vat && !/^3\d{13}3$/.test(vat)) { toast('الرقم الضريبي 15 رقم يبدأ وينتهي بـ 3', true); return $d('#qvat').focus(); }
+      const buyer = co ? { kind: 'company', name: n, vat_number: vat || null, cr_number: digits(val('#qcr')) || null, city: val('#qcity') || null, address: val('#qaddr') || null, attention: val('#qatt') || null, email: val('#qmail') || null } : null;
+      busy = true; const b = $d('#qok'); b.disabled = true; b.textContent = 'جاري الحفظ…';
       try {
-        const q = await run('save_quote', { branch_id: posBranch(), salesperson_id: c.salesperson_id || null, customer_id: c.customer_id && (c.customer_name === n) ? c.customer_id : null, customer_name: n || null, customer_phone: ph || null, note: $('#qo', d.el).value.trim() || null, valid_days: days, items: c.items.map(i => ({ product_id: i.product_id, qty: i.qty, unit_price: priceOf(i), discount: i.discount || 0 })) });
-        d.close(); cart = blank(); keep(); render(); quoteView(q, true);
+        const q = await run('save_quote', { branch_id: posBranch(), salesperson_id: c.salesperson_id || null, customer_id: cuId || null, customer_name: n || null, customer_phone: ph || null, buyer, subject: val('#qsub') || null, payment_terms: val('#qpt') || null, delivery: val('#qdel') || null, note: val('#qo') || null, valid_days: days, items: items.map(i => ({ product_id: i.product_id, qty: i.qty, unit_price: i.price, discount: i.discount || 0 })) });
+        d.close(); if (fromCart) { cart = blank(); keep(); } render(); quoteView(q, true);
       } catch (e) { busy = false; b.disabled = false; b.textContent = 'حفظ عرض السعر'; }
     };
+    if (!items.length) setTimeout(() => $d('#qs').focus(), 50); else if (!val('#qn')) setTimeout(() => $d('#qn').focus(), 50);
   }
   function quoteView(q, fresh) {
     const [tc, tl] = qState(q), open = q.status === 'open';
@@ -297,10 +331,10 @@
     const draw = () => {
       $$('#qf [data-v]', d.el).forEach(b => b.classList.toggle('on', b.dataset.v === f)); const n = norm(qq);
       const l = (st().quotes || []).filter(q => q.branch_id === posBranch() && (f === 'all' || q.status === 'open') && (!n || norm(q.no + ' ' + (q.customer_name || '') + ' ' + (q.customer_phone || '')).includes(n))).sort((a, b) => a.at < b.at ? 1 : -1);
-      $('#ql', d.el).innerHTML = l.length ? '<div class="stack">' + l.slice(0, 100).map(q => { const [tc, tl] = qState(q); return '<button class="prow qrow" data-q="' + q.id + '"><div><b class="num">' + esc(q.no) + '</b> <span class="tag ' + tc + '">' + tl + '</span><div class="small mute">' + esc(q.customer_name || q.customer_phone || '') + '، ' + K.dt(q.at) + '، ' + (q.items || []).length + ' صنف</div></div><span class="num">' + money(q.total) + '</span></button>'; }).join('') + '</div>' : '<div class="empty">' + (qq ? 'ما فيه عرض يطابق البحث' : f === 'open' ? 'ما فيه عروض مفتوحة. اضغط «عرض سعر جديد»، أو أضف الأصناف للسلة واضغط «عرض سعر» جنب زر الدفع.' : 'ما فيه عروض أسعار للحين') + '</div>';
+      $('#ql', d.el).innerHTML = l.length ? '<div class="stack">' + l.slice(0, 100).map(q => { const [tc, tl] = qState(q); return '<button class="prow qrow" data-q="' + q.id + '"><div><b class="num">' + esc(q.no) + '</b> <span class="tag ' + tc + '">' + tl + '</span><div class="small mute">' + esc(q.customer_name || q.customer_phone || '') + '، ' + K.dt(q.at) + '، ' + (q.items || []).length + ' صنف</div></div><span class="num">' + money(q.total) + '</span></button>'; }).join('') + '</div>' : '<div class="empty">' + (qq ? 'ما فيه عرض يطابق البحث' : f === 'open' ? 'ما فيه عروض مفتوحة. اضغط «عرض سعر جديد».' : 'ما فيه عروض أسعار للحين') + '</div>';
       $$('[data-q]', d.el).forEach(b => b.onclick = () => { const q = st().quotes.find(x => x.id === b.dataset.q); d.close(); quoteView(q); });
     };
-    $('#qnew', d.el).onclick = () => { d.close(); if (getCart().items.length) return quoteDialog(); toast('اختر الأصناف من القائمة، وبعدها اضغط «عرض سعر» جنب زر الدفع'); const q = $('#posQ'); if (q) q.focus(); };
+    $('#qnew', d.el).onclick = () => { d.close(); quoteDialog(true); };
     $$('#qf [data-v]', d.el).forEach(b => b.onclick = () => { f = b.dataset.v; draw(); }); $('#qq', d.el).oninput = e => { qq = e.target.value; draw(); }; draw();
   }
   // ---------- المعلقة ----------

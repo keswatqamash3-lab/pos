@@ -38,3 +38,7 @@
 
 .rcp:not(.a4) .kv.by{padding-top:2.2mm}.rcp .kv.by b{overflow-wrap:anywhere}.rcp.a4 .bx{margin-top:6mm;padding:4mm 5mm;background:#f5f7f6;line-height:1.8}
 .rcp.a4 .qnote{flex:1;line-height:1.8}.rcp.qt .foot{font-size:.92em}
+.rcp.a4 .qby{display:flex;justify-content:space-between;gap:10mm}.rcp.a4 .qby>div{display:block;line-height:1.8}.rcp.a4 .qby .mute{display:block;color:#666;font-size:11.5px;line-height:1.4}.rcp.a4 .qby>div>b{display:block}.rcp.a4 .qbn{font-size:15px}
+.rcp.a4 .qsubj{margin:6mm 0 0}.rcp.a4 .qintro{margin:3mm 0 0}.rcp.a4 .qterms{flex:1;line-height:1.7}.rcp.a4 .qterms .kv{margin-top:2mm;gap:1mm 4mm}.rcp.a4 .qterms .kv>:nth-child(even){text-align:start}.rcp.a4 .qterms .kv>:nth-child(odd){color:#555}.rcp.a4 .qterms p{margin:2mm 0 0}
+.rcp.a4 .qsign{display:flex;gap:14mm;margin-top:12mm}.rcp.a4 .qsign>div{flex:1;border-top:1px solid #999;padding-top:2mm;min-height:22mm;display:flex;flex-direction:column;gap:1mm;color:#555}.rcp.a4 .qsign b{color:#000}
+.rcp.qt:not(.a4) .sum:empty{display:none}
