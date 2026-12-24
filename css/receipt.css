@@ -37,3 +37,4 @@
 .rcp .co{font-weight:500;font-size:11.5px}
 
 .rcp:not(.a4) .kv.by{padding-top:2.2mm}.rcp .kv.by b{overflow-wrap:anywhere}.rcp.a4 .bx{margin-top:6mm;padding:4mm 5mm;background:#f5f7f6;line-height:1.8}
+.rcp.a4 .qnote{flex:1;line-height:1.8}.rcp.qt .foot{font-size:.92em}

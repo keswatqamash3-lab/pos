@@ -10,7 +10,7 @@
   // صنف خاص بفرع: يظهر في كاشير ذاك الفرع فقط
   const here = p => p.active && (!p.only_branch || p.only_branch === posBranch());
   const whOf = bid => st().warehouses.find(w => w.branch_id === bid && w.active !== false);
-  const blank = () => ({ items: [], salesperson_id: '', customer_id: '', customer_name: '', customer_phone: '', note: '' });
+  const blank = () => ({ items: [], salesperson_id: '', customer_id: '', customer_name: '', customer_phone: '', note: '', quote_id: '' });
   let cart = null, cartOf = null;
   function getCart() { const b = posBranch() + me().id; if (!cart || cartOf !== b) { cart = Object.assign(blank(), load('cart', {})); cart.items = cart.items.filter(i => prod(i.product_id).active); cartOf = b; } return cart; }
   const keep = () => save('cart', cart);
@@ -32,7 +32,7 @@
     return '<div class="posx"><header class="phead"><div class="brand"><span class="wordmark" role="img" aria-label="كسوة قماش"></span></div><div class="hnav"><button class="hbtn pmenu" id="posMenu" title="القائمة الرئيسية وكل الصفحات" aria-label="القائمة">' + icon('menu') + '<span>القائمة</span></button></div>' +
       '<button class="regb" id="posReg" title="تغيير الكاشير"><span class="sdot' + (sh ? '' : ' off') + '"></span><span><b>' + esc(rg ? rg.name : 'بدون كاشير') + '</b><span>' + esc(branchName(bid)) + '</span></span></button>' +
       '<nav class="dock" aria-label="أدوات الكاشير"><div class="tray"><i class="dgl" aria-hidden="true"></i>' + (sh ? key('posHo', 'handover', 'استلام نقد', 'استلام نقد من الدرج') + key('posEx', 'expenses', 'مصروف', 'تسجيل مصروف من الدرج') : key('openSh', 'shifts', 'فتح الكاشير', 'ابدأ الوردية عشان تبيع', 'gold')) +
-      key('heldB', 'hold', 'المعلقة<i class="num" id="kHd" hidden></i>', 'الفواتير المعلقة') + key('retB', 'ret', 'مرتجع', 'مرتجع برقم الفاتورة') + key('lastB', 'invoices', 'الفواتير', 'فواتير الفرع') + (sh ? key('posZ', 'lock', 'إقفال الكاشير', 'ملخص اليوم وعدّ الدرج والإقفال', 'lockk') : lastZ(rg) ? key('posLz', 'reports', 'آخر إقفال', 'تقرير آخر إقفال') : '') + '</div></nav>' + K.syncBtn() +
+      key('heldB', 'hold', 'المعلقة<i class="num" id="kHd" hidden></i>', 'الفواتير المعلقة') + key('qtL', 'quote', 'العروض', 'عروض الأسعار المحفوظة') + key('retB', 'ret', 'مرتجع', 'مرتجع برقم الفاتورة') + key('lastB', 'invoices', 'الفواتير', 'فواتير الفرع') + (sh ? key('posZ', 'lock', 'إقفال الكاشير', 'ملخص اليوم وعدّ الدرج والإقفال', 'lockk') : lastZ(rg) ? key('posLz', 'reports', 'آخر إقفال', 'تقرير آخر إقفال') : '') + '</div></nav>' + K.syncBtn() +
       '<div class="pclk" id="pclk"></div><div class="pme" title="' + esc(me().full_name) + '">' + K.avatar(me()) + '<span><b>' + esc(K.shortName(me().full_name)) + '</b><small>' + esc(K.ROLE[me().role].replace(/ \(.*/, '')) + '</small></span></div></header>' +
       '<div class="pbody"><section class="pleft">' + (API.live ? '' : '<div class="demo-bar" style="margin:0">نسخة تجربة ببيانات وهمية.</div>') + '<div class="catw"><button class="cgo" id="cP" aria-label="الأقسام السابقة" hidden>‹</button><div class="cats" id="cats"></div><button class="cgo n" id="cN" aria-label="باقي الأقسام" hidden>‹</button></div><div class="ptools"><div class="find">' + icon('scan') + '<input id="posQ" aria-label="بحث أو باركود" placeholder="امسح الباركود أو اكتب اسم الصنف" autocomplete="off" enterkeyhint="search" value="' + esc(ui.posQ || '') + '"><span class="fct" id="qN" aria-live="polite"></span><button class="fx" id="qX" aria-label="مسح البحث" hidden>×</button></div><div class="ptr">' + (can('admin') ? '<button class="fbtn npb" id="npB" title="إضافة صنف جديد">' + icon('plus') + '<span>صنف جديد</span></button>' : '') + '<button class="fbtn" id="fltB">' + icon('filter') + '<span>فلترة</span><i id="fltN" class="num" hidden></i></button><div class="vseg" id="vs" role="group" aria-label="حجم البطاقات">' + VW.map(v => '<button data-vw="' + v[0] + '" title="بطاقات ' + v[1] + '" aria-label="بطاقات ' + v[1] + '">' + icon('v' + v[0]) + '</button>').join('') + '</div></div></div><div class="fon" id="fon" hidden></div><div class="pgrid" id="pg"></div></section><aside class="cart" id="cart" aria-label="الفاتورة"></aside></div><div class="cart-bar"><button class="paybtn" id="showCart"></button></div></div>';
   };
@@ -175,14 +175,14 @@
     const top0 = ($('#lines') || {}).scrollTop || 0; $('#cart').innerHTML = '<div class="ch"><button class="btn icon ghost sm" id="hideCart" aria-label="رجوع للأصناف" style="display:none">' + icon('back') + '</button>' + (canSell().length ? '<button class="pick-b spk' + (sp ? ' set' : '') + '" id="spC" title="' + esc(sp ? 'البائع: ' + sp.full_name : 'اختيار البائع') + '">' + (sp ? K.avatar(sp) : icon('staff')) + '<span>' + esc(sp ? K.shortName(sp.full_name) : 'البائع') + '</span></button>' : '') + '<button class="pick-b' + (who ? ' set' : '') + '" id="cuB" title="' + esc(who || 'إضافة عميل') + '">' + icon('mine') + '<span>' + esc(who || 'العميل') + (c.company ? ' <em class="tag">ضريبية</em>' : '') + '</span></button>' + tool('newInv', 'plus', 'فاتورة جديدة') + tool('hold', 'hold', 'تعليق الفاتورة', !t.count) + tool('clr', 'trash', 'إلغاء الفاتورة', !t.count, ' red') + '</div>' +
       '<div class="lines" id="lines">' + (c.items.length ? c.items.map(lineHtml).join('') : '<div class="empty blank">' + icon('scan') + '<b>الفاتورة فاضية</b><span>امسح الباركود أو اختر صنف من القائمة</span></div>') + '</div>' +
       '<div class="sum"><div class="sx"><button class="mini' + (t.disc ? ' set' : '') + '" id="dcB"' + (t.count ? '' : ' disabled') + '>' + icon('percent') + 'خصم</button><button class="mini' + (c.note ? ' set' : '') + '" id="ntB"' + (c.note ? ' title="' + esc(c.note) + '"' : '') + '>' + icon('note') + 'ملاحظة</button><div class="tot">' + sumRows(t) + '</div></div>' +
-      '<button class="paybtn" id="pay"' + (t.count && sh ? '' : ' disabled') + '><span>' + (sh ? 'الدفع' + (t.count ? ' <small>' + (t.count === 1 ? 'صنف واحد' : t.count === 2 ? 'صنفين' : '<i class="num">' + t.count + '</i> ' + (t.count < 11 ? 'أصناف' : 'صنف')) + '</small>' : '') : 'افتح الكاشير أولاً') + '</span><span class="num">' + money(t.total) + '</span></button></div>';
+      '<div class="payrow"><button class="qtb" id="qtB"' + (t.count ? '' : ' disabled') + ' title="عرض سعر للعميل بالأصناف الحالية">' + icon('quote') + '<span>عرض سعر</span></button><button class="paybtn" id="pay"' + (t.count && sh ? '' : ' disabled') + '><span>' + (sh ? 'الدفع' + (t.count ? ' <small>' + (t.count === 1 ? 'صنف واحد' : t.count === 2 ? 'صنفين' : '<i class="num">' + t.count + '</i> ' + (t.count < 11 ? 'أصناف' : 'صنف')) + '</small>' : '') : 'افتح الكاشير أولاً') + '</span><span class="num">' + money(t.total) + '</span></button></div></div>';
     $('#showCart').innerHTML = '<span>الفاتورة ' + (t.count ? '(' + t.count + ')' : '') + '</span><span class="num">' + money(t.total) + '</span>';
     $('#lines').scrollTop = top0; bindQty(); dockInfo(); if (shown !== t.total) { shown = t.total; pop($('#pay .num')); pop($('#showCart .num')); } flash = null;
     const by = (a, f) => $$('#cart [data-' + a + ']').forEach(b => b.onclick = () => f(+b.dataset[a]));
     by('inc', k => { const i = c.items[k]; i.qty = r2(+i.qty + 1); refit(i); flash = { id: i.product_id, k: 'bump' }; changed(); }); by('dec', k => { const i = c.items[k]; flash = { id: i.product_id, k: 'bump' }; i.qty = r2(+i.qty - 1); if (i.qty <= 0) c.items.splice(k, 1); else refit(i); changed(); });
     by('del', k => { c.items.splice(k, 1); changed(); }); $$('#cart [data-ed]').forEach(b => b.onclick = e => lineDialog(+b.dataset.ed, !!e.target.closest('.sub')));
     $('#hold').onclick = hold; $('#newInv').onclick = () => { if (c.items.length) hold(); else { cart = blank(); changed(); } }; $('#clr').onclick = () => { const old = JSON.stringify(c); cart = blank(); changed(); undo('انلغت الفاتورة', () => { cart = JSON.parse(old); changed(); }); };
-    $('#cuB').onclick = customerDialog; const sb = $('#spC'); if (sb) sb.onclick = () => salesDialog(changed); $('#dcB').onclick = discountDialog; $('#ntB').onclick = noteDialog; $('#pay').onclick = payDialog;
+    $('#cuB').onclick = customerDialog; const sb = $('#spC'); if (sb) sb.onclick = () => salesDialog(changed); $('#dcB').onclick = discountDialog; $('#ntB').onclick = noteDialog; $('#qtB').onclick = quoteDialog; $('#pay').onclick = payDialog;
     const hc = $('#hideCart'); hc.style.display = window.innerWidth <= 820 ? '' : 'none'; hc.onclick = () => $('#cart').classList.remove('open'); $('#showCart').onclick = () => $('#cart').classList.add('open');
   }
   function changed() { keep(); drawCart(); marks(); }
@@ -246,6 +246,62 @@
   const customerDialog = () => { const c = getCart(); K.customerPicker(c, x => { setCust(c, x); changed(); }); };
   K.cartCustomer = x => { setCust(getCart(), x); keep(); };
 
+  // ---------- عروض الأسعار ----------
+  // العرض ما يمس المخزون ولا الوردية: يتحفظ برقم ويتأرسل للعميل، وبعدين يتحول لفاتورة بنفس الأصناف والأسعار
+  const qState = q => q.status === 'sold' ? ['ok', 'انباع'] : q.status === 'cancelled' ? ['bad', 'ملغي'] : q.valid_until && q.valid_until < K.localDay(new Date()) ? ['warn', 'منتهي'] : ['', 'مفتوح'];
+  function quoteDialog() {
+    const c = getCart(), t = totals(); if (!t.count) return; let days = +opt().quote_days || 7;
+    const sp = st().staff.find(x => x.id === c.salesperson_id), D = [3, 7, 15, 30];
+    const d = modal('<div class="row between"><h2>عرض سعر</h2><button class="btn sm ghost" data-close>إغلاق</button></div><div class="qsum"><span>' + (t.count === 1 ? 'صنف واحد' : '<b class="num">' + t.count + '</b> أصناف') + (sp ? '، البائع ' + esc(K.shortName(sp.full_name)) : '') + '</span><b><span class="num">' + money(t.total) + '</span> ر.س</b></div>' +
+      '<div class="grid g2"><label class="f">اسم العميل<input id="qn" value="' + esc(c.customer_name || '') + '" placeholder="مثال: أبو محمد" autocomplete="off"></label><label class="f">جوال العميل<input id="qp" inputmode="tel" dir="ltr" value="' + esc(c.customer_phone || '') + '" placeholder="05xxxxxxxx" autocomplete="off"></label></div>' +
+      '<button class="btn sm ghost" id="qcu" style="align-self:flex-start">' + icon('mine') + 'اختيار من العملاء</button>' +
+      '<div class="f"><span>العرض صالح لمدة</span><div class="seg" id="qd">' + D.map(x => '<button type="button" data-d="' + x + '">' + x + ' أيام</button>').join('').replace('>30 أيام<', '>30 يوم<').replace('>15 أيام<', '>15 يوم<') + '</div></div>' +
+      '<label class="f">ملاحظات تطلع في العرض <span class="mute small">(اختياري)</span><textarea id="qo" rows="2" placeholder="مثال: التوصيل خلال 3 أيام، الكمية متوفرة"></textarea></label>' +
+      '<div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="qok" style="min-width:170px">حفظ عرض السعر</button></div>', { noFocus: !!(c.customer_name || c.customer_phone) });
+    const seg = () => $$('#qd [data-d]', d.el).forEach(b => b.classList.toggle('on', +b.dataset.d === days)); seg(); $$('#qd [data-d]', d.el).forEach(b => b.onclick = () => { days = +b.dataset.d; seg(); });
+    $('#qcu', d.el).onclick = () => K.customerPicker(c, x => { setCust(c, x); keep(); $('#qn', d.el).value = c.customer_name || ''; $('#qp', d.el).value = c.customer_phone || ''; });
+    let busy = false;
+    $('#qok', d.el).onclick = async () => {
+      if (busy) return; const n = $('#qn', d.el).value.trim(), ph = digits($('#qp', d.el).value).replace(/[^\d+]/g, '');
+      if (!n && !ph) { toast('اكتب اسم العميل أو جواله', true); return $('#qn', d.el).focus(); } if (ph && !/^(05\d{8}|5\d{8}|\+?\d{10,15})$/.test(ph)) { toast('رقم الجوال غير صحيح', true); return $('#qp', d.el).focus(); }
+      busy = true; const b = $('#qok', d.el); b.disabled = true; b.textContent = 'جاري الحفظ…';
+      try {
+        const q = await run('save_quote', { branch_id: posBranch(), salesperson_id: c.salesperson_id || null, customer_id: c.customer_id && (c.customer_name === n) ? c.customer_id : null, customer_name: n || null, customer_phone: ph || null, note: $('#qo', d.el).value.trim() || null, valid_days: days, items: c.items.map(i => ({ product_id: i.product_id, qty: i.qty, unit_price: priceOf(i), discount: i.discount || 0 })) });
+        d.close(); cart = blank(); keep(); render(); quoteView(q, true);
+      } catch (e) { busy = false; b.disabled = false; b.textContent = 'حفظ عرض السعر'; }
+    };
+  }
+  function quoteView(q, fresh) {
+    const [tc, tl] = qState(q), open = q.status === 'open';
+    const m = modal('<div class="done"><div class="stack"><div class="row between"><div class="row">' + (fresh ? '<span class="tick">' + icon('check') + '</span>' : '') + '<div><h2>' + (fresh ? 'انحفظ عرض السعر ' : 'عرض السعر ') + '<span class="num">' + esc(q.no) + '</span></h2><span class="mute">' + esc(q.customer_name || q.customer_phone || '') + '، الإجمالي <span class="num">' + money(q.total) + '</span> ر.س</span></div></div>' + (fresh ? '' : '<span class="tag ' + tc + '">' + tl + '</span>') + '</div>' +
+      '<div class="row qact"><button class="btn pri" id="qwa">' + icon('wa') + 'واتساب</button><button class="btn" id="qpdf">' + icon('down') + 'PDF</button><button class="btn" id="qpr">' + icon('print') + 'طباعة</button><button class="btn" id="qa4">طباعة A4</button></div>' +
+      (open ? '<button class="paybtn" id="qsell" style="justify-content:center">' + icon('cart') + 'تحويل لفاتورة</button>' : q.sale_id ? '<p class="mute small" style="margin:0">انباع في الفاتورة <b class="num">' + esc(((st().sales.find(x => x.id === q.sale_id)) || {}).no || '') + '</b></p>' : '') +
+      '<div class="row between">' + (open ? '<button class="btn sm ghost danger" id="qcx">إلغاء العرض</button>' : q.status === 'cancelled' ? '<button class="btn sm ghost" id="qro">إرجاعه مفتوح</button>' : '<span></span>') + '<button class="btn sm ghost" data-close>إغلاق</button></div></div><div class="rw">' + K.quoteHTML(q, '80') + '</div></div>', { wide: true, noFocus: true });
+    $('#qwa', m.el).onclick = () => K.shareQuote(q); $('#qpdf', m.el).onclick = async e => { e.currentTarget.disabled = true; await K.downloadQuote(q); e.currentTarget.disabled = false; };
+    $('#qpr', m.el).onclick = () => K.printQuote(q); $('#qa4', m.el).onclick = () => K.printQuote(q, 'a4');
+    const sl = $('#qsell', m.el); if (sl) sl.onclick = () => { m.close(); quoteToCart(q); };
+    const set = (id, s, msg) => { const b = $(id, m.el); if (b) b.onclick = async () => { try { const r = await run('set_quote_status', q.id, s); toast(msg); m.close(); quoteView(r); } catch (e) { } }; };
+    set('#qcx', 'cancelled', 'انلغى العرض'); set('#qro', 'open', 'رجع العرض مفتوح');
+  }
+  function quoteToCart(q) {
+    const c = getCart(); if (c.items.length) hold();
+    const items = (q.items || []).filter(i => (prod(i.product_id) || {}).active).map(i => { const p = prod(i.product_id); return { product_id: i.product_id, qty: +i.qty, discount: +i.discount || 0, price: +i.unit_price !== +p.price ? +i.unit_price : undefined }; });
+    if (!items.length) return toast('أصناف العرض ما عادت متوفرة للبيع', true);
+    cart = Object.assign(blank(), { items, salesperson_id: q.salesperson_id || '', customer_id: q.customer_id || '', customer_name: q.customer_name || '', customer_phone: q.customer_phone || '', quote_id: q.id });
+    items.forEach(i => { if (i.price === undefined) delete i.price; }); keep(); render();
+    const miss = q.items.length - items.length; toast('انتقل العرض ' + q.no + ' للفاتورة' + (miss ? '، و' + (miss === 1 ? 'صنف واحد' : miss + ' أصناف') + ' ما عاد متوفر' : '') + '. أكمل الدفع'); const cr = $('#cart'); if (cr && window.innerWidth <= 820) cr.classList.add('open');
+  }
+  function quotesDialog() {
+    let f = 'open', qq = '';
+    const d = modal('<div class="row between"><h2>عروض الأسعار</h2><button class="btn sm ghost" data-close>إغلاق</button></div><div class="filters"><div class="find">' + icon('scan') + '<input id="qq" placeholder="رقم العرض أو اسم العميل أو الجوال" autocomplete="off"></div><div class="seg" id="qf"><button data-v="open">المفتوحة</button><button data-v="all">الكل</button></div></div><div id="ql"></div>', { wide: true, noFocus: true });
+    const draw = () => {
+      $$('#qf [data-v]', d.el).forEach(b => b.classList.toggle('on', b.dataset.v === f)); const n = norm(qq);
+      const l = (st().quotes || []).filter(q => q.branch_id === posBranch() && (f === 'all' || q.status === 'open') && (!n || norm(q.no + ' ' + (q.customer_name || '') + ' ' + (q.customer_phone || '')).includes(n))).sort((a, b) => a.at < b.at ? 1 : -1);
+      $('#ql', d.el).innerHTML = l.length ? '<div class="stack">' + l.slice(0, 100).map(q => { const [tc, tl] = qState(q); return '<button class="prow qrow" data-q="' + q.id + '"><div><b class="num">' + esc(q.no) + '</b> <span class="tag ' + tc + '">' + tl + '</span><div class="small mute">' + esc(q.customer_name || q.customer_phone || '') + '، ' + K.dt(q.at) + '، ' + (q.items || []).length + ' صنف</div></div><span class="num">' + money(q.total) + '</span></button>'; }).join('') + '</div>' : '<div class="empty">' + (qq ? 'ما فيه عرض يطابق البحث' : f === 'open' ? 'ما فيه عروض مفتوحة. أضف أصناف للسلة واضغط «عرض سعر».' : 'ما فيه عروض أسعار للحين') + '</div>';
+      $$('[data-q]', d.el).forEach(b => b.onclick = () => { const q = st().quotes.find(x => x.id === b.dataset.q); d.close(); quoteView(q); });
+    };
+    $$('#qf [data-v]', d.el).forEach(b => b.onclick = () => { f = b.dataset.v; draw(); }); $('#qq', d.el).oninput = e => { qq = e.target.value; draw(); }; draw();
+  }
   // ---------- المعلقة ----------
   function hold() { const c = getCart(); const h = load('held', []); h.unshift({ at: new Date().toISOString(), by: me().full_name, total: totals().total, c }); save('held', h.slice(0, 30)); cart = blank(); keep(); toast('انحفظت الفاتورة في المعلقة'); render(); }
   function heldDialog() {
@@ -293,7 +349,7 @@
       if (sent) return; sent = true; const b = $('#pok', d.el); b.disabled = true; b.firstChild.textContent = 'جاري الإصدار…'; const sh = K.openShiftOf(bid);
       try {
         const sale = await run('post_sale', { client_ref: ref, branch_id: bid, shift_id: sh && sh.id, salesperson_id: c.salesperson_id || null, customer_id: c.customer_id || null, customer_name: c.customer_name || null, customer_phone: c.customer_phone || null, note: c.note || null, items: c.items.map(i => ({ product_id: i.product_id, qty: i.qty, unit_price: i.price != null ? i.price : undefined, discount: i.discount || 0 })), payments: pays.map(p => ({ method: p.method, amount: num(p.amount), reference: p.ref.trim() || null })) });
-        d.close(); cart = blank(); keep(); render(); doneDialog(sale);
+        const qid = c.quote_id; d.close(); cart = blank(); keep(); render(); doneDialog(sale); if (qid) run('set_quote_status', qid, 'sold', sale.id).catch(() => { });
       } catch (e) { sent = false; b.firstChild.textContent = 'إصدار الفاتورة'; chk(); }
     }
     $('#pok', d.el).onclick = go; drawSp(); draw();
@@ -360,7 +416,7 @@
     q.oninput = () => { ui.posQ = q.value; drawGrid(); };
     q.onkeydown = e => { if (e.key !== 'Enter' || !q.value.trim()) return; e.preventDefault(); if (scan(q.value)) return; const c = $$('#pg [data-p]'); if (c.length === 1) { const one = c[0]; one.click(); q.value = ''; ui.posQ = ''; drawGrid(); } else if (!c.length) { beep(false); toast('ما فيه صنف بهذا الباركود: ' + q.value.trim() + (can('admin') ? '. تقدر تضيفه من الزر تحت' : ''), true); q.select(); } };
     drawn = sig(); $('#posReg').onclick = K.registerPicker;
-    $('#posMenu').onclick = () => K.drawer(); const np = $('#npB'); if (np) np.onclick = () => newProduct(isCode(q.value) || !$$('#pg [data-p]').length ? q.value : ''); $('#heldB').onclick = heldDialog; const os = $('#openSh'); if (os) os.onclick = () => K.openShiftDialog((K.regOf(posBranch()) || {}).id); const pz = $('#posZ'); if (pz) pz.onclick = () => K.closeShiftDialog(K.openShiftOf(posBranch()), { cart: getCart().items.length, held: load('held', []).length }); const lz = $('#posLz'); if (lz) lz.onclick = () => K.zReport(lastZ(K.regOf(posBranch())));
+    $('#posMenu').onclick = () => K.drawer(); const np = $('#npB'); if (np) np.onclick = () => newProduct(isCode(q.value) || !$$('#pg [data-p]').length ? q.value : ''); $('#heldB').onclick = heldDialog; $('#qtL').onclick = quotesDialog; const os = $('#openSh'); if (os) os.onclick = () => K.openShiftDialog((K.regOf(posBranch()) || {}).id); const pz = $('#posZ'); if (pz) pz.onclick = () => K.closeShiftDialog(K.openShiftOf(posBranch()), { cart: getCart().items.length, held: load('held', []).length }); const lz = $('#posLz'); if (lz) lz.onclick = () => K.zReport(lastZ(K.regOf(posBranch())));
     $('#lastB').onclick = salesDialogList; const pe = $('#posEx'); if (pe) { pe.onclick = () => K.expenseDialog(K.openShiftOf(posBranch())); $('#posHo').onclick = () => K.cashMoveDialog(K.openShiftOf(posBranch()), 'withdrawal'); }
     $('#retB').onclick = () => { const d = modal('<h2>مرتجع</h2><label class="f">امسح باركود الفاتورة أو اكتب رقمها<input id="rn" dir="ltr" placeholder="SLM1-000123" autocomplete="off"></label><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">بحث</button></div>'); const f = async () => { const v = digits($('#rn', d.el).value).trim().toUpperCase(); if (!v) return; const n = /^\d+$/.test(v) ? (st().branches.find(x => x.id === posBranch()) || {}).code + '-' + v.padStart(6, '0') : v; const s = await K.findSale(n); if (!s) return toast('ما لقينا فاتورة برقم ' + n, true); d.close(); K.openSale(s.id, true); }; $('#ok', d.el).onclick = f; $('#rn', d.el).onkeydown = e => { if (e.key === 'Enter') f(); }; };
   };

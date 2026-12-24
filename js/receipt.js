@@ -73,6 +73,30 @@
       '<div class="end"><div><div class="qr" data-qr></div></div><div><div class="sum"><span>الإجمالي قبل الضريبة</span>' + N(money(sale.subtotal)) + '<span>ضريبة القيمة المضافة ' + N('15%') + '</span>' + N(money(sale.vat)) + '</div><div class="gt"><span>' + (cn ? 'المبلغ المسترد' : 'الإجمالي شامل الضريبة') + '</span><span><b class="n">' + money(sale.total) + '</b> ر.س</span></div><div class="sum">' + pays.map(x => '<span>' + esc(payName(x.method)) + '</span>' + N(money(x.amount))).join('') + (+sale.change_due ? '<span>الباقي للعميل</span>' + N(money(sale.change_due)) : '') + '</div></div></div>' +
       (sale.note ? '<p>ملاحظة: ' + esc(sale.note) + '</p>' : '') + '<div class="foot">' + esc(s.invoice_footer || '') + (o.logo && o.legal === 'bottom' ? '<div class="lg">' + esc(s.company_name) + '</div>' : '') + '</div></div>';
   }
+  // ---------- عرض السعر: نفس هوية الفاتورة، بدون رمز الهيئة ولا دفع ----------
+  const qDate = d => d ? String(d).slice(0, 10).split('-').join('/') : '';
+  function quoteHTML(q, size) {
+    const p = parts({ branch_id: q.branch_id }), { s, br, o } = p, its = q.items || [], disc = r2(its.reduce((a, i) => a + (+i.discount || 0), 0));
+    const who = [q.customer_name ? esc(q.customer_name) : '', q.customer_phone ? N(esc(q.customer_phone)) : ''].filter(Boolean).join('، ');
+    const valid = 'العرض صالح حتى ' + N(qDate(q.valid_until)) + '. الأسعار شاملة ضريبة القيمة المضافة.';
+    if (size === 'a4') return '<div class="rcp a4 qt" id="rcpt">' + (API.live ? '' : '<div class="demo">نسخة تجريبية</div>') + '<div class="hd"><div>' + (o.logo ? '<img class="logo" src="img/logo.png" alt="">' : '<b style="font-size:16px">' + esc(s.company_name) + '</b><br>') + '<b>' + esc(br.name || '') + '</b><br>' + esc(br.address || s.address || '') + ((br.phone || s.phone) ? '<br>للتواصل ' + N(esc(br.phone || s.phone)) : '') + '<br>الرقم الضريبي: ' + N(esc(s.vat_number)) + '</div>' +
+      '<div style="min-width:74mm"><div class="ttl">عرض سعر</div><div class="kv"><span>رقم العرض</span><b class="n">' + esc(q.no) + '</b><span>التاريخ</span><span>' + dt(q.at) + '</span><span>صالح حتى</span>' + N(qDate(q.valid_until)) + (q.salesperson_id ? '<span>البائع</span><span>' + esc(staffName(q.salesperson_id)) + '</span>' : '') + '</div></div></div>' +
+      (who ? '<div class="bx"><b>مقدّم إلى: </b>' + who + '</div>' : '') +
+      '<table><thead><tr><th>#</th><th>الصنف</th><th>الكمية</th><th>سعر الوحدة</th>' + (disc ? '<th>الخصم</th>' : '') + '<th>الإجمالي</th></tr></thead><tbody>' + its.map((i, k) => '<tr><td>' + N(k + 1) + '</td><td>' + esc(i.name) + '</td><td>' + N(qtyf(i.qty)) + ' ' + esc(i.unit || '') + '</td><td>' + N(money(i.unit_price)) + '</td>' + (disc ? '<td>' + (+i.discount ? N(money(i.discount)) : '') + '</td>' : '') + '<td>' + N(money(i.line_total)) + '</td></tr>').join('') + '</tbody></table>' +
+      '<div class="end"><div class="qnote">' + (q.note ? '<b>ملاحظات</b><br>' + esc(q.note) : '') + '</div><div><div class="sum">' + (disc ? '<span>مجموع الخصم</span>' + N(money(disc)) : '') + '<span>الإجمالي قبل الضريبة</span>' + N(money(q.subtotal)) + '<span>ضريبة القيمة المضافة ' + N('15%') + '</span>' + N(money(q.vat)) + '</div><div class="gt"><span>الإجمالي شامل الضريبة</span><span><b class="n">' + money(q.total) + '</b> ر.س</span></div></div></div>' +
+      '<div class="foot"><p style="margin:0 0 2mm">' + valid + ' هذا عرض سعر وليس فاتورة.</p>' + esc(s.invoice_footer || '') + '</div></div>';
+    return '<div class="rcp qt' + (size === '58' ? ' w58' : '') + '" id="rcpt">' + (API.live ? '' : '<div class="demo">نسخة تجريبية</div>') + (o.logo ? '<img class="logo" src="img/logo.png" alt="' + esc(s.company_name) + '">' : '<div class="c nm0">' + esc(s.company_name) + '</div>') +
+      '<div class="c rwho"><b>' + esc(br.name || '') + '</b>' + (br.address || s.address ? '<span>' + esc(br.address || s.address) + '</span>' : '') + ((br.phone || s.phone) ? '<span>للتواصل ' + N(esc(br.phone || s.phone)) + '</span>' : '') + '</div><div class="ttl">عرض سعر</div>' +
+      '<div class="kv"><span>رقم العرض</span><b>' + N(esc(q.no)) + '</b><span>التاريخ</span><b>' + dt(q.at) + '</b><span>صالح حتى</span><b>' + N(qDate(q.valid_until)) + '</b>' + (who ? '<span>العميل</span><b>' + who + '</b>' : '') + (q.salesperson_id ? '<span>البائع</span><b>' + esc(staffName(q.salesperson_id)) + '</b>' : '') + '</div>' +
+      '<div class="its">' + its.map(i => '<div><b>' + esc(i.name) + '</b><b>' + N(money(i.line_total)) + '</b><span>' + N(qtyf(i.qty)) + ' ' + esc(i.unit || '') + ' × ' + N(money(i.unit_price)) + '</span>' + (+i.discount ? '<span>خصم ' + N(money(i.discount)) + '</span>' : '') + '</div>').join('') + '</div>' +
+      '<div class="sum">' + (disc ? '<span>مجموع الخصم</span>' + N(money(disc)) : '') + '<span>قبل الضريبة</span>' + N(money(q.subtotal)) + '<span>ضريبة القيمة المضافة ' + N('15%') + '</span>' + N(money(q.vat)) + '</div><div class="gt"><span>الإجمالي</span><span><b class="n">' + money(q.total) + '</b> ر.س</span></div>' +
+      (q.note ? '<div class="note">ملاحظة: ' + esc(q.note) + '</div>' : '') + '<div class="foot">' + valid + ' هذا عرض سعر وليس فاتورة.</div></div>';
+  }
+  const quoteName = q => 'عرض سعر ' + q.no;
+  const makeQuotePDF = async q => buildPDF(await snap(quoteHTML(q, 'a4'), 2.5), quoteName(q));
+  const printQuote = (q, size) => { size = size || opt().paper; return printHTML(quoteHTML(q, size), size); };
+  const downloadQuote = async q => { try { saveFile(await makeQuotePDF(q)); toast('نزل ' + quoteName(q) + ' بصيغة PDF'); } catch (e) { toast('تعذر تجهيز ملف PDF، جرّب مرة ثانية', true); } };
+  const shareQuote = q => shareDoc({ doc: 'عرض السعر', title: 'إرسال عرض السعر بالواتساب', name: quoteName(q), phone: q.customer_phone || '', anyone: true, pdfOnly: true, make: () => makeQuotePDF(q) });
   function paint(root, sale) { makeQR(root.querySelector('[data-qr]'), sale.qr); }
 
   // الطباعة في إطار مستقل: ورقة بطول الفاتورة بالضبط، وما تنطبع أي قطعة من الشاشة
@@ -151,13 +175,14 @@
     const draw = () => {
       const can = !!(file && navigator.canShare && navigator.canShare({ files: [file] })), first = can && (touch || !!o.note); const A = (id, t, p) => '<button class="btn' + (p ? ' pri' : '') + '" id="' + id + '" style="min-height:50px"' + (file ? '' : ' disabled') + '>' + t + '</button>';
       if (o.pdfOnly) {
+        const D = o.doc || 'الفاتورة';
         const ph = waPhone($('#wp', d.el).value.trim());
         if (o.direct) {
           $('#wb', d.el).innerHTML = A('wdr', K.icon('wa') + 'إرسال للعميل مباشرة', 1) + (can ? A('wsh', 'مشاركة الملف من الجهاز') : '');
           $('#wh', d.el).textContent = ph ? 'توصل الفاتورة PDF على واتساب ' + $('#wp', d.el).value.trim() + ' من رقم المنشأة، بدون ما تفتح واتساب.' : 'اكتب رقم جوال العميل، وتوصله الفاتورة PDF على واتساب من رقم المنشأة.';
         } else {
-        $('#wb', d.el).innerHTML = (can ? A('wsh', K.icon('wa') + 'إرسال الفاتورة PDF بالواتساب', 1) : '') + A('wop', can ? (ph ? 'فتح محادثة العميل وتنزيل الملف' : 'تنزيل الملف وفتح واتساب') : K.icon('wa') + (ph ? 'فتح محادثة العميل وتنزيل الملف' : 'تنزيل الملف وفتح واتساب'), !can);
-        $('#wh', d.el).textContent = can ? 'تطلع قائمة المشاركة: اختر واتساب، وبعدها ' + (ph ? 'ابحث عن رقم العميل ' + $('#wp', d.el).value.trim() : 'العميل') + '. ينرسل ملف الفاتورة نفسه بدون أي كلام.' : 'ينزل ملف الفاتورة وتنفتح المحادثة. اسحب الملف للمحادثة واضغط إرسال.';
+        $('#wb', d.el).innerHTML = (can ? A('wsh', K.icon('wa') + 'إرسال ' + D + ' PDF بالواتساب', 1) : '') + A('wop', can ? (ph ? 'فتح محادثة العميل وتنزيل الملف' : 'تنزيل الملف وفتح واتساب') : K.icon('wa') + (ph ? 'فتح محادثة العميل وتنزيل الملف' : 'تنزيل الملف وفتح واتساب'), !can);
+        $('#wh', d.el).textContent = can ? 'تطلع قائمة المشاركة: اختر واتساب، وبعدها ' + (ph ? 'ابحث عن رقم العميل ' + $('#wp', d.el).value.trim() : 'العميل') + '. ينرسل ملف ' + D + ' نفسه بدون أي كلام.' : 'ينزل ملف ' + D + ' وتنفتح المحادثة. اسحب الملف للمحادثة واضغط إرسال.';
         }
       } else
       $('#wb', d.el).innerHTML = first ? A('wsh', K.icon('wa') + 'إرسال ملف PDF', 1) + A('wop', o.anyone ? 'فتح واتساب' : 'فتح محادثة الرقم') : A('wop', K.icon('wa') + (o.anyone ? 'تنزيل الملف وفتح واتساب' : 'تنزيل الملف وفتح محادثة العميل'), 1) + (can ? A('wsh', 'مشاركة الملف من الجهاز') : '');
@@ -184,5 +209,5 @@
     if (z && z.rejected && sale.buyer && !sale.zatca_error) run('zatca_sign', sale.id).then(() => { Object.assign(sale, st().sales.find(x => x.id === sale.id)); const b = $('.zkbar', m.el); if (b && sale.zatca_error) b.firstChild.insertAdjacentHTML('afterend', '<span class="small" dir="auto">' + esc(sale.zatca_error) + '</span>'); }).catch(() => { }); // سبب الرفض من الخادم
     return m;
   }
-  Object.assign(K, { zatcaState, zatcaBar, bindZatca, receiptHTML, paint, makeQR, barcode, printHTML, printReceipt, showReceipt, shareWhatsApp, shareDoc, saveFile, snap, buildPDF, makePDF, receiptActions: actions, bindActions });
+  Object.assign(K, { quoteHTML, printQuote, downloadQuote, shareQuote, makeQuotePDF, zatcaState, zatcaBar, bindZatca, receiptHTML, paint, makeQR, barcode, printHTML, printReceipt, showReceipt, shareWhatsApp, shareDoc, saveFile, snap, buildPDF, makePDF, receiptActions: actions, bindActions });
 })();

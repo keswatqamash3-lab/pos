@@ -213,6 +213,15 @@
     return sale;
   }
   const phone_ = v => String(v || '').replace(/[^\d+]/g, '').replace(/^(\+|00)?966(?=5)/, '0').replace(/^5(?=\d{8}$)/, '05') || null;
+  function save_quote(p) {
+    const b = branch(p.branch_id); if (!b) err('الفرع غير موجود'); if (!(p.items || []).length) err('أضف صنف واحد على الأقل'); if (!String(p.customer_name || '').trim() && !String(p.customer_phone || '').trim()) err('اكتب اسم العميل أو جواله');
+    S.quotes = S.quotes || []; let t = 0, d = 0;
+    const items = p.items.map(i => { const pr = S.products.find(x => x.id === i.product_id); if (!pr) err('صنف غير موجود'); const q = +i.qty, u = r2(i.unit_price != null ? +i.unit_price : +pr.price), ds = r2(+i.discount || 0), l = r2(q * u - ds); t += l; d += ds; return { product_id: pr.id, name: pr.name, unit: pr.unit, qty: q, unit_price: u, list_price: +pr.price, discount: ds, line_total: l }; });
+    const n = S.quotes.filter(x => x.branch_id === b.id).length + 1, vat = r2(t * 15 / 115), now = new Date(), vu = new Date(now.getTime() + Math.min(90, Math.max(1, +p.valid_days || 7)) * 864e5);
+    const q = { id: uid(), branch_id: b.id, no: b.code + '-Q' + String(n).padStart(5, '0'), at: now.toISOString(), created_by: me.id, salesperson_id: p.salesperson_id || null, customer_id: p.customer_id || null, customer_name: p.customer_name || null, customer_phone: p.customer_phone || null, items, subtotal: r2(t - vat), vat, total: r2(t), discount: r2(d), note: p.note || null, valid_until: vu.toISOString().slice(0, 10), status: 'open', sale_id: null, updated_at: now.toISOString() };
+    S.quotes.push(q); return q;
+  }
+  function set_quote_status(id, st, sale) { const q = (S.quotes || []).find(x => x.id === id); if (!q) err('العرض غير موجود'); q.status = st; q.sale_id = st === 'sold' ? sale || null : null; q.updated_at = new Date().toISOString(); return q; }
   function save_customer(p) {
     need('admin', 'branch_manager', 'cashier'); const t = k => String(p[k] || '').trim() || null, co = p.kind === 'company'; const v = { kind: co ? 'company' : 'person', phone: phone_(p.phone), name: t('name') || phone_(p.phone), note: t('note') };
     ['vat_number', 'cr_number', 'city', 'district', 'street', 'building_no', 'postal_code'].forEach(k => { v[k] = co ? t(k) : null; }); if (!v.name) err('اكتب اسم العميل أو جواله'); if (v.phone && !/^\+?\d{9,15}$/.test(v.phone)) err('رقم الجوال غير صحيح'); if (co && !/^3\d{13}3$/.test(v.vat_number || '')) err('الرقم الضريبي 15 رقم، يبدأ وينتهي بـ 3');
@@ -394,7 +403,7 @@
   // ---------- البيانات الأولية + سجل تجريبي لآخر أسبوعين ----------
   function fresh() {
     const sd = JSON.parse(JSON.stringify(window.SEED));
-    const st = { settings: sd.settings, branches: sd.branches, warehouses: sd.warehouses, products: sd.products, suppliers: sd.suppliers.map(s => Object.assign({ balance: 0 }, s)), accounts: sd.accounts, expense_categories: sd.expense_categories, payment_methods: sd.payment_methods, supplier_payments: [], product_aliases: [], code_seq: 0, customers: [], stock: {}, staff: [], registers: [], register_staff: [], shifts: [], cash_moves: [], expenses: [], sales: [], sale_items: [], sale_payments: [], purchases: [], purchase_items: [], transfers: [], transfer_items: [], stock_moves: [], journal_entries: [], journal_lines: [], counters: { doc: {}, inv: {} } };
+    const st = { settings: sd.settings, branches: sd.branches, warehouses: sd.warehouses, products: sd.products, suppliers: sd.suppliers.map(s => Object.assign({ balance: 0 }, s)), accounts: sd.accounts, expense_categories: sd.expense_categories, payment_methods: sd.payment_methods, supplier_payments: [], product_aliases: [], code_seq: 0, customers: [], quotes: [], stock: {}, staff: [], registers: [], register_staff: [], shifts: [], cash_moves: [], expenses: [], sales: [], sale_items: [], sale_payments: [], purchases: [], purchase_items: [], transfers: [], transfer_items: [], stock_moves: [], journal_entries: [], journal_lines: [], counters: { doc: {}, inv: {} } };
     // أصناف التجربة بألوانها ومواصفاتها
     const G = (id, name, specs, l) => l.forEach(([sku, color, hex, size]) => { const p = st.products.find(x => x.sku === sku); if (p) Object.assign(p, { model_id: id, model_name: name, color, color_hex: hex, size: size || null, specs, name: full_(name, color, size) }); });
     const more = (from, sku, i, qx) => { const a = st.products.find(x => x.sku === from), p = Object.assign({}, a, { id: 'demo-' + sku, sku, barcode: '62812340009' + String(i).padStart(2, '0') }); st.products.push(p); sd.stock.filter(x => x.product_id === a.id).forEach(x => sd.stock.push({ warehouse_id: x.warehouse_id, product_id: p.id, qty: Math.round(x.qty * qx) })); };
@@ -472,12 +481,12 @@
 
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* مساحة */ } }
   function load() {
-    try { const x = localStorage.getItem(KEY); if (x) { S = JSON.parse(x); S.customers = S.customers || []; return S; } } catch (e) { /* */ }
+    try { const x = localStorage.getItem(KEY); if (x) { S = JSON.parse(x); S.customers = S.customers || []; S.quotes = S.quotes || []; return S; } } catch (e) { /* */ }
     fresh(); save(); return S;
   }
   function reset() { try { localStorage.removeItem(KEY); } catch (e) { /* */ } fresh(); save(); return S; }
 
-  const OPS = { save_customer, delete_customer, open_register, save_register, delete_register, set_register_staff, add_seller, open_shift, close_shift, add_cash_move, post_sale, return_sale, add_expense, receive_purchase, send_transfer, receive_transfer, adjust_stock, save_row, save_settings, save_method, pay_supplier, save_product, delete_products, save_model, change_stock_many, bulk_products, import_products, delete_product, change_stock, void_purchase, scan_invoice };
+  const OPS = { save_quote, set_quote_status, save_customer, delete_customer, open_register, save_register, delete_register, set_register_staff, add_seller, open_shift, close_shift, add_cash_move, post_sale, return_sale, add_expense, receive_purchase, send_transfer, receive_transfer, adjust_stock, save_row, save_settings, save_method, pay_supplier, save_product, delete_products, save_model, change_stock_many, bulk_products, import_products, delete_product, change_stock, void_purchase, scan_invoice };
   function call(name, ...args) {
     const snap = JSON.stringify(S);
     try { const r = OPS[name](...args); save(); return r; } catch (e) { S = JSON.parse(snap); throw e; }

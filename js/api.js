@@ -52,12 +52,12 @@
   const FULL = ['settings', 'branches', 'warehouses', 'staff', 'products', 'stock', 'suppliers', 'accounts', 'expense_categories', 'zatca_devices', 'payment_methods', 'product_aliases', 'registers', 'register_staff', 'customers'];
   const KEYS = { register_staff: ['register_id', 'staff_id'], stock: ['warehouse_id', 'product_id'], accounts: ['code'], payment_methods: ['code'], product_aliases: ['name'] };
   // الجدول: [عمود التغيير، كم يوم يُحمَّل]
-  const FEED = { shifts: ['updated_at', 120], sales: ['updated_at', DAYS], transfers: ['updated_at', 365], sale_items: ['created_at', DAYS], sale_payments: ['created_at', DAYS], cash_moves: ['created_at', DAYS], expenses: ['created_at', 62], purchases: ['updated_at', 365], purchase_items: ['created_at', 365], transfer_items: ['created_at', 365], supplier_payments: ['created_at', 365] };
+  const FEED = { shifts: ['updated_at', 120], sales: ['updated_at', DAYS], transfers: ['updated_at', 365], sale_items: ['created_at', DAYS], sale_payments: ['created_at', DAYS], cash_moves: ['created_at', DAYS], expenses: ['created_at', 62], purchases: ['updated_at', 365], purchase_items: ['created_at', 365], transfer_items: ['created_at', 365], supplier_payments: ['created_at', 365], quotes: ['updated_at', 120] };
   // جدولان كبيران: يُقرآن كاملين مرة، وبعدها المتغير فقط
   const INC = { products: 'id', stock: 'product_id', customers: 'id' };
   const PULL = ['products', 'stock', 'customers', 'suppliers', 'settings', 'branches', 'warehouses', 'staff', 'zatca_devices', 'payment_methods', 'registers', 'register_staff'];
   const WITH = { sales: ['sales', 'sale_items', 'sale_payments'], purchases: ['purchases', 'purchase_items'], transfers: ['transfers', 'transfer_items'] };
-  const SORT = { purchases: 'created_at', shifts: 'opened_at', sales: 'at', transfers: 'sent_at' };
+  const SORT = { quotes: 'at', purchases: 'created_at', shifts: 'opened_at', sales: 'at', transfers: 'sent_at' };
 
   const AR = [
     [/duplicate key.*sku/i, 'الرمز (SKU) مستخدم لصنف ثاني'], [/duplicate key.*variant/i, 'فيه لون ومقاس مكرر'], [/duplicate key.*barcode/i, 'الباركود مستخدم لصنف ثاني'],
@@ -202,6 +202,8 @@
     change_stock: (w, p, d, n) => ({ p_warehouse_id: w, p_product_id: p, p_delta: d, p_note: n }),
     void_purchase: (id, r) => ({ p_purchase_id: id, p_reason: r }),
     post_sale: p => ({ p_payload: p }),
+    save_quote: p => ({ p: p }),
+    set_quote_status: (id, s, sale) => ({ p_id: id, p_status: s, p_sale_id: sale || null }),
     return_sale: (id, items, m, sh) => ({ p_sale_id: id, p_items: items, p_refund_method: m, p_shift_id: sh || null }),
     add_expense: p => ({ p_payload: p }),
     receive_purchase: p => ({ p_payload: p }),
@@ -210,7 +212,7 @@
     pay_supplier: p => ({ p_payload: p }),
     adjust_stock: (w, p, n, t) => ({ p_warehouse_id: w, p_product_id: p, p_counted_qty: n, p_note: t }),
   };
-  const FEEDBACK = { open_register: 'shifts', close_shift: 'shifts', add_cash_move: 'cash_moves', post_sale: 'sales', return_sale: 'sales', add_expense: 'expenses', receive_purchase: 'purchases', send_transfer: 'transfers', receive_transfer: 'transfers', pay_supplier: 'supplier_payments', void_purchase: 'purchases' };
+  const FEEDBACK = { open_register: 'shifts', close_shift: 'shifts', add_cash_move: 'cash_moves', post_sale: 'sales', return_sale: 'sales', add_expense: 'expenses', receive_purchase: 'purchases', send_transfer: 'transfers', receive_transfer: 'transfers', pay_supplier: 'supplier_payments', void_purchase: 'purchases', save_quote: 'quotes', set_quote_status: 'quotes' };
   async function fn(action, body, name) {
     const { data, error } = await sb.functions.invoke(name || 'accounts', { body: Object.assign({ action }, body) });
     if (!error) return data;
