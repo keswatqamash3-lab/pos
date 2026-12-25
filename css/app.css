@@ -762,3 +762,17 @@ button.whsel{min-width:200px;justify-content:flex-start}button.whsel span{flex:1
   .st-zatca .zhero{flex-wrap:wrap}
 }
 @media (max-width:600px){.zstat b{font-size:19px}.zstat div{padding:12px}.st-co .sfg{padding:14px}}
+.pylg{position:relative;display:grid;place-items:center;align-content:center;gap:2px;width:78px;height:50px;flex:none;padding:0;border-radius:12px;border:1.5px dashed var(--line2);background:var(--card);color:var(--brand);cursor:pointer;font:inherit;overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.pylg svg{width:16px;height:16px}
+.pylg small{font-size:10.5px;font-weight:600}
+.pylg:hover{border-color:var(--brand)}
+.pylg.has{border:1px solid var(--line);background:#fff;box-shadow:0 1px 2px #0000000d}
+.pylg.has:hover{box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 18%,transparent)}
+.pylg img{width:100%;height:100%;object-fit:contain;display:block}
+.pylg.busy{opacity:.5;pointer-events:none}
+.pyc:not(.on) .pylg.has img{filter:grayscale(1);opacity:.55}
+.pyt{cursor:pointer}
+.pyprev{display:grid;place-items:center;padding:18px;border-radius:16px;background:#fff;border:1px solid var(--line)}
+.pyprev img{max-width:100%;max-height:180px;object-fit:contain}
+.meth .mi.lg{background:#fff!important;padding:0;overflow:hidden;width:58px;border:1px solid var(--line)}
+.meth .mi.lg img{width:100%;height:100%;object-fit:contain;display:block}
