@@ -169,6 +169,8 @@
       const r = await sb.from('stock_moves').select('*').eq('warehouse_id', wid).order('at', { ascending: false }).limit(200);
       if (r.error) throw fail(r.error); return r.data;
     },
+    async zid() { const r = await sb.from('zid_orders').select('code, status, at, applied, cancelled, lines, unmatched').order('at', { ascending: false }).limit(300); if (r.error) throw fail(r.error); return r.data; },
+    async legacy() { const r = await sb.from('legacy_inv_moves').select('*').order('at', { ascending: false }).limit(1000); if (r.error) throw fail(r.error); return r.data; },
     async pmoves(pid) { const r = await sb.from('stock_moves').select('*').in('product_id', String(pid).split(',')).order('at', { ascending: false }).limit(80); if (r.error) throw fail(r.error); return r.data; },
     async customers() { const r = await readAll(() => sb.from('customer_stats').select('*', { count: 'exact' }).order('customer_id')); return Object.fromEntries(r.map(x => [x.customer_id, x])); },
     async csales(id) { const r = await sb.from('sales').select('id, no, kind, branch_id, at, total').eq('customer_id', id).order('at', { ascending: false }).limit(200); if (r.error) throw fail(r.error); return r.data; },

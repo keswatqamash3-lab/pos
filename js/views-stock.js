@@ -60,16 +60,40 @@
     } else if (tab === 'count') body = countBody();
     else {
       const wid = ui.stW === 'all' ? whs[0].id : ui.stW; const lz = API.live ? API.lazy('moves', [wid], render) : null; const mv = (lz ? lz.data || [] : st().stock_moves.filter(m => m.warehouse_id === wid).slice(-200).reverse()).filter(m => K.inGroup(prod(m.product_id))); const H = ['الوقت', 'الصنف', 'الحركة', 'الكمية', 'ملاحظة', 'بواسطة'];
-      body = '<div class="card"><p class="mute small" style="margin-top:0">آخر الحركات في ' + esc(whName(wid)) + '</p>' + table(H, mv.map(m => moveRow(m, H, true)), { stack: true, empty: lz && lz.loading ? 'جاري التحميل…' : lz && lz.error ? esc(lz.error) : 'ما فيه حركة' }) + '</div>';
+      body = ui.stLg === 'z' ? zidBody() : ui.stLg ? legacyBody(wid) : '<div class="card"><p class="mute small" style="margin-top:0">آخر الحركات في ' + esc(whName(wid)) + '</p>' + table(H, mv.map(m => moveRow(m, H, true)), { stack: true, empty: lz && lz.loading ? 'جاري التحميل…' : lz && lz.error ? esc(lz.error) : 'ما فيه حركة' }) + '</div>';
+      body = '<div class="lgsw" role="group" aria-label="مصدر الحركة"><button data-lg="" class="' + (ui.stLg ? '' : 'on') + '">حركة الكاشير</button><button data-lg="z" class="' + (ui.stLg === 'z' ? 'on' : '') + '">طلبات زد</button><button data-lg="1" class="' + (ui.stLg === '1' ? 'on' : '') + '">سجل برنامج المخزون القديم</button></div>' + body;
     }
     const TB = [['items', 'الأصناف']].concat(whs.length > 1 ? [['all', 'توزيع الفروع']] : [], writable().length ? [['count', 'الجرد']] : [], [['mv', 'حركة المخزون']]);
     return K.head('المخزون', '', (adm ? '<button class="btn pri" id="newPr">' + icon('plus') + 'صنف جديد</button><button class="btn" id="stIm">استيراد من إكسل</button>' : '') + (buyWh().length ? '<button class="btn" id="stBuy">' + icon('purchases') + 'فاتورة شراء</button>' : '') + '<button class="btn" id="stLb">' + icon('scan') + 'طباعة باركود</button>' + exportBtn('المخزون')) +
       grpBar() + '<div class="row between"><div class="tabs" style="flex:1;margin:0">' + TB.map(([k, l]) => '<button data-t="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' + (tab !== 'count' ? '' : '<select id="stW" style="width:auto;max-width:260px">' + (whs.length > 1 && tab === 'items' ? '<option value="all"' + (ui.stW === 'all' ? ' selected' : '') + '>كل المستودعات</option>' : '') + whOpts(tab === 'count' ? writable() : whs, tab === 'count' ? countWh() : ui.stW) + '</select>') + '</div>' + (tab === 'items' || tab === 'mv' ? whBar(whs, tab) : '') + body.replace(/^<div class="card"/, '<div class="card" style="margin-top:16px"').replace(/^<div class="grid g4"/, '<div class="grid g4" style="margin-top:16px"');
   };
+  // طلبات زد: تنخصم تلقائياً من المستودع الرئيسي؛ اللي ما تطابق (أقمشة أو صنف جديد) تظهر هنا للمتابعة
+  function zidBody() {
+    const lz = API.live ? API.lazy('zid', [], render) : null, all = lz && lz.data || [], skuName = k => (st().products.find(p => p.sku === k) || {}).name || k;
+    const H = ['الوقت', 'رقم الطلب', 'الحالة', 'انخصم من الرئيسي', 'ما انخصم'];
+    const lines = all.map(o => tr([dt(o.at), '<b class="num">' + esc(o.code) + '</b>', o.cancelled ? '<span class="bad">ملغي (رجعت الكمية)</span>' : esc(o.status || ''),
+      (o.lines || []).flatMap(l => (l.parts || []).map(x => esc(skuName(x.sku)) + ' <b class="num bad">−' + qtyf(x.q) + '</b>')).join('<br>') || '<span class="mute">—</span>',
+      (o.unmatched || []).map(u => esc(u.name) + ' <span class="num mute">×' + u.qty + '</span>').join('<br>') || '<span class="ok">كله انخصم</span>'], '', H));
+    return '<div class="card"><p class="mute small" style="margin-top:0">كل طلب جديد في زد ينخصم تلقائياً من المستودع الرئيسي، والملغي يرجع. اللي في «ما انخصم» أصناف مو من منتجات الصلاة أو ما تعرّفنا عليها.</p>' +
+      table(H, lines, { stack: true, empty: !API.live ? 'طلبات زد تظهر في النسخة الحقيقية فقط' : lz && lz.loading ? 'جاري التحميل…' : lz && lz.error ? esc(lz.error) : 'ما وصل طلب بعد' }) + '</div>';
+  }
+  // سجل برنامج المخزون القديم: للاطلاع فقط، منقول كما هو ولا يغير الكميات
+  function legacyBody(wid) {
+    const lz = API.live ? API.lazy('legacy', [], render) : null, all = lz && lz.data || [], w = st().warehouses.find(x => x.id === wid) || {}, br = w.branch_id && st().branches.find(b => b.id === w.branch_id), code = br && br.code;
+    const q = (ui.lgQ || '').trim(), rows = all.filter(r => (ui.lgAll || (code ? r.branch_code === code : ['in', 'out', 'ret'].includes(r.kind))) && (!q || (r.product_name + ' ' + (r.voucher || '') + ' ' + (r.sku || '')).includes(q)));
+    const sign = r => code && !ui.lgAll ? (r.kind === 'ret' || r.kind === 'sale' ? -1 : 1) : (r.kind === 'out' ? -1 : r.kind === 'ret' || r.kind === 'in' ? 1 : 0);
+    const H = ['الوقت', 'السند', 'الحركة', 'الصنف', 'الكمية', 'من ← إلى', 'ملاحظة', 'بواسطة'];
+    const lines = rows.map(r => { const s = sign(r); return tr([dt(r.at), '<span class="num small">' + esc(r.voucher || '') + '</span>', esc(r.kind_ar), '<b>' + esc(r.product_name) + '</b>', '<b class="num ' + (s < 0 ? 'bad' : s > 0 ? 'ok' : '') + '">' + (s < 0 ? '−' : s > 0 ? '+' : '') + qtyf(r.qty) + '</b>', esc([r.from_wh, r.to_wh].filter(Boolean).join(' ← ')), esc(r.note || ''), esc(r.by_name || '')], '', H); });
+    return '<div class="card"><div class="row between wrap" style="gap:10px;margin-bottom:10px"><p class="mute small" style="margin:0">منقول من برنامج المخزون كما هو، للاطلاع فقط، ولا يغيّر الكميات الحالية. ' + (ui.lgAll ? 'كل المستودعات' : esc(whName(wid))) + ': <b class="num">' + rows.length + '</b> حركة من <span class="num">' + all.length + '</span></p><div class="row" style="gap:8px"><input id="lgQ" type="search" placeholder="بحث بالصنف أو السند" value="' + esc(ui.lgQ || '') + '" style="width:220px"><label class="row small" style="gap:6px"><input type="checkbox" id="lgAll"' + (ui.lgAll ? ' checked' : '') + '>كل المستودعات</label></div></div>' +
+      table(H, lines, { stack: true, empty: !API.live ? 'السجل القديم يظهر في النسخة الحقيقية فقط' : lz && lz.loading ? 'جاري التحميل…' : lz && lz.error ? esc(lz.error) : 'ما فيه حركة لهذا المستودع' }) + '</div>';
+  }
   const moveRow = (m, H, withName) => tr([dt(m.at)].concat(withName ? ['<b>' + esc(prod(m.product_id).name) + '</b>'] : [esc(whName(m.warehouse_id))], [MOVE[m.move_type] || m.move_type, '<b class="num ' + (m.qty < 0 ? 'bad' : 'ok') + '">' + (m.qty > 0 ? '+' : '') + qtyf(m.qty) + '</b>', esc(m.note || ''), m.created_by ? esc(staffName(m.created_by)) : '']), '', H);
   Views.stock_bind = m => {
     if (ui.ed) return K.stock.editorBind(m); if (ui.it) return K.stock.pageBind(m);
     $$('[data-t]', m).forEach(b => b.onclick = () => { ui.stTab = b.dataset.t; render(); });
+    $$('[data-lg]', m).forEach(b => b.onclick = () => { ui.stLg = b.dataset.lg; App.keepScroll = true; render(); });
+    const LA = $('#lgAll', m); if (LA) LA.onchange = () => { ui.lgAll = LA.checked; App.keepScroll = true; render(); };
+    const LQ = $('#lgQ', m); if (LQ) LQ.oninput = () => { ui.lgQ = LQ.value; clearTimeout(ui.lgT); ui.lgT = setTimeout(() => { App.keepScroll = true; render(); const n = $('#lgQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); };
     $$('[data-g]', m).forEach(b => b.onclick = () => { ui.stG = b.dataset.g; ui.stC = ''; try { localStorage.setItem('kiswa-pos-stG', ui.stG); } catch (e) { /* مساحة */ } render(); });
     $$('[data-wh]', m).forEach(b => b.onclick = () => { ui.stW = b.dataset.wh; ui.stN = 0; App.keepScroll = true; render(); });
     const W = $('#stW', m); if (W) W.onchange = () => { if (ui.stTab === 'count') { ui.cnt = { w: W.value, q: {} }; } else ui.stW = W.value; render(); };
