@@ -1,0 +1,31 @@
+{
+ "name": "مخزون كسوة قماش",
+ "short_name": "المخزون",
+ "lang": "ar",
+ "dir": "rtl",
+ "start_url": "/pos/inv/",
+ "scope": "/pos/inv/",
+ "display": "standalone",
+ "background_color": "#f6f1e7",
+ "theme_color": "#f6f1e7",
+ "icons": [
+  {
+   "src": "sand-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "sand-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "sand-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "id": "/pos/inv/"
+}

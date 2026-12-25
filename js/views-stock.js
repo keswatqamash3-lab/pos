@@ -16,7 +16,7 @@
   // خانة «مخزون منتجات الصلاة»: وصول سريع للسجاد والأطقم والشراشف داخل نفس المخزون
   const PRAYER = new Set(['أطقم الصلاة والسجاد', 'منتجات الصلاة', 'سجاد', 'أطقم صلاة', 'شراشف صلاة']);
   K.inGroup = p => !ui.stG || (p && p.active && PRAYER.has(p.category));
-  try { if (ui.stG == null) ui.stG = localStorage.getItem('kiswa-pos-stG') || ''; } catch (e) { ui.stG = ''; }
+  try { if (ui.stG == null) ui.stG = localStorage.getItem('kiswa-pos-stG') || ''; if (API.live && ui.stG === 'prayer') ui.stG = ''; } catch (e) { ui.stG = ''; }
   const grpBar = () => { const n = st().products.filter(p => p.active && PRAYER.has(p.category)).length; return '<div class="grpbar" role="group" aria-label="المجموعة"><button data-g="" class="' + (ui.stG ? '' : 'on') + '">كل المخزون</button><button data-g="prayer" class="' + (ui.stG ? 'on' : '') + '">' + icon('rug') + 'مخزون منتجات الصلاة <span class="num">' + n + '</span></button></div>'; };
   const buyWh = () => me().role === 'accountant' ? st().warehouses.filter(w => w.active !== false) : writable();
   const qAt = (w, p) => +(st().stock[w] || {})[p] || 0;
@@ -94,7 +94,7 @@
     $$('[data-lg]', m).forEach(b => b.onclick = () => { ui.stLg = b.dataset.lg; App.keepScroll = true; render(); });
     const LA = $('#lgAll', m); if (LA) LA.onchange = () => { ui.lgAll = LA.checked; App.keepScroll = true; render(); };
     const LQ = $('#lgQ', m); if (LQ) LQ.oninput = () => { ui.lgQ = LQ.value; clearTimeout(ui.lgT); ui.lgT = setTimeout(() => { App.keepScroll = true; render(); const n = $('#lgQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); };
-    $$('[data-g]', m).forEach(b => b.onclick = () => { ui.stG = b.dataset.g; ui.stC = ''; try { localStorage.setItem('kiswa-pos-stG', ui.stG); } catch (e) { /* مساحة */ } render(); });
+    $$('[data-g]', m).forEach(b => b.onclick = () => { if (b.dataset.g === 'prayer' && API.live) { location.href = 'inv/'; return; } ui.stG = b.dataset.g; ui.stC = ''; try { localStorage.setItem('kiswa-pos-stG', ui.stG); } catch (e) { /* مساحة */ } render(); });
     $$('[data-wh]', m).forEach(b => b.onclick = () => { ui.stW = b.dataset.wh; ui.stN = 0; App.keepScroll = true; render(); });
     const W = $('#stW', m); if (W) W.onchange = () => { if (ui.stTab === 'count') { ui.cnt = { w: W.value, q: {} }; } else ui.stW = W.value; render(); };
     if ((ui.stTab || 'items') === 'items') K.stock.listBind(m);
