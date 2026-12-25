@@ -366,7 +366,7 @@
       busy = b.disabled = false; render(); if (!no) { d.close(); toast(ok > 1 ? 'انربطت ' + ok + ' فروع' : 'تم ربط الفرع'); } else toast(ok ? 'انربط ' + ok + ' وتعذر ' + no + '. السبب مكتوب عند الفرع' : 'ما تم الربط. السبب مكتوب عند الفرع', true);
     };
   }
-  const LOGO = { card: 1, wallet: 1, installment: 1 };
+  const LOGO = { card: 1, wallet: 1, installment: 1, cash: 1, transfer: 1 };
   // الشعار يتوسط لوحة بيضاء بنسبة البطاقة، عشان كل الشعارات تطلع بنفس المقاس
   const logoBlob = f => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const W = 480, H = 300, P = 36, k = Math.min((W - 2 * P) / i.width, (H - 2 * P) / i.height), w = i.width * k, h = i.height * k, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.imageSmoothingQuality = 'high'; g.drawImage(i, (W - w) / 2, (H - h) / 2, w, h); URL.revokeObjectURL(i.src); c.toBlob(b => b ? ok(b) : no(new Error('الصورة ما انقرت')), 'image/jpeg', 0.92); }; i.onerror = () => no(new Error('الصورة ما انقرت')); i.src = URL.createObjectURL(f); });
   function payBody() {
