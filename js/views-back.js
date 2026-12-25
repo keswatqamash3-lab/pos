@@ -127,6 +127,31 @@
     return '<div class="cm">' + hero + '<div class="cmper">' + periodChips(p, np => { ui.comP = np; render(); }, 1) + '</div>' + mgr + sel +
       '<div class="cmtot"><span>إجمالي العمولات المستحقة</span><span class="cmcom">' + moneyB(tot) + '</span></div></div>';
   }
+
+  // ---------- شكل صفحة الموظفين: الفرق حسب الفروع ----------
+  const RK = { admin: 0, accountant: 1, warehouse: 2, branch_manager: 3, cashier: 4, salesperson: 5 };
+  const RC = { admin: 'own', accountant: 'acc', warehouse: 'acc', branch_manager: 'mgr', cashier: 'csh', salesperson: 'sp' };
+  function teamView(list, rgs) {
+    const u = ui, q = (u.tmQ || '').trim(), rf = u.tmR || '', adm = can('admin');
+    const nq = x => K.digits(String(x || '')).replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').toLowerCase();
+    const act = list.filter(s => s.active), cnt = k => act.filter(s => s.role === k).length;
+    const vis = list.filter(s => (!rf || (rf === 'off' ? !s.active : s.active && s.role === rf)) && (!q || nq(s.full_name + ' ' + (s.phone || '') + ' ' + branchesTxt(s)).includes(nq(q))));
+    const F = [['', 'الكل', act.length], ['branch_manager', 'مدراء الفروع', cnt('branch_manager')], ['salesperson', 'البائعون', cnt('salesperson')], ['cashier', 'الكاشيرات', cnt('cashier')]].concat(cnt('accountant') + cnt('warehouse') ? [['acc', 'الإدارة', cnt('accountant') + cnt('warehouse')]] : []).concat(list.some(s => !s.active) ? [['off', 'الموقوفين', list.filter(s => !s.active).length]] : []);
+    const vis2 = rf === 'acc' ? list.filter(s => s.active && (s.role === 'accountant' || s.role === 'warehouse') && (!q || nq(s.full_name).includes(nq(q)))) : vis;
+    const card = s => { const rg = rgs(s.id), more = K.branchesOf(s).filter(b => b !== s.branch_id).map(branchName);
+      return '<article class="tmc r-' + RC[s.role] + (s.active ? '' : ' off') + (adm ? ' click' : '') + '"' + (adm ? ' data-st="' + s.id + '" tabindex="0" role="button"' : '') + '>' +
+        '<div class="tmt"><span class="tmav">' + K.avatar(s) + (s.active ? '<i class="tmon" title="نشط"></i>' : '') + '</span><div class="tmn"><b>' + esc(s.full_name) + '</b><span class="tmr">' + ROLE[s.role] + '</span></div>'+ (s.active ? '' : '<span class="tmst x">موقوف</span>') + '</div>' +
+        '<dl class="tmd"><div><dt>' + icon('pos') + '</dt><dd>' + (rg ? esc(rg) : '<span class="mute">بدون كاشير</span>') + '</dd></div>' +
+        (more.length ? '<div><dt>' + icon('transfers') + '</dt><dd>يشتغل بعد في ' + esc(more.join('، ')) + '</dd></div>' : '') +
+        '<div><dt>' + icon('key') + '</dt><dd>' + (s.email ? '<span class="tmok">له دخول للبرنامج</span>' : '<span class="mute">بدون دخول للبرنامج</span>') + '</dd></div></dl>' +
+        '<footer>' + (s.phone ? '<a class="tmph num" dir="ltr" href="tel:' + esc(s.phone) + '">' + esc(s.phone) + '</a>' : '<span class="mute small">بدون جوال</span>') + '<span class="tmcr' + (+s.commission_rate > 0 ? '' : ' z') + '" title="نسبة العمولة"><span class="num" dir="ltr">' + (+s.commission_rate || 0) + '%</span> عمولة</span></footer></article>'; };
+    const bs = st().branches.filter(b => vis2.some(s => s.branch_id === b.id));
+    const grp = [['', isGlobal() ? 'الإدارة وكل الفروع' : 'بدون فرع محدد', vis2.filter(s => !s.branch_id || !st().branches.some(b => b.id === s.branch_id))]].concat(bs.map(b => [b.id, b.name, vis2.filter(s => s.branch_id === b.id)])).filter(g => g[2].length);
+    const sec = ([id, name, l]) => { l = l.slice().sort((a, b) => b.active - a.active || RK[a.role] - RK[b.role] || a.full_name.localeCompare(b.full_name, 'ar')); const m = l.find(s => s.role === 'branch_manager');
+      return '<section class="tmsec"><header><span class="tmbi">' + icon(id ? 'pos' : 'staff') + '</span><div><h2>' + esc(name) + '</h2><p><span class="num">' + l.length + '</span> ' + (l.length === 1 ? 'موظف' : 'موظفين') + (m ? '، المدير ' + esc(m.full_name) : '') + '</p></div></header><div class="tmgrid">' + l.map(card).join('') + '</div></section>'; };
+    return '<div class="tm"><div class="tmbar filters"><div class="find tmq">' + icon('scan') + '<input id="tmQ" placeholder="ابحث بالاسم أو الجوال أو الفرع" autocomplete="off" value="' + esc(q) + '"></div><div class="seg tmf" id="tmF">' + F.map(([k, l, n]) => '<button data-v="' + k + '" class="' + (rf === k ? 'on' : '') + '">' + l + ' <span class="num small">' + n + '</span></button>').join('') + '</div></div>' +
+      (grp.length ? grp.map(sec).join('') : '<div class="card empty">ما فيه موظف يطابق البحث</div>') + '</div>';
+  }
   Views.staff = () => {
     const p = ui.comP || (ui.comP = periodOf('month')); const tab = ui.sfTab || 'com';
     let body;
@@ -137,10 +162,10 @@
     } else {
       const list = st().staff.filter(s => isGlobal() || K.worksIn(s, me().branch_id));
       const H = ['الاسم', 'الصلاحية', 'الفرع', 'الكاشير', 'الجوال', 'العمولة', 'الحالة']; const rgs = id => st().register_staff.filter(x => x.staff_id === id).map(x => (st().registers.find(r => r.id === x.register_id) || {}).name).filter(Boolean).join('، ');
-      body = table(H, list.map(s => tr(['<span class="row" style="gap:10px;flex-wrap:nowrap">' + K.avatar(s) + '<span>' + esc(s.full_name) + '</span></span>', ROLE[s.role], esc(branchesTxt(s)), esc(rgs(s.id) || '—'), '<span class="num">' + esc(s.phone || '') + '</span>', '<span class="num">' + s.commission_rate + '%</span>', s.active ? '<span class="tag ok">نشط</span>' : '<span class="tag bad">موقوف</span>'], can('admin') ? 'class="click" data-st="' + s.id + '"' : '', H)), { stack: true });
+      body = teamView(list, rgs) + '<div hidden>' + table(H, list.map(s => tr([s.full_name, ROLE[s.role], branchesTxt(s), rgs(s.id) || '—', s.phone || '', s.commission_rate + '%', s.active ? 'نشط' : 'موقوف'], '', H))) + '</div>';
     }
     return K.head('الموظفون والعمولات', st().staff.filter(s => s.active).length + ' موظف نشط', exportBtn('الموظفون والعمولات') + (can('admin') ? (API.live && st().staff.some(s => s.active && !s.email && ['branch_manager', 'cashier'].includes(s.role)) ? '<button class="btn" id="logins">حسابات الدخول</button>' : '') + '<button class="btn" id="rates">نسب العمولة</button><button class="btn pri" id="newSt">موظف جديد</button>' : '')) +
-      '<div class="tabs"><button data-t="com" class="' + (tab === 'com' ? 'on' : '') + '">العمولات</button><button data-t="list" class="' + (tab === 'list' ? 'on' : '') + '">الموظفون والصلاحيات</button></div>' + (tab === 'com' ? body : '<div class="card">' + body + '</div>');
+      '<div class="tabs"><button data-t="com" class="' + (tab === 'com' ? 'on' : '') + '">العمولات</button><button data-t="list" class="' + (tab === 'list' ? 'on' : '') + '">الموظفون والصلاحيات</button></div>' + body;
   };
   // موظف جديد أو تعديل. البائع يكفيه اسمه، وحساب الدخول لمن يستخدم البرنامج بنفسه
   function staffDialog(s, reg) {
@@ -170,7 +195,7 @@
     };
   }
   K.staffDialog = staffDialog;
-  Views.staff_bind = m => { $$('[data-t]', m).forEach(b => b.onclick = () => { ui.sfTab = b.dataset.t; render(); }); $$('[data-st]', m).forEach(r => r.onclick = () => staffDialog(st().staff.find(s => s.id === r.dataset.st))); const n = $('#newSt', m); if (n) n.onclick = () => staffDialog(); const rt = $('#rates', m); if (rt) rt.onclick = ratesDialog; const lg = $('#logins', m); if (lg) lg.onclick = loginsDialog;  const r2_ = $('#rates2', m); if (r2_) r2_.onclick = () => $('#rates', m).click(); };
+  Views.staff_bind = m => { const tq = $('#tmQ', m); if (tq) tq.oninput = () => { ui.tmQ = tq.value; clearTimeout(ui.tmT); ui.tmT = setTimeout(() => { App.keepScroll = true; render(); const x = $('#tmQ'); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } }, 220); }; $$('#tmF [data-v]', m).forEach(b => b.onclick = () => { ui.tmR = b.dataset.v; App.keepScroll = true; render(); }); $$('.tmph', m).forEach(a => a.onclick = e => e.stopPropagation()); $$('.tmc[data-st]', m).forEach(c => c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } }); $$('[data-t]', m).forEach(b => b.onclick = () => { ui.sfTab = b.dataset.t; render(); }); $$('[data-st]', m).forEach(r => r.onclick = () => staffDialog(st().staff.find(s => s.id === r.dataset.st))); const n = $('#newSt', m); if (n) n.onclick = () => staffDialog(); const rt = $('#rates', m); if (rt) rt.onclick = ratesDialog; const lg = $('#logins', m); if (lg) lg.onclick = loginsDialog;  const r2_ = $('#rates2', m); if (r2_) r2_.onclick = () => $('#rates', m).click(); };
   Views.mine = () => {
     const p = ui.mineP || (ui.mineP = periodOf('month'));
     const own = st().sales.filter(s => s.salesperson_id === me().id && K.inPeriod(s.at, p)), net = netOf(own), r = { count: own.filter(x => x.kind === 'invoice').length, net, com: r2(net * (+me().commission_rate || 0) / 100) };
