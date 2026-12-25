@@ -740,7 +740,7 @@ const pimg=(p,cls='')=>{const u=imgSrc(p);return u?`<img class="${cls}" alt="" l
 const sw=p=>imgSrc(p)?pimg(p,'sw ph'):`<span class="sw" style="background:${fab(p)}"></span>`;
 const locName=x=>!x?'':LANG==='en'?(x.name_en||x.name):LANG==='bn'?(x.name_bn||x.name):x.name;
 const nmP=p=>locName(p);
-let PN={};const pName=id=>S.products[id]?locName(S.products[id]):(PN[id]||'صنف محذوف'),bName=id=>S.branches[id]?locName(S.branches[id]):'';
+let PN={},PIMG={};const pName=id=>S.products[id]?locName(S.products[id]):(PN[id]||'صنف محذوف'),bName=id=>S.branches[id]?locName(S.branches[id]):'';
 const delta=m=>LOC?(m.b===LOC?bDelta(m):0):(WH.has(m.t)?(m.t==='out'?-m.q:m.q):0);
 const sod=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()};
 const som=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1).getTime()};
@@ -1286,57 +1286,85 @@ function voucherHtml(g){
 const withTimeout=(p,ms,msg='timeout')=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error(msg)),ms))]);
 const loadImg=(src,ms=2500)=>!src?Promise.resolve(null):new Promise(ok=>{const i=new Image();if(!/^data:/.test(src))i.crossOrigin='anonymous';let d=0;const f=v=>{if(!d){d=1;ok(v)}};i.onload=()=>f(i);i.onerror=()=>f(null);setTimeout(()=>f(null),ms);i.src=src});
 async function fastVoucherPdf(g,imgs=true){
- const {jsPDF}=await withTimeout(loadJsPDF(),15000,'jspdf');try{await withTimeout(document.fonts?.ready||Promise.resolve(),2000)}catch{}
- const SC=2,PW=794,PH=1123,M=40,F='"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif',ink=dv('--ink')||'#3a3129',mut=dv('--mut')||'#8b7d70',line=dv('--line')||'#e6ddcf',soft=mixc(dv('--bg')||'#f6f1ea','#fff',.45);
+ const {jsPDF}=await withTimeout(loadJsPDF(),15000,'jspdf');
+ const F='Readex,"IBM Plex Sans Arabic",Tahoma,sans-serif';
+ try{await withTimeout(Promise.all(['400','500','600','700'].map(w=>document.fonts.load(w+' 16px Readex','سند صرف 0123'))),3000)}catch{}
+ const SC=2,PW=794,PH=1123,M=44;
+ const acc=dv('--dAcc')||dv('--acc')||'#45523f',ink=dv('--dInk')||'#262b24',mut=dv('--dMut')||'#7b8376',line=dv('--dLine')||'#e3e5de',gold=dv('--dG2')||'#c9b98a';
+ const soft=mixc(acc,'#fff',.94),soft2=mixc(acc,'#fff',.88),onAcc='#fff',onMut='rgba(255,255,255,.74)';
  const tot=g.lines.reduce((a,l)=>a+Math.abs(l.q),0),nm=b=>bName(b)||'';
  const from=g.t==='ret'||g.t==='sale'?nm(g.b):g.t==='in'||g.t==='bin'?'المورّد / الوارد':'المستودع الرئيسي',to=g.t==='out'||g.t==='bin'?nm(g.b):g.t==='sale'?'العميل':'المستودع الرئيسي';
  const sigs=g.t==='out'?['أمين المستودع','المسلِّم / السائق','المستلم في الفرع']:g.t==='ret'?['المسلِّم من الفرع','السائق','أمين المستودع']:['المورّد / المسلِّم','السائق','أمين المستودع'];
- const [logo,wm,...pics]=await Promise.all([loadImg(logoUrl(),2000),loadImg((()=>{try{return kiswaTint(ink)}catch{return''}})(),2000),...g.lines.map(l=>imgs?loadImg(imgSrc(S.products[l.pid]),2500):null)]);
- let bc=null;try{const c=document.createElement('canvas');JsBarcode(c,g.v||'V',{format:'CODE128',width:2,height:40,displayValue:false,margin:0});bc=c}catch{}
- const RH=64,BOT=PH-58,SUM=200,y0=M+124+(g.t!=='adj'&&g.t!=='badj'?72:0)+58+26,y1=M+30,plan=[];
- {let left=g.lines.length,y=y0;for(;;){const fit=Math.floor((BOT-y)/RH),fitS=Math.floor((BOT-SUM-y)/RH);if(left<=fitS){plan.push(left);break}const n=Math.max(1,Math.min(fit,left-1));plan.push(n);left-=n;y=y1;if(left<=0){plan.push(0);break}}}
+ const pimgOf=l=>imgSrc(S.products[l.pid])||(typeof PIMG!=='undefined'&&PIMG[l.pid])||'';
+ const [logo,wm,...pics]=await Promise.all([loadImg(logoUrl(),2000),loadImg((()=>{try{return kiswaTint('#ffffff')}catch{return''}})(),2000),...g.lines.map(l=>imgs?loadImg(pimgOf(l),4000):null)]);
+ let bc=null;try{const c=document.createElement('canvas');JsBarcode(c,g.v||'V',{format:'CODE128',width:2,height:44,displayValue:false,margin:0,lineColor:ink});bc=c}catch{}
+ const RH=86,BOT=PH-64,TAIL=300,HEAD=150+30+86+20+78+24+40+44,plan=[];
+ {let left=g.lines.length,y=HEAD;for(;;){const fit=Math.max(1,Math.floor((BOT-y)/RH)),fitS=Math.floor((BOT-TAIL-y)/RH);if(left<=fitS){plan.push(left);break}const n=Math.min(fit,left);plan.push(n);left-=n;y=M+70;if(left<=0){plan.push(0);break}}}
  const pagesN=plan.length;
  const doc=new jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
  const cv=document.createElement('canvas');cv.width=PW*SC;cv.height=PH*SC;const x=cv.getContext('2d');x.scale(SC,SC);
- const T=(t,X,Y,{s=14,w=400,c=ink,a='right',d='rtl'}={})=>{x.font=`${w} ${s}px ${F}`;x.fillStyle=c;x.textAlign=a;x.direction=d;x.textBaseline='middle';x.fillText(String(t??''),X,Y)};
- const box=(X,Y,W,H,r,fill,stroke)=>{x.beginPath();x.roundRect?x.roundRect(X,Y,W,H,r):x.rect(X,Y,W,H);if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=1;x.stroke()}};
- let i=0;
+ const T=(t,X,Y,{s=14,w=400,c=ink,a='right',d='rtl',mx}={})=>{x.font=`${w} ${s}px ${F}`;x.fillStyle=c;x.textAlign=a;x.direction=d;x.textBaseline='middle';let v=String(t??'');if(mx){while(v.length>4&&x.measureText(v).width>mx)v=v.slice(0,-2);if(v!==String(t??''))v=v.trim()+'…'}x.fillText(v,X,Y)};
+ const box=(X,Y,W,H,r,fill,stroke,lw=1)=>{x.beginPath();x.roundRect?x.roundRect(X,Y,W,H,r):x.rect(X,Y,W,H);if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=lw;x.stroke()}};
+ const ln=(x1,y1,x2,y2,c=line,w=1)=>{x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.moveTo(x1,y1);x.lineTo(x2,y2);x.stroke()};
+ const unit='قطعة';let i=0;
  for(let pg=0;pg<pagesN;pg++){
-  x.fillStyle='#fff';x.fillRect(0,0,PW,PH);let y=M;
+  x.fillStyle='#fff';x.fillRect(0,0,PW,PH);let y;
   if(pg===0){
-   if(logo)x.drawImage(logo,PW-M-56,y,56,56);
-   if(wm){const h=30,w=wm.width*h/wm.height;x.drawImage(wm,PW-M-66-w,y+2,w,h)}
-   T(`${g.t==='sale'||g.t==='bin'||g.t==='badj'?nm(g.b):'المستودع الرئيسي'} · سجاد وجلابيب وجلالات الصلاة`,PW-M-66,y+46,{s:12,c:mut});
-   T(TYPES[g.t]||'',M,y+6,{s:12,c:mut,a:'left'});T(VT[g.t]||'',M,y+32,{s:24,w:700,a:'left'});T('No. '+g.v,M,y+60,{s:13,c:mut,a:'left',d:'ltr'});
-   if(bc)x.drawImage(bc,M,y+72,180,34);
-   y+=124;
-   if(g.t!=='adj'&&g.t!=='badj'){box(M,y,PW-2*M,58,12,soft);T('من',PW-M-18,y+18,{s:11,c:mut});T(from,PW-M-18,y+40,{s:16,w:700});T('←',PW/2,y+29,{s:20,c:mut,a:'center'});T('إلى',PW/2-30,y+18,{s:11,c:mut});T(to,PW/2-30,y+40,{s:16,w:700});y+=72}
-   const meta=[['اليوم',dWeek.format(g.at)],['التاريخ',dMed.format(g.at)],['الوقت',tOnly.format(g.at)],['أعدّه',names[g.by]||'أمين المستودع']],cw=(PW-2*M)/4;
-   meta.forEach(([l,v],k)=>{const X=PW-M-k*cw-10;T(l,X,y+12,{s:11,c:mut});T(v,X,y+32,{s:14,w:600})});y+=58;
-   T(`الأصناف (${fmt(g.lines.length)})`,PW-M,y+10,{s:14,w:700});y+=26;
-  } else { T(`${VT[g.t]} · No. ${g.v} (تابع)`,PW-M,y+10,{s:13,w:600,c:mut});y+=30 }
-  const rows=plan[pg];
-  for(let r=0;r<rows&&i<g.lines.length;r++,i++){
-   const l=g.lines[i],pp=S.products[l.pid];if(r%2===0)box(M,y,PW-2*M,RH-6,10,soft);
-   T(i+1,PW-M-16,y+RH/2-3,{s:13,c:mut,a:'center'});
-   const ix=PW-M-74;if(pics[i]){x.save();box(ix,y+7,44,44,8);x.clip();const im=pics[i],k=Math.max(44/im.width,44/im.height);x.drawImage(im,ix+22-im.width*k/2,y+29-im.height*k/2,im.width*k,im.height*k);x.restore()}else{box(ix,y+7,44,44,8,fab(pp)?.match?.(/#[0-9a-f]{3,6}/i)?.[0]||'#d9cbb8')}
-   T(pName(l.pid),ix-14,y+21,{s:15,w:600});
-   T([CATS[pp?.cat]||'',/[\p{L}]/u.test(colOf(pp?.color).n)?colOf(pp?.color).n:'',pp?.sku||''].filter(Boolean).join(' · '),ix-14,y+42,{s:11.5,c:mut});
-   T(fmt(l.q),M+64,y+21,{s:20,w:700,a:'center',d:'ltr'});T('قطعة',M+64,y+42,{s:11,c:mut,a:'center'});
-   y+=RH;
+   // الترويسة
+   x.fillStyle=acc;x.fillRect(0,0,PW,150);x.fillStyle=gold;x.fillRect(0,150,PW,3);
+   if(logo){x.save();box(PW-M-68,38,68,68,18);x.clip();x.drawImage(logo,PW-M-68,38,68,68);x.restore()}
+   if(wm){const h=36,w=wm.width*h/wm.height;x.drawImage(wm,PW-M-84-w,44,w,h)}
+   T(`${g.t==='sale'||g.t==='bin'||g.t==='badj'?nm(g.b):'المستودع الرئيسي'} · سجاد وجلابيب وجلالات الصلاة`,PW-M-84,96,{s:12.5,c:onMut});
+   T(TYPES[g.t]||'',M,46,{s:13,c:onMut,a:'left'});T(VT[g.t]||'',M,80,{s:30,w:700,c:onAcc,a:'left'});T(g.v||'',M,114,{s:14,w:500,c:onMut,a:'left',d:'ltr'});
+   y=150+30;
+   // من / إلى
+   if(g.t!=='adj'&&g.t!=='badj'){const bw=(PW-2*M-56)/2;
+    box(PW-M-bw,y,bw,70,16,soft);T('من',PW-M-20,y+22,{s:12,c:mut});T(from,PW-M-20,y+47,{s:18,w:700,mx:bw-40});
+    box(M,y,bw,70,16,soft);T('إلى',M+bw-20,y+22,{s:12,c:mut});T(to,M+bw-20,y+47,{s:18,w:700,mx:bw-40});
+    x.beginPath();x.arc(PW/2,y+35,20,0,Math.PI*2);x.fillStyle=acc;x.fill();T('←',PW/2,y+34,{s:20,w:700,c:onAcc,a:'center',d:'ltr'});
+    y+=86}
+   else y+=20;
+   // اليوم والتاريخ والوقت
+   box(M,y,PW-2*M,64,14,null,line);const cw=(PW-2*M)/4,meta=[['اليوم',dWeek.format(g.at)],['التاريخ',dMed.format(g.at)],['الوقت',tOnly.format(g.at)],['أعدّه',names[g.by]||'أمين المستودع']];
+   meta.forEach(([l,v],k)=>{const X=PW-M-k*cw-18;T(l,X,y+20,{s:11.5,c:mut});T(v,X,y+43,{s:15,w:600,mx:cw-30});if(k)ln(PW-M-k*cw,y+14,PW-M-k*cw,y+50)});
+   y+=78+24;
+   T('الأصناف',PW-M,y+10,{s:17,w:700});x.font=`700 17px ${F}`;const tw=x.measureText('الأصناف').width;box(PW-M-tw-44,y-2,34,24,12,soft2);T(fmt(g.lines.length),PW-M-tw-27,y+10,{s:12.5,w:700,c:acc,a:'center',d:'ltr'});
+   y+=40;
+  } else {
+   x.fillStyle=acc;x.fillRect(0,0,PW,6);y=M;
+   T(`${VT[g.t]} · تابع`,PW-M,y+8,{s:15,w:700});T(g.v||'',M,y+8,{s:13,c:mut,a:'left',d:'ltr'});y+=40;
+  }
+  // رأس الجدول
+  if(plan[pg]){box(M,y,PW-2*M,36,10,soft2);T('#',PW-M-24,y+18,{s:12,w:600,c:mut,a:'center'});T('الصنف',PW-M-130,y+18,{s:12,w:600,c:mut});T('الكمية',M+70,y+18,{s:12,w:600,c:mut,a:'center'});y+=44}
+  for(let r=0;r<plan[pg]&&i<g.lines.length;r++,i++){
+   const l=g.lines[i],pp=S.products[l.pid];
+   T(i+1,PW-M-24,y+RH/2-4,{s:13,w:600,c:mut,a:'center',d:'ltr'});
+   const S2=66,ix=PW-M-56-S2,iy=y+(RH-8-S2)/2;
+   box(ix,iy,S2,S2,14,soft);
+   if(pics[i]){x.save();box(ix,iy,S2,S2,14);x.clip();const im=pics[i],k=Math.max(S2/im.width,S2/im.height);x.drawImage(im,ix+S2/2-im.width*k/2,iy+S2/2-im.height*k/2,im.width*k,im.height*k);x.restore();box(ix,iy,S2,S2,14,null,'rgba(0,0,0,.08)')}
+   else{const c=fab(pp);box(ix+8,iy+8,S2-16,S2-16,10,typeof c==='string'&&/^#|rgb/.test(c)?c:soft2)}
+   const tx=ix-18;T(pName(l.pid),tx,y+RH/2-16,{s:16,w:600,mx:tx-M-160});
+   T([CATS[pp?.cat]||'',/[\p{L}]/u.test(colOf(pp?.color).n)?colOf(pp?.color).n:'',pp?.sku||''].filter(Boolean).join('  ·  ')||' ',tx,y+RH/2+10,{s:12,c:mut,mx:tx-M-160});
+   box(M+14,y+(RH-8)/2-24,112,48,14,soft);T(fmt(l.q),M+70,y+(RH-8)/2-6,{s:21,w:700,c:acc,a:'center',d:'ltr'});T(unit,M+70,y+(RH-8)/2+14,{s:11,c:mut,a:'center'});
+   y+=RH;if(r<plan[pg]-1&&i<g.lines.length-1)ln(M+14,y-4,PW-M-14,y-4);
   }
   if(pg===pagesN-1){
-   y+=8;box(M,y,PW-2*M,64,12,null,line);const cw=(PW-2*M)/3;
-   [['عدد الأصناف',fmt(g.lines.length)],['رقم السند',g.v],['إجمالي الكمية',`${fmt(tot)} قطعة`]].forEach(([l,v],k)=>{const X=PW-M-k*cw-16;T(l,X,y+20,{s:11,c:mut});T(v,X,y+44,{s:k===2?18:15,w:700,d:k===1?'ltr':'rtl',a:k===1?'right':'right'})});
-   y+=80;
-   if(g.note){T('ملاحظة: '+g.note,PW-M,y+10,{s:13});y+=30}
-   const sw3=(PW-2*M-40)/3;sigs.forEach((sg,k)=>{const X=PW-M-k*(sw3+20);T(sg,X,y+14,{s:13,w:600});x.strokeStyle=line;x.beginPath();x.moveTo(X,y+58);x.lineTo(X-sw3,y+58);x.stroke();T('الاسم والتوقيع',X,y+72,{s:10.5,c:mut})});
+   y+=10;
+   // الملخص
+   box(M,y,PW-2*M,84,16,acc);const cw=(PW-2*M-220)/2;
+   T('عدد الأصناف',PW-M-22,y+28,{s:12,c:onMut});T(fmt(g.lines.length),PW-M-22,y+56,{s:24,w:700,c:onAcc});
+   T('إجمالي الكمية',PW-M-22-cw,y+28,{s:12,c:onMut});T(`${fmt(tot)} ${unit}`,PW-M-22-cw,y+56,{s:24,w:700,c:onAcc});
+   box(M+12,y+12,196,60,12,'#fff');if(bc)x.drawImage(bc,M+24,y+18,172,30);T(g.v||'',M+110,y+60,{s:11,w:600,c:ink,a:'center',d:'ltr'});
+   y+=104;
+   if(g.note){box(M,y,PW-2*M,44,12,soft);T('ملاحظة: '+g.note,PW-M-18,y+22,{s:13,mx:PW-2*M-40});y+=60}
+   // التواقيع
+   const sw3=(PW-2*M-48)/3;sigs.forEach((sg,k)=>{const X=PW-M-k*(sw3+24);box(X-sw3,y,sw3,96,14,null,line);T(sg,X-16,y+24,{s:13.5,w:600});ln(X-sw3+16,y+68,X-16,y+68,mixc(line,ink,.25));T('الاسم والتوقيع',X-16,y+82,{s:10.5,c:mut})});
   }
-  x.strokeStyle=line;x.lineWidth=1;x.beginPath();x.moveTo(M,PH-38);x.lineTo(PW-M,PH-38);x.stroke();
-  T(`سند صادر إلكترونياً من نظام مخزون السجاد والشراشف · ${dtf.format(Date.now())}`,PW-M,PH-22,{s:10.5,c:mut});
-  T(`صفحة ${pg+1} من ${pagesN}`,M,PH-22,{s:10.5,c:mut,a:'left'});
+  ln(M,PH-44,PW-M,PH-44);
+  T(`سند صادر إلكترونياً من نظام كسوة قماش · ${dtf.format(Date.now())}`,PW-M,PH-26,{s:10.5,c:mut});
+  T(`صفحة ${pg+1} من ${pagesN}`,M,PH-26,{s:10.5,c:mut,a:'left'});
   if(pg>0)doc.addPage('a4','portrait');
-  let data;try{data=cv.toDataURL('image/jpeg',.9)}catch(e){if(imgs)return fastVoucherPdf(g,false);throw e}
+  let data;try{data=cv.toDataURL('image/jpeg',.92)}catch(e){if(imgs)return fastVoucherPdf(g,false);throw e}
   doc.addImage(data,'JPEG',0,0,210,297,undefined,'FAST');
  }
  return doc.output('blob');
@@ -2153,7 +2181,7 @@ async function loadAll(){
  const {data,error}=await sb.rpc('inv_load');if(error)throw error;
  const sig=JSON.stringify([data.products,data.branches,data.moves.length,data.moves[0]?.id,data.moves.reduce((a,m)=>a+(+m.q||0),0)]);
  if(data.names)for(const [k,v] of Object.entries(data.names))names[k]=v;
- PN=data.pnames||{};
+ PN=data.pnames||{};PIMG=data.pimgs||{};
  if(data.me){const m=data.me,was=ME.role+'|'+ME.branch;ME={role:m.role||'',branch:m.branch||''};isAdmin=m.role==='admin';
   try{localStorage.setItem('inv-me',JSON.stringify({email:(m.email||me).toLowerCase(),...ME,ro:!!m.ro}))}catch{}
   if(was!==ME.role+'|'+ME.branch||RO!==!!m.ro){if(isBranchUser())setLoc(ME.branch,!!m.ro);else setLoc('',!!m.ro)}}
