@@ -180,7 +180,7 @@
       const disc = r2(it.discount || 0); const line = r2(qty * unit - disc);
       if (line < 0) err('الخصم أكبر من قيمة السطر');
       const listTotal = r2(qty * pr.price);
-      if (me.role === 'cashier' && listTotal - line > r2(listTotal * maxDisc / 100) + 0.001) err('خصم الكاشير لا يتجاوز ' + maxDisc + '٪');
+      if (me.role === 'cashier' && listTotal - line > r2(listTotal * maxDisc / 100) + 0.001) err('خصم الكاشير لا يتجاوز ' + maxDisc + '%');
       const vat = r2(line * 15 / 115);
       need_qty[pr.id] = r3((need_qty[pr.id] || 0) + qty);
       return { id: uid(), product_id: pr.id, name: pr.name, qty, unit_price: unit, discount: Math.max(0, r2(listTotal - line)), net: r2(line - vat), vat, line_total: line, unit_cost: pr.cost };

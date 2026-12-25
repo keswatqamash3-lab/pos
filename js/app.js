@@ -160,7 +160,7 @@
     else if (key === 'last') { f.setDate(1); f.setMonth(f.getMonth() - 1); t.setDate(0); }
     return { key, from: localDay(f), to: localDay(t) };
   }
-  const PERIODS = [['today', 'اليوم'], ['yesterday', 'أمس'], ['7d', 'آخر ٧ أيام'], ['month', 'هذا الشهر'], ['30d', 'آخر ٣٠ يوم'], ['last', 'الشهر الماضي']];
+  const PERIODS = [['today', 'اليوم'], ['yesterday', 'أمس'], ['7d', 'آخر 7 أيام'], ['month', 'هذا الشهر'], ['30d', 'آخر 30 يوم'], ['last', 'الشهر الماضي']];
   async function usePeriod(p, onPick) { if (API.ensure) { try { if (await API.ensure(p.from, () => toast('جاري تحميل الفترة…'))) toast('اكتمل التحميل'); } catch (e) { return toast(e.userMessage || e.message, true); } } onPick(p); }
   const QN = ['الأول', 'الثاني', 'الثالث', 'الرابع'], QM = ['يناير إلى مارس', 'أبريل إلى يونيو', 'يوليو إلى سبتمبر', 'أكتوبر إلى ديسمبر'];
   const periodName = p => { const m = /^(q[1-4]|y)-(\d{4})$/.exec(p.key); return m ? m[1] === 'y' ? 'سنة ' + m[2] : 'الربع ' + QN[m[1][1] - 1] + ' ' + m[2] : p.key === 'custom' ? 'فترة مخصصة' : (PERIODS.find(x => x[0] === p.key) || [0, ''])[1]; };
@@ -269,7 +269,7 @@ document.body.className = ''; const art = '<div class="art"><span class="wordmar
   }
 
   function ownerDialog() {
-    const d = modal('<h2>تفعيل حساب المالك</h2><p class="mute small">يشتغل مرة وحدة برمز التفعيل، وأنت تختار كلمة المرور.</p><label class="f">الإيميل<input id="oe" type="email" autocomplete="username"></label><label class="f">رمز التفعيل<input id="ok1" autocomplete="off" dir="ltr"></label><label class="f">اسمك<input id="on"></label><label class="f">كلمة المرور الجديدة (٨ خانات أو أكثر)<span class="pwf"><input id="op" type="password" dir="ltr" autocomplete="new-password">' + EYE() + '</span></label><label class="f">أعد كتابة كلمة المرور<span class="pwf"><input id="op2" type="password" dir="ltr" autocomplete="new-password">' + EYE() + '</span></label><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">تفعيل</button></div>');
+    const d = modal('<h2>تفعيل حساب المالك</h2><p class="mute small">يشتغل مرة وحدة برمز التفعيل، وأنت تختار كلمة المرور.</p><label class="f">الإيميل<input id="oe" type="email" autocomplete="username"></label><label class="f">رمز التفعيل<input id="ok1" autocomplete="off" dir="ltr"></label><label class="f">اسمك<input id="on"></label><label class="f">كلمة المرور الجديدة (8 خانات أو أكثر)<span class="pwf"><input id="op" type="password" dir="ltr" autocomplete="new-password">' + EYE() + '</span></label><label class="f">أعد كتابة كلمة المرور<span class="pwf"><input id="op2" type="password" dir="ltr" autocomplete="new-password">' + EYE() + '</span></label><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">تفعيل</button></div>');
     $('#ok', d.el).onclick = async () => {
       const v = id => $('#' + id, d.el).value; if (v('op') !== v('op2')) return toast('كلمتا المرور غير متطابقتين', true);
       $('#ok', d.el).disabled = true;
@@ -278,9 +278,9 @@ document.body.className = ''; const art = '<div class="art"><span class="wordmar
     };
   }
   function passwordDialog() {
-    const d = modal('<h2>تغيير كلمة المرور</h2><label class="f">كلمة المرور الجديدة (٨ خانات أو أكثر)<span class="pwf"><input id="np" type="password" dir="ltr" autocomplete="new-password">' + EYE() + '</span></label><label class="f">أعد كتابتها<span class="pwf"><input id="np2" type="password" dir="ltr" autocomplete="new-password">' + EYE() + '</span></label><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">حفظ</button></div>');
+    const d = modal('<h2>تغيير كلمة المرور</h2><label class="f">كلمة المرور الجديدة (8 خانات أو أكثر)<span class="pwf"><input id="np" type="password" dir="ltr" autocomplete="new-password">' + EYE() + '</span></label><label class="f">أعد كتابتها<span class="pwf"><input id="np2" type="password" dir="ltr" autocomplete="new-password">' + EYE() + '</span></label><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">حفظ</button></div>');
     $('#ok', d.el).onclick = async () => {
-      const a = $('#np', d.el).value; if (a.length < 8) return toast('كلمة المرور لازم ٨ خانات على الأقل', true); if (a !== $('#np2', d.el).value) return toast('كلمتا المرور غير متطابقتين', true);
+      const a = $('#np', d.el).value; if (a.length < 8) return toast('كلمة المرور لازم 8 خانات على الأقل', true); if (a !== $('#np2', d.el).value) return toast('كلمتا المرور غير متطابقتين', true);
       try { await API.changePassword(a); d.close(); toast('تغيرت كلمة المرور'); } catch (x) { toast(x.userMessage || x.message, true); }
     };
   }
