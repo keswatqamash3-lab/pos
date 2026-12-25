@@ -378,7 +378,7 @@ let g = null;
   }
   async function applyVersion() { try { sessionStorage.setItem('kiswa-upd', newVer); } catch (e) { /* */ } try { await fetch(location.pathname, { cache: 'reload' }); } catch (e) { /* */ } location.reload(); }
   // الاتصال الفوري شغال: فحص احتياطي كل دقيقة. مقطوع: كل 10 ثواني
-  let lastPoll = Date.now(); setInterval(() => { if (Date.now() - lastPoll < (API.live && API.link().live ? 60000 : 10000)) return; lastPoll = Date.now(); autoRefresh(); }, 2000);
+  let lastPoll = Date.now(); setInterval(() => { if (Date.now() - lastPoll < (API.live && API.link().live ? 300000 : 10000)) return; lastPoll = Date.now(); autoRefresh(); }, 2000);
   setInterval(newVersion, 20000); setTimeout(newVersion, 3000);
   API.onRemote = p => autoRefresh(p); API.onLink = paintSync; window.addEventListener('online', () => { paintSync(); autoRefresh(); }); window.addEventListener('offline', paintSync);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { autoRefresh(); newVersion(); } });
