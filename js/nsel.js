@@ -71,3 +71,26 @@
   new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) scan(n); }).observe(document.documentElement, { childList: true, subtree: true });
   const go = () => scan(document.body); document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go) : go();
 })();
+
+// شعارات طرق الدفع: تنقص الحواف البيضاء والشفافة عشان الشعار يملأ خانته ويبان كبير وواضح
+(function () {
+  const done = new Map();
+  function tight(src) {
+    if (done.has(src)) return done.get(src);
+    const pr = new Promise(ok => {
+      const i = new Image(); if (!/^data:|^img\//.test(src)) i.crossOrigin = 'anonymous';
+      i.onload = () => { try {
+        const W = i.naturalWidth, H = i.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(i, 0, 0);
+        const d = g.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = (y * W + x) * 4; if (d[k + 3] > 24 && (d[k] < 236 || d[k + 1] < 236 || d[k + 2] < 236)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+        if (x1 < 0) return ok(src); const w = x1 - x0 + 1, h = y1 - y0 + 1, p = Math.round(Math.max(w, h) * 0.04), o = document.createElement('canvas'); o.width = w + 2 * p; o.height = h + 2 * p;
+        o.getContext('2d').drawImage(c, x0, y0, w, h, p, p, w, h); ok(o.toDataURL('image/png'));
+      } catch (e) { ok(src); } };
+      i.onerror = () => ok(src); i.src = src;
+    });
+    done.set(src, pr); return pr;
+  }
+  function fit(img) { const s = img.getAttribute('src'); if (!s || img.__fit === s) return; img.__fit = s; tight(s).then(u => { if (u !== s && img.getAttribute('src') === s) { img.__fit = u; img.src = u; } }); }
+  const scan = r => (r.querySelectorAll ? r.querySelectorAll('img[data-fit]') : []).forEach(fit);
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.matches && n.matches('img[data-fit]')) fit(n); scan(n); } }))).observe(document.documentElement, { childList: true, subtree: true });
+})();
