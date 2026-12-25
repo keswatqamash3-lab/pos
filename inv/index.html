@@ -992,7 +992,8 @@ function addToCart(pid,q){const i=cart.findIndex(l=>l.pid===pid);if(i>=0){cart[i
 /* Arabic-layout letters typed by hand in the code box → the Latin key on the same place (Mac and PC Arabic) */
 const AR2EN={'ض':'Q','ص':'W','ث':'E','ق':'R','ف':'T','غ':'Y','ع':'U','ه':'I','خ':'O','ح':'P','ش':'A','س':'S','ي':'D','ب':'F','ل':'G','ا':'H','ت':'J','ن':'K','م':'L','ئ':'Z','ء':'X','ؤ':'C','ر':'V','ى':'N','ة':'M','٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'};
 function latinCode(raw){return String(raw||'').trim().replace(/[\u0600-\u06FF\u0660-\u0669]/g,c=>AR2EN[c]??c).toUpperCase()}
-function findCode(raw){const code=latinCode(raw);return prodList().find(p=>String(p.sku).toUpperCase()===code)||S.products[raw]}
+const codesOf=p=>[p.sku,...(Array.isArray(p.codes)?p.codes:[])].filter(Boolean).map(c=>latinCode(c).replace(/^0+(?=\d{8})/,''));
+function findCode(raw){const code=latinCode(raw),c2=code.replace(/^0+(?=\d{8})/,'');return prodList().find(p=>codesOf(p).some(c=>c===code||c===c2))||S.products[raw]}
 let sheetPid=null,sheetBump=null;
 function onCode(raw){
  const code=latinCode(raw);if(!code)return false;
@@ -1183,7 +1184,7 @@ $('#quick').onclick=e=>{quick=!quick;e.currentTarget.setAttribute('aria-pressed'
    on every page and even while the cursor is in a text box. */
 const KEYCH=c=>/^Key[A-Z]$/.test(c)?c.slice(3):/^(Digit|Numpad)[0-9]$/.test(c)?c.slice(-1):({Minus:'-',NumpadSubtract:'-',Period:'.',NumpadDecimal:'.',Slash:'/',NumpadDivide:'/',Space:' ',Equal:'=',NumpadAdd:'+'})[c]||'';
 let kb='',kt=0,kT0=0,kMax=0,kTarget=null,kBefore=null,kIdle=0;
-const knownCode=c=>{const u=c.toUpperCase();return Object.values(S.products||{}).some(p=>String(p.sku||'').toUpperCase()===u||String(p.barcode||'').toUpperCase()===u)};
+const knownCode=c=>!!findCode(c);
 function scanFinish(e,noEnter){
  clearTimeout(kIdle);
  const code=kb.trim(),n=kb.length,avg=n>1?(kt-kT0)/(n-1):999;kb='';
