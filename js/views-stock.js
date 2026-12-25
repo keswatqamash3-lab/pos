@@ -53,14 +53,15 @@
   const kfmt = n => { const a = Math.abs(n); return a >= 1e6 ? (+(n / 1e6).toFixed(a >= 1e8 ? 0 : a >= 1e7 ? 1 : 2)).toLocaleString('en') + ' م' : a >= 1e4 ? Math.round(n / 1e3).toLocaleString('en') + ' ألف' : K.qtyf(Math.round(n)); };
   K.kfmt = kfmt;
   const prayBtn = () => '<button class="praybtn' + (ui.stG ? ' on' : '') + '" data-g="' + (ui.stG ? '' : 'prayer') + '">' + icon('rug') + '<span>' + (ui.stG ? 'كل المخزون' : 'مخزون منتجات الصلاة') + '</span></button>';
-  // اختيار المستودع: قائمة وحدة بدل بطاقات الفروع
+  // اختيار المستودع: قائمة منسدلة أنيقة، أسماء فقط
+  const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
   function whSel(whs, tab) {
-    if (tab === 'count') return '<label class="whsel">' + icon('stock') + '<select id="stW" aria-label="المستودع">' + whOpts(writable(), countWh()) + '</select></label>';
-    if (whs.length < 2 || tab === 'all') return '';
-    const ps = st().products.filter(p => p.active && K.inGroup(p)), tot = id => ps.reduce((a, p) => a + Math.max(0, +((st().stock[id] || {})[p.id] || 0)), 0);
-    const l = (tab === 'items' ? [['all', 'كل الفروع', whs.reduce((a, w) => a + tot(w.id), 0)]] : []).concat(whs.map(w => [w.id, short(w.name), tot(w.id)]));
-    const cur = tab === 'mv' && ui.stW === 'all' ? whs[0].id : ui.stW;
-    return '<label class="whsel">' + icon('stock') + '<select id="stW" aria-label="المستودع">' + l.map(([id, n, q]) => '<option value="' + id + '"' + (cur === id ? ' selected' : '') + '>' + esc(n) + ' · ' + kfmt(q) + ' قطعة</option>').join('') + '</select></label>';
+    let l, cur;
+    if (tab === 'count') { l = writable().map(w => [w.id, short(w.name), w.branch_id ? 'pos' : 'stock']); cur = countWh(); }
+    else { if (whs.length < 2 || tab === 'all') return ''; l = (tab === 'items' ? [['all', 'كل الفروع', 'all']] : []).concat(whs.map(w => [w.id, short(w.name), w.branch_id ? 'pos' : 'stock'])); cur = tab === 'mv' && ui.stW === 'all' ? whs[0].id : ui.stW; }
+    if (!l.length) return ''; const c = l.find(x => x[0] === cur) || l[0];
+    return '<div class="whdd"><button type="button" class="whsel" id="whBtn" aria-haspopup="listbox" aria-expanded="false">' + icon(c[2]) + '<span>' + esc(c[1]) + '</span>' + CHEV + '</button>' +
+      '<div class="whpop" role="listbox" aria-label="المستودع" hidden>' + l.map(([id, n, ic], k) => (k === 1 && l[0][0] === 'all' ? '<hr>' : '') + '<button type="button" role="option" class="whopt' + (id === c[0] ? ' on' : '') + '" aria-selected="' + (id === c[0]) + '" data-whv="' + id + '"><span class="wi">' + icon(ic) + '</span><span class="wn">' + esc(n) + '</span>' + (id === c[0] ? icon('check') : '') + '</button>').join('') + '</div></div>';
   }
   function stView() { const whs = visibleWarehouses(); if (!ui.stW || (ui.stW !== 'all' && !whs.some(w => w.id === ui.stW))) ui.stW = whs.length > 1 ? 'all' : whs[0].id; return whs; }
   Views.stock = () => {
@@ -122,6 +123,12 @@
     const LQ = $('#lgQ', m); if (LQ) LQ.oninput = () => { ui.lgQ = LQ.value; clearTimeout(ui.lgT); ui.lgT = setTimeout(() => { App.keepScroll = true; render(); const n = $('#lgQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); };
     $$('[data-g]', m).forEach(b => b.onclick = () => { if (b.dataset.g === 'prayer' && API.live) { invOpen(); return; } ui.stG = b.dataset.g; ui.stC = ''; try { localStorage.setItem('kiswa-pos-stG', ui.stG); } catch (e) { /* مساحة */ } render(); });
     $$('[data-wh]', m).forEach(b => b.onclick = () => { ui.stW = b.dataset.wh; ui.stN = 0; App.keepScroll = true; render(); });
+    { const wb = $('#whBtn', m), wp = $('.whpop', m); if (wb && wp) {
+      const close = () => { wp.hidden = true; wb.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', out, true); document.removeEventListener('keydown', key, true); };
+      const out = e => { if (!e.target.closest('.whdd')) close(); }, key = e => { if (e.key === 'Escape') { close(); wb.focus(); } };
+      wb.onclick = () => { if (!wp.hidden) return close(); wp.hidden = false; wb.setAttribute('aria-expanded', 'true'); document.addEventListener('pointerdown', out, true); document.addEventListener('keydown', key, true); const o = $('.whopt.on', wp); if (o) o.focus(); };
+      $$('[data-whv]', wp).forEach(b => b.onclick = () => { close(); const v = b.dataset.whv; if (ui.stTab === 'count') ui.cnt = { w: v, q: {} }; else ui.stW = v; ui.stN = 0; App.keepScroll = true; render(); });
+    } }
     const W = $('#stW', m); if (W) W.onchange = () => { if (ui.stTab === 'count') { ui.cnt = { w: W.value, q: {} }; } else ui.stW = W.value; render(); };
     if ((ui.stTab || 'items') === 'items') K.stock.listBind(m);
     $$('[data-pr]', m).forEach(r => r.onclick = () => K.productSheet(prod(r.dataset.pr)));
