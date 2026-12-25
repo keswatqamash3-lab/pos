@@ -336,7 +336,7 @@
     const items = (q.items || []).filter(i => (prod(i.product_id) || {}).active).map(i => { const p = prod(i.product_id); return Object.assign({ product_id: i.product_id, qty: +i.qty, discount: +i.discount || 0, price: +i.unit_price !== +p.price ? +i.unit_price : undefined }, i.choice_id ? { choice: i.choice_id } : {}); });
     if (!items.length) return toast('أصناف العرض ما عادت متوفرة للبيع', true);
     cart = Object.assign(blank(), { items, salesperson_id: q.salesperson_id || '', customer_id: q.customer_id || '', customer_name: q.customer_name || '', customer_phone: q.customer_phone || '', quote_id: q.id });
-    items.forEach(i => { if (i.price === undefined) delete i.price; }); keep(); render();
+    items.forEach(i => { if (i.price === undefined) delete i.price; }); keep(); if (App.view !== 'pos') { location.hash = 'pos'; } else render();
     const miss = q.items.length - items.length; toast('انتقل العرض ' + q.no + ' للفاتورة' + (miss ? '، و' + (miss === 1 ? 'صنف واحد' : miss + ' أصناف') + ' ما عاد متوفر' : '') + '. أكمل الدفع'); const cr = $('#cart'); if (cr && window.innerWidth <= 820) cr.classList.add('open');
   }
   function quotesDialog() {
@@ -351,6 +351,30 @@
     $('#qnew', d.el).onclick = () => { d.close(); quoteDialog(true); };
     $$('#qf [data-v]', d.el).forEach(b => b.onclick = () => { f = b.dataset.v; draw(); }); $('#qq', d.el).oninput = e => { qq = e.target.value; draw(); }; draw();
   }
+  // ---------- صفحة عروض الأسعار ----------
+  Views.quotes = () => {
+    const u = App.ui, f = u.qtF || 'open', n = norm(u.qtQ || ''), glob = isGlobal(), b = glob ? (u.qtB || '') : me().branch_id;
+    const all = (st().quotes || []).filter(q => !b || q.branch_id === b);
+    const cnt = k => all.filter(q => k === 'all' || (k === 'open' ? q.status === 'open' : q.status === k)).length;
+    const l = all.filter(q => (f === 'all' || (f === 'open' ? q.status === 'open' : q.status === f)) && (!n || norm(q.no + ' ' + (q.customer_name || '') + ' ' + (q.customer_phone || '') + ' ' + ((q.buyer || {}).name || '')).includes(n))).sort((a, c) => a.at < c.at ? 1 : -1);
+    const openSum = r2(all.filter(q => q.status === 'open').reduce((a, q) => a + +q.total, 0)), sold = all.filter(q => q.status === 'sold'), rate = all.length ? Math.round(sold.length / all.filter(q => q.status !== 'open').length * 100) || 0 : 0;
+    const F = [['open', 'المفتوحة'], ['sold', 'المباعة'], ['cancelled', 'الملغية'], ['all', 'الكل']];
+    const H = ['رقم العرض', 'العميل', 'التاريخ', 'صالح حتى', 'الأصناف', 'الإجمالي', 'الحالة'];
+    return K.head('عروض الأسعار', '', '<button class="btn pri" id="qtNew">' + icon('plus') + 'عرض سعر جديد</button>') +
+      '<div class="kstrip"><div><span class="l">العروض المفتوحة</span><b class="num">' + cnt('open') + '</b><i>عرض</i></div><div><span class="l">قيمتها</span><b class="num">' + money(openSum) + '</b><i>ر.س</i></div><div><span class="l">تحولت لفواتير</span><b class="num">' + sold.length + '</b><i>عرض</i></div><div><span class="l">نسبة التحويل</span><b class="num">' + rate + '%</b><i>من المنتهية</i></div></div>' +
+      '<div class="card"><div class="filters"><div class="find">' + icon('scan') + '<input id="qtQ" placeholder="رقم العرض أو اسم العميل أو الجوال" autocomplete="off" value="' + esc(u.qtQ || '') + '"></div>' +
+      (glob ? '<select id="qtB" aria-label="الفرع"><option value="">كل الفروع</option>' + st().branches.map(x => '<option value="' + x.id + '"' + (b === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select>' : '') +
+      '<div class="seg" id="qtF">' + F.map(([k, t]) => '<button data-v="' + k + '" class="' + (f === k ? 'on' : '') + '">' + t + ' <span class="num small">' + cnt(k) + '</span></button>').join('') + '</div></div>' +
+      (l.length ? K.table(H, l.slice(0, 300).map(q => { const [tc, tl] = qState(q); return K.tr(['<b class="num">' + esc(q.no) + '</b>' + (glob && !b ? '<div class="small mute">' + esc(branchName(q.branch_id)) + '</div>' : ''), esc((q.buyer || {}).name || q.customer_name || q.customer_phone || '—'), K.dt(q.at), q.valid_until ? '<span class="num">' + esc(String(q.valid_until).slice(0, 10).split('-').join('/')) + '</span>' : '—', '<span class="num">' + (q.items || []).length + '</span>', '<b class="num">' + money(q.total) + '</b>', '<span class="tag ' + tc + '">' + tl + '</span>'], 'class="click" data-qo="' + q.id + '"', H); }), { stack: true }) :
+        '<div class="empty">' + (n ? 'ما فيه عرض يطابق البحث' : f === 'open' ? 'ما فيه عروض مفتوحة. اضغط «عرض سعر جديد».' : 'ما فيه عروض هنا') + '</div>') + '</div>';
+  };
+  Views.quotes_bind = m => {
+    const u = App.ui; $('#qtNew', m).onclick = () => quoteDialog(true);
+    $$('#qtF [data-v]', m).forEach(x => x.onclick = () => { u.qtF = x.dataset.v; App.keepScroll = true; render(); });
+    const B = $('#qtB', m); if (B) B.onchange = () => { u.qtB = B.value; App.keepScroll = true; render(); };
+    const Q = $('#qtQ', m); Q.oninput = () => { u.qtQ = Q.value; clearTimeout(u.qtT); u.qtT = setTimeout(() => { if (App.view !== 'quotes') return; App.keepScroll = true; render(); const x = $('#qtQ'); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } }, 250); };
+    $$('[data-qo]', m).forEach(r => r.onclick = () => { const q = st().quotes.find(x => x.id === r.dataset.qo); if (q) quoteView(q); });
+  };
   // ---------- المعلقة ----------
   function hold() { const c = getCart(); const h = load('held', []); h.unshift({ at: new Date().toISOString(), by: me().full_name, total: totals().total, c }); save('held', h.slice(0, 30)); cart = blank(); keep(); toast('انحفظت الفاتورة في المعلقة'); render(); }
   function heldDialog() {

@@ -1,0 +1,15 @@
+/* قوائم الاختيار (js/nsel.js): القائمة تبقى مكانها، واللوحة تطلع بتصميم البرنامج */
+select.nsx{pointer-events:none;transition:border-color .15s,box-shadow .15s}
+select.nsx.on{border-color:var(--brand,var(--acc,#4a6b87));box-shadow:0 0 0 3px color-mix(in srgb,var(--brand,var(--acc,#4a6b87)) 16%,transparent)}
+.nspop{position:fixed;z-index:10000;overflow:auto;overscroll-behavior:contain;padding:6px;border-radius:16px;background:var(--card,#fff);color:var(--ink,#26303a);border:1px solid var(--line,#e2e5e9);box-shadow:0 2px 6px #0000000f,0 18px 44px -12px #00000040;font:inherit;animation:nsin .16s cubic-bezier(.23,1,.32,1);scrollbar-width:thin}
+.nspop.out{opacity:0;transform:scale(.98);transition:opacity .12s,transform .12s}
+@keyframes nsin{from{opacity:0;transform:translateY(-4px) scale(.97)}}
+.nso{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:11px;background:none;color:inherit;font:inherit;font-size:14.5px;font-weight:500;text-align:start;cursor:pointer}
+.nso span{flex:1;min-width:0}
+.nso:hover,.nso:focus-visible{background:var(--chip,var(--bg2,#eef2f5));outline:none}
+.nso.on{font-weight:700;color:var(--brand,var(--acc,#4a6b87));background:color-mix(in srgb,var(--brand,var(--acc,#4a6b87)) 9%,transparent)}
+.nso .nst{width:18px;height:18px;flex:none}
+.nso[disabled]{opacity:.45;cursor:default}
+.nsg{padding:10px 12px 4px;font-size:12px;font-weight:600;color:var(--mute,var(--mut,#6b7680))}
+.nsg+.nsg{padding-top:2px}
+@media (prefers-reduced-motion:reduce){.nspop{animation:none}}
