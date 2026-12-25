@@ -49,6 +49,19 @@
     const l = (tab === 'items' ? [['all', 'كل الفروع', ps.reduce((a, p) => a + whs.reduce((b, w) => b + Math.max(0, +((st().stock[w.id] || {})[p.id] || 0)), 0), 0), 'all']] : []).concat(whs.map(w => [w.id, short(w.name), tot(w.id), w.branch_id ? 'pos' : 'stock']));
     return '<div class="whbar" role="group" aria-label="مخزون الفرع">' + l.map(([id, n, q, ic]) => (on => '<button class="whb' + (on ? ' on' : '') + '" data-wh="' + id + '" aria-pressed="' + on + '">')(ui.stW === id || (tab === 'mv' && ui.stW === 'all' && id === whs[0].id)) + icon(ic) + '<span class="whn">' + esc(n) + '</span><span class="whq num">' + K.qtyf(Math.round(q)) + '</span></button>').join('') + '</div>';
   }
+  // أرقام كبيرة مختصرة: 569 ألف، 2.06 م
+  const kfmt = n => { const a = Math.abs(n); return a >= 1e6 ? (+(n / 1e6).toFixed(a >= 1e8 ? 0 : a >= 1e7 ? 1 : 2)).toLocaleString('en') + ' م' : a >= 1e4 ? Math.round(n / 1e3).toLocaleString('en') + ' ألف' : K.qtyf(Math.round(n)); };
+  K.kfmt = kfmt;
+  const prayBtn = () => '<button class="praybtn' + (ui.stG ? ' on' : '') + '" data-g="' + (ui.stG ? '' : 'prayer') + '">' + icon('rug') + '<span>' + (ui.stG ? 'كل المخزون' : 'مخزون منتجات الصلاة') + '</span></button>';
+  // اختيار المستودع: قائمة وحدة بدل بطاقات الفروع
+  function whSel(whs, tab) {
+    if (tab === 'count') return '<label class="whsel">' + icon('stock') + '<select id="stW" aria-label="المستودع">' + whOpts(writable(), countWh()) + '</select></label>';
+    if (whs.length < 2 || tab === 'all') return '';
+    const ps = st().products.filter(p => p.active && K.inGroup(p)), tot = id => ps.reduce((a, p) => a + Math.max(0, +((st().stock[id] || {})[p.id] || 0)), 0);
+    const l = (tab === 'items' ? [['all', 'كل الفروع', whs.reduce((a, w) => a + tot(w.id), 0)]] : []).concat(whs.map(w => [w.id, short(w.name), tot(w.id)]));
+    const cur = tab === 'mv' && ui.stW === 'all' ? whs[0].id : ui.stW;
+    return '<label class="whsel">' + icon('stock') + '<select id="stW" aria-label="المستودع">' + l.map(([id, n, q]) => '<option value="' + id + '"' + (cur === id ? ' selected' : '') + '>' + esc(n) + ' · ' + kfmt(q) + ' قطعة</option>').join('') + '</select></label>';
+  }
   function stView() { const whs = visibleWarehouses(); if (!ui.stW || (ui.stW !== 'all' && !whs.some(w => w.id === ui.stW))) ui.stW = whs.length > 1 ? 'all' : whs[0].id; return whs; }
   Views.stock = () => {
     const whs = stView(); if (ui.ed) return K.stock.editor(); if (ui.it) { const h = K.stock.page(); if (h) return h; } const tab = ui.stTab || 'items', adm = can('admin'); let body = '';
@@ -64,8 +77,8 @@
       body = '<div class="lgsw" role="group" aria-label="مصدر الحركة"><button data-lg="" class="' + (ui.stLg ? '' : 'on') + '">حركة الكاشير</button><button data-lg="z" class="' + (ui.stLg === 'z' ? 'on' : '') + '">طلبات زد</button><button data-lg="1" class="' + (ui.stLg === '1' ? 'on' : '') + '">سجل برنامج المخزون القديم</button></div>' + body;
     }
     const TB = [['items', 'الأصناف']].concat(whs.length > 1 ? [['all', 'توزيع الفروع']] : [], writable().length ? [['count', 'الجرد']] : [], [['mv', 'حركة المخزون']]);
-    return K.head('المخزون', '', (adm ? '<button class="btn pri" id="newPr">' + icon('plus') + 'صنف جديد</button><button class="btn" id="stIm">استيراد من إكسل</button>' : '') + (buyWh().length ? '<button class="btn" id="stBuy">' + icon('purchases') + 'فاتورة شراء</button>' : '') + '<button class="btn" id="stLb">' + icon('scan') + 'طباعة باركود</button>' + exportBtn('المخزون')) +
-      grpBar() + '<div class="row between"><div class="tabs" style="flex:1;margin:0">' + TB.map(([k, l]) => '<button data-t="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' + (tab !== 'count' ? '' : '<select id="stW" style="width:auto;max-width:260px">' + (whs.length > 1 && tab === 'items' ? '<option value="all"' + (ui.stW === 'all' ? ' selected' : '') + '>كل المستودعات</option>' : '') + whOpts(tab === 'count' ? writable() : whs, tab === 'count' ? countWh() : ui.stW) + '</select>') + '</div>' + (tab === 'items' || tab === 'mv' ? whBar(whs, tab) : '') + body.replace(/^<div class="card"/, '<div class="card" style="margin-top:16px"').replace(/^<div class="grid g4"/, '<div class="grid g4" style="margin-top:16px"');
+    return K.head('المخزون', '', (adm ? '<button class="btn pri" id="newPr">' + icon('plus') + 'صنف جديد</button><button class="btn" id="stIm">استيراد من إكسل</button>' : '') + exportBtn('المخزون') + '<button class="btn" id="stLb">' + icon('scan') + 'طباعة باركود</button>' + (buyWh().length ? '<button class="btn" id="stBuy">' + icon('purchases') + 'فاتورة شراء</button>' : '')) +
+      '<div class="stnav"><div class="tabs">' + TB.map(([k, l]) => '<button data-t="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' + prayBtn() + '<span class="sp"></span>' + whSel(whs, tab) + '</div>' + body;
   };
   // طلبات زد: تنخصم تلقائياً من المستودع الرئيسي؛ اللي ما تطابق (أقمشة أو صنف جديد) تظهر هنا للمتابعة
   function zidBody() {
@@ -102,6 +115,7 @@
   Views.stock_bind = m => {
     if (API.live && !document.getElementById('invFrame')) setTimeout(() => { if (API.live) invFrame(); }, 600);
     if (ui.ed) return K.stock.editorBind(m); if (ui.it) return K.stock.pageBind(m);
+    { const ha = $('.hact', m), hm = $('#hMore', m); if (ha && hm) { ha.classList.add('fold'); hm.hidden = false; } }
     $$('[data-t]', m).forEach(b => b.onclick = () => { ui.stTab = b.dataset.t; render(); });
     $$('[data-lg]', m).forEach(b => b.onclick = () => { ui.stLg = b.dataset.lg; App.keepScroll = true; render(); });
     const LA = $('#lgAll', m); if (LA) LA.onchange = () => { ui.lgAll = LA.checked; App.keepScroll = true; render(); };

@@ -457,3 +457,28 @@ div.attn.ok{display:flex;align-items:center;gap:10px;padding:12px 16px;border-ra
 .lgsw{display:inline-flex;gap:2px;padding:3px;margin:16px 0 0;border-radius:11px;background:var(--line2)}.lgsw button{border:0;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:600;padding:7px 14px;min-height:36px;border-radius:9px;cursor:pointer}.lgsw button.on{background:var(--card,#fff);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .lgsw+.card{margin-top:12px}
 #invFrame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:900;background:var(--bg);display:none}#invFrame.on{display:block}html.invon,html.invon body{overflow:hidden}
+/* المخزون: ترتيب مختصر */
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.hact.fold>.btn:not(.pri):not(.hmore){display:none!important}.hact.fold>.hmore{display:inline-flex!important}
+.syncb.ok{width:38px;padding:0;justify-content:center;border-color:transparent;background:none}.syncb.ok svg{display:none}.syncb.ok span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.syncb.ok{position:relative}
+.syncb.ok::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 18%,transparent)}
+.stnav{display:flex;align-items:center;gap:12px;margin:2px 0 16px;flex-wrap:wrap}.stnav .sp{flex:1}
+.stnav .tabs{flex:0 1 auto!important;margin:0!important;border:0;background:var(--chip);padding:4px;border-radius:14px;gap:2px}
+.stnav .tabs button{min-height:38px;border:0;border-radius:10px;padding:6px 16px}
+.stnav .tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0000001a}
+.praybtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--brand);font:inherit;font-weight:600;cursor:pointer}
+.praybtn svg{width:18px;height:18px}.praybtn.on{background:var(--brand);color:var(--on-brand,#fff);border-color:var(--brand)}
+.whsel{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);background:var(--card);border-radius:12px;padding:0 4px 0 12px;min-height:44px;color:var(--mute)}
+.whsel svg{width:17px;height:17px;flex:none}.whsel select{border:0;background-color:transparent;font-weight:600;color:var(--ink);min-height:40px;padding-inline-start:2px;box-shadow:none;width:auto;max-width:300px}
+.kstrip{display:flex;background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:16px;overflow:hidden}
+.kstrip>div{flex:1 1 0;padding:12px 20px;border-inline-start:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;min-width:0}.kstrip>div:first-child{border:0}
+.kstrip .l{flex:1 0 100%;font-size:12.5px;color:var(--mute)}.kstrip b{font-size:22px;font-weight:700;line-height:1.3}.kstrip i{font-style:normal;font-size:12.5px;color:var(--mute)}
+.kstrip .kneed b{color:var(--bad)}.kstrip .kneed.zero b{color:var(--ok)}
+.klink{margin-inline-start:auto;border:0;background:none;color:var(--brand);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:4px 0}
+.fsel.on{border-color:var(--brand);color:var(--brand);font-weight:600}
+.dupc{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border:0;border-radius:99px;padding:6px 14px;margin-inline-start:auto;background:color-mix(in srgb,var(--warn) 14%,var(--card));color:var(--warn);font:inherit;font-size:13px;font-weight:600;cursor:pointer;flex:none}
+.dupc svg{width:16px;height:16px}
+.ic-st{padding:0;width:12px;height:12px;box-shadow:0 0 0 3px #fff;background:currentColor;font-size:0}.ic-st::before{display:none}
+.ic-st.hid{color:var(--mute)}
+@media (max-width:820px){.kstrip{flex-wrap:wrap}.kstrip>div{flex:1 1 45%;border-inline-start:0;border-top:1px solid var(--line)}.kstrip>div:nth-child(-n+2){border-top:0}.kstrip b{font-size:19px}.stnav .sp{display:none}.whsel{flex:1}}
+@media (max-width:600px){.stnav{gap:8px}.stnav .tabs{flex:1 0 100%!important;overflow-x:auto}.stnav .tabs button{flex:1 0 auto;padding:6px 10px}.praybtn,.whsel{flex:1 1 0;min-width:0}.praybtn{padding:0 10px;font-size:13px}.praybtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whsel select{max-width:100%;min-width:0;flex:1}}
