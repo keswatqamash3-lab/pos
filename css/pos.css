@@ -309,3 +309,8 @@ html[data-theme=night] .tray .key.gold svg{color:#16191d}
 /* اختيار نقش السجادة */
 .chg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.chc{display:flex;flex-direction:column;gap:6px;align-items:stretch;text-align:start;border:2px solid transparent;border-radius:16px;background:var(--chip);padding:8px;font:inherit;cursor:pointer;transition:border-color .15s,transform .1s}.chc:hover{border-color:var(--brand)}.chc:active{transform:scale(.97)}.chc.on{border-color:var(--brand);background:var(--sel)}.chc b{font-size:14px;font-weight:600}.chc.out{opacity:.55}
 .chs{display:inline-flex;align-items:center;gap:3px;color:var(--brand);cursor:pointer}.chs svg{width:12px;height:12px}
+/* شعار طريقة الدفع في الكاشير: كبير وواضح */
+.meth button .mi.lg,.paydlg .meth .mi.lg{width:min(100%,128px);height:58px;border-radius:12px;background:#fff!important;border:1px solid var(--line);padding:6px 10px;box-sizing:border-box;overflow:hidden;display:grid;place-items:center}
+.meth button .mi.lg img{width:100%;height:100%;object-fit:contain;display:block}
+.meth button.on .mi.lg{background:#fff!important;border-color:var(--mc);box-shadow:0 0 0 1.5px var(--mc)}
+@media (max-height:760px){.paydlg .meth .mi.lg{height:48px}}
