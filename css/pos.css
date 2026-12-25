@@ -314,3 +314,5 @@ html[data-theme=night] .tray .key.gold svg{color:#16191d}
 .meth button .mi.lg img{width:100%;height:100%;object-fit:contain;display:block}
 .meth button.on .mi.lg{background:#fff!important;border-color:var(--mc);box-shadow:0 0 0 1.5px var(--mc)}
 @media (max-height:760px){.paydlg .meth .mi.lg{height:48px}}
+.done .dprint{gap:12px;font-size:20px}
+.done .dprint svg{width:24px;height:24px}
