@@ -88,13 +88,25 @@
       table(H, lines, { stack: true, empty: !API.live ? 'السجل القديم يظهر في النسخة الحقيقية فقط' : lz && lz.loading ? 'جاري التحميل…' : lz && lz.error ? esc(lz.error) : 'ما فيه حركة لهذا المستودع' }) + '</div>';
   }
   const moveRow = (m, H, withName) => tr([dt(m.at)].concat(withName ? ['<b>' + esc(prod(m.product_id).name) + '</b>'] : [esc(whName(m.warehouse_id))], [MOVE[m.move_type] || m.move_type, '<b class="num ' + (m.qty < 0 ? 'bad' : 'ok') + '">' + (m.qty > 0 ? '+' : '') + qtyf(m.qty) + '</b>', esc(m.note || ''), m.created_by ? esc(staffName(m.created_by)) : '']), '', H);
+  // برنامج المخزون يفتح فوق الكاشير ويبقى محمّل: الدخول والرجوع فوري بدون تحميل
+  let invV = Date.now();
+  function invFrame() {
+    let f = document.getElementById('invFrame');
+    if (!f) { f = document.createElement('iframe'); f.id = 'invFrame'; f.title = 'مخزون منتجات الصلاة'; f.src = 'inv/?v=' + invV; document.body.appendChild(f); }
+    return f;
+  }
+  function invOpen() { const f = invFrame(); f.classList.add('on'); document.documentElement.classList.add('invon'); try { f.focus(); } catch (e) { /* */ } }
+  function invClose() { const f = document.getElementById('invFrame'); if (f) f.classList.remove('on'); document.documentElement.classList.remove('invon'); }
+  window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.kiswa === 'inv-close') invClose(); });
+  K.invClose = invClose;
   Views.stock_bind = m => {
+    if (API.live && !document.getElementById('invFrame')) setTimeout(() => { if (API.live) invFrame(); }, 600);
     if (ui.ed) return K.stock.editorBind(m); if (ui.it) return K.stock.pageBind(m);
     $$('[data-t]', m).forEach(b => b.onclick = () => { ui.stTab = b.dataset.t; render(); });
     $$('[data-lg]', m).forEach(b => b.onclick = () => { ui.stLg = b.dataset.lg; App.keepScroll = true; render(); });
     const LA = $('#lgAll', m); if (LA) LA.onchange = () => { ui.lgAll = LA.checked; App.keepScroll = true; render(); };
     const LQ = $('#lgQ', m); if (LQ) LQ.oninput = () => { ui.lgQ = LQ.value; clearTimeout(ui.lgT); ui.lgT = setTimeout(() => { App.keepScroll = true; render(); const n = $('#lgQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); };
-    $$('[data-g]', m).forEach(b => b.onclick = () => { if (b.dataset.g === 'prayer' && API.live) { location.href = 'inv/?v=' + Date.now(); return; } ui.stG = b.dataset.g; ui.stC = ''; try { localStorage.setItem('kiswa-pos-stG', ui.stG); } catch (e) { /* مساحة */ } render(); });
+    $$('[data-g]', m).forEach(b => b.onclick = () => { if (b.dataset.g === 'prayer' && API.live) { invOpen(); return; } ui.stG = b.dataset.g; ui.stC = ''; try { localStorage.setItem('kiswa-pos-stG', ui.stG); } catch (e) { /* مساحة */ } render(); });
     $$('[data-wh]', m).forEach(b => b.onclick = () => { ui.stW = b.dataset.wh; ui.stN = 0; App.keepScroll = true; render(); });
     const W = $('#stW', m); if (W) W.onchange = () => { if (ui.stTab === 'count') { ui.cnt = { w: W.value, q: {} }; } else ui.stW = W.value; render(); };
     if ((ui.stTab || 'items') === 'items') K.stock.listBind(m);

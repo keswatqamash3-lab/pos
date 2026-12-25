@@ -2221,7 +2221,7 @@ $('#af').addEventListener('submit',async e=>{
 });
 $('#areset').onclick=async()=>{const email=cleanEmail($('#ae').value);if(!email){amsg('اكتب بريدك أولاً','err');return}
  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});amsg(error?'تعذر الإرسال: '+error.message:'أرسلنا رابط تعيين كلمة المرور إلى بريدك','ok'+(error?' err':''))};
-$('#outBtn').onclick=()=>{location.href=POS_URL+'#stock'};let navN=0;addEventListener('hashchange',()=>{navN++});$('#backPos').onclick=()=>{if(navN>0&&history.length>1){navN-=2;history.back()}else location.href=POS_URL+'#stock'};
+$('#outBtn').onclick=()=>{$('#backPos').click()};let navN=0;setTimeout(()=>{navN=0},1500);addEventListener('hashchange',()=>{navN++});const toPos=()=>{if(window.parent!==window)window.parent.postMessage({kiswa:'inv-close'},location.origin);else location.href=POS_URL+'#stock'};$('#backPos').onclick=()=>{if(navN>0&&history.length>1){navN-=2;history.back()}else toPos()};
 async function onSession(session){
  if(!session){started=false;showAuth();return}
  me=session.user.email||'';$('#outBtn').title='رجوع للكاشير';
