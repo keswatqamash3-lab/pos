@@ -20,7 +20,7 @@
     const ws = K.visibleWarehouses(), low = act.filter(p => ws.some(w => { const q = (st().stock[w.id] || {})[p.id] || 0; return p.min_qty != null ? q <= +p.min_qty : q > 0 && q <= (p.unit === 'متر' ? 10 : 3); })).length;
     add('warn', low, low === 1 ? 'صنف قرب يخلص' : 'أصناف قربت تخلص', 'حسب الحد الأدنى لكل صنف', ['stock', { stTab: 'items', stF: 'low' }], 'عرضها');
     if (adm) { const nc = act.filter(p => !(+p.cost > 0)).length; add('info', nc, 'صنف بدون تكلفة', 'بدونها يطلع الربح في التقارير أعلى من الحقيقي', ['stock', { stTab: 'items', stF: 'nocost' }], 'أكملها'); }
-    if (adm) { const z = st().staff.filter(s => s.active && K.SELL.includes(s.role) && !(+s.commission_rate > 0)).length; add('info', z, z === 1 ? 'موظف بدون نسبة عمولة' : 'موظفين بدون نسبة عمولة', 'العمولات تطلع صفر لين تتحدد', ['staff', { sfTab: 'com', rates: 1 }], 'حددها'); }
+    if (adm) { const z = st().staff.filter(s => s.active && K.SELL.includes(s.role) && s.role !== 'branch_manager' && !(+s.commission_rate > 0)).length; add('info', z, z === 1 ? 'موظف بدون نسبة عمولة' : 'موظفين بدون نسبة عمولة', 'العمولات تطلع صفر لين تتحدد', ['staff', { sfTab: 'com', rates: 1 }], 'حددها'); }
     void mgr;
     ui._att = A.map(x => x.go);
     if (!A.length) return '<div class="attn ok"><span class="ai">' + icon('check') + '</span><b>كل شيء تمام</b><span class="mute small">ما فيه شيء يحتاج انتباهك الحين</span></div>';

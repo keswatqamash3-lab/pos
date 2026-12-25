@@ -104,7 +104,7 @@
     let body;
     if (tab === 'com') {
       const rows = commissions(p); const H = ['الموظف', 'الفرع', 'فواتيره', 'مبيعاته', 'العمولة على', 'النسبة', 'العمولة'];
-      const zr = can('admin') ? rows.filter(r => r.s.active && !(+r.s.commission_rate > 0)).length : 0;
+      const zr = can('admin') ? rows.filter(r => r.s.active && !r.boss && !(+r.s.commission_rate > 0)).length : 0;
       body = (zr ? '<div class="nudge"><span>' + icon('staff') + '</span><div><b>' + (zr === 1 ? 'موظف بدون نسبة عمولة' : '<span class="num">' + zr + '</span> موظفين بدون نسبة عمولة') + '</b><small>عمولاتهم تطلع صفر لين تحدد نسبهم.</small></div><button class="btn sm pri" id="rates2">حدد النسب</button></div>' : '') + periodChips(p, np => { ui.comP = np; render(); }, 1) + '<p class="mute small">البائع يأخذ نسبته من مبيعاته، ومدير الفرع من مبيعات الفرع كلها. المبالغ قبل الضريبة وبعد خصم المرتجعات.</p>' +
         table(H, rows.map(r => tr(['<b>' + esc(r.s.full_name) + '</b>' + (r.boss ? ' <span class="tag">مدير الفرع</span>' : ''), esc(branchesTxt(r.s)), '<span class="num">' + r.count + '</span>', sar(r.net), sar(r.base) + (r.boss ? '<br><span class="small mute">مبيعات الفرع كلها</span>' : ''), '<span class="num">' + r.s.commission_rate + '٪</span>', '<b>' + sar(r.com) + '</b>'], '', H)), { stack: true, foot: '<tfoot><tr><td colspan="6">إجمالي العمولات</td><td>' + sar(rows.reduce((a, r) => a + r.com, 0)) + '</td></tr></tfoot>' });
     } else {
