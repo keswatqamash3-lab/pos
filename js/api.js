@@ -211,6 +211,7 @@
     request_transfer: p => ({ p: p }),
     answer_transfer_request: (id, a, q, r) => ({ p_id: id, p_action: a, p_qty: q == null ? null : q, p_reply: r || null }),
     customer_profile: id => ({ p_customer_id: id }),
+    seller_ranking: (f, t) => ({ p_from: f, p_to: t }),
     set_customer_note: (id, n) => ({ p_customer_id: id, p_note: n }),
     set_quote_status: (id, s, sale) => ({ p_id: id, p_status: s, p_sale_id: sale || null }),
     return_sale: (id, items, m, sh) => ({ p_sale_id: id, p_items: items, p_refund_method: m, p_shift_id: sh || null }),
