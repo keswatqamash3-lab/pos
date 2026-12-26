@@ -22,9 +22,9 @@
   function totals() { let t = 0, v = 0, d = 0, g = 0; getCart().items.forEach(i => { const l = lineT(i); t += l; g += gross(i); v += r2(l * 15 / 115); d += +i.discount || 0; }); return { total: r2(t), vat: r2(v), net: r2(t - v), disc: r2(d), gross: r2(g), count: cart.items.length }; }
   const limit = () => me().role === 'cashier' ? +(st().settings.cashier_max_discount_pct || 0) : 100;
   // البكج ما له مخزون لحاله: المتوفر منه = أقل عدد تكفيه قطعه في الفرع
-  const stockOf = id => { const w = whOf(posBranch()); if (!w) return 0; const s = K.avail(w.id), p = K.prod(id); const ch = p && p.kit_choice && Array.isArray(p.kit_choice.options) ? p.kit_choice : null; if (p && ((Array.isArray(p.kit) && p.kit.length) || ch)) { const f = (p.kit || []).map(c => Math.floor((+s[c.product_id] || 0) / (+c.qty || 1))); if (ch) f.push(Math.max(0, ...ch.options.map(o => Math.floor((+s[o] || 0) / (+ch.qty || 1))))); return Math.max(0, Math.min(...f)); } return s[id]; };
+  const stockOf = id => { const w = whOf(posBranch()); if (!w) return 0; const s = K.avail(w.id), p = K.prod(id); const ch = p && p.kit_choice && Array.isArray(p.kit_choice.options) ? p.kit_choice : null; if (p && ((Array.isArray(p.kit) && p.kit.length) || ch)) { const f = (p.kit || []).map(c => Math.floor((+s[c.product_id] || 0) / (+c.qty || 1))); if (ch) f.push(Math.max(0, ...ch.options.map(o => K.optStock(s, o, +ch.qty || 1)))); return Math.max(0, Math.min(...f)); } return s[id]; };
   // كم طقم يطلع من هذا النقش بالذات
-  const choiceStock = (p, o) => { const w = whOf(posBranch()); if (!w) return 0; const s = K.avail(w.id), ch = p.kit_choice; return Math.max(0, Math.min(Math.floor((+s[o] || 0) / (+ch.qty || 1)), ...(p.kit || []).map(c => Math.floor((+s[c.product_id] || 0) / (+c.qty || 1))))); };
+  const choiceStock = (p, o) => { const w = whOf(posBranch()); if (!w) return 0; const s = K.avail(w.id), ch = p.kit_choice; return Math.max(0, Math.min(K.optStock(s, o, +ch.qty || 1), ...(p.kit || []).map(c => Math.floor((+s[c.product_id] || 0) / (+c.qty || 1))))); };
 
   const lastZ = rg => rg && st().shifts.filter(s => s.register_id === rg.id && s.status === 'closed').sort((a, b) => b.closed_at < a.closed_at ? -1 : 1)[0];
   // ---------- الرسم ----------
@@ -207,7 +207,7 @@
   }
   // نافذة اختيار النقش: إجبارية، وكل نقش جنبه كم طقم يطلع منه في الفرع
   function choiceDialog(p, done, cur) {
-    const ch = p.kit_choice, opts = (ch.options || []).map(prod).filter(o => o && o.active !== false);
+    const ch = p.kit_choice, opts = (ch.options || []).map(prod).filter(o => o && (o.active !== false || (Array.isArray(o.kit) && o.kit.length)));
     const d = modal('<div class="row between"><div><h2>' + esc(ch.label || 'اختر النوع') + '</h2><span class="mute small">' + esc(p.name) + '</span></div><button class="btn sm ghost" data-close>إغلاق</button></div><div class="chg">' + opts.map(o => { const n = choiceStock(p, o.id); return '<button class="chc' + (o.id === cur ? ' on' : '') + (n ? '' : ' out') + '" data-o="' + o.id + '">' + swatch(o, '', 'width:100%;height:120px;border-radius:12px') + '<b>' + esc(o.name) + '</b><span class="small ' + (n ? 'mute' : 'bad') + '">' + (n ? 'متوفر ' + n : 'غير متوفر') + '</span></button>'; }).join('') + '</div>', { wide: true, noFocus: true });
     $$('[data-o]', d.el).forEach(b => b.onclick = () => { d.close(); done(b.dataset.o); });
   }
