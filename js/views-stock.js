@@ -32,11 +32,22 @@
   // صورة مصغّرة قبل الرفع
   const shrink = (file, max, q) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const k = Math.min(1, max / Math.max(i.width, i.height)); const c = document.createElement('canvas'); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(i.src); c.toBlob(b => b ? ok(b) : no(new Error('x')), 'image/jpeg', q); }; i.onerror = () => no(new Error('x')); i.src = URL.createObjectURL(file); });
   // قراءة الباركود بكاميرا الجوال (للمتصفحات اللي تدعمها)
-  const camOK = 'BarcodeDetector' in window && navigator.mediaDevices;
+  const camOK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  // قارئ الباركود: اللي في المتصفح إذا موجود، وإلا مكتبة خفيفة تتحمل أول مرة بس (للآيفون وغيره)
+  const FMT = ['ean_13', 'ean_8', 'code_128', 'code_39', 'code_93', 'upc_a', 'upc_e', 'itf', 'codabar', 'qr_code'];
+  let detP = null;
+  const detector = () => detP || (detP = (async () => {
+    // قارئ المتصفح أحيانًا يكون موجود بس ما يشتغل (مثل كروم على الماك)، فنجربه قبل
+    try { if ('BarcodeDetector' in window) { const f = await window.BarcodeDetector.getSupportedFormats(); if (f && f.length) { const d = new window.BarcodeDetector({ formats: FMT.filter(x => f.includes(x)) }), c = document.createElement('canvas'); c.width = c.height = 8; await d.detect(c); return d; } } } catch (e) { /* نستخدم المكتبة */ }
+    const base = document.baseURI, m = await import(new URL('vendor/barcode.mjs', base).href);
+    m.setZXingModuleOverrides({ locateFile: (f, pre) => f.endsWith('.wasm') ? new URL('vendor/zxing_reader.wasm', base).href : pre + f });
+    const d = new m.BarcodeDetector({ formats: FMT }); const c = document.createElement('canvas'); c.width = c.height = 8; await d.detect(c); return d;
+  })().catch(e => { detP = null; throw e; }));
+  K.detector = detector;
   async function camScan(cb) {
     const d = modal('<div class="row between"><h2>وجّه الكاميرا على الباركود</h2><button class="btn sm ghost" data-close>إغلاق</button></div><video id="vd" playsinline muted style="width:100%;border-radius:10px;background:#000;aspect-ratio:4/3;object-fit:cover"></video>', { noFocus: true }); let s;
     try { s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); } catch (e) { d.close(); return toast('ما انفتحت الكاميرا. اسمح للمتصفح باستخدامها', true); }
-    const v = $('#vd', d.el); v.srcObject = s; await v.play().catch(() => { }); const det = new BarcodeDetector();
+    const v = $('#vd', d.el); v.srcObject = s; await v.play().catch(() => { }); let det; try { det = await detector(); } catch (e) { s.getTracks().forEach(t => t.stop()); d.close(); return toast('قارئ الباركود ما اشتغل. تأكد من الإنترنت وجرب مرة ثانية', true); }
     const loop = async () => { if (!d.el.isConnected) return s.getTracks().forEach(t => t.stop()); let r = []; try { r = await det.detect(v); } catch (e) { /* الإطار مو جاهز */ } if (r[0]) { s.getTracks().forEach(t => t.stop()); d.close(); K.beep(true); return cb(r[0].rawValue); } setTimeout(loop, 160); }; loop();
   }
 

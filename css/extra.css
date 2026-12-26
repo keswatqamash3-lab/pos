@@ -453,8 +453,8 @@ html[dir=ltr] .hnav .hbtn[data-nav=back] svg{transform:scaleX(-1)}
 .ksib>div{display:flex;flex-wrap:wrap;gap:8px}
 .ksib button{display:flex;align-items:center;gap:8px;height:44px;padding:0 6px 0 14px;border:0;border-radius:22px;background:rgba(255,255,255,.07);color:#f4efe4;font-size:14px;cursor:pointer}
 .ksib button:active{transform:scale(.97)}
-.kf{display:flex;align-items:center;justify-content:center;gap:18px;padding:18px 32px 26px;font-size:13.5px;color:rgba(244,239,228,.45)}
-.kcam{display:flex;align-items:center;gap:8px;height:44px;padding:0 18px;border:0;border-radius:14px;background:rgba(201,164,92,.16);color:#e9d6a6;font-size:15px;font-weight:600;cursor:pointer}
+.kf{display:flex;align-items:center;justify-content:center;gap:12px;padding:16px 32px 26px}
+.kcam{display:flex;align-items:center;gap:8px;flex:none;height:58px;padding:0 22px;border:0;border-radius:18px;background:rgba(201,164,92,.16);color:#e9d6a6;font-size:15px;font-weight:600;cursor:pointer}
 .kcam svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9}
 .kbar{position:absolute;inset:auto 0 0 0;height:3px;background:rgba(201,164,92,.7);transform:scaleX(0);transform-origin:right}
 .kbar.run{animation:kbr 25s linear forwards}
@@ -593,3 +593,33 @@ html[dir=ltr] .hnav .hbtn[data-nav=back] svg{transform:scaleX(-1)}
  .qmod .qsec{padding:14px}
  .qhd{padding:14px 16px}
 }
+
+.kioon .toast{z-index:9600}
+.kidle p.kvat{margin-top:26px;font-size:14px;color:rgba(244,239,228,.42)}
+.kways{display:flex;justify-content:center;gap:14px;margin-top:34px;flex-wrap:wrap}
+.kways>*{display:flex;flex-direction:column;align-items:center;gap:6px;width:210px;padding:18px 16px;border:0;border-radius:20px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);color:#f4efe4;font:inherit;text-align:center}
+.kways button{cursor:pointer;transition:background .15s,transform .12s}
+.kways button:hover{background:rgba(255,255,255,.09)}
+.kways button:active{transform:scale(.97)}
+.kways span{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:rgba(201,164,92,.14);color:#e1c68b}
+.kways span svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7}
+.kways b{font-size:16px;font-weight:700}
+.kways small{font-size:13px;line-height:1.5;color:rgba(244,239,228,.58);text-wrap:balance}
+.ksr{position:relative;flex:1;max-width:640px;display:flex;align-items:center}
+.ksr>svg{position:absolute;inset-inline-start:18px;width:22px;height:22px;fill:none;stroke:rgba(244,239,228,.5);stroke-width:1.8;pointer-events:none}
+.ksr input{width:100%;height:58px;padding-inline:52px 64px;border:0;border-radius:18px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);color:#fbf7ee;font:inherit;font-size:17px;outline:0;transition:box-shadow .15s,background .15s}
+.ksr input::placeholder{color:rgba(244,239,228,.45)}
+.ksr input:focus{background:rgba(255,255,255,.11);box-shadow:inset 0 0 0 2px rgba(201,164,92,.7)}
+.kgo{position:absolute;inset-inline-end:7px;width:44px;height:44px;border:0;border-radius:13px;background:#c9a45c;color:#2c2414;display:grid;place-items:center;cursor:pointer}
+.kgo svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4}
+.klist{width:min(760px,100%);animation:kin .3s cubic-bezier(.23,1,.32,1)}
+.klist h2{margin:0 0 14px;font-size:18px;font-weight:600;color:rgba(244,239,228,.7)}
+.klist>div{display:flex;flex-direction:column;gap:8px;max-height:58vh;overflow-y:auto}
+.klist button{display:flex;align-items:center;gap:14px;padding:10px 16px 10px 10px;border:0;border-radius:18px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);color:#f4efe4;font:inherit;text-align:start;cursor:pointer}
+.klist button:active{transform:scale(.99)}
+.klist button span{flex:1;min-width:0;display:flex;flex-direction:column}
+.klist b{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.klist small{font-size:13px;color:rgba(244,239,228,.5)}
+.klist em{font-style:normal;font-size:22px;font-weight:700;color:#e9d6a6;font-variant-numeric:tabular-nums}
+.kcamv p{position:absolute;bottom:12vh;margin:0;padding:10px 18px;border-radius:14px;background:rgba(0,0,0,.55);color:#fff;font-size:16px}
+@media (max-width:760px){.kways{gap:8px;margin-top:22px}.kways>*{width:calc(50% - 4px);padding:14px 10px}.kways>div{width:100%}.kf{padding:12px 14px calc(14px + env(safe-area-inset-bottom));flex-wrap:nowrap}.kcam span{display:none}.kcam{padding:0 17px}.kidle h1{margin-top:18px}.kscan{width:96px;height:96px;border-radius:26px}.kscan svg{width:46px;height:46px}.km{padding:0 16px;overflow-y:auto}}

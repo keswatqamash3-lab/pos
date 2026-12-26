@@ -531,43 +531,67 @@
 
   // ---------- فحص السعر للعميل: شاشة كاملة، يمسح العميل الباركود ويشوف السعر ----------
   function kiosk() {
-    if ($('.kio')) return; const bname = branchName(posBranch()), BD = 'BarcodeDetector' in window;
+    if ($('.kio')) return; const bname = branchName(posBranch()), CAM = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
     const k = document.createElement('div'); k.className = 'kio'; k.setAttribute('translate', 'no'); k.setAttribute('role', 'dialog'); k.setAttribute('aria-label', 'فحص السعر');
     k.innerHTML = '<header class="kh"><span class="wordmark"></span><span class="kb">' + esc(bname) + '</span><button class="kq" id="kQ" title="اضغط مطولًا للخروج">' + icon('lock') + '<span>اضغط مطولًا للخروج</span><i></i></button></header>' +
-      '<main class="km" id="kM"></main><input class="kin" id="kIn" inputmode="none" autocomplete="off" aria-label="الباركود">' +
-      '<footer class="kf">' + (BD ? '<button class="kcam" id="kCam">' + icon('scan') + '<span>امسح بالكاميرا</span></button>' : '') + '<span>الأسعار شاملة ضريبة القيمة المضافة</span></footer><i class="kbar" id="kBar"></i>';
+      '<main class="km" id="kM"></main>' +
+      '<footer class="kf"><div class="ksr">' + icon('scan') + '<input id="kIn" autocomplete="off" enterkeyhint="search" placeholder="اكتب اسم الصنف أو رقم الباركود"><button class="kgo" id="kGo2" aria-label="بحث">' + icon('back') + '</button></div>' + (CAM ? '<button class="kcam" id="kCam">' + icon('camera') + '<span>امسح بالكاميرا</span></button>' : '') + '</footer><i class="kbar" id="kBar"></i>';
     document.body.appendChild(k); document.documentElement.classList.add('kioon');
-    const inp = $('#kIn', k), main = $('#kM', k); let tmr = null, buf = '';
-    const idle = () => { clearTimeout(tmr); $('#kBar', k).classList.remove('run'); main.innerHTML = '<div class="kidle"><div class="kscan" aria-hidden="true">' + icon('scan') + '<i></i></div><h1>امسح الباركود لمعرفة السعر</h1><p lang="en" translate="no">Scan the barcode to see the price</p></div>'; };
-    const find = v => { const s = digits(v).trim(); if (!s) return null; const P = st().products.filter(x => x.active && (!x.only_branch || x.only_branch === posBranch())); return P.find(x => x.barcode === s || (x.sku || '').toLowerCase() === s.toLowerCase() || (x.alt_barcodes || []).includes(s)) || (s.length >= 3 ? P.find(x => norm(x.name).includes(norm(s))) : null); };
+    const inp = $('#kIn', k), main = $('#kM', k), touch = window.matchMedia('(pointer:coarse)').matches; let tmr = null;
+    const P = () => st().products.filter(x => x.active && +x.price > 0 && (!x.only_branch || x.only_branch === posBranch()));
+    const idle = () => {
+      clearTimeout(tmr); $('#kBar', k).classList.remove('run');
+      main.innerHTML = '<div class="kidle"><div class="kscan" aria-hidden="true">' + icon('scan') + '<i></i></div><h1>امسح الباركود لمعرفة السعر</h1><p lang="en">Scan the barcode to see the price</p>' +
+        '<div class="kways"><div><span>' + icon('scan') + '</span><b>قارئ الباركود</b><small>وجّه القارئ على ملصق الصنف ويطلع السعر على طول</small></div>' +
+        (CAM ? '<button data-kw="cam"><span>' + icon('camera') + '</span><b>كاميرا الجهاز</b><small>اضغط هنا وقرّب الباركود من الكاميرا</small></button>' : '') +
+        '<button data-kw="type"><span>' + icon('pen') + '</span><b>اكتب الاسم</b><small>ابحث عن الصنف من الخانة اللي تحت</small></button></div><p class="kvat">الأسعار شاملة ضريبة القيمة المضافة</p></div>';
+      $$('[data-kw]', main).forEach(b => b.onclick = () => b.dataset.kw === 'cam' ? cam() : inp.focus());
+    };
+    const byCode = v => { const s = digits(v).trim(); return s ? P().find(x => x.barcode === s || (x.sku || '').toLowerCase() === s.toLowerCase() || (x.alt_barcodes || []).includes(s)) : null; };
+    const byName = v => { const ws = norm(v).split(/\s+/).filter(Boolean); return ws.length ? P().filter(x => ws.every(w => norm(x.name).includes(w))).slice(0, 8) : []; };
+    const arm = ms => { clearTimeout(tmr); const bar = $('#kBar', k); bar.classList.remove('run'); void bar.offsetWidth; bar.style.animationDuration = ms / 1000 + 's'; bar.classList.add('run'); tmr = setTimeout(() => { inp.value = ''; idle(); }, ms); };
+    const nf = () => { main.innerHTML = '<div class="kidle kno"><h1>ما لقينا هذا الصنف</h1><p>اسأل الموظف وبيساعدك</p></div>'; arm(6000); };
+    const list = L => {
+      main.innerHTML = '<div class="klist"><h2>اختر الصنف</h2><div>' + L.map(p => '<button data-kp="' + p.id + '">' + swatch(p, '', 'width:56px;height:56px;border-radius:14px;flex:none') + '<span><b>' + esc(p.name) + '</b><small>' + esc(p.category || '') + '</small></span><em class="num">' + money(p.price) + '</em></button>').join('') + '</div></div>';
+      $$('[data-kp]', main).forEach(b => b.onclick = () => show(prod(b.dataset.kp))); arm(40000);
+    };
     const show = p => {
-      clearTimeout(tmr); const bar = $('#kBar', k); bar.classList.remove('run'); void bar.offsetWidth; bar.classList.add('run'); tmr = setTimeout(idle, 25000);
-      if (!p) { main.innerHTML = '<div class="kidle kno"><h1>ما لقينا هذا الصنف</h1><p>اسأل الموظف وبيساعدك</p></div>'; tmr = setTimeout(idle, 6000); return; }
-      const s = stockOf(p.id), sib = p.model_id ? st().products.filter(x => x.active && x.model_id === p.model_id && x.id !== p.id && (!x.only_branch || x.only_branch === posBranch())) : [];
+      if (!p) return nf(); inp.value = ''; if (touch) inp.blur(); arm(25000);
+      const s = stockOf(p.id), sib = p.model_id ? P().filter(x => x.model_id === p.model_id && x.id !== p.id) : [];
       const unit = p.unit === 'متر' ? 'للمتر' : 'للقطعة', [ri, rf] = money(p.price).split('.');
       main.innerHTML = '<article class="kres">' + swatch(p, '', '') + '<div class="kinfo"><small class="kcat">' + esc(p.category || '') + '</small><h1>' + esc(p.name) + '</h1>' +
-        '<div class="kpr"><b class="num">' + ri + (rf && rf !== '00' ? '<sup>.' + rf + '</sup>' : '') + '</b><span>ر.س<small>' + unit + '</small></span></div>' +
+        '<div class="kpr"><b class="num">' + ri + (rf && rf !== '00' ? '<sup>.' + rf + '</sup>' : '') + '</b><span>ر.س<small>' + unit + '، شامل الضريبة</small></span></div>' +
         '<span class="kav ' + (s > 0 ? 'ok' : 'no') + '"><i></i>' + (s > 0 ? 'متوفر في الفرع' : 'غير متوفر حاليًا في الفرع') + '</span>' +
         (sib.length ? '<div class="ksib"><small>ألوان ثانية</small><div>' + sib.slice(0, 8).map(x => '<button data-ks="' + x.id + '">' + swatch(x, '', 'width:30px;height:30px;border-radius:50%') + '<span>' + esc(x.color || x.name) + '</span></button>').join('') + '</div></div>' : '') + '</div></article>';
       $$('[data-ks]', main).forEach(b => b.onclick = () => show(prod(b.dataset.ks)));
     };
-    const focus = () => { if (document.activeElement !== inp) inp.focus({ preventScroll: true }); };
-    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const v = inp.value || buf; inp.value = ''; buf = ''; if (v.trim()) show(find(v)); } };
-    k.addEventListener('pointerup', () => setTimeout(focus, 50)); const fi = setInterval(() => { if (!k.isConnected) return clearInterval(fi); if (!$('.kcamv', k)) focus(); }, 1500);
+    const go = v => { v = (v || '').trim(); if (!v) return; const p = byCode(v); if (p) return show(p); const L = byName(v); L.length === 1 ? show(L[0]) : L.length ? list(L) : nf(); };
+    // البحث بالكتابة: النتائج تطلع وأنت تكتب
+    inp.oninput = () => { const v = inp.value.trim(); if (v.length < 2 || /^\d+$/.test(digits(v))) return; const L = byName(v); if (L.length) list(L); };
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(inp.value); } };
+    $('#kGo2', k).onclick = () => go(inp.value);
+    // قارئ الباركود يكتب مثل الكيبورد: نلقط الأرقام حتى لو الخانة مو محددة
+    let buf = '', last = 0;
+    const onKey = e => { if (!k.isConnected) return document.removeEventListener('keydown', onKey, true); if (document.activeElement === inp || $('.kcamv', k)) return; const now = Date.now(); if (now - last > 120) buf = ''; last = now; if (e.key === 'Enter') { if (buf.length >= 3) { e.preventDefault(); go(buf); } buf = ''; } else if (e.key.length === 1) buf += e.key; };
+    document.addEventListener('keydown', onKey, true);
+    if (!touch) inp.focus({ preventScroll: true });
     // الخروج بضغطة مطوّلة عشان العميل ما يطلع بالغلط
     const q = $('#kQ', k); let qt = null; const qs = () => { q.classList.add('hold'); qt = setTimeout(close, 1200); }, qe = () => { q.classList.remove('hold'); clearTimeout(qt); };
     q.onpointerdown = qs; q.onpointerup = q.onpointerleave = q.onpointercancel = qe; q.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(); } };
     let stream = null;
     const camOff = () => { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; const v = $('.kcamv', k); if (v) v.remove(); };
-    function close() { clearTimeout(tmr); camOff(); k.remove(); document.documentElement.classList.remove('kioon'); if (App.view === 'price') { location.hash = '#pos'; } }
-    const cb = $('#kCam', k); if (cb) cb.onclick = async () => {
+    function close() { clearTimeout(tmr); camOff(); document.removeEventListener('keydown', onKey, true); k.remove(); document.documentElement.classList.remove('kioon'); if (App.view === 'price') location.hash = '#pos'; }
+    async function cam() {
       if (stream) return camOff();
-      try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); } catch (e) { toast('اسمح باستخدام الكاميرا من إعدادات المتصفح', true); return; }
-      const w = document.createElement('div'); w.className = 'kcamv'; w.innerHTML = '<video playsinline muted></video><i></i><button aria-label="إغلاق الكاميرا">×</button>'; k.appendChild(w); const v = $('video', w); v.srcObject = stream; await v.play();
-      $('button', w).onclick = camOff; const det = new window.BarcodeDetector();
-      (async function loop() { if (!stream) return; try { const r = await det.detect(v); if (r[0]) { const p = find(r[0].rawValue); camOff(); beep && beep(); show(p); return; } } catch (e) { /* */ } setTimeout(loop, 250); })();
-    };
-    idle(); focus();
+      const w = document.createElement('div'); w.className = 'kcamv'; w.innerHTML = '<video playsinline muted></video><i></i><p>قرّب باركود الصنف داخل المربع</p><button aria-label="إغلاق الكاميرا">×</button>'; k.appendChild(w); $('button', w).onclick = camOff;
+      try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } }); }
+      catch (e) { w.remove(); toast(e && e.name === 'NotAllowedError' ? 'الكاميرا مقفلة: اسمح للموقع باستخدامها من إعدادات المتصفح' : 'ما قدرنا نفتح الكاميرا في هذا الجهاز', true); return; }
+      const v = $('video', w); v.srcObject = stream; await v.play().catch(() => { });
+      let det; try { det = await K.detector(); } catch (e) { camOff(); toast('قارئ الباركود ما اشتغل. تأكد من الإنترنت وجرب مرة ثانية', true); return; }
+      (async function loop() { if (!stream) return; let r = []; try { r = await det.detect(v); } catch (e) { /* الإطار مو جاهز */ } if (r[0]) { const val = r[0].rawValue; camOff(); K.beep && K.beep(true); go(val); return; } setTimeout(loop, 200); })();
+    }
+    const cb = $('#kCam', k); if (cb) cb.onclick = cam;
+    idle();
   }
   K.priceCheck = kiosk; K.cheer = cheer;
   Views.price = () => '<div class="card stack kland"><h2>فحص السعر للعميل</h2><p class="mute">شاشة كاملة يمسح فيها العميل باركود الصنف ويشوف سعره وتوفره في الفرع. حطها على جهاز أو شاشة جنب الرفوف مع قارئ باركود.</p><div class="row"><button class="btn pri" id="kGo">' + icon('tag') + ' افتح الشاشة</button></div></div>';
