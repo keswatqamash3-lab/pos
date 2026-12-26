@@ -47,7 +47,7 @@
   // ---------- Supabase (التشغيل الحقيقي) ----------
   // المزامنة: عند الدخول تُحمَّل الجداول الثابتة + آخر ٣١ يوم من الحركة، وبعدها يُسحب الجديد فقط.
   // المحاسبة وحركة المخزون كبيرة، فتُحسب/تُقرأ من القاعدة وقت فتح شاشتها (API.lazy).
-  let floor = null; let sb = null, st = null, meRow = null, marks = {}, syncing = null, gen = 0, syncedAt = 0, fullAt = 0;
+  let floor = null; let sb = null, st = null, meRow = null, marks = {}, syncing = null, gen = 0, syncedAt = 0, fullAt = 0, custAt = 0, custLoading = null;
   const PAGE = 1000, DAYS = 31;
   const FULL = ['settings', 'branches', 'warehouses', 'staff', 'products', 'stock', 'suppliers', 'accounts', 'expense_categories', 'zatca_devices', 'payment_methods', 'product_aliases', 'registers', 'register_staff', 'customers'];
   const KEYS = { register_staff: ['register_id', 'staff_id'], stock: ['warehouse_id', 'product_id'], accounts: ['code'], payment_methods: ['code'], product_aliases: ['name'] };
@@ -84,7 +84,33 @@
     }
     return rows;
   }
-  const q = (t, count) => sb.from(t).select('*', count ? { count: 'exact' } : {});
+  // العملاء كثير: نسحب الأعمدة اللي تحتاجها الشاشات بس (بيانات زد التفصيلية تنقرأ وقت فتح ملف العميل)
+  const COLS = { customers: 'id,code,kind,name,phone,vat_number,cr_number,city,district,street,building_no,postal_code,note,active,created_at,updated_at,source,email' };
+  const q = (t, count) => sb.from(t).select(COLS[t] || '*', count ? { count: 'exact' } : {});
+
+  // ---------- نسخة محفوظة في الجهاز ----------
+  // البرنامج يفتح على آخر بيانات محفوظة في الجوال على طول، وبعدها يسحب الجديد بس من السيرفر
+  const CV = 2, IDB = {
+    open() { return this.p || (this.p = new Promise((ok, no) => { const r = indexedDB.open('kiswa-cache', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); },
+    async run(mode, f) { const d = await this.open(); return new Promise(ok => { const t = d.transaction('c', mode), r = f(t.objectStore('c')); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => ok(null); }); },
+    get(k) { return this.run('readonly', o => o.get(k)).catch(() => null); },
+    put(k, v) { return this.run('readwrite', o => o.put(v, k)).catch(() => null); },
+    del(k) { return this.run('readwrite', o => o.delete(k)).catch(() => null); },
+  };
+  const ckey = () => 'st:' + cfg.supabaseUrl + ':' + (meRow && meRow.id);
+  let saveT = null;
+  const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(saveNow, 1500); };
+  async function saveNow() {
+    if (!st || !meRow || custLoading) return;
+    ['sales', 'sale_items', 'sale_payments', 'cash_moves', 'expenses'].forEach(t => { const [c, d] = FEED[t], lim = ago(d + 1); if (st[t]) st[t] = st[t].filter(r => !r[c] || r[c] >= lim); });
+    await IDB.put(ckey(), { v: CV, at: Date.now(), st, marks, fullAt, custAt });
+  }
+  // شغل بالخلفية: إذا جاب شي جديد الشاشة تتحدث لحالها
+  const bg = p => { p.then(ch => { saveSoon(); if (ch && Live.onRemote) Live.onRemote(Promise.resolve(true)); }, () => { }); };
+  function loadCustomers() {
+    const my = gen; custLoading = full('customers').then(rows => { if (my !== gen || !st) return false; bump('customers', rows); putFull(st, 'customers', rows); custAt = Date.now(); lazy = {}; return true; }).finally(() => { custLoading = null; });
+    return custLoading;
+  }
   const full = t => readAll(c => (KEYS[t] || ['id']).reduce((x, k) => x.order(k), q(t, c)));
   const since = (t, iso) => readAll(c => q(t, c).gte(FEED[t][0], iso).order(FEED[t][0]).order('id'));
   const ago = d => new Date(Date.now() - d * 86400e3).toISOString();
@@ -108,21 +134,28 @@
   }
   async function loadAll() {
     const feeds = Object.keys(FEED); const my = ++gen; marks = {}; floor = ago(DAYS);
+    const c = await IDB.get(ckey()); if (my !== gen) return;
+    if (c && c.v === CV && c.st && c.marks && c.st.customers) { st = c.st; marks = c.marks; fullAt = c.fullAt || 0; custAt = c.custAt || 0; syncedAt = 0; bg(sync()); return; }
+    const first = FULL.filter(t => t !== 'customers');
     const [a, b, open] = await Promise.all([
-      Promise.all(FULL.map(full)), Promise.all(feeds.map(t => since(t, ago(FEED[t][1])))),
+      Promise.all(first.map(full)), Promise.all(feeds.map(t => since(t, ago(FEED[t][1])))),
       readAll(c => q('shifts', c).eq('status', 'open').order('id')),
     ]);
     if (my !== gen) return;
     const o = { stock_moves: [], journal_entries: [], journal_lines: [] };
-    FULL.forEach((t, i) => { if (INC[t]) bump(t, a[i]); putFull(o, t, a[i]); });
+    first.forEach((t, i) => { if (INC[t]) bump(t, a[i]); putFull(o, t, a[i]); }); o.customers = [];
     feeds.forEach((t, i) => { o[t] = b[i]; bump(t, b[i]); });
     merge(o, 'shifts', open); ['sales', 'transfers'].forEach(t => o[t].sort((x, y) => Date.parse(x[SORT[t]]) - Date.parse(y[SORT[t]])));
     st = o; syncedAt = fullAt = Date.now();
+    bg(loadCustomers());
   }
   // يسحب التغييرات فقط. fullT: جداول صغيرة تُقرأ كاملة، feeds: جداول الحركة، whole: جداول انحذف منها شي فتُقرأ كاملة
   async function pull(fullT, feeds, whole) {
     const my = gen, old = Date.now() - fullAt > 600e3, all = !fullT; fullT = fullT || PULL; feeds = feeds || Object.keys(FEED); whole = whole || [];
-    const inc = fullT.filter(t => INC[t] && marks[t] && !old && !whole.includes(t)), rest = fullT.filter(t => !inc.includes(t));
+    // العملاء ينقروا كاملين مرة كل 3 أيام بس، وبين كذا ينسحب المتغير منهم
+    const stale = t => t === 'customers' ? Date.now() - custAt > 3 * 864e5 : old;
+    if (custLoading) fullT = fullT.filter(t => t !== 'customers');
+    const inc = fullT.filter(t => INC[t] && marks[t] && !stale(t) && !whole.includes(t)), rest = fullT.filter(t => !inc.includes(t));
     const [a, b, c] = await Promise.all([Promise.all(rest.map(full)), Promise.all(feeds.map(t => since(t, marks[t] ? back(t) : ago(FEED[t][1])))), Promise.all(inc.map(changedRows))]);
     if (my !== gen || !st) return false;
     let ch = 0;
@@ -130,7 +163,8 @@
     inc.forEach((t, i) => { ch += t === 'stock' ? mergeStock(st, c[i]) : merge(st, t, c[i]); bump(t, c[i]); });
     feeds.forEach((t, i) => { ch += merge(st, t, b[i]); bump(t, b[i]); });
     const mine = st.staff.find(s => s.id === meRow.id); if (mine) meRow = mine;
-    if (ch) lazy = {}; syncedAt = Date.now(); if (all && old) fullAt = syncedAt;
+    if (rest.includes('customers')) custAt = Date.now();
+    if (ch) { lazy = {}; saveSoon(); } syncedAt = Date.now(); if (all && old) fullAt = syncedAt;
     return ch > 0;
   }
   // طلب مزامنة واحد في الوقت نفسه؛ واللي يجي أثناءها ينتظر دورة جديدة عشان يشوف عمليته
@@ -169,6 +203,7 @@
       const r = await sb.from('stock_moves').select('*').eq('warehouse_id', wid).order('at', { ascending: false }).limit(200);
       if (r.error) throw fail(r.error); return r.data;
     },
+    async cext(id) { const r = await sb.from('customers').select('ext').eq('id', id).maybeSingle(); if (r.error) throw fail(r.error); return (r.data && r.data.ext) || null; },
     async zid() { const r = await sb.from('zid_orders').select('code, status, at, applied, cancelled, lines, unmatched').order('at', { ascending: false }).limit(300); if (r.error) throw fail(r.error); return r.data; },
     async legacy() { const r = await sb.from('legacy_inv_moves').select('*').order('at', { ascending: false }).limit(1000); if (r.error) throw fail(r.error); return r.data; },
     async pmoves(pid) { const r = await sb.from('stock_moves').select('*').in('product_id', String(pid).split(',')).order('at', { ascending: false }).limit(80); if (r.error) throw fail(r.error); return r.data; },
@@ -253,7 +288,7 @@
     if (!data || !data.active) { await sb.auth.signOut(); throw fail('حسابك غير مفعّل في النظام، راجع المالك'); }
     meRow = data; lazy = {}; await loadAll(); listen(); return meRow;
   }
-  function leave() { gen++; meRow = null; st = null; marks = {}; lazy = {}; unlisten(); }
+  function leave() { gen++; clearTimeout(saveT); meRow = null; st = null; marks = {}; lazy = {}; custAt = 0; unlisten(); }
   const Live = {
     live: true,
     async init() {
@@ -269,7 +304,7 @@
       if (error) throw fail(/fetch|network/i.test(error.message) ? error : 'الإيميل أو كلمة المرور غير صحيحة، أو الحساب ما فتحه المالك للحين');
       return enter(data.user);
     },
-    async signOut() { leave(); await sb.auth.signOut({ scope: 'local' }); },
+    async signOut() { const k = ckey(); clearTimeout(saveT); leave(); await IDB.del(k); await sb.auth.signOut({ scope: 'local' }); },
     me: () => meRow,
     // المساعد الذكي
     aiAsk: (q, history) => fn('ask', { question: q, history }, 'assistant'),
