@@ -89,7 +89,6 @@
   // [الشاشة، الاسم، الصلاحيات، المجموعة]
   const NAV = [
     ['pos', 'نقطة البيع', ['admin', 'branch_manager', 'cashier'], ''],
-    ['price', 'فحص السعر للعميل', ['admin', 'branch_manager', 'cashier'], ''],
     ['dash', 'نظرة عامة', ['admin', 'accountant', 'branch_manager'], ''],
     ['live', 'اللوحة المباشرة', ['admin', 'accountant'], ''],
     ['ai', 'المساعد الذكي', ['admin', 'accountant'], ''],
