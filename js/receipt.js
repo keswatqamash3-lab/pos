@@ -78,7 +78,7 @@
   function quoteHTML(q, size) {
     const p = parts({ branch_id: q.branch_id }), { s, br, o } = p, its = q.items || [], disc = r2(its.reduce((a, i) => a + (+i.discount || 0), 0)), by = q.buyer;
     const who = [q.customer_name ? esc(q.customer_name) : '', q.customer_phone ? N(esc(q.customer_phone)) : ''].filter(Boolean).join('، ');
-    const terms = [['صلاحية العرض', 'حتى ' + N(qDate(q.valid_until))], q.payment_terms ? ['شروط الدفع', esc(q.payment_terms)] : null, q.delivery ? ['مدة التوريد', esc(q.delivery)] : null, ['الأسعار', 'بالريال السعودي وشاملة ضريبة القيمة المضافة ' + N('15%')]].filter(Boolean);
+    const terms = [['صلاحية العرض', 'حتى ' + N(qDate(q.valid_until))], q.payment_terms ? ['طريقة الدفع', esc(q.payment_terms)] : null, q.delivery ? ['مدة التوريد', esc(q.delivery)] : null, ['الأسعار', 'بالريال السعودي وشاملة ضريبة القيمة المضافة ' + N('15%')]].filter(Boolean);
     if (size === 'a4') {
       const bx = by ? '<div class="bx qby"><div><span class="mute">مقدّم إلى</span><b class="qbn">' + esc(by.name) + '</b>' + [by.vat_number ? 'الرقم الضريبي: ' + N(esc(by.vat_number)) : '', by.cr_number ? 'السجل التجاري: ' + N(esc(by.cr_number)) : '', [by.address, by.city].filter(Boolean).map(esc).join('، ')].filter(Boolean).join('<br>') + '</div><div>' + [by.attention ? '<span class="mute">لعناية</span><b>' + esc(by.attention) + '</b>' : '', q.customer_phone ? 'الجوال: ' + N(esc(q.customer_phone)) : '', by.email ? N(esc(by.email)) : ''].filter(Boolean).join('<br>') + '</div></div>'
         : who ? '<div class="bx"><span class="mute">مقدّم إلى: </span><b>' + who + '</b></div>' : '';
