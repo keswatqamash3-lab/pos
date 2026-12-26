@@ -272,6 +272,23 @@
     me: () => meRow,
     // المساعد الذكي
     aiAsk: (q, history) => fn('ask', { question: q, history }, 'assistant'),
+    // نفس السؤال لكن بالبث: الجواب يوصل وهو ينكتب
+    aiStream: async (q, history, on) => {
+      const { data } = await sb.auth.getSession(); const tok = data.session && data.session.access_token;
+      const r = await fetch(cfg.supabaseUrl + '/functions/v1/assistant', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, apikey: cfg.supabaseKey, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'ask', question: q, history }) });
+      if (!r.ok || !r.body) { let m = null; try { m = (await r.json()).error; } catch (e) { /* */ } throw fail(m || 'تعذر الاتصال بالمساعد'); }
+      if (!/event-stream/.test(r.headers.get('content-type') || '')) { const j = await r.json(); if (j.error) throw fail(j.error); return j; }
+      const rd = r.body.pipeThrough(new TextDecoderStream()).getReader(); let buf = '', out = null;
+      for (;;) {
+        const { value, done } = await rd.read(); if (done) break; buf += value; let i;
+        while ((i = buf.indexOf('\n\n')) >= 0) {
+          const line = buf.slice(0, i); buf = buf.slice(i + 2); if (!line.startsWith('data:')) continue;
+          let e; try { e = JSON.parse(line.slice(5)); } catch (x) { continue; }
+          if (e.t === 'error') throw fail(e.d); if (e.t === 'done') out = e.d; else on(e);
+        }
+      }
+      if (!out) throw fail('انقطع الاتصال قبل ما يكمل الجواب، حاول مرة ثانية'); return out;
+    },
     // سجل تعديلات الأسعار (آخر 400)
     async priceLog() { const r = await sb.from('price_changes').select('*').order('at', { ascending: false }).limit(400); if (r.error) throw fail(r.error); return r.data; },
     // قراءة فقط من القاعدة بدون مزامنة بعدها

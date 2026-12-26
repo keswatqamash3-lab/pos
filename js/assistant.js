@@ -69,12 +69,18 @@
     try { r.start(); } catch (e) { rec = null; toast('تعذر تشغيل المايك'); }
   }
 
+  const ACI = { closing: '🧾', invoice: '🧾', report: '📄', whatsapp: '💬' };
+  const actsHtml = (m, i) => (m.actions || []).length ? '<div class="aiac">' + m.actions.map((a, j) => '<button class="btn ' + (a.kind === 'whatsapp' || a.kind === 'report' ? 'pri' : '') + '" data-ac="' + i + ':' + j + '">' + (ACI[a.kind] || '') + ' ' + esc(a.label || 'افتح') + '</button>').join('') + '</div>' : '';
+  function inner(m, i) {
+    if (m.live) return (m.text ? '<div class="aitx">' + md(m.text) + '<i class="aicur"></i></div>' : '<div class="aiwait"><i></i><i></i><i></i><span>' + esc(m.status || 'أفكر…') + '</span></div>') + (m.charts || []).map(chart).join('') + (m.tables || []).map(table).join('') + actsHtml(m, i);
+    const steps = m.steps || [];
+    return '<div class="aitx">' + md(m.text || '') + '</div>' + (m.charts || []).map(chart).join('') + (m.tables || []).map(table).join('') + actsHtml(m, i) +
+      '<div class="aif">' + (steps.length ? '<details><summary>كيف حسبتها (' + steps.length + ' ' + (steps.length === 1 ? 'استعلام' : 'استعلامات') + ')</summary><ol>' + steps.map(s => '<li>' + esc(s.purpose || 'استعلام') + (s.error ? ' <span class="bad">· تعذر</span>' : ' <span class="mute">· ' + s.rows + ' صف</span>') + '<code dir="ltr">' + esc(s.query || '') + '</code></li>').join('') + '</ol></details>' : '') + '<span class="aifb">' + '<button class="btn sm ghost" data-rp="' + i + '">📄 PDF وواتساب</button>' + (TTS ? '<button class="btn sm ghost" data-sp="' + i + '">' + (speaking === i ? '■ إيقاف' : '🔊 اسمع') + '</button>' : '') + '<button class="btn sm ghost" data-cp="' + i + '">' + icon('clip') + 'نسخ</button></span></div>';
+  }
   function msgHtml(m, i) {
     if (m.role === 'q') return '<div class="aim q"><div class="aib">' + esc(m.text) + '</div></div>';
     if (m.error) return '<div class="aim a err"><div class="aib">' + esc(m.error) + '</div></div>';
-    const steps = m.steps || [];
-    return '<div class="aim a"><span class="aiav">' + icon('ai') + '</span><div class="aib"><div class="aitx">' + md(m.text || '') + '</div>' + (m.charts || []).map(chart).join('') + (m.tables || []).map(table).join('') +
-      '<div class="aif">' + (steps.length ? '<details><summary>كيف حسبتها (' + steps.length + ' ' + (steps.length === 1 ? 'استعلام' : 'استعلامات') + ')</summary><ol>' + steps.map(s => '<li>' + esc(s.purpose || 'استعلام') + (s.error ? ' <span class="bad">· تعذر</span>' : ' <span class="mute">· ' + s.rows + ' صف</span>') + '<code dir="ltr">' + esc(s.query || '') + '</code></li>').join('') + '</ol></details>' : '') + (TTS ? '<button class="btn sm ghost" data-sp="' + i + '">' + (speaking === i ? '■ إيقاف' : '🔊 اسمع') + '</button>' : '') + '<button class="btn sm ghost" data-cp="' + i + '">' + icon('clip') + 'نسخ</button></div></div></div>';
+    return '<div class="aim a' + (m.live ? ' live' : '') + '" data-i="' + i + '"><span class="aiav">' + icon('ai') + '</span><div class="aib">' + inner(m, i) + '</div></div>';
   }
 
   Views.ai = () => {
@@ -83,7 +89,7 @@
     const off = !API.live ? '<div class="card"><p>المساعد يشتغل في النسخة الحقيقية فقط.</p></div>' : !ready ? '<div class="card aioff"><span class="aiav big">' + icon('ai') + '</span><div><h3>فعّل المساعد الذكي</h3><p class="mute">المساعد يحتاج مفتاح Claude من حساب Anthropic (نفس مفتاح قراءة الفواتير). المالك يضيفه مرة وحدة من الإعدادات ← الذكاء الاصطناعي، والتكلفة تنخصم من رصيد حسابكم هناك حسب الاستخدام.</p>' + (K.can('admin') ? '<button class="btn pri" id="aiSet">' + icon('settings') + 'افتح الإعدادات</button>' : '') + '</div></div>' : '';
     if (off) return head + off;
     const empty = '<div class="aie"><span class="aiav big">' + icon('ai') + '</span><h2>هلا ' + esc(K.shortName((me() || {}).full_name || '')) + '، وش تبي تعرف؟</h2><p class="mute">أقرأ كل الفواتير والمخزون والمصروفات في الفروع، وأرد بالأرقام والرسوم. ما أعدّل أي شيء.</p><div class="aisg">' + SUG.map(([t, qs]) => '<div><h4>' + t + '</h4>' + qs.map(q => '<button class="aisq" data-q="' + esc(q) + '">' + esc(q) + '</button>').join('') + '</div>').join('') + '</div></div>';
-    return head + '<div class="aiw"><div class="ail2" id="aiLog">' + (L.length ? L.map(msgHtml).join('') : empty) + (busy ? '<div class="aim a"><span class="aiav">' + icon('ai') + '</span><div class="aib aiwait"><i></i><i></i><i></i><span>أحلل البيانات… <small>(قد تاخذ نص دقيقة)</small></span></div></div>' : '') + '</div>' +
+    return head + '<div class="aiw"><div class="ail2" id="aiLog">' + (L.length ? L.map(msgHtml).join('') : empty) + '' + '</div>' +
       '<form class="aiin" id="aiF"><textarea id="aiQ" rows="1" placeholder="اكتب سؤالك… مثلاً: كم بعنا من السجاد هالأسبوع في كل فرع؟" maxlength="1500"' + (busy ? ' disabled' : '') + '>' + esc(ui.aiDraft || '') + '</textarea>' + (SR ? '<button type="button" class="btn aimic" id="aiM"' + (busy ? ' disabled' : '') + ' aria-label="تكلم بدل الكتابة" title="اضغط وتكلم"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>' : '') + '<button class="btn pri" id="aiS"' + (busy ? ' disabled' : '') + ' aria-label="إرسال"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></form></div>';
   };
   Views.ai_bind = m => {
@@ -93,6 +99,8 @@
     $$('[data-q]', m).forEach(b => b.onclick = () => ask(b.dataset.q));
     $$('[data-cp]', m).forEach(b => b.onclick = async () => { const x = (ui.aiL || [])[+b.dataset.cp]; try { await navigator.clipboard.writeText(x.text || ''); toast('انتسخ الجواب'); } catch (e) { /* */ } });
     $$('[data-sp]', m).forEach(b => b.onclick = () => speak(+b.dataset.sp));
+    bindActs(m);
+    $$('[data-rp]', m).forEach(b => b.onclick = () => report(+b.dataset.rp));
     const mic = $('#aiM', m); if (mic) mic.onclick = () => listen(m);
     const f = $('#aiF', m), q = $('#aiQ', m); if (!f) return;
     const fit = () => { q.style.height = 'auto'; q.style.height = Math.min(160, q.scrollHeight) + 'px'; }; fit();
@@ -101,14 +109,51 @@
     f.onsubmit = e => { e.preventDefault(); if (rec) rec.abort(); const v = q.value.trim(); if (v) ask(v); };
     if (!busy && window.matchMedia('(pointer:fine)').matches) q.focus();
   };
+  // يحدّث رسالة الجواب الحية فقط بدون إعادة رسم الصفحة
+  let raf = 0;
+  function paint() {
+    if (raf) return; raf = requestAnimationFrame(() => {
+      raf = 0; const L = ui.aiL || [], i = L.length - 1, el = document.querySelector('.aim.a.live[data-i="' + i + '"] .aib'); if (!el) return;
+      el.innerHTML = inner(L[i], i); bindActs(el.closest('.aim'));
+      const lg = $('#aiLog'); if (lg && lg.scrollHeight - lg.scrollTop - lg.clientHeight < 220) lg.scrollTop = lg.scrollHeight;
+    });
+  }
   async function ask(q) {
     if (busy) return; const L = ui.aiL || (ui.aiL = load());
     const hist = []; for (let i = 0; i < L.length - 1; i++) if (L[i].role === 'q' && L[i + 1].role === 'a' && !L[i + 1].error) hist.push({ q: L[i].text, a: L[i + 1].text });
-    L.push({ role: 'q', text: q }); ui.aiDraft = ''; busy = true; save(L); K.render();
-    try { const r = await API.aiAsk(q, hist.slice(-6)); L.push({ role: 'a', text: r.answer, charts: r.charts, tables: r.tables, steps: r.steps }); }
-    catch (e) { L.push({ role: 'a', error: e.userMessage || e.message || 'صار خطأ، حاول مرة ثانية' }); }
-    busy = false; save(L); const vv = viaVoice; viaVoice = false;
-    if (App.view === 'ai') { K.render(); if (vv && TTS && !L[L.length - 1].error) speak(L.length - 1); } else toast('وصل جواب المساعد الذكي');
+    const a = { role: 'a', live: true, text: '', status: 'أفكر…', charts: [], tables: [], actions: [] };
+    L.push({ role: 'q', text: q }, a); ui.aiDraft = ''; busy = true; K.render();
+    const t0 = Date.now();
+    try {
+      const r = await API.aiStream(q, hist.slice(-6), e => {
+        if (e.t === 'text') a.text += e.d; else if (e.t === 'clear') a.text = ''; else if (e.t === 'step') { a.text = ''; a.status = 'أجيب البيانات: ' + e.d; }
+        else if (e.t === 'chart') a.charts.push(e.d); else if (e.t === 'table') a.tables.push(e.d); else if (e.t === 'action') a.actions.push(e.d);
+        paint();
+      });
+      Object.assign(a, { text: r.answer, charts: r.charts || a.charts, tables: r.tables || a.tables, actions: r.actions || a.actions, steps: r.steps, secs: Math.round((Date.now() - t0) / 100) / 10 });
+    } catch (e) { const k = L.indexOf(a); L[k] = { role: 'a', error: e.userMessage || (/fetch|network/i.test(e.message || '') ? 'تأكد من الإنترنت وحاول مرة ثانية' : e.message) || 'صار خطأ، حاول مرة ثانية' }; }
+    delete a.live; delete a.status; busy = false; save(L); const vv = viaVoice; viaVoice = false;
+    if (App.view === 'ai') { K.render(); const last = L[L.length - 1]; if (vv && TTS && !last.error) speak(L.length - 1); } else toast('وصل جواب المساعد الذكي');
+  }
+  // أزرار الإجراءات اللي يجهزها المساعد
+  function bindActs(root) {
+    if (!root) return;
+    $$('[data-ac]', root).forEach(b => b.onclick = () => {
+      const [i, j] = b.dataset.ac.split(':').map(Number), a = (((ui.aiL || [])[i] || {}).actions || [])[j]; if (!a) return;
+      if (a.kind === 'closing') { const sh = st().shifts.find(x => x.id === a.id || x.no === a.id); if (sh) K.zReport(sh); else toast('ما لقيت الإقفال في البيانات المحملة، افتحه من التقارير ← الإقفالات', true); }
+      else if (a.kind === 'invoice') { (async () => { let x = st().sales.find(v => v.id === a.id || v.no === a.id); if (!x && API.findSale && !/^[0-9a-f-]{36}$/i.test(a.id || '')) x = await API.findSale(String(a.id).toUpperCase()).catch(() => null); if (x) K.openSale(x.id); else toast('ما لقيت الفاتورة، ابحث برقمها في قائمة الفواتير', true); })(); }
+      else if (a.kind === 'report') report(i);
+      else if (a.kind === 'whatsapp') { let ph = String(a.phone || '').replace(/\D/g, ''); if (/^05\d{8}$/.test(ph)) ph = '966' + ph.slice(1); else if (/^5\d{8}$/.test(ph)) ph = '966' + ph; window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(a.text || plain(((ui.aiL || [])[i] || {}).text)), '_blank'); }
+    });
+  }
+  // الجواب كتقرير PDF أنيق: معاينة وإرسال بالواتساب وتنزيل وطباعة
+  function report(i) {
+    const L = ui.aiL || [], m = L[i]; if (!m || !m.text) return; const q = (L[i - 1] || {}).role === 'q' ? L[i - 1].text : '';
+    const day = new Date().toLocaleDateString('ar-SA-u-nu-latn-ca-gregory', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'long', year: 'numeric' });
+    const B = [{ h: '<div class="zs airq"><h4>السؤال</h4><p>' + esc(q) + '</p></div>' }, { h: '<div class="zs aird">' + md(m.text) + '</div>' }]
+      .concat((m.charts || []).map(c => ({ h: '<div class="zs">' + chart(c) + '</div>' })))
+      .concat((m.tables || []).map(t => ({ t: esc(t.title), c: 'mv', head: (t.columns || []).map(esc), rows: (t.rows || []).slice(0, 200).map(r => r.map(v => typeof v === 'number' ? '<span class="num">' + fmt(v) + '</span>' : esc(v == null ? '' : v))) })));
+    K.paper({ title: 'تقرير المساعد الذكي', sub: esc(q.slice(0, 90)) + '، ' + day, html: () => K.layout(B, ['تقرير المساعد الذكي', day]), name: ('تقرير ' + (q.slice(0, 40) || 'المساعد') + ' ' + K.today()).replace(/[\\/:*?"<>|؟?()]/g, ' ').replace(/\s+/g, ' ').trim().normalize('NFC'), note: plain(m.text), side: '<p class="mute small">الجواب والرسوم والجداول في ملف PDF جاهز للواتساب أو الطباعة.</p>', wa: 'إرسال التقرير بالواتساب' });
   }
   K.aiAsk = q => { location.hash = 'ai'; setTimeout(() => ask(q), 200); };
 })();
