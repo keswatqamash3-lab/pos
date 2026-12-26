@@ -30,7 +30,7 @@
 
   Views.leaders = () => {
     const ym = ui.ldM || ymOf(new Date()), [, , cur, last] = range(ym), all = load(ym), bf = ui.ldB || '';
-    const head = K.head('ترتيب البائعين', 'منافسة كل الفروع على صافي المبيعات · ' + monthName(ym), '<select id="ldM" style="max-width:190px">' + months().map(m => '<option value="' + m + '"' + (m === ym ? ' selected' : '') + '>' + monthName(m) + (m === ymOf(new Date()) ? ' (الحالي)' : '') + '</option>').join('') + '</select>');
+    const head = K.head('ترتيب البائعين', 'منافسة كل الفروع على صافي المبيعات · ' + monthName(ym), '<button class="btn" id="ldAw">🎉 تكريم الشهر</button><select id="ldM" style="max-width:190px">' + months().map(m => '<option value="' + m + '"' + (m === ym ? ' selected' : '') + '>' + monthName(m) + (m === ymOf(new Date()) ? ' (الحالي)' : '') + '</option>').join('') + '</select>');
     if (!all) { const c = cache[ym]; return head + '<div class="card"><p class="' + (c && c.err ? 'bad' : 'mute') + '">' + (c && c.err ? esc(c.err) : 'جاري التحميل…') + '</p></div>'; }
     const L = bf ? all.filter(x => x.branch_id === bf) : all, top = L.slice(0, 3), mx = Math.max(1, ...L.map(x => x.net)), mine = L.findIndex(x => x.id === (me() || {}).id);
     const left = cur ? last - new Date().getDate() : 0;
@@ -42,6 +42,7 @@
       (L.length ? '<section class="card ldl">' + rows + '</section>' : '<div class="card empty">ما فيه مبيعات باسم بائع في هذا الشهر</div>') + '</div>';
   };
   Views.leaders_bind = m => {
+    const aw = $('#ldAw', m); if (aw) aw.onclick = () => { const ym = ui.ldM || ymOf(new Date()); K.showAwards(range(ym)[2] ? null : ym, true); };
     const s = $('#ldM', m); if (s) s.onchange = () => { ui.ldM = s.value; K.render(); };
     $$('[data-b]', m).forEach(b => b.onclick = () => { ui.ldB = b.dataset.b; App.keepScroll = true; K.render(); });
     $$('[data-c]', m).forEach(b => b.onclick = () => { const ym = ui.ldM || ymOf(new Date()), L = (load(ym) || []).filter(x => !ui.ldB || x.branch_id === ui.ldB), i = L.findIndex(x => x.id === b.dataset.c); cert(L[i], i, ym, !!ui.ldB); });
@@ -58,6 +59,7 @@
       '<div class="ce-cst"><div><b>' + big(x.net) + '</b><span>صافي المبيعات (ر.س)</span></div><div><b>' + x.invoices + '</b><span>فاتورة</span></div><div><b>' + big(x.invoices ? x.net / x.invoices : 0) + '</b><span>متوسط الفاتورة (ر.س)</span></div></div>' +
       '<div class="ce-csg"><div><span>الإدارة</span><i></i></div><div><span>التاريخ</span><b>' + day + '</b></div></div></div></div></div>';
   }
+  K.certFor = (x, i, ym, one) => cert(x, i, ym, one);
   async function cert(x, i, ym, oneBranch) {
     if (!x) return;
     const name = (RANK[i] + ' ' + monthName(ym) + ' ' + x.name).replace(/[^\p{L}\p{N} _.-]/gu, '').replace(/\s+/g, ' ').trim();
