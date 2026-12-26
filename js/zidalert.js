@@ -4,13 +4,28 @@
   let since = null, uid = null, busy = false, queue = [], timer = null;
   const get = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } };
   const put = v => { try { const o = get(); o[uid] = v; localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* */ } };
+  const QK = 'kiswa-zid-q', saveQ = () => { try { localStorage.setItem(QK, JSON.stringify({ u: uid, q: queue })); } catch (e) { /* */ } };
+  const loadQ = () => { try { const o = JSON.parse(localStorage.getItem(QK) || 'null'); return o && o.u === uid ? o.q || [] : []; } catch (e) { return []; } };
+  // رقم على أيقونة البرنامج (المثبّت على الجهاز) وعلى أيقونة التبويب في المتصفح
+  const ICONS = [...document.querySelectorAll('link[rel=icon]')].map(l => [l, l.href]); let favImg = null;
+  function badge(n) {
+    try { if (n && navigator.setAppBadge) navigator.setAppBadge(n).catch(() => { }); else if (!n && navigator.clearAppBadge) navigator.clearAppBadge().catch(() => { }); } catch (e) { /* */ }
+    if (!n) { ICONS.forEach(([l, h]) => { l.href = h; }); return; }
+    const draw = () => {
+      const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.drawImage(favImg, 0, 0, 64, 64);
+      const t = n > 9 ? '9+' : String(n); x.beginPath(); x.arc(44, 20, 19, 0, Math.PI * 2); x.fillStyle = '#d93025'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke();
+      x.fillStyle = '#fff'; x.font = 'bold ' + (t.length > 1 ? 20 : 26) + 'px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 44, 21);
+      const u = c.toDataURL('image/png'); ICONS.forEach(([l]) => { l.href = u; });
+    };
+    if (favImg && favImg.complete) return draw(); favImg = new Image(); favImg.onload = draw; favImg.src = 'img/app-192.png';
+  }
   const ok = () => window.API && API.live && API.me && API.me() && ROLES.includes(API.me().role);
   const nameOf = sku => { const s = API.state && API.state(); const p = s && s.products.find(x => x.sku === sku); return p ? p.name : sku; };
 
   async function check() {
     if (busy || !ok()) return; busy = true;
     try {
-      const me = API.me(); if (uid !== me.id) { uid = me.id; since = get()[uid] || null; if (!since) { since = (await API.zidLast()) || new Date().toISOString(); put(since); } }
+      const me = API.me(); if (uid !== me.id) { uid = me.id; queue = loadQ(); if (queue.length) paint(false); since = get()[uid] || null; if (!since) { since = (await API.zidLast()) || new Date().toISOString(); put(since); } }
       const rows = await API.zidNew(since);
       if (rows.length) { since = rows[rows.length - 1].created_at; put(since); const mine = rows.filter(r => !r.cancelled && (r.lines || []).some(l => (l.parts || []).length)); mine.forEach(r => { if (!queue.some(q => q.code === r.code)) queue.push(r); }); if (mine.length) paint(true); }
     } catch (e) { /* يحاول بالدورة الجاية */ } finally { busy = false; }
@@ -52,7 +67,7 @@
     const ui = (window.K && K.App && K.App.ui) || {}; ui.stTab = 'mv'; ui.stLg = 'z'; ui.ed = null; ui.it = null;
     if (location.hash === '#stock') window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = 'stock';
   }
-  function close() { queue = []; const b = document.getElementById('zidA'); if (b) b.remove(); document.title = document.title.replace(/^\(\d+\) /, ''); }
+  function close() { queue = []; saveQ(); badge(0); const b = document.getElementById('zidA'); if (b) b.remove(); document.title = document.title.replace(/^\(\d+\) /, ''); }
   function paint(fresh) {
     let b = document.getElementById('zidA'); if (!queue.length) return close();
     if (!b) { b = document.createElement('div'); b.id = 'zidA'; b.className = 'za'; b.setAttribute('role', 'alertdialog'); b.setAttribute('aria-live', 'assertive'); document.body.appendChild(b); }
@@ -63,6 +78,7 @@
     b.querySelector('#zaOk').onclick = close;
     b.querySelector('#zaGo').onclick = () => { close(); openList(); };
     const pb = b.querySelector('#zaPerm'); if (pb) pb.onclick = async () => { try { await Notification.requestPermission(); } catch (e) { /* */ } paint(false); };
+    saveQ(); badge(n);
     document.title = '(' + n + ') ' + document.title.replace(/^\(\d+\) /, '');
     if (fresh) { beep(); queue.slice(-3).forEach(sysNote); b.classList.remove('za-in'); void b.offsetWidth; b.classList.add('za-in'); }
   }
