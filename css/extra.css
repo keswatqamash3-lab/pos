@@ -232,3 +232,45 @@ body.lvtv .app{grid-template-columns:minmax(0,1fr)!important;display:block}body.
 @keyframes aiC{50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.aicur{animation:none}}
 .zp .aird p{margin:0 0 6px;line-height:1.8}.zp .aird ul{margin:4px 0 8px;padding-inline-start:20px}.zp .aird li{margin:3px 0;line-height:1.7}.zp .airq p{margin:0;font-weight:600}.zp .aic svg{width:100%;height:auto}.zp .aic figcaption{font-weight:600;margin-bottom:6px}
+
+/* ===== الجوال: تناسق الأحجام وما فيه كلام فوق بعض ===== */
+@media (max-width:820px){
+  /* أدوات الكاشير: صف يتمرر بالإصبع بدل ما تنضغط الأسماء فوق بعض */
+  .tray{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;scroll-snap-type:x proximity;justify-content:flex-start;-webkit-mask-image:linear-gradient(to left,#000 88%,transparent);mask-image:linear-gradient(to left,#000 88%,transparent)}
+  .tray::-webkit-scrollbar{display:none}
+  .tray .key{flex:0 0 auto;min-width:62px;padding-inline:8px;scroll-snap-align:start}
+  .tray .key span{white-space:nowrap;font-size:12px}
+  .tray .key.gold{min-width:auto;padding-inline:14px}
+  .tray .key.lockk{margin-inline-start:4px}
+}
+@media (max-width:600px){
+  /* عناوين الصفحات */
+  .top .tt h1{font-size:20px;line-height:1.3}
+  .top .tt .mute.small{font-size:12px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  /* أزرار الاختيار (المفتوحة/المباعة/الكل…): تتمرر بدل ما تتراكب */
+  .seg{max-width:100%;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
+  .seg::-webkit-scrollbar{display:none}
+  .seg button{flex:1 0 auto;white-space:nowrap}
+  .filters .seg{flex:1 1 100%}
+  /* المخزون: الشريط العلوي ينقسم سطرين */
+  .stnav{flex-wrap:wrap;row-gap:10px}
+  .stnav .tabs{flex:1 1 100%;overflow-x:auto;scrollbar-width:none}
+  .stnav .tabs::-webkit-scrollbar{display:none}
+  .stnav .sp{display:none}
+  .stnav .praybtn,.stnav .whdd{flex:1 1 0;min-width:0}
+  .stnav .praybtn .pt b,.stnav .whsel span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .stnav .whsel{width:100%;min-width:0}
+  /* ترتيب البائعين: منصة أصغر ومرتبة */
+  .ldp{gap:6px}
+  .ldc{padding-inline:6px;min-width:0}
+  .ldc b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ldc small{font-size:11px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ldc .ldn{font-size:17px}
+  .ldc .lda{width:52px;height:52px;font-size:18px}
+  .ldcert{font-size:11px;padding-inline:6px;gap:4px;max-width:100%;white-space:nowrap;overflow:hidden}
+  .ldcert svg{width:14px;height:14px}
+  .ldcert .lx{display:none}
+  .ldnm small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  /* أرقام الجداول والبطاقات ما تنقص */
+  .num{white-space:nowrap}
+}
