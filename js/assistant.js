@@ -44,12 +44,37 @@
   }
   const table = t => '<figure class="ait"><figcaption>' + esc(t.title) + '</figcaption><div class="tbl"><table><thead><tr>' + (t.columns || []).map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>' + (t.rows || []).slice(0, 200).map(r => '<tr>' + r.map(v => '<td>' + (typeof v === 'number' ? '<span class="num">' + fmt(v) + '</span>' : esc(v == null ? '' : v)) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div></figure>';
 
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, TTS = 'speechSynthesis' in window;
+  let rec = null, speaking = -1, viaVoice = false;
+  const plain = t => String(t || '').replace(/```[\s\S]*?```/g, '').replace(/[*_#>`|]/g, '').replace(/\n{2,}/g, '. ').replace(/\s+/g, ' ').trim();
+  function speak(i) {
+    if (!TTS) return; const sy = window.speechSynthesis; sy.cancel();
+    if (speaking === i) { speaking = -1; if (App.view === 'ai') K.render(); return; }
+    const x = (ui.aiL || [])[i]; if (!x || !x.text) return;
+    const u = new SpeechSynthesisUtterance(plain(x.text)); u.lang = 'ar-SA'; u.rate = 1;
+    const v = sy.getVoices().filter(v => /^ar/i.test(v.lang)); if (v.length) u.voice = v.find(v => /SA/i.test(v.lang)) || v[0];
+    u.onend = u.onerror = () => { if (speaking === i) { speaking = -1; if (App.view === 'ai') K.render(); } };
+    speaking = i; sy.speak(u); if (App.view === 'ai') K.render();
+  }
+  function listen(m) {
+    const b = $('#aiM', m), q = $('#aiQ', m);
+    if (rec) { rec.stop(); return; }
+    if (TTS) { window.speechSynthesis.cancel(); speaking = -1; }
+    const r = new SR(); r.lang = 'ar-SA'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    const base = q.value.trim(); let fin = '';
+    r.onstart = () => { rec = r; b.classList.add('on'); q.placeholder = 'أسمعك… تكلم وأنا أكتب'; };
+    r.onresult = e => { let mid = ''; for (let k = e.resultIndex; k < e.results.length; k++) { const t = e.results[k][0].transcript; if (e.results[k].isFinal) fin += t; else mid += t; } q.value = (base ? base + ' ' : '') + fin + mid; ui.aiDraft = q.value; q.dispatchEvent(new Event('input')); };
+    r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('اسمح للبرنامج يستخدم المايك من إعدادات المتصفح'); else if (e.error === 'no-speech') toast('ما سمعت شي، جرب مرة ثانية'); else if (e.error !== 'aborted') toast('تعذر التعرف على الصوت'); };
+    r.onend = () => { rec = null; b.classList.remove('on'); q.placeholder = 'اكتب سؤالك… مثلاً: كم بعنا من السجاد هالأسبوع في كل فرع؟'; const v = q.value.trim(); if (fin.trim() && v) { viaVoice = true; ask(v); } };
+    try { r.start(); } catch (e) { rec = null; toast('تعذر تشغيل المايك'); }
+  }
+
   function msgHtml(m, i) {
     if (m.role === 'q') return '<div class="aim q"><div class="aib">' + esc(m.text) + '</div></div>';
     if (m.error) return '<div class="aim a err"><div class="aib">' + esc(m.error) + '</div></div>';
     const steps = m.steps || [];
     return '<div class="aim a"><span class="aiav">' + icon('ai') + '</span><div class="aib"><div class="aitx">' + md(m.text || '') + '</div>' + (m.charts || []).map(chart).join('') + (m.tables || []).map(table).join('') +
-      '<div class="aif">' + (steps.length ? '<details><summary>كيف حسبتها (' + steps.length + ' ' + (steps.length === 1 ? 'استعلام' : 'استعلامات') + ')</summary><ol>' + steps.map(s => '<li>' + esc(s.purpose || 'استعلام') + (s.error ? ' <span class="bad">· تعذر</span>' : ' <span class="mute">· ' + s.rows + ' صف</span>') + '<code dir="ltr">' + esc(s.query || '') + '</code></li>').join('') + '</ol></details>' : '') + '<button class="btn sm ghost" data-cp="' + i + '">' + icon('clip') + 'نسخ</button></div></div></div>';
+      '<div class="aif">' + (steps.length ? '<details><summary>كيف حسبتها (' + steps.length + ' ' + (steps.length === 1 ? 'استعلام' : 'استعلامات') + ')</summary><ol>' + steps.map(s => '<li>' + esc(s.purpose || 'استعلام') + (s.error ? ' <span class="bad">· تعذر</span>' : ' <span class="mute">· ' + s.rows + ' صف</span>') + '<code dir="ltr">' + esc(s.query || '') + '</code></li>').join('') + '</ol></details>' : '') + (TTS ? '<button class="btn sm ghost" data-sp="' + i + '">' + (speaking === i ? '■ إيقاف' : '🔊 اسمع') + '</button>' : '') + '<button class="btn sm ghost" data-cp="' + i + '">' + icon('clip') + 'نسخ</button></div></div></div>';
   }
 
   Views.ai = () => {
@@ -59,7 +84,7 @@
     if (off) return head + off;
     const empty = '<div class="aie"><span class="aiav big">' + icon('ai') + '</span><h2>هلا ' + esc(K.shortName((me() || {}).full_name || '')) + '، وش تبي تعرف؟</h2><p class="mute">أقرأ كل الفواتير والمخزون والمصروفات في الفروع، وأرد بالأرقام والرسوم. ما أعدّل أي شيء.</p><div class="aisg">' + SUG.map(([t, qs]) => '<div><h4>' + t + '</h4>' + qs.map(q => '<button class="aisq" data-q="' + esc(q) + '">' + esc(q) + '</button>').join('') + '</div>').join('') + '</div></div>';
     return head + '<div class="aiw"><div class="ail2" id="aiLog">' + (L.length ? L.map(msgHtml).join('') : empty) + (busy ? '<div class="aim a"><span class="aiav">' + icon('ai') + '</span><div class="aib aiwait"><i></i><i></i><i></i><span>أحلل البيانات… <small>(قد تاخذ نص دقيقة)</small></span></div></div>' : '') + '</div>' +
-      '<form class="aiin" id="aiF"><textarea id="aiQ" rows="1" placeholder="اكتب سؤالك… مثلاً: كم بعنا من السجاد هالأسبوع في كل فرع؟" maxlength="1500"' + (busy ? ' disabled' : '') + '>' + esc(ui.aiDraft || '') + '</textarea><button class="btn pri" id="aiS"' + (busy ? ' disabled' : '') + ' aria-label="إرسال"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></form></div>';
+      '<form class="aiin" id="aiF"><textarea id="aiQ" rows="1" placeholder="اكتب سؤالك… مثلاً: كم بعنا من السجاد هالأسبوع في كل فرع؟" maxlength="1500"' + (busy ? ' disabled' : '') + '>' + esc(ui.aiDraft || '') + '</textarea>' + (SR ? '<button type="button" class="btn aimic" id="aiM"' + (busy ? ' disabled' : '') + ' aria-label="تكلم بدل الكتابة" title="اضغط وتكلم"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>' : '') + '<button class="btn pri" id="aiS"' + (busy ? ' disabled' : '') + ' aria-label="إرسال"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></form></div>';
   };
   Views.ai_bind = m => {
     const lg = $('#aiLog', m); if (lg) lg.scrollTop = lg.scrollHeight;
@@ -67,11 +92,13 @@
     const n = $('#aiN', m); if (n) n.onclick = () => { ui.aiL = []; save([]); K.render(); };
     $$('[data-q]', m).forEach(b => b.onclick = () => ask(b.dataset.q));
     $$('[data-cp]', m).forEach(b => b.onclick = async () => { const x = (ui.aiL || [])[+b.dataset.cp]; try { await navigator.clipboard.writeText(x.text || ''); toast('انتسخ الجواب'); } catch (e) { /* */ } });
+    $$('[data-sp]', m).forEach(b => b.onclick = () => speak(+b.dataset.sp));
+    const mic = $('#aiM', m); if (mic) mic.onclick = () => listen(m);
     const f = $('#aiF', m), q = $('#aiQ', m); if (!f) return;
     const fit = () => { q.style.height = 'auto'; q.style.height = Math.min(160, q.scrollHeight) + 'px'; }; fit();
     q.oninput = () => { ui.aiDraft = q.value; fit(); };
     q.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } };
-    f.onsubmit = e => { e.preventDefault(); const v = q.value.trim(); if (v) ask(v); };
+    f.onsubmit = e => { e.preventDefault(); if (rec) rec.abort(); const v = q.value.trim(); if (v) ask(v); };
     if (!busy && window.matchMedia('(pointer:fine)').matches) q.focus();
   };
   async function ask(q) {
@@ -80,7 +107,8 @@
     L.push({ role: 'q', text: q }); ui.aiDraft = ''; busy = true; save(L); K.render();
     try { const r = await API.aiAsk(q, hist.slice(-6)); L.push({ role: 'a', text: r.answer, charts: r.charts, tables: r.tables, steps: r.steps }); }
     catch (e) { L.push({ role: 'a', error: e.userMessage || e.message || 'صار خطأ، حاول مرة ثانية' }); }
-    busy = false; save(L); if (App.view === 'ai') K.render(); else toast('وصل جواب المساعد الذكي');
+    busy = false; save(L); const vv = viaVoice; viaVoice = false;
+    if (App.view === 'ai') { K.render(); if (vv && TTS && !L[L.length - 1].error) speak(L.length - 1); } else toast('وصل جواب المساعد الذكي');
   }
   K.aiAsk = q => { location.hash = 'ai'; setTimeout(() => ask(q), 200); };
 })();
