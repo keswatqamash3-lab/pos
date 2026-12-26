@@ -77,7 +77,6 @@
     if (z.team.length) B.push({ t: 'مبيعات الموظفين', c: 'team', head: ['الموظف', 'الفواتير', 'الصافي', 'النسبة'], rows: z.team.map(t => ['<b>' + esc(t.name) + '</b>', N(t.n), N(money(t.net)), '<div class="zbar"><i style="width:' + (Math.max(0, t.net) / max * 100).toFixed(1) + '%"></i></div>' + N(shareOf(t.net, z.net).toFixed(0) + '%')]) });
     if (z.L.length) B.push({ t: 'المصروفات والسحوبات', c: 'mv', head: ['البيان', 'الوقت', 'المبلغ'], rows: z.L.map(x => ['<b>' + esc(x.t) + '</b>' + (x.s ? ' <span class="m">' + esc(x.s) + '</span>' : ''), time(x.at), N(money(x.a))]) });
     if (sh.note || z.diff) B.push(sec(z.diff ? 'سبب الفرق (' + diffTxt(z.diff) + ' ' + money(Math.abs(z.diff)) + ')' : 'ملاحظة', '<p>' + (sh.note ? esc(sh.note) : '<span class="m">ما انكتب سبب</span>') + '</p>'));
-    B.push({ h: '<div class="zsg"><div>توقيع الكاشير</div><div>توقيع مدير الفرع</div><div>توقيع المستلم</div></div>' });
     if (detail && z.sales.length) B.push({ nl: 1, t: 'الفواتير (' + N(z.sales.length) + ')', c: 'inv', head: ['الفاتورة', 'الوقت', 'البائع', 'الدفع', 'المبلغ'], rows: z.sales.map(x => [N(esc(x.no)) + (x.kind === 'invoice' ? '' : ' <span class="m">مرتجع</span>'), time(x.at), esc(x.salesperson_id ? staffName(x.salesperson_id) : '—'), esc(z.pays(x.id) || '—'), N(money(x.kind === 'invoice' ? x.total : -x.total))]) });
     return B;
   }
@@ -100,12 +99,12 @@
     } finally { host.remove(); }
   }
   const sheets = (z, detail) => layout(blocks(z, detail), [esc(branchName(z.sh.branch_id)) + '، ' + esc(z.sh.register_name), 'إقفال ' + N(esc(z.sh.no))]);
-  const docName = z => (z.closed ? 'إقفال الكاشير ' : 'تقرير الوردية ') + z.sh.no + ' ' + localDay(z.closed ? z.sh.closed_at : new Date());
+  const docName = z => (z.closed ? 'Kiswa Cashier Closing ' : 'Kiswa Shift Report ') + z.sh.no + ' ' + localDay(z.closed ? z.sh.closed_at : new Date());
   const pdfOf = async (z, detail) => K.buildPDF(await K.snap(await sheets(z, detail), 2.5), docName(z));
   const note = z => [(z.closed ? 'إقفال الكاشير' : 'تقرير الوردية') + ' ' + z.sh.no, branchName(z.sh.branch_id) + '، ' + dt(z.closed ? z.sh.closed_at : new Date().toISOString()), '', 'صافي المبيعات: ' + money(z.net), 'الشبكة: ' + money(z.card), 'النقد: ' + money(z.cash)].concat(z.other.map(x => x[0] + ': ' + money(x[1])), z.s.cash_expenses ? ['المصروفات: ' + money(z.s.cash_expenses)] : [], z.hand ? ['استلمت الإدارة: ' + money(z.hand)] : [], z.closed ? ['في الدرج آخر اليوم: ' + money(z.sh.counted_cash), 'الفرق: ' + diffTxt(z.diff) + (z.diff ? ' ' + money(Math.abs(z.diff)) : '')] : [], z.sh.note ? [(z.diff ? 'سبب الفرق: ' : 'ملاحظة: ') + z.sh.note] : []).join('\n');
   function share(title, name, text, make) {
     let last = ''; try { last = localStorage.getItem('kiswa-zwa') || ''; } catch (e) { /* */ }
-    K.shareDoc({ title, name, phone: last, anyone: true, note: text, make, sent: v => { try { localStorage.setItem('kiswa-zwa', v); } catch (e) { /* */ } } });
+    K.shareDoc({ title, name, phone: last, anyone: true, pdfOnly: true, doc: 'التقرير', make, sent: v => { try { localStorage.setItem('kiswa-zwa', v); } catch (e) { /* */ } } });
   }
   // ---------- تقرير الإقفالات لفترة: صفحة ملخص ثم صفحة لكل فرع (بدون الأصناف) ----------
   const dayTxt = d => new Date(d + 'T12:00:00+03:00').toLocaleDateString('ar-SA-u-nu-latn-ca-gregory', { timeZone: 'Asia/Riyadh', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -160,7 +159,7 @@
       L[0] = Object.assign({}, L[0]); delete L[0].nl;
       return layout(L, [esc(title), esc(perTxt(p))]);
     };
-    const name = title + ' ' + (one ? p.from : p.from + ' إلى ' + p.to);
+    const bc = br && (st().branches.find(b => b.id === br) || {}).code, name = 'Kiswa Closings ' + (bc || 'All Branches') + ' ' + (one ? p.from : p.from + ' to ' + p.to);
     const note = [title, perTxt(p), ''].concat(br ? [] : M.map(m => branchName(m.Z[0].sh.branch_id) + ': ' + money(m.net) + ' (شبكة ' + money(m.card) + '، نقد ' + money(m.cash) + (m.diff ? '، ' + diffTxt(m.diff) + ' ' + money(Math.abs(m.diff)) : '') + ')'), ['', 'صافي المبيعات: ' + money(all.net), 'الشبكة: ' + money(all.card), 'النقد: ' + money(all.cash), 'الفواتير: ' + all.inv], all.diff ? ['الفروقات: ' + diffTxt(all.diff) + ' ' + money(Math.abs(all.diff))] : [], miss.length ? ['', 'ما أقفل: ' + miss.join('، ')] : []).join('\n').replace(/\n\n\n/g, '\n\n');
     const side = '<div class="zl">' + (br ? '<span>الشبكة</span>' + N(money(all.card)) + '<span>النقد</span>' + N(money(all.cash)) : M.map(m => '<span>' + esc(branchName(m.Z[0].sh.branch_id)) + '</span>' + N(money(m.net))).join('')) + '<b>الصافي</b><b class="n">' + money(all.net) + '</b></div>';
     paper({ title: esc(title), sub: esc(perTxt(p)) + '، ' + all.n + ' إقفال، ' + (br ? 'بطاقة الفرع' : 'بطاقة لكل فرع وبعدها المجموع'), html, name, note, side, wa: 'إرسال ' + title });

@@ -742,9 +742,9 @@ button.whsel{min-width:200px;justify-content:flex-start}button.whsel span{flex:1
 .zbc .btn{align-self:flex-start}
 .st-zatca .zhow{border:0;padding:0;gap:12px}
 .st-zatca .zhow div{grid-template-columns:auto 1fr;column-gap:12px;padding:16px;border-radius:16px;background:color-mix(in srgb,var(--chip,var(--bg)) 45%,var(--card));border:1px solid var(--line)}
-.zi{grid-row:span 2;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--brand)}
-.zi svg{width:18px;height:18px}
-.st-zatca .zhow span:not(.zi){color:var(--mute);font-size:12.5px}
+.zhi{grid-row:span 2;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--brand)}
+.zhi svg{width:18px;height:18px}
+.st-zatca .zhow span:not(.zhi){color:var(--mute);font-size:12.5px}
 .zstat{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .zstat div{display:flex;flex-direction:column;gap:2px;padding:14px 18px;border-inline-start:1px solid var(--line)}
 .zstat div:first-child{border:0}
