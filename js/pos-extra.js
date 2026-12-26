@@ -154,6 +154,39 @@
   };
 
 
+
+  // ---------- رابط الفاتورة الأنيق ----------
+  const invLink = s => s && s.share_token ? new URL('i.html?t=' + s.share_token, location.href.split(/[?#]/)[0]).href : '';
+  K.invLink = invLink;
+
+  // ---------- كرت الإهداء وفاتورة الهدية بدون أسعار ----------
+  const WISH = ['تقبّل الله منا ومنكم', 'رمضان كريم، وكل عام وأنت بخير', 'عيدكم مبارك', 'هدية من القلب لأغلى الناس', 'جعلها الله في ميزان حسناتك'];
+  K.giftDialog = (cur, done) => {
+    const g = Object.assign({ to: '', from: '', msg: '' }, cur || {});
+    const d = modal('<div class="row between"><div><h2>🎁 هدية</h2><span class="mute small">ينطبع كرت إهداء أنيق وفاتورة هدية بدون أسعار</span></div><button class="btn sm ghost" data-close>إغلاق</button></div>' +
+      '<div class="grid g2"><label class="f">إلى<input id="gt" maxlength="60" value="' + esc(g.to) + '" placeholder="مثلاً: الوالدة الغالية"></label><label class="f">من<input id="gf" maxlength="60" value="' + esc(g.from) + '" placeholder="اسم المُهدي"></label></div>' +
+      '<label class="f">عبارة الإهداء<textarea id="gm" maxlength="300" rows="3" placeholder="اكتب عبارة أو اختر من تحت">' + esc(g.msg) + '</textarea></label><div class="chips">' + WISH.map(w => '<button class="chip" data-w="' + esc(w) + '">' + esc(w) + '</button>').join('') + '</div>' +
+      '<div class="row end">' + (cur ? '<button class="btn ghost danger" id="gx">إلغاء الهدية</button>' : '') + '<button class="btn" data-close>رجوع</button><button class="btn pri" id="ok">' + icon('check') + 'حفظ</button></div>');
+    $$('[data-w]', d.el).forEach(b => b.onclick = () => { $('#gm', d.el).value = b.dataset.w; });
+    const x = $('#gx', d.el); if (x) x.onclick = () => { d.close(); done(null); };
+    $('#ok', d.el).onclick = () => { const v = { to: $('#gt', d.el).value.trim(), from: $('#gf', d.el).value.trim(), msg: $('#gm', d.el).value.trim() }; if (!v.to && !v.from && !v.msg) return toast('اكتب لمين الهدية أو العبارة', true); d.close(); done(v); };
+  };
+  function printGift(s, withCard) {
+    const p = opt().paper === '58' ? '58' : '80', g = s.gift || {}, items = (st().sale_items || []).filter(i => i.sale_id === s.id);
+    const card = withCard && (g.to || g.msg || g.from) ? '<div class="gcard"><img class="logo" src="img/logo.png" alt=""><div class="gorn">✦ ✦ ✦</div><div class="gtt">إهداء</div>' + (g.to ? '<div class="gto">إلى ' + esc(g.to) + '</div>' : '') + (g.msg ? '<div class="gmsg">' + esc(g.msg) + '</div>' : '') + (g.from ? '<div class="gfr">مع خالص المحبة<br><b>' + esc(g.from) + '</b></div>' : '') + '<div class="gorn">✦</div></div><div class="gcut">✂ - - - - - - - - - - - - - - - -</div>' : '';
+    const rec = '<div class="grec"><img class="logo" src="img/logo.png" alt=""><div class="ttl">فاتورة هدية</div><div class="kv"><span>رقم الفاتورة</span><b class="n">' + esc(s.no) + '</b><span>التاريخ</span><span>' + dt(s.at) + '</span><span>الفرع</span><span>' + esc(branchName(s.branch_id)) + '</span></div><div class="sum">' +
+      (items.length ? items.map(i => '<span>' + esc(i.name) + '</span><span class="n">× ' + qtyf(i.qty) + '</span>').join('') : '<span>الأصناف حسب الفاتورة</span><span></span>') + '</div><div class="note">هذه فاتورة هدية بدون أسعار. للاستبدال احتفظ بها وأحضرها للفرع.</div></div>';
+    K.printHTML('<div class="rcp gift' + (p === '58' ? ' w58' : '') + '">' + card + rec + '</div>', p);
+  }
+  K.printGift = printGift;
+  // أزرار إضافية في نافذة الفاتورة: الرابط، والهدية
+  K.saleExtras = (root, sale) => {
+    if (!sale || sale.kind === 'credit_note' || root.querySelector('[data-x=lnk]')) return; const host = (root.querySelector('[data-a=a4]') || {}).parentElement; if (!host) return;
+    const mk = (k, ic, t) => { const b = document.createElement('button'); b.className = 'btn'; b.dataset.x = k; b.innerHTML = icon(ic) + t; host.appendChild(b); return b; };
+    if (invLink(sale)) mk('lnk', 'invoices', 'رابط الفاتورة').onclick = () => K.waMsg('link', sale);
+    mk('gift', 'gift', sale.gift ? 'كرت الإهداء' : 'فاتورة هدية').onclick = () => printGift(sale, !!sale.gift);
+  };
+
   // ---------- رسائل واتساب للعميل بضغطة ----------
   // تنفتح الرسالة جاهزة في واتساب الموظف. أول رابط فيها يطلع له بطاقة معاينة (موقع الفرع أو صفحة التقييم)
   const waNum = v => { let d = digits(String(v || '')).replace(/\D/g, ''); if (/^05\d{8}$/.test(d)) d = '966' + d.slice(1); else if (/^5\d{8}$/.test(d)) d = '966' + d; else if (/^00/.test(d)) d = d.slice(2); return /^\d{10,15}$/.test(d) ? d : ''; };
@@ -172,6 +205,7 @@
       '💳 المبلغ: ' + sar2(s.total) + ' ر.س',
       b.review_url ? '\nرأيك يهمنا ويساعد غيرك يختار صح، يسعدنا تقييمك بنجوم قوقل ⭐\n' + b.review_url : '',
       b.maps_url ? '\n📍 موقع الفرع:\n' + b.maps_url : '',
+      invLink(s) ? '\n🧾 فاتورتك الإلكترونية:\n' + invLink(s) : '',
       '',
       'نتشرف بزيارتك دايماً 🌿'].join('\n').replace(/\n{3,}/g, '\n\n'); },
     resv: r => { const b = brOf(r.branch_id), nm = first(r.customer_name); return [
@@ -198,9 +232,10 @@
       '',
       'نتشرف بزيارتك 🌿'].join('\n').replace(/\n{3,}/g, '\n\n'); },
   };
-  const TITLE = { thanks: 'رسالة شكر للعميل', resv: 'تأكيد الحجز للعميل', remind: 'تذكير بموعد الاستلام' };
+  MSG.link = s => { const nm = first(s.customer_name); return ['أهلاً' + (nm ? ' ' + nm : '') + ' 🤍', 'فاتورتك من ' + company() + ' – ' + shortBr(s.branch_id) + ' جاهزة:', '', '🧾 ' + invLink(s), '', 'رقم الفاتورة ' + s.no + ' · ' + sar2(s.total) + ' ر.س', 'شكراً لثقتك فينا 🌿'].join('\n'); };
+  const TITLE = { thanks: 'رسالة شكر للعميل', resv: 'تأكيد الحجز للعميل', remind: 'تذكير بموعد الاستلام', link: 'رابط الفاتورة للعميل' };
   K.waMsg = (kind, o) => {
-    const ph = o.customer_phone || '', txt = MSG[kind](o), b = brOf(o.branch_id), miss = kind === 'thanks' ? !b.review_url : !b.maps_url;
+    const ph = o.customer_phone || '', txt = MSG[kind](o), b = brOf(o.branch_id), miss = kind === 'link' ? false : kind === 'thanks' ? !b.review_url : !b.maps_url;
     const d = modal('<div class="row between"><div><h2>' + TITLE[kind] + '</h2><span class="mute small">تنفتح في واتساب جاهزة، وتضغط إرسال</span></div><button class="btn sm ghost" data-close>إغلاق</button></div>' +
       '<label class="f">جوال العميل<input id="wp" inputmode="tel" dir="ltr" value="' + esc(ph) + '" placeholder="05xxxxxxxx"></label>' +
       '<div class="wab"><div class="wabb" id="wt"></div></div>' +

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فاتورتك من كسوة قماش</title>
+<meta name="description" content="فاتورتك الإلكترونية من كسوة قماش">
+<meta property="og:title" content="فاتورتك من كسوة قماش">
+<meta property="og:description" content="اضغط لعرض الفاتورة الإلكترونية">
+<meta property="og:image" content="img/app-512.png">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#3d5d76">
+<link rel="icon" href="img/app-32.png" sizes="32x32">
+<link rel="preload" href="fonts/readex-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Readex;font-weight:160 700;font-display:swap;src:url(fonts/readex-arabic.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200E}
+@font-face{font-family:Readex;font-weight:160 700;font-display:swap;src:url(fonts/readex-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-200B,U+2010-206F,U+20AC,U+2212}
+:root{--ink:#26303a;--mute:#5c6a76;--line:#e4ebf0;--brand:#3d5d76;--gold:#946a2c;--cream:#fbf7ef;--bg:#eef2f5}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.6 Readex,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:520px;margin:0 auto;padding:16px 14px 40px}
+.card{background:#fff;border-radius:22px;box-shadow:0 1px 2px #32465a0f,0 12px 32px -14px #32465a33;overflow:hidden}
+.hd{background:var(--brand);color:#fff;padding:26px 22px 22px;text-align:center;position:relative}
+.hd::after{content:"";position:absolute;inset-inline:0;bottom:0;height:4px;background:#c9a043}
+.logo{width:150px;height:40px;margin:0 auto;background:#fff;-webkit-mask:url(img/logo.png) center/contain no-repeat;mask:url(img/logo.png) center/contain no-repeat}
+.hd h1{margin:14px 0 2px;font-size:15px;font-weight:500;color:#d7e2ec}
+.tot{font-size:40px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}.tot small{font-size:15px;font-weight:500;color:#d7e2ec;margin-inline-start:6px}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:18px 22px;border-bottom:1px solid var(--line)}
+.meta span{display:block;font-size:12px;color:var(--mute)}.meta b{font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
+.sec{padding:16px 22px;border-bottom:1px solid var(--line)}.sec h2{margin:0 0 10px;font-size:14px;color:var(--brand)}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-bottom:1px dashed var(--line)}.it:last-child{border:0}
+.it b{font-weight:500}.it small{color:var(--mute);font-size:12.5px;font-variant-numeric:tabular-nums}.it .v{font-weight:600;font-variant-numeric:tabular-nums;text-align:end}
+.row{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:14px}.row span:last-child{font-variant-numeric:tabular-nums}
+.row.big{font-size:17px;font-weight:700;border-top:1px solid var(--line);margin-top:6px;padding-top:10px}
+.qr{display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px}.qr div{width:170px;height:170px}.qr img,.qr canvas{width:170px!important;height:170px!important}.qr small{color:var(--mute);font-size:12px}
+.br{background:var(--cream);padding:18px 22px;text-align:center}.br b{display:block;font-size:16px}.br span{display:block;color:var(--mute);font-size:13px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.acts a,.acts button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border-radius:12px;font:inherit;font-weight:600;font-size:14px;text-decoration:none;border:1px solid #e5d6b3;background:#fff;color:var(--ink);cursor:pointer}
+.acts .rv{grid-column:1/-1;background:#c9a043;border-color:#c9a043;color:#26303a}
+.ft{text-align:center;color:var(--mute);font-size:12px;padding:16px 10px}
+.st{padding:60px 20px;text-align:center;color:var(--mute)}
+.note{background:#f3f6f8;border-radius:10px;padding:8px 12px;font-size:13px;margin-top:8px}
+@media print{body{background:#fff}.wrap{padding:0}.card{box-shadow:none}.acts,.noprint{display:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="card"><div class="st">جاري تحميل الفاتورة…</div></div></div>
+<script src="js/config.js"></script>
+<script src="vendor/qrcode.min.js"></script>
+<script>
+(function () {
+  var C = window.KISWA_CONFIG, el = document.getElementById('app');
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var m = function (n) { return (+n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var q = function (n) { return String(+(+n).toFixed(3)); };
+  var fail = function (t) { el.innerHTML = '<div class="card"><div class="hd"><div class="logo"></div></div><div class="st">' + t + '</div></div>'; };
+  var tok = new URLSearchParams(location.search).get('t') || '';
+  if (!/^[0-9a-f-]{36}$/i.test(tok)) return fail('الرابط غير صحيح');
+  fetch(C.supabaseUrl + '/rest/v1/rpc/public_invoice', { method: 'POST', headers: { apikey: C.supabaseKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: tok }) })
+    .then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || !d.no) return fail('ما لقينا هذي الفاتورة. تواصل مع الفرع');
+      var b = d.branch || {}, c = d.company || {}, cn = d.kind === 'credit_note', at = new Date(d.at);
+      var date = at.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { timeZone: 'Asia/Riyadh', year: 'numeric', month: 'long', day: 'numeric' }), time = at.toLocaleTimeString('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', hour: 'numeric', minute: '2-digit' });
+      var ph = String(b.phone || '').replace(/\D/g, ''), wa = /^05\d{8}$/.test(ph) ? '966' + ph.slice(1) : ph;
+      document.title = (cn ? 'إشعار دائن ' : 'فاتورة ') + d.no + ' · كسوة قماش';
+      el.innerHTML = '<div class="card"><div class="hd"><div class="logo" role="img" aria-label="كسوة قماش"></div><h1>' + (cn ? 'إشعار دائن' : d.buyer ? 'فاتورة ضريبية' : 'فاتورة ضريبية مبسطة') + '</h1><div class="tot">' + m(d.total) + '<small>ر.س</small></div></div>' +
+        '<div class="meta"><div><span>رقم الفاتورة</span><b>' + esc(d.no) + '</b></div><div><span>التاريخ</span><b>' + esc(date) + ' · ' + esc(time) + '</b></div>' + (d.customer ? '<div><span>العميل</span><b>' + esc(d.customer) + '</b></div>' : '') + (d.seller ? '<div><span>البائع</span><b>' + esc(d.seller) + '</b></div>' : '') + '</div>' +
+        '<div class="sec"><h2>الأصناف</h2>' + (d.items || []).map(function (i) { return '<div class="it"><b>' + esc(i.name) + '</b><span class="v">' + m(i.total) + '</span><small>' + q(i.qty) + ' × ' + m(i.price) + (+i.discount ? ' · خصم ' + m(i.discount) : '') + '</small></div>'; }).join('') + '</div>' +
+        '<div class="sec"><div class="row"><span>المجموع قبل الضريبة</span><span>' + m(d.subtotal) + '</span></div><div class="row"><span>ضريبة القيمة المضافة 15%</span><span>' + m(d.vat) + '</span></div>' + (+d.discount ? '<div class="row"><span>الخصم (ضمن الأسعار)</span><span>' + m(d.discount) + '</span></div>' : '') + '<div class="row big"><span>الإجمالي</span><span>' + m(d.total) + ' ر.س</span></div>' +
+        (d.payments || []).map(function (p) { return '<div class="row" style="color:#5c6a76"><span>' + esc(p.name) + '</span><span>' + m(p.amount) + '</span></div>'; }).join('') + (+d.change ? '<div class="row" style="color:#5c6a76"><span>الباقي</span><span>' + m(d.change) + '</span></div>' : '') + (d.note ? '<div class="note">' + esc(d.note) + '</div>' : '') + '</div>' +
+        (d.qr ? '<div class="qr"><div id="qr"></div><small>رمز الفاتورة لهيئة الزكاة والضريبة والجمارك</small></div>' : '') +
+        '<div class="br"><b>' + esc(c.name || 'كسوة قماش') + ' · ' + esc(b.name || '') + '</b>' + (b.address || b.city ? '<span>' + esc([b.address, b.city].filter(Boolean).join('، ')) + '</span>' : '') + (c.vat_number ? '<span>الرقم الضريبي ' + esc(c.vat_number) + '</span>' : '') +
+        '<div class="acts">' + (b.review_url ? '<a class="rv" href="' + esc(b.review_url) + '" target="_blank" rel="noopener">⭐ قيّم تجربتك في قوقل</a>' : '') + (b.maps_url ? '<a href="' + esc(b.maps_url) + '" target="_blank" rel="noopener">📍 موقع الفرع</a>' : '') + (wa ? '<a href="https://wa.me/' + esc(wa) + '" target="_blank" rel="noopener">💬 تواصل معنا</a>' : '') + '<button onclick="print()" class="noprint">🖨️ طباعة</button></div></div>' +
+        '<div class="ft">' + esc(c.footer || 'شكراً لزيارتكم') + '</div></div>';
+      if (d.qr && window.QRCode) try { new QRCode(document.getElementById('qr'), { text: d.qr, width: 340, height: 340, correctLevel: d.qr.length > 200 ? QRCode.CorrectLevel.L : QRCode.CorrectLevel.M }); } catch (e) { }
+    }).catch(function () { fail('تعذر تحميل الفاتورة، تأكد من الإنترنت وحاول مرة ثانية'); });
+})();
+</script>
+</body>
+</html>

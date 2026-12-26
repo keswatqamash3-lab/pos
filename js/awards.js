@@ -73,13 +73,13 @@
     const bH = b ? branchCard(b, D, ym) : '', sH = x ? sellerCard(x, D, ym, photo) : '', boss = can('admin', 'accountant', 'branch_manager');
     const conf = '<div class="awconf" aria-hidden="true">' + Array.from({ length: 28 }, (_, i) => '<i style="--x:' + (i * 37 % 100) + '%;--d:' + (i % 7) * 0.18 + 's;--c:' + ['#c9a043', '#3d5d76', '#2b7459', '#b04540', '#708da7'][i % 5] + '"></i>').join('') + '</div>';
     const d = modal(conf + '<div class="row between"><div><h2>🎉 تكريم ' + esc(monthName(ym)) + '</h2><span class="mute small">نتائج الشهر في كل فروع كسوة قماش</span></div><button class="btn sm ghost" data-close>إغلاق</button></div>' +
-      '<div class="awg">' + (b ? '<div class="awc">' + bH + '<div class="row awa"><button class="btn sm" data-dl="b">' + icon('down') + 'حفظ صورة</button><button class="btn sm pri" data-sh="b">' + icon('wa') + 'مشاركة</button></div></div>' : '') +
+      (can('admin', 'accountant') ? '<div class="awrep"><span>📘 تقرير ' + esc(monthName(ym)) + ' الكامل جاهز: الفروع والأصناف والأرباح</span><button class="btn sm pri" id="awR">' + icon('reports') + 'افتح التقرير الشهري</button></div>' : '') + '<div class="awg">' + (b ? '<div class="awc">' + bH + '<div class="row awa"><button class="btn sm" data-dl="b">' + icon('down') + 'حفظ صورة</button><button class="btn sm pri" data-sh="b">' + icon('wa') + 'مشاركة</button></div></div>' : '') +
       (x ? '<div class="awc">' + sH + '<div class="row awa"><button class="btn sm" data-dl="s">' + icon('down') + 'حفظ صورة</button><button class="btn sm pri" data-sh="s">' + icon('wa') + 'مشاركة</button>' + (boss ? '<button class="btn sm" id="awC">' + icon('spark') + 'الشهادة</button>' : '') + '</div></div>' : '') + '</div>', { wide: true, noFocus: true });
     d.el.classList.add('awmod');
     const H = { b: [bH, 'الفرع الأكثر مبيعا ' + monthName(ym)], s: [sH, 'بائع الشهر ' + monthName(ym)] };
     $$('[data-dl]', d.el).forEach(z => z.onclick = () => exportCard(H[z.dataset.dl][0], H[z.dataset.dl][1], false));
     $$('[data-sh]', d.el).forEach(z => z.onclick = () => exportCard(H[z.dataset.sh][0], H[z.dataset.sh][1], true));
-    const c = $('#awC', d.el); if (c) c.onclick = () => K.certFor(x, 0, ym, false);
+    const c = $('#awC', d.el); if (c) c.onclick = () => K.certFor(x, 0, ym, false); const rr = $('#awR', d.el); if (rr) rr.onclick = () => { d.close(); K.monthlyReport(ym); };
   };
 
   // يطلع لحاله أول 7 أيام من الشهر، مرة وحدة لكل موظف على الجهاز

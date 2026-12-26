@@ -202,7 +202,7 @@
     draw(); $('#wp', d.el).oninput = () => { if (o.pdfOnly && file) draw(); }; o.make().then(f => { file = f; if (!d.el.isConnected) return; $('#wst', d.el).textContent = 'جاهز، ' + Math.max(1, Math.round(f.size / 1024)) + ' كيلوبايت'; draw(); }).catch(() => { if (d.el.isConnected) $('#wst', d.el).textContent = 'تعذر تجهيز الملف. أغلق النافذة وجرّب مرة ثانية'; });
   }
   const actions = () => '<button class="btn pri" data-a="print">' + K.icon('print') + 'طباعة</button><button class="btn" data-a="wa">' + K.icon('wa') + 'واتساب</button><button class="btn" data-a="pdf">' + K.icon('down') + 'PDF</button><button class="btn" data-a="a4">طباعة A4</button>';
-  function bindActions(root, sale) { root.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => { const a = b.dataset.a; if (a === 'wa') shareWhatsApp(sale); else if (a === 'pdf') { b.disabled = true; await downloadPDF(sale); b.disabled = false; } else printReceipt(sale, a === 'a4' ? 'a4' : null); }); }
+  function bindActions(root, sale) { root.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => { const a = b.dataset.a; if (a === 'wa') shareWhatsApp(sale); else if (a === 'pdf') { b.disabled = true; await downloadPDF(sale); b.disabled = false; } else printReceipt(sale, a === 'a4' ? 'a4' : null); }); if (K.saleExtras) K.saleExtras(root, sale); }
 
   function showReceipt(sale, extra) {
     const z = zatcaState(sale); const size = opt().paper === 'a4' ? '80' : opt().paper;

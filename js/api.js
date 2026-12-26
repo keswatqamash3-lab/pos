@@ -213,6 +213,8 @@
     customer_profile: id => ({ p_customer_id: id }),
     seller_ranking: (f, t) => ({ p_from: f, p_to: t }),
     month_awards: m => ({ p_month: m }),
+    set_sale_gift: (id, g) => ({ p_sale_id: id, p_gift: g }),
+    monthly_report: m => ({ p_month: m }),
     set_customer_note: (id, n) => ({ p_customer_id: id, p_note: n }),
     set_quote_status: (id, s, sale) => ({ p_id: id, p_status: s, p_sale_id: sale || null }),
     return_sale: (id, items, m, sh) => ({ p_sale_id: id, p_items: items, p_refund_method: m, p_shift_id: sh || null }),
@@ -223,7 +225,7 @@
     pay_supplier: p => ({ p_payload: p }),
     adjust_stock: (w, p, n, t) => ({ p_warehouse_id: w, p_product_id: p, p_counted_qty: n, p_note: t }),
   };
-  const FEEDBACK = { open_register: 'shifts', close_shift: 'shifts', add_cash_move: 'cash_moves', post_sale: 'sales', return_sale: 'sales', add_expense: 'expenses', receive_purchase: 'purchases', send_transfer: 'transfers', receive_transfer: 'transfers', pay_supplier: 'supplier_payments', void_purchase: 'purchases', save_quote: 'quotes', set_quote_status: 'quotes', save_reservation: 'reservations', cancel_reservation: 'reservations', request_transfer: 'transfer_requests', answer_transfer_request: 'transfer_requests' };
+  const FEEDBACK = { open_register: 'shifts', close_shift: 'shifts', add_cash_move: 'cash_moves', post_sale: 'sales', return_sale: 'sales', add_expense: 'expenses', receive_purchase: 'purchases', send_transfer: 'transfers', receive_transfer: 'transfers', pay_supplier: 'supplier_payments', void_purchase: 'purchases', save_quote: 'quotes', set_quote_status: 'quotes', save_reservation: 'reservations', set_sale_gift: 'sales', cancel_reservation: 'reservations', request_transfer: 'transfer_requests', answer_transfer_request: 'transfer_requests' };
   async function fn(action, body, name) {
     const { data, error } = await sb.functions.invoke(name || 'accounts', { body: Object.assign({ action }, body) });
     if (!error) return data;
@@ -268,6 +270,8 @@
     },
     async signOut() { leave(); await sb.auth.signOut({ scope: 'local' }); },
     me: () => meRow,
+    // المساعد الذكي
+    aiAsk: (q, history) => fn('ask', { question: q, history }, 'assistant'),
     // سجل تعديلات الأسعار (آخر 400)
     async priceLog() { const r = await sb.from('price_changes').select('*').order('at', { ascending: false }).limit(400); if (r.error) throw fail(r.error); return r.data; },
     // قراءة فقط من القاعدة بدون مزامنة بعدها
