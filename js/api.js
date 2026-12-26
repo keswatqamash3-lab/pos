@@ -91,7 +91,7 @@
   // ---------- نسخة محفوظة في الجهاز ----------
   // البرنامج يفتح على آخر بيانات محفوظة في الجوال على طول، وبعدها يسحب الجديد بس من السيرفر
   const CV = 2, IDB = {
-    open() { return this.p || (this.p = new Promise((ok, no) => { const r = indexedDB.open('kiswa-cache', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); },
+    open() { return this.p || (this.p = new Promise((ok, no) => { const r = indexedDB.open('kiswa-cache', 2); r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('c')) r.result.createObjectStore('c'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); },
     async run(mode, f) { const d = await this.open(); return new Promise(ok => { const t = d.transaction('c', mode), r = f(t.objectStore('c')); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => ok(null); }); },
     get(k) { return this.run('readonly', o => o.get(k)).catch(() => null); },
     put(k, v) { return this.run('readwrite', o => o.put(v, k)).catch(() => null); },
