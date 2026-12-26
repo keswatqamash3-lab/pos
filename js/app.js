@@ -49,6 +49,7 @@
     menu: '<path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/>',
     scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 7v10"/><path d="M12 7v10"/><path d="M17 7v10"/>',
     quote: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h5"/><path d="M8 17h3"/><path d="M16 13.5v4"/><path d="M14.5 15.5h3"/>',
+    live: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
     quotes: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h5"/><path d="M8 17h3"/><path d="M16 13.5v4"/><path d="M14.5 15.5h3"/>',
     cart: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
     hold: '<rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/>',
@@ -81,6 +82,7 @@
   const NAV = [
     ['pos', 'نقطة البيع', ['admin', 'branch_manager', 'cashier'], ''],
     ['dash', 'نظرة عامة', ['admin', 'accountant', 'branch_manager'], ''],
+    ['live', 'اللوحة المباشرة', ['admin', 'accountant'], ''],
     ['mine', 'مبيعاتي وعمولتي', ['salesperson'], ''],
     ['invoices', 'الفواتير', ['admin', 'accountant', 'branch_manager', 'cashier', 'salesperson'], 'المبيعات'],
     ['quotes', 'عروض الأسعار', ['admin', 'accountant', 'branch_manager', 'cashier', 'salesperson'], 'المبيعات'],
@@ -119,7 +121,7 @@
   const digits = v => String(v == null ? '' : v).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g, c => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/٫/g, '.');
   const OPT = { paper: '80', logo: true, legal: 'bottom', addr: true, tel: true, barcode: true, showSales: true, autoprint: false, requireRef: false, sound: true };
   const opt = () => Object.assign({}, OPT, (st().settings || {}).options);
-  const payMethods = all => (st().payment_methods || []).filter(m => all || m.active).slice().sort((a, b) => a.sort - b.sort);
+  const payMethods = all => (st().payment_methods || []).filter(m => m.kind !== 'deposit' && (all || m.active)).slice().sort((a, b) => a.sort - b.sort);
   const payName = c => ((st() && st().payment_methods || []).find(m => m.code === c) || {}).name || PAY[c] || c;
   // عينة القماش: لون الصنف من اسمه، والنسيج حسب نوعه، أو صورته لو موجودة
   const PAL = [['أسود', '#1f1d1c'], ['أبيض', '#f7f5f0'], ['أوف وايت', '#efe8da'], ['سكري', '#eadfc4'], ['كريمي', '#f0e4c8'], ['بيج', '#d9c6a6'], ['بيج غامق', '#bfa680'], ['جملي', '#b98f62'], ['بني فاتح', '#a07b5b'], ['بني', '#6f4e37'], ['كحلي', '#27344f'], ['أزرق', '#3f6587'], ['سماوي', '#9cbccb'], ['تركواز', '#3f9a9a'], ['نعناعي', '#b9dccb'], ['فستقي', '#b9c48c'], ['أخضر فاتح', '#9db89a'], ['أخضر', '#3f6650'], ['زيتي', '#5d6140'], ['عنابي', '#6d2230'], ['خمري', '#5a1a2b'], ['أحمر', '#97312f'], ['فوشي', '#b8336a'], ['وردي', '#d8a5a4'], ['وردي فاتح', '#ecd0cd'], ['مشمشي', '#e8b08a'], ['برتقالي', '#cf7a3a'], ['خردلي', '#b98a2e'], ['أصفر', '#e3c34f'], ['ذهبي', '#b98d3e'], ['فضي', '#b9babb'], ['رمادي', '#9a958d'], ['رمادي غامق', '#5e5d5c'], ['ليلكي', '#c3b1d2'], ['موف', '#8a6f8f'], ['بنفسجي', '#6c4c82']];

@@ -8,23 +8,23 @@
   const time = iso => new Date(iso).toLocaleTimeString('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', hour: 'numeric', minute: '2-digit' });
   const add = (a, f) => r2(a.reduce((x, v) => x + (+f(v) || 0), 0));
   const inv = (n, w) => n === 1 ? 'فاتورة وحدة' : n === 2 ? 'فاتورتين' : w(n) + (n > 2 && n < 11 ? ' فواتير' : ' فاتورة'), W = n => '<span class="num">' + n + '</span>';
-  const GROUP = { cash: 'نقداً', card: 'الشبكة', transfer: 'تحويل بنكي', wallet: 'المحافظ', installment: 'التقسيط' };
+  const GROUP = { cash: 'نقداً', card: 'الشبكة', transfer: 'تحويل بنكي', wallet: 'المحافظ', installment: 'التقسيط', deposit: 'عربون مدفوع مسبقاً' };
 
   // ---------- كل أرقام الوردية ----------
   function dataOf(sh) {
     const S = st(), s = API.shiftSummary(S, sh), sales = S.sales.filter(x => x.shift_id === sh.id).sort((a, b) => a.at < b.at ? -1 : 1), ids = new Map(sales.map(x => [x.id, x]));
     const items = S.sale_items.filter(i => ids.has(i.sale_id)), pays = S.sale_payments.filter(p => ids.has(p.sale_id)); const sg = x => x.kind === 'invoice' ? 1 : -1;
-    const kind = c => c === 'cash' ? 'cash' : (payMethods(true).find(m => m.code === c) || {}).kind || 'card';
+    const kind = c => c === 'cash' ? 'cash' : c === 'deposit' ? 'deposit' : (payMethods(true).find(m => m.code === c) || {}).kind || 'card';
     const ways = {}; Object.entries(s.payments).forEach(([k, v]) => { const back = k.startsWith('refund_'), c = back ? k.slice(7) : k; const w = ways[c] = ways[c] || { c, name: payName(c), kind: kind(c), in: 0, out: 0 }; w[back ? 'out' : 'in'] += +v; });
     const way = Object.values(ways).map(w => Object.assign(w, { net: r2(w.in - w.out), n: new Set(pays.filter(p => p.method === w.c && ids.get(p.sale_id).kind === 'invoice').map(p => p.sale_id)).size })).sort((a, b) => b.net - a.net);
     const grp = k => add(way.filter(w => w.kind === k), w => w.net);
     const team = new Map(); sales.forEach(x => { const k = x.salesperson_id || '', t = team.get(k) || { id: k, name: k ? staffName(k) : 'بدون بائع', n: 0, net: 0 }; if (x.kind === 'invoice') t.n++; t.net = r2(t.net + sg(x) * x.total); team.set(k, t); });
     const goods = new Map(); items.forEach(i => { const x = ids.get(i.sale_id), k = i.product_id || i.name, g = goods.get(k) || { name: i.name, unit: (prod(i.product_id) || {}).unit || '', q: 0, v: 0 }; g.q = Math.round((g.q + sg(x) * i.qty) * 1000) / 1000; g.v = r2(g.v + sg(x) * i.line_total); goods.set(k, g); });
-    const L = K.drawerMoves(sh), mv = S.cash_moves.filter(m => m.shift_id === sh.id), out = k => add(mv.filter(m => m.move_type === 'withdrawal' && (m.kind || 'bank') === k), m => m.amount); const hand = out('handover'), bank = out('bank'), owner = out('owner');
+    const L = K.drawerMoves(sh), mv = S.cash_moves.filter(m => m.shift_id === sh.id), out = k => add(mv.filter(m => m.move_type === 'withdrawal' && (m.kind || 'bank') === k), m => m.amount); const hand = out('handover'), bank = out('bank'), owner = out('owner'), rvOut = out('resv'), rvIn = add(mv.filter(m => m.move_type === 'deposit' && m.kind === 'resv'), m => m.amount);
     const net = r2(s.sales_total - s.returns_total), closed = sh.status === 'closed', exp = closed ? +sh.expected_cash : s.expected_cash;
     const who = [...new Set(mv.filter(m => m.move_type === 'withdrawal' && m.kind === 'handover' && m.receiver).map(m => m.receiver))].join('، ');
-    const flow = [['بداية الدرج (الافتتاحية)', +sh.opening_cash, 1], ['مبيعات نقداً', s.cash_in], s.cash_refunds && ['مرتجعات نقداً', -s.cash_refunds], s.deposits && ['إضافة نقد للدرج', s.deposits], hand && ['استلمتها الإدارة' + (who ? ' (' + who + ')' : ''), -hand], bank && ['إيداع في البنك', -bank], owner && ['مسحوبات شخصية للمالك', -owner], r2(s.withdrawals - hand - bank - owner) && ['سحوبات', -r2(s.withdrawals - hand - bank - owner)], s.cash_expenses && ['مصروفات من الدرج', -s.cash_expenses]].filter(Boolean);
-    return { sh, s, sales, closed, net, exp, way, flow, L, hand, cash: grp('cash'), card: grp('card'), other: ['transfer', 'wallet', 'installment'].map(k => [GROUP[k], grp(k)]).filter(x => x[1]), team: [...team.values()].sort((a, b) => b.net - a.net), goods: [...goods.values()].sort((a, b) => b.v - a.v), vat: add(sales, x => sg(x) * x.vat),
+    const flow = [['بداية الدرج (الافتتاحية)', +sh.opening_cash, 1], ['مبيعات نقداً', s.cash_in], s.cash_refunds && ['مرتجعات نقداً', -s.cash_refunds], r2(s.deposits - rvIn) && ['إضافة نقد للدرج', r2(s.deposits - rvIn)], rvIn && ['عربون حجوزات نقداً', rvIn], rvOut && ['إرجاع عربون حجوزات', -rvOut], hand && ['استلمتها الإدارة' + (who ? ' (' + who + ')' : ''), -hand], bank && ['إيداع في البنك', -bank], owner && ['مسحوبات شخصية للمالك', -owner], r2(s.withdrawals - hand - bank - owner - rvOut) && ['سحوبات', -r2(s.withdrawals - hand - bank - owner - rvOut)], s.cash_expenses && ['مصروفات من الدرج', -s.cash_expenses]].filter(Boolean);
+    return { sh, s, sales, closed, net, exp, way, flow, L, hand, cash: grp('cash'), card: grp('card'), other: ['transfer', 'wallet', 'installment', 'deposit'].map(k => [GROUP[k], grp(k)]).filter(x => x[1]), team: [...team.values()].sort((a, b) => b.net - a.net), goods: [...goods.values()].sort((a, b) => b.v - a.v), vat: add(sales, x => sg(x) * x.vat),
       disc: add(items.filter(i => ids.get(i.sale_id).kind === 'invoice'), i => Math.max(0, i.qty * i.unit_price - i.line_total)), full: sales.filter(x => x.kind === 'invoice').length === s.invoices, pays: id => pays.filter(p => p.sale_id === id).map(p => payName(p.method)).join(' + '), diff: closed ? +sh.cash_diff : null };
   }
   // وردية قديمة: فواتيرها تنسحب من القاعدة أول

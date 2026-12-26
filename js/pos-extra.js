@@ -1,0 +1,193 @@
+// إضافات الكاشير: وين يتوفر الصنف وطلب التحويل، الحجز بالعربون، ملف العميل، وتنبيه طلبات التحويل
+(function () {
+  'use strict';
+  const { $, $$, esc, r2, money, qtyf, dt, digits, st, me, can, branchName, staffName, prod, toast, modal, run, icon, swatch, payMethods, payName, opt } = K;
+  const num = v => { const n = +digits(String(v == null ? '' : v)).replace(',', '.').replace(/[^\d.]/g, ''); return isFinite(n) ? n : 0; };
+  const live = () => !!(window.API && API.live);
+  const whOf = bid => st().warehouses.find(w => w.branch_id === bid && w.active !== false);
+  const whLabel = w => w ? (w.branch_id ? branchName(w.branch_id) : w.name) : '';
+  const whById = id => st().warehouses.find(w => w.id === id);
+  const ago = t => { const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 1 ? 'الحين' : m < 60 ? 'قبل ' + m + ' د' : m < 1440 ? 'قبل ' + Math.round(m / 60) + ' س' : 'قبل ' + Math.round(m / 1440) + ' يوم'; };
+  const RS = () => st().reservations || [], TQ = () => st().transfer_requests || [];
+
+  // ---------- المحجوز: يُخصم من المتاح للبيع في الكاشير ----------
+  let rmKey = '', rmVal = {};
+  function reservedMap(wid) {
+    const l = RS(), k = wid + ':' + l.length + ':' + l.reduce((a, x) => x.updated_at > a ? x.updated_at : a, '');
+    if (k === rmKey) return rmVal; const r = {};
+    l.forEach(x => {
+      if (x.status !== 'open' || x.warehouse_id !== wid) return;
+      (x.items || []).forEach(i => {
+        const p = prod(i.product_id) || {}, kit = Array.isArray(p.kit) && p.kit.length ? p.kit : null;
+        const parts = kit || (p.kit_choice && i.choice_id) ? (kit || []).map(c => [c.product_id, i.qty * (+c.qty || 1)]).concat(i.choice_id && p.kit_choice ? [[i.choice_id, i.qty * (+p.kit_choice.qty || 1)]] : []) : [[i.product_id, +i.qty]];
+        parts.forEach(([id, q]) => { r[id] = r2((r[id] || 0) + q); });
+      });
+    });
+    rmKey = k; rmVal = r; return r;
+  }
+  K.reservedMap = reservedMap;
+  K.avail = wid => { const base = st().stock[wid] || {}, r = reservedMap(wid); return new Proxy(base, { get: (t, k) => typeof k === 'string' ? (+t[k] || 0) - (r[k] || 0) : undefined }); };
+
+  // ---------- وين يتوفر الصنف؟ ----------
+  K.whereDialog = async (p, bid, need) => {
+    const mine = whOf(bid);
+    const d = modal('<div class="row between"><div class="row" style="gap:12px">' + swatch(p, '', 'width:48px;height:48px;border-radius:10px') + '<div><h2>وين متوفر؟</h2><span class="mute small">' + esc(p.name) + '</span></div></div><button class="btn sm ghost" data-close>إغلاق</button></div><div id="wl" class="whl"><p class="mute">جاري التحميل…</p></div><div id="wr"></div>', { noFocus: true });
+    if (!live()) { $('#wl', d.el).innerHTML = '<p class="mute">تظهر كميات الفروع في النسخة الحقيقية فقط.</p>'; return; }
+    let rows = [];
+    try { rows = await API.ask('stock_where', p.id); } catch (e) { $('#wl', d.el).innerHTML = '<p class="bad">' + esc(e.userMessage || e.message) + '</p>'; return; }
+    const draw = () => {
+      const L = rows.map(w => Object.assign({}, w, { av: r2(+w.qty - +w.reserved) })).sort((a, b) => (b.warehouse_id === (mine || {}).id) - (a.warehouse_id === (mine || {}).id) || b.av - a.av);
+      const nm = w => w.branch_id ? branchName(w.branch_id) : w.name;
+      $('#wl', d.el).innerHTML = L.map(w => {
+        const me1 = mine && w.warehouse_id === mine.id;
+        return '<div class="whr' + (me1 ? ' me' : '') + (w.av > 0 ? '' : ' none') + '"><span class="whn"><b>' + esc(nm(w)) + (me1 ? ' <small class="tag">فرعك</small>' : '') + '</b>' + (+w.reserved ? '<small class="mute">محجوز منه ' + qtyf(w.reserved) + '</small>' : '') + '</span><b class="num whq">' + qtyf(Math.max(0, w.av)) + ' <small>' + esc(p.unit || '') + '</small></b>' +
+          (!me1 && mine && w.av > 0 ? '<button class="btn sm pri" data-rq="' + w.warehouse_id + '">اطلب تحويل</button>' : '<span></span>') + '</div>';
+      }).join('') || '<p class="mute">ما فيه كمية في أي فرع.</p>';
+      const mineReq = TQ().filter(r => mine && r.to_warehouse_id === mine.id && r.product_id === p.id).slice(-3).reverse();
+      $('#wr', d.el).innerHTML = mineReq.length ? '<h3 class="whh">طلباتك لهذا الصنف</h3>' + mineReq.map(r => '<div class="rqs"><span>' + esc(whLabel(whById(r.from_warehouse_id))) + ' · <span class="num">' + qtyf(r.qty) + '</span></span>' + reqState(r) + '</div>').join('') : '';
+      $$('[data-rq]', d.el).forEach(b => b.onclick = () => askQty(L.find(w => w.warehouse_id === b.dataset.rq)));
+    };
+    const askQty = w => {
+      const q = modal('<h2>طلب تحويل من ' + esc(w.branch_id ? branchName(w.branch_id) : w.name) + '</h2><p class="mute" style="margin:0">' + esc(p.name) + '، المتوفر عندهم <b class="num">' + qtyf(w.av) + '</b></p><div class="grid g2"><label class="f">الكمية (' + esc(p.unit || 'قطعة') + ')<input id="tq" inputmode="decimal" dir="ltr" value="' + (need > 0 ? Math.min(need, w.av) : 1) + '"></label><label class="f">ملاحظة (اختياري)<input id="tn" placeholder="مثلاً: عميل ينتظر"></label></div><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">إرسال الطلب</button></div>');
+      $('#ok', q.el).onclick = async () => {
+        const n = num($('#tq', q.el).value); if (!(n > 0)) return toast('اكتب الكمية', true); if (n > w.av) return toast('الكمية أكبر من المتوفر عندهم', true);
+        try { await run('request_transfer', { from_warehouse_id: w.warehouse_id, to_warehouse_id: mine.id, product_id: p.id, qty: n, note: $('#tn', q.el).value }); q.close(); d.close(); toast('انرسل الطلب لـ ' + (w.branch_id ? branchName(w.branch_id) : w.name) + '، ويوصلك تنبيه أول ما يردون'); } catch (e) { /* الرسالة طلعت */ }
+      };
+    };
+    draw();
+  };
+  const reqState = r => r.status === 'sent' ? '<span class="tag ok">انرسل</span>' : r.status === 'rejected' ? '<span class="tag bad">اعتذروا' + (r.reply ? ': ' + esc(r.reply) : '') + '</span>' : r.status === 'cancelled' ? '<span class="tag">ملغي</span>' : '<span class="tag warn">ينتظر الرد</span>';
+  K.reqState = reqState;
+
+  // ---------- الحجز بالعربون ----------
+  const PM = () => payMethods().filter(m => m.active);
+  const plusDays = n => { const d = new Date(Date.now() + n * 864e5); return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Riyadh' }); };
+  // o: { items: [{product_id, qty, unit_price, discount, choice_id}], total, customer_id, customer_name, customer_phone, salesperson_id, shift, pickCustomer }
+  K.resvCreate = (o, done) => {
+    if (!live()) return toast('الحجز بالعربون يشتغل في النسخة الحقيقية', true);
+    if (!o.shift) return toast('افتح الكاشير أول عشان تستلم العربون', true);
+    let method = 'cash', cust = { id: o.customer_id || '', name: o.customer_name || '', phone: o.customer_phone || '' };
+    const d = modal('<div class="row between"><div><h2>حجز بعربون</h2><span class="mute small">الأصناف تنحجز للعميل وتنقص من المتاح للبيع لين يستلم</span></div><button class="btn sm ghost" data-close>إلغاء</button></div>' +
+      '<div class="rvt"><span>قيمة الحجز</span><b class="num">' + money(o.total) + '</b><small>ر.س · ' + (o.items.length === 1 ? 'صنف واحد' : o.items.length + ' أصناف') + '</small></div>' +
+      '<div class="grid g2"><label class="f">اسم العميل<input id="cn" value="' + esc(cust.name) + '"></label><label class="f">الجوال<input id="cp" inputmode="tel" dir="ltr" value="' + esc(cust.phone) + '"></label></div>' +
+      '<label class="f">العربون (ر.س)<input id="dp" inputmode="decimal" dir="ltr" class="rvdp" value="' + r2(o.total / 2) + '"></label><div class="chips">' + [25, 50, 75].map(x => '<button class="chip" data-pc="' + x + '">' + x + '%</button>').join('') + '<button class="chip" data-pc="100">كامل المبلغ</button></div>' +
+      '<div class="f"><span>طريقة دفع العربون</span><div class="rvm">' + PM().map(m => '<button data-m="' + m.code + '" class="' + (m.code === method ? 'on' : '') + '">' + esc(m.name) + '</button>').join('') + '</div></div>' +
+      '<div class="grid g2"><label class="f">موعد الاستلام<input id="du" type="date" value="' + plusDays(7) + '" min="' + plusDays(0) + '"></label><label class="f">ملاحظة (مقاسات، تفصيل…)<input id="nt" maxlength="300"></label></div>' +
+      '<div class="chg ok" id="rm"></div><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">' + icon('check') + 'تأكيد الحجز واستلام العربون</button></div>', { noFocus: true });
+    const D = $('#dp', d.el), upd = () => { const v = num(D.value), r = r2(o.total - v); $('#rm', d.el).className = 'chg ' + (v > 0 && r >= 0 ? 'ok' : 'bad'); $('#rm', d.el).innerHTML = v > o.total ? '<span>العربون أكبر من قيمة الحجز</span><span></span>' : '<span>الباقي وقت الاستلام</span><span class="num">' + money(Math.max(0, r)) + '</span>'; };
+    D.oninput = upd; $$('[data-pc]', d.el).forEach(b => b.onclick = () => { D.value = r2(o.total * +b.dataset.pc / 100); upd(); });
+    $$('[data-m]', d.el).forEach(b => b.onclick = () => { method = b.dataset.m; $$('[data-m]', d.el).forEach(x => x.classList.toggle('on', x === b)); });
+    upd();
+    $('#ok', d.el).onclick = async () => {
+      const name = $('#cn', d.el).value.trim(), phone = $('#cp', d.el).value.trim(), dep = r2(num(D.value));
+      if (!name && !phone) { toast('اكتب اسم العميل أو جواله', true); return $('#cn', d.el).focus(); }
+      if (!(dep > 0)) { toast('اكتب مبلغ العربون', true); return D.focus(); } if (dep > o.total) return toast('العربون أكبر من قيمة الحجز', true);
+      const b = $('#ok', d.el); b.disabled = true;
+      try {
+        const r = await run('save_reservation', { shift_id: o.shift.id, customer_id: cust.id && name === cust.name ? cust.id : null, customer_name: name, customer_phone: phone, salesperson_id: o.salesperson_id || null, deposit: dep, deposit_method: method, due_date: $('#du', d.el).value, note: $('#nt', d.el).value, items: o.items });
+        d.close(); if (done) done(r); resvDone(r);
+      } catch (e) { b.disabled = false; }
+    };
+  };
+  function resvDone(r) {
+    const m = modal('<div class="done"><div class="stack"><div class="row"><span class="tick">' + icon('check') + '</span><div><h2>انحجز <span class="num">' + esc(r.no) + '</span></h2><span class="mute">استلمت عربون <b class="num">' + money(r.deposit) + '</b> ر.س ' + esc(payName(r.deposit_method)) + '، والباقي <b class="num">' + money(r.total - r.deposit) + '</b> وقت الاستلام</span></div></div>' +
+      '<div class="row dact"><button class="btn" data-close>تم</button><button class="btn pri" id="pr">' + icon('print') + 'طباعة إيصال العربون</button></div></div></div>');
+    $('#pr', m.el).onclick = () => { printResv(r); m.close(); };
+  }
+  function printResv(r) {
+    const p = opt().paper === '58' ? '58' : '80', L = (a, b, s) => '<span' + (s ? ' style="font-weight:700"' : '') + '>' + a + '</span><span class="n"' + (s ? ' style="font-weight:700"' : '') + '>' + b + '</span>', hr = '<span style="grid-column:1/-1;border-top:1px dotted #000"></span>';
+    K.printHTML('<div class="rcp' + (p === '58' ? ' w58' : '') + '"><img class="logo" src="img/logo.png" alt=""><div class="ttl">إيصال عربون حجز</div><div class="kv"><span>رقم الحجز</span><b class="n">' + esc(r.no) + '</b><span>الفرع</span><span>' + esc(branchName(r.branch_id)) + '</span><span>التاريخ</span><span>' + dt(r.at) + '</span><span>العميل</span><span>' + esc(r.customer_name || '') + '</span>' + (r.customer_phone ? '<span>الجوال</span><span class="n">' + esc(r.customer_phone) + '</span>' : '') + (r.due_date ? '<span>موعد الاستلام</span><span class="n">' + esc(r.due_date) + '</span>' : '') + '</div><div class="sum">' +
+      (r.items || []).map(i => L(esc(i.name) + ' × ' + qtyf(i.qty), money(i.line_total))).join('') + hr + L('قيمة الحجز', money(r.total), 1) + L('العربون المدفوع (' + esc(payName(r.deposit_method)) + ')', money(r.deposit), 1) + L('الباقي عند الاستلام', money(r.total - r.deposit), 1) + '</div>' + (r.note ? '<div class="note">ملاحظة: ' + esc(r.note) + '</div>' : '') +
+      '<div class="note">هذا إيصال عربون وليس فاتورة ضريبية. تصدر الفاتورة الضريبية كاملة عند الاستلام.</div></div>', p);
+  }
+  const rvState = r => r.status === 'done' ? ['ok', 'استلم'] : r.status === 'cancelled' ? ['bad', 'ملغي'] : r.due_date && r.due_date < plusDays(0) ? ['warn', 'تأخر الاستلام'] : ['', 'محجوز'];
+  // قائمة الحجوزات: الاستلام يحوّل الحجز للفاتورة، والإلغاء يرجع العربون
+  K.resvList = (bid, onPickup, only) => {
+    let f = 'open', q = '';
+    const d = modal('<div class="row between"><h2>الحجوزات والعربون</h2><button class="btn sm ghost" data-close>إغلاق</button></div><div class="filters"><div class="find">' + icon('scan') + '<input id="rq" placeholder="رقم الحجز أو اسم العميل أو الجوال" autocomplete="off"></div><div class="seg" id="rf"><button data-v="open">المحجوزة</button><button data-v="all">الكل</button></div></div><div id="rl" class="rvl"></div>', { wide: true, noFocus: true });
+    const draw = () => {
+      $$('#rf button', d.el).forEach(b => b.classList.toggle('on', b.dataset.v === f));
+      const n = q.trim(), L = RS().filter(r => r.branch_id === bid && (f === 'all' || r.status === 'open') && (!only || r.customer_id === only || (only.phone && r.customer_phone === only.phone)) && (!n || (r.no + ' ' + (r.customer_name || '') + ' ' + (r.customer_phone || '')).includes(n))).slice().reverse();
+      $('#rl', d.el).innerHTML = L.map(r => {
+        const [c, t] = rvState(r), rest = r2(r.total - r.deposit);
+        return '<div class="rvc"><div class="rvh"><span><b class="num">' + esc(r.no) + '</b> <span class="tag ' + c + '">' + t + '</span></span><span class="mute small">' + dt(r.at) + '</span></div>' +
+          '<div class="rvb"><span><b>' + esc(r.customer_name || 'عميل') + '</b>' + (r.customer_phone ? ' <span class="num mute">' + esc(r.customer_phone) + '</span>' : '') + '<br><span class="small mute">' + (r.items || []).map(i => esc(i.name) + ' × ' + qtyf(i.qty)).join('، ') + '</span>' + (r.note ? '<br><span class="small">' + esc(r.note) + '</span>' : '') + '</span>' +
+          '<span class="rvn"><span>القيمة <b class="num">' + money(r.total) + '</b></span><span>العربون <b class="num ok">' + money(r.deposit) + '</b></span><span>الباقي <b class="num">' + money(rest) + '</b></span>' + (r.due_date && r.status === 'open' ? '<span class="small mute">الاستلام <span class="num">' + esc(r.due_date) + '</span></span>' : '') + '</span></div>' +
+          '<div class="row end rva"><button class="btn sm ghost" data-pr="' + r.id + '">' + icon('print') + 'الإيصال</button>' + (r.status === 'open' ? '<button class="btn sm ghost danger" data-cx="' + r.id + '">إلغاء وإرجاع العربون</button>' + (onPickup ? '<button class="btn sm pri" data-pk="' + r.id + '">' + icon('cart') + 'استلام وإكمال الدفع</button>' : '') : '') + '</div></div>';
+      }).join('') || '<div class="empty">' + (f === 'open' ? 'ما فيه حجوزات مفتوحة في هذا الفرع' : 'ما فيه حجوزات') + '</div>';
+      const by = (a, fn) => $$('[data-' + a + ']', d.el).forEach(b => b.onclick = () => fn(RS().find(r => r.id === b.dataset[a])));
+      by('pr', printResv); by('pk', r => { d.close(); onPickup(r); }); by('cx', r => cancel(r, draw));
+    };
+    $('#rq', d.el).oninput = e => { q = e.target.value; draw(); }; $$('#rf button', d.el).forEach(b => b.onclick = () => { f = b.dataset.v; draw(); }); draw();
+  };
+  function cancel(r, after) {
+    const sh = K.openShiftOf(r.branch_id); if (!sh) return toast('افتح الكاشير أول عشان ترجع العربون للعميل', true);
+    let m = PM().some(x => x.code === r.deposit_method) ? r.deposit_method : 'cash';
+    const d = modal('<h2>إلغاء الحجز <span class="num">' + esc(r.no) + '</span></h2><p class="mute" style="margin:0">يرجع للعميل العربون <b class="num">' + money(r.deposit) + '</b> ر.س، والأصناف ترجع متاحة للبيع.</p><div class="f"><span>طريقة إرجاع العربون</span><div class="rvm">' + PM().map(x => '<button data-m="' + x.code + '" class="' + (x.code === m ? 'on' : '') + '">' + esc(x.name) + '</button>').join('') + '</div></div><label class="f">السبب (اختياري)<input id="rs"></label><div class="row end"><button class="btn" data-close>رجوع</button><button class="btn pri danger" id="ok">إلغاء الحجز وإرجاع العربون</button></div>');
+    $$('[data-m]', d.el).forEach(b => b.onclick = () => { m = b.dataset.m; $$('[data-m]', d.el).forEach(x => x.classList.toggle('on', x === b)); });
+    $('#ok', d.el).onclick = async () => { try { await run('cancel_reservation', r.id, sh.id, m, $('#rs', d.el).value); d.close(); toast('انلغى الحجز ' + r.no + '، رجّع ' + money(r.deposit) + ' ر.س للعميل'); after && after(); } catch (e) { /* */ } };
+  }
+
+  // ---------- ملف العميل ----------
+  const prof = {}; // ذاكرة مؤقتة لكل عميل
+  K.custProfileData = id => prof[id];
+  K.loadProfile = async (id, force) => { if (!live() || !id) return null; if (prof[id] && !force && Date.now() - prof[id].t < 120000) return prof[id].d; if (prof[id] && prof[id].busy) return prof[id].busy; const busy = API.ask('customer_profile', id).then(dd => { prof[id] = { t: Date.now(), d: dd }; return dd; }, () => { prof[id] = { t: Date.now(), d: null }; return null; }); prof[id] = Object.assign(prof[id] || { t: 0, d: undefined }, { busy }); return busy; };
+  K.custStrip = c => {
+    if (!c.customer_id) return '';
+    const cu = (st().customers || []).find(x => x.id === c.customer_id) || {}, p = prof[c.customer_id] ? prof[c.customer_id].d : undefined, open = RS().filter(r => r.status === 'open' && r.customer_id === c.customer_id).length;
+    const bits = [p === null ? '<span>' + esc(cu.phone || '') + '</span>' : p ? (p.visits ? '<span><b class="num">' + p.visits + '</b> ' + (p.visits === 1 ? 'زيارة' : 'زيارات') + '</span><span>آخرها ' + ago(p.last_at) + '</span>' : '<span>أول زيارة</span>') : '<span class="mute">جاري تحميل ملفه…</span>', open ? '<span class="tag gold">' + open + ' حجز</span>' : ''];
+    return '<button class="cstrip" id="cpS" title="ملف العميل">' + icon('mine') + '<span class="csx">' + bits.join('') + (cu.note ? '<span class="csn">' + esc(cu.note) + '</span>' : '') + '</span><span class="csg">الملف ‹</span></button>';
+  };
+  K.custProfile = async (id, bid, onPickup) => {
+    const cu = (st().customers || []).find(x => x.id === id); if (!cu) return;
+    const d = modal('<div class="row between"><div class="row" style="gap:12px"><span class="cav">' + esc((cu.name || '؟').trim().charAt(0)) + '</span><div><h2>' + esc(cu.name) + '</h2><span class="mute small num">' + esc(cu.phone || '') + (cu.code ? ' · رقم العميل ' + cu.code : '') + '</span></div></div><button class="btn sm ghost" data-close>إغلاق</button></div><div id="pf" class="cpf"><p class="mute">جاري التحميل…</p></div>', { wide: true, noFocus: true });
+    const p = await K.loadProfile(id, true); if (!d.el.isConnected) return;
+    const open = RS().filter(r => r.status === 'open' && r.customer_id === id);
+    $('#pf', d.el).innerHTML = (p ? '<div class="cpk"><div><span>الزيارات</span><b class="num">' + p.visits + '</b></div><div><span>مجموع مشترياته</span><b class="num">' + money(p.spent) + '</b></div><div><span>متوسط الفاتورة</span><b class="num">' + money(p.visits ? p.spent / p.visits : 0) + '</b></div><div><span>آخر زيارة</span><b>' + (p.last_at ? ago(p.last_at) : '—') + '</b></div></div>' : '') +
+      '<label class="f">المقاسات والتفضيلات<textarea id="cnote" maxlength="500" rows="3" placeholder="مثلاً: مقاس الجلال L، يحب الألوان الهادئة، يفضّل سجاد المحراب">' + esc(cu.note || '') + '</textarea></label><div class="row end"><button class="btn sm" id="nsv" disabled>حفظ الملاحظة</button></div>' +
+      (open.length ? '<h3>حجوزات مفتوحة</h3>' + open.map(r => '<div class="rqs"><span><b class="num">' + esc(r.no) + '</b> · ' + (r.items || []).map(i => esc(i.name) + ' × ' + qtyf(i.qty)).join('، ') + '</span><span><span class="tag ok">عربون ' + money(r.deposit) + '</span>' + (onPickup ? ' <button class="btn sm pri" data-pk="' + r.id + '">استلام</button>' : '') + '</span></div>').join('') : '') +
+      (p && p.top.length ? '<h3>أكثر شي يشتريه</h3><div class="chips">' + p.top.map(t => '<span class="chip">' + esc(t.name) + ' <b class="num">×' + qtyf(t.qty) + '</b></span>').join('') + '</div>' : '') +
+      (p && p.recent.length ? '<h3>آخر المشتريات</h3><div class="cpr">' + p.recent.map(s => '<div><div class="row between"><b class="num">' + esc(s.no) + '</b><span class="small mute">' + dt(s.at) + ' · ' + esc(s.branch) + '</span><b class="num">' + money(s.total) + '</b></div><span class="small mute">' + (s.items || []).map(i => esc(i.name) + ' × ' + qtyf(i.qty)).join('، ') + '</span></div>').join('') + '</div>' : '<p class="mute">ما اشترى قبل كذا بهذا الرقم.</p>');
+    const N = $('#cnote', d.el), sv = $('#nsv', d.el); N.oninput = () => { sv.disabled = N.value.trim() === (cu.note || ''); };
+    sv.onclick = async () => { sv.disabled = true; try { await run('set_customer_note', id, N.value); toast('انحفظت الملاحظة'); } catch (e) { sv.disabled = false; } };
+    $$('[data-pk]', d.el).forEach(b => b.onclick = () => { d.close(); onPickup(RS().find(r => r.id === b.dataset.pk)); });
+  };
+
+  // ---------- تنبيه طلبات التحويل ----------
+  const SEEN = 'kiswa-treq-seen';
+  const seen = () => { try { return JSON.parse(localStorage.getItem(SEEN) || '{}'); } catch (e) { return {}; } };
+  const mark = o => { try { localStorage.setItem(SEEN, JSON.stringify(o)); } catch (e) { /* */ } };
+  const myWh = () => { const m = me(); if (!m) return []; if (m.role === 'admin') return st().warehouses.map(w => w.id); if (m.role === 'warehouse') return st().warehouses.filter(w => !w.branch_id).map(w => w.id); return st().warehouses.filter(w => w.branch_id && w.branch_id === m.branch_id).map(w => w.id); };
+  const canSend = () => { const m = me(); return m && ['admin', 'branch_manager', 'warehouse'].includes(m.role); };
+  let boxQ = [];
+  function tone() {
+    try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = new A(); [[660, 0], [880, .16], [660, .5], [880, .66]].forEach(([f, t]) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = f; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(0, c.currentTime + t); g.gain.linearRampToValueAtTime(.3, c.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + t + .28); o.start(c.currentTime + t); o.stop(c.currentTime + t + .3); }); setTimeout(() => c.close(), 1500); } catch (e) { /* */ }
+  }
+  function scan() {
+    if (!live() || !me() || !st()) return; const W = myWh(), sn = seen(), uid = me().id, s0 = sn[uid] || (sn[uid] = { in: [], out: {} }); let fresh = false, dirty = false;
+    if (!s0.init) { TQ().forEach(r => { s0.in.push(r.id); s0.out[r.id] = r.status; }); s0.init = 1; mark(sn); return; }
+    if (canSend()) TQ().filter(r => r.status === 'open' && W.includes(r.from_warehouse_id) && !s0.in.includes(r.id)).forEach(r => { s0.in.push(r.id); dirty = true; if (!boxQ.includes(r.id)) { boxQ.push(r.id); fresh = true; } });
+    TQ().filter(r => W.includes(r.to_warehouse_id) && r.requested_by === uid).forEach(r => { const was = s0.out[r.id]; if (was === r.status) return; s0.out[r.id] = r.status; dirty = true; if (was === 'open' && (r.status === 'sent' || r.status === 'rejected')) { const p = prod(r.product_id) || {}; tone(); toast(r.status === 'sent' ? whLabel(whById(r.from_warehouse_id)) + ' أرسل ' + qtyf(r.qty) + ' × ' + (p.name || '') + '، يوصلكم كتحويل' : whLabel(whById(r.from_warehouse_id)) + ' اعتذر عن ' + (p.name || '') + (r.reply ? ': ' + r.reply : ''), r.status !== 'sent'); } });
+    if (s0.in.length > 400) s0.in = s0.in.slice(-300); if (dirty) mark(sn);
+    boxQ = boxQ.filter(id => (TQ().find(r => r.id === id) || {}).status === 'open');
+    if (fresh) tone(); paintBox();
+  }
+  function paintBox() {
+    let b = $('#treqA'); if (!boxQ.length) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('div'); b.id = 'treqA'; b.className = 'tqa'; b.setAttribute('role', 'alertdialog'); document.body.appendChild(b); }
+    const L = boxQ.map(id => TQ().find(r => r.id === id)).filter(Boolean);
+    b.innerHTML = '<div class="tqh">' + icon('transfers') + '<b>' + (L.length === 1 ? 'طلب تحويل جديد' : L.length + ' طلبات تحويل') + '</b><button class="btn sm ghost" id="tqX" aria-label="لاحقاً">لاحقاً</button></div>' + L.map(r => {
+      const p = prod(r.product_id) || {}, have = (st().stock[r.from_warehouse_id] || {})[r.product_id] || 0;
+      return '<div class="tqr"><div class="row" style="gap:10px">' + swatch(p, '', 'width:42px;height:42px;border-radius:9px') + '<span><b>' + esc(whLabel(whById(r.to_warehouse_id))) + '</b> يطلب <b class="num">' + qtyf(r.qty) + '</b> × ' + esc(p.name || '') + '<small class="mute">' + esc(staffName(r.requested_by) || '') + ' · ' + ago(r.at) + ' · عندك <span class="num">' + qtyf(have) + '</span>' + (r.note ? ' · ' + esc(r.note) : '') + '</small></span></div><div class="row" style="gap:6px"><input data-q="' + r.id + '" inputmode="decimal" dir="ltr" value="' + Math.min(+r.qty, Math.max(0, have)) + '" aria-label="الكمية"><button class="btn sm pri" data-snd="' + r.id + '">إرسال</button><button class="btn sm ghost" data-rej="' + r.id + '">اعتذار</button></div></div>';
+    }).join('');
+    $('#tqX', b).onclick = () => { boxQ = []; paintBox(); };
+    $$('[data-snd]', b).forEach(x => x.onclick = () => answer(x.dataset.snd, 'send', num($('[data-q="' + x.dataset.snd + '"]', b).value)));
+    $$('[data-rej]', b).forEach(x => x.onclick = () => { const d = modal('<h2>اعتذار عن الطلب</h2><label class="f">السبب (يوصل للفرع)<input id="rr" placeholder="مثلاً: الكمية محجوزة لعميل"></label><div class="row end"><button class="btn" data-close>رجوع</button><button class="btn pri" id="ok">إرسال الاعتذار</button></div>'); $('#ok', d.el).onclick = () => { d.close(); answer(x.dataset.rej, 'reject', null, $('#rr', d.el).value); }; });
+  }
+  async function answer(id, a, q, reply) {
+    if (a === 'send' && !(q > 0)) return toast('اكتب الكمية', true);
+    try { await run('answer_transfer_request', id, a, a === 'send' ? q : null, reply); boxQ = boxQ.filter(x => x !== id); paintBox(); toast(a === 'send' ? 'انرسل التحويل، ويستلمه الفرع من صفحة التحويلات' : 'انرسل الاعتذار'); if (K.App.view === 'transfers') K.render(); } catch (e) { /* */ }
+  }
+  K.answerTreq = answer;
+  setInterval(scan, 2500);
+})();
