@@ -210,7 +210,7 @@
     const p = ui.mineP || (ui.mineP = periodOf('month'));
     const own = st().sales.filter(s => s.salesperson_id === me().id && K.inPeriod(s.at, p)), net = netOf(own), r = { count: own.filter(x => x.kind === 'invoice').length, net, com: r2(net * (+me().commission_rate || 0) / 100) };
     const list = own.slice().sort((a, b) => b.at < a.at ? -1 : 1).slice(0, 50);
-    return K.head('مبيعاتي وعمولتي', esc(branchName(me().branch_id))) + periodChips(p, np => { ui.mineP = np; render(); }) +
+    return K.head('مبيعاتي وعمولتي', esc(branchName(me().branch_id)), '<a class="btn pri" href="#leaders">' + icon('leaders') + 'ترتيبي بين البائعين</a>') + periodChips(p, np => { ui.mineP = np; render(); }) +
       '<div class="grid g3" style="margin-top:12px"><div class="card kpi hero"><div class="l">عمولتي (' + me().commission_rate + '%)</div><div class="v">' + sar(r.com) + '</div></div><div class="card kpi"><div class="l">مبيعاتي قبل الضريبة</div><div class="v">' + sar(r.net) + '</div></div><div class="card kpi"><div class="l">عدد الفواتير</div><div class="v num">' + r.count + '</div></div></div>' +
       '<div class="card" style="margin-top:14px"><h2>آخر فواتيري</h2>' + table(['الرقم', 'الوقت', 'الإجمالي'], list.map(s => tr(['<b class="num">' + esc(s.no) + '</b>', dt(s.at), sar(s.kind === 'invoice' ? s.total : -s.total)]))) + '</div>';
   };

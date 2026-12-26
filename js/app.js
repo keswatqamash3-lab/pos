@@ -89,7 +89,7 @@
     ['mine', 'مبيعاتي وعمولتي', ['salesperson'], ''],
     ['invoices', 'الفواتير', ['admin', 'accountant', 'branch_manager', 'cashier', 'salesperson'], 'المبيعات'],
     ['quotes', 'عروض الأسعار', ['admin', 'accountant', 'branch_manager', 'cashier', 'salesperson'], 'المبيعات'],
-    ['leaders', 'ترتيب البائعين', ['admin', 'accountant', 'branch_manager', 'cashier', 'salesperson'], 'المبيعات'],
+    ['leaders', 'ترتيب البائعين', ['admin', 'accountant', 'branch_manager', 'cashier', 'salesperson', 'warehouse'], 'المبيعات'],
     ['customers', 'العملاء', ['admin', 'accountant', 'branch_manager', 'cashier'], 'المبيعات'],
     ['shifts', 'الكاشيرات', ['admin', 'accountant', 'branch_manager', 'cashier'], 'المبيعات'],
     ['reports', 'التقارير', ['admin', 'accountant', 'branch_manager', 'cashier'], 'المبيعات'],
