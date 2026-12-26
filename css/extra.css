@@ -340,3 +340,19 @@ html[data-theme=night] .phead .tray .key:not(.gold){background:linear-gradient(1
 
 /* صورة الموظف تغطي الدائرة كاملة حتى لو قاعدة ثانية غيرت الخلفية */
 .av.ph{background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;color:transparent!important}
+/* اللغة */
+.lgb{display:inline-flex;align-items:center;gap:4px;width:auto!important;padding-inline:8px!important;font-weight:600;font-size:13px}
+.lgb .i{width:17px;height:17px}
+.langpick{position:fixed;inset:0;z-index:9999;background:#0006;display:grid;place-items:center;padding:20px}
+.lpbox{position:relative;background:var(--card,#fff);color:var(--ink,#222);border-radius:18px;padding:22px 20px 18px;display:grid;gap:10px;min-width:260px;box-shadow:0 20px 50px -20px #0008;text-align:center}
+.lpbox b{font-size:15px;margin-bottom:4px}
+.lpbox [data-l]{font:600 17px Readex,'Noto Sans Bengali',system-ui,sans-serif;padding:13px;border-radius:12px;border:1px solid var(--line,#ddd);background:var(--card,#fff);color:inherit;cursor:pointer}
+.lpbox [data-l].on{background:var(--brand,#3f4736);color:#fff;border-color:transparent}
+.lpbox .x{position:absolute;top:8px;inset-inline-end:8px;border:0;background:none;font-size:16px;cursor:pointer;color:var(--mute,#666)}
+html[lang=bn] body{font-family:Readex,'Noto Sans Bengali',system-ui,sans-serif}
+/* اتجاه من اليسار لليمين (الإنجليزي والبنغالي) */
+@media (max-width:900px){html[dir=ltr] .app>.side:not(.open){transform:translateX(-110%)}}
+html[dir=ltr] .posmode .app>.side:not(.open){transform:translateX(-110%)}
+html[dir=ltr] .sw input:checked+span::after{transform:translateX(20px)}
+html[dir=ltr] .nav a.hov svg{transform:translateX(3px)}
+html[dir=ltr] .hnav .hbtn[data-nav=back] svg{transform:scaleX(-1)}
