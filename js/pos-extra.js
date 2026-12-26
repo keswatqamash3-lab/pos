@@ -296,3 +296,10 @@
   K.answerTreq = answer;
   setInterval(scan, 2500);
 })();
+
+// موجة خفيفة عند الضغط على بطاقات أدوات الكاشير
+document.addEventListener('pointerdown', e => {
+  const k = e.target.closest && e.target.closest('.phead .tray .key'); if (!k || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = k.getBoundingClientRect(), d = document.createElement('i'); d.className = 'krp'; d.setAttribute('aria-hidden', 'true');
+  d.style.left = (e.clientX - r.left) + 'px'; d.style.top = (e.clientY - r.top) + 'px'; k.appendChild(d); setTimeout(() => d.remove(), 600);
+}, { passive: true });
