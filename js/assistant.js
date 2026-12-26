@@ -6,7 +6,7 @@
   const KEY = () => 'kiswa-ai-' + ((me() || {}).id || '');
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY()) || '[]'); } catch (e) { return []; } };
   const save = l => { try { localStorage.setItem(KEY(), JSON.stringify(l.slice(-30))); } catch (e) { /* مساحة */ } };
-  let busy = false;
+  let busy = false, warmT = 0;
   const SUG = [
     ['المبيعات', ['كم بعنا اليوم في كل فرع مقارنة بنفس اليوم الأسبوع اللي فات؟', 'وش أكثر 10 أصناف مبيعاً هالشهر؟', 'أي فرع نقص هالشهر عن الشهر اللي قبله وليش؟', 'كم نسبة المبيعات بالشبكة مقابل الكاش هالشهر؟']],
     ['المخزون', ['وش الأصناف اللي قربت تخلص في الفروع؟', 'كم باقي من جلال الصلاة الزيتي في كل فرع والمستودع الرئيسي؟', 'وش الأصناف اللي ما انباعت من 30 يوم وعندنا منها كمية؟', 'وش أكثر الأصناف اللي انطلبت من المتجر الإلكتروني؟']],
@@ -93,6 +93,7 @@
       '<form class="aiin" id="aiF"><textarea id="aiQ" rows="1" placeholder="اكتب سؤالك… مثلاً: كم بعنا من السجاد هالأسبوع في كل فرع؟" maxlength="1500"' + (busy ? ' disabled' : '') + '>' + esc(ui.aiDraft || '') + '</textarea>' + (SR ? '<button type="button" class="btn aimic" id="aiM"' + (busy ? ' disabled' : '') + ' aria-label="تكلم بدل الكتابة" title="اضغط وتكلم"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>' : '') + '<button class="btn pri" id="aiS"' + (busy ? ' disabled' : '') + ' aria-label="إرسال"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></form></div>';
   };
   Views.ai_bind = m => {
+    if (API.aiWarm && Date.now() - warmT > 180000) { warmT = Date.now(); API.aiWarm(); }
     const lg = $('#aiLog', m); if (lg) lg.scrollTop = lg.scrollHeight;
     const s = $('#aiSet', m); if (s) s.onclick = () => { ui.seTab = 'ai'; location.hash = 'settings'; };
     const n = $('#aiN', m); if (n) n.onclick = () => { ui.aiL = []; save([]); K.render(); };
@@ -105,6 +106,7 @@
     const f = $('#aiF', m), q = $('#aiQ', m); if (!f) return;
     const fit = () => { q.style.height = 'auto'; q.style.height = Math.min(160, q.scrollHeight) + 'px'; }; fit();
     q.oninput = () => { ui.aiDraft = q.value; fit(); };
+    q.onfocus = () => { if (API.aiWarm && Date.now() - warmT > 180000) { warmT = Date.now(); API.aiWarm(); } };
     q.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } };
     f.onsubmit = e => { e.preventDefault(); if (rec) rec.abort(); const v = q.value.trim(); if (v) ask(v); };
     if (!busy && window.matchMedia('(pointer:fine)').matches) q.focus();

@@ -272,6 +272,7 @@
     me: () => meRow,
     // المساعد الذكي
     aiAsk: (q, history) => fn('ask', { question: q, history }, 'assistant'),
+    aiWarm: () => { if (live) fetch(cfg.supabaseUrl + '/functions/v1/assistant', { method: 'GET', headers: { apikey: cfg.supabaseKey } }).catch(() => 0); },
     // نفس السؤال لكن بالبث: الجواب يوصل وهو ينكتب
     aiStream: async (q, history, on) => {
       const { data } = await sb.auth.getSession(); const tok = data.session && data.session.access_token;
