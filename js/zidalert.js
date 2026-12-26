@@ -1,4 +1,4 @@
-// تنبيه طلبات المتجر الإلكتروني (زد): أول ما يوصل طلب جديد يطلع تنبيه واضح بصوت، فيه وش انطلب ووش انخصم من المخزون
+// تنبيه طلبات المتجر الإلكتروني (زد) لمنتجات الصلاة فقط (الجلال والسجاد والشراشف)؛ طلبات الأقمشة ما تنبّه: أول ما يوصل طلب جديد يطلع تنبيه واضح بصوت، فيه وش انطلب ووش انخصم من المخزون
 (function () {
   const KEY = 'kiswa-zid-seen', ROLES = ['admin', 'accountant', 'warehouse'];
   let since = null, uid = null, busy = false, queue = [], timer = null;
@@ -12,7 +12,7 @@
     try {
       const me = API.me(); if (uid !== me.id) { uid = me.id; since = get()[uid] || null; if (!since) { since = (await API.zidLast()) || new Date().toISOString(); put(since); } }
       const rows = await API.zidNew(since);
-      if (rows.length) { since = rows[rows.length - 1].created_at; put(since); rows.forEach(r => { if (!queue.some(q => q.code === r.code)) queue.push(r); }); paint(true); }
+      if (rows.length) { since = rows[rows.length - 1].created_at; put(since); const mine = rows.filter(r => !r.cancelled && (r.lines || []).some(l => (l.parts || []).length)); mine.forEach(r => { if (!queue.some(q => q.code === r.code)) queue.push(r); }); if (mine.length) paint(true); }
     } catch (e) { /* يحاول بالدورة الجاية */ } finally { busy = false; }
   }
 
@@ -44,7 +44,7 @@
   function card(o) {
     const lines = (o.lines || []).map(l => '<li><div class="za-ln"><b>' + esc(l.name) + '</b><span class="za-q">×' + num(l.qty) + '</span></div>' +
       ((l.parts || []).length ? '<div class="za-pt">' + l.parts.map(x => '<span>' + esc(nameOf(x.sku)) + ' <b>−' + num(x.q) + '</b></span>').join('') + '</div>' : '') + '</li>').join('');
-    const un = (o.unmatched || []).length ? '<div class="za-un"><b>ما انخصم من المخزون، راجعه:</b> ' + o.unmatched.map(u => esc(u.name) + ' ×' + num(u.qty)).join('، ') + '</div>' : '';
+    const un = '';
     return '<div class="za-c"><div class="za-h"><span class="za-no">طلب #' + esc(o.code) + '</span><span class="za-t">' + esc(when(o.at)) + (o.status ? ' · ' + esc(o.status) : '') + '</span></div>' +
       (lines ? '<ul class="za-ls">' + lines + '</ul>' : '<p class="za-e">ما وصلت تفاصيل الأصناف</p>') + un + '</div>';
   }
