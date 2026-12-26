@@ -309,7 +309,10 @@
     journal(now, (S.warehouses.find(w => w.id === po.warehouse_id) || {}).branch_id, 'purchase', id, 'إلغاء مشتريات ' + po.no, [['2100', r2(po.total - po.paid), 0], [po.pay_method === 'cash' ? '1110' : '1120', po.paid, 0], ['1200', 0, po.subtotal], ['1300', 0, po.vat]]); return po;
   }
   function save_product(v) {
-    need('admin'); const x = v.id && product(v.id); if (!(v.name || '').trim()) err('اكتب اسم الصنف'); let bar = (v.barcode || '').trim() || null; if (bar === 'auto') bar = newBarcode(); const dup = bar && S.products.find(p => p.barcode === bar && p.id !== v.id); if (dup) err('الباركود ' + bar + ' مستخدم للصنف: ' + dup.name);
+    // مثل القاعدة: موظفو الفروع يضيفون صنفاً جديداً فقط، والكمية في مستودع فرعهم
+    if (me && me.role !== 'admin') { need('branch_manager', 'cashier', 'salesperson'); if (v.id) err('غير مصرح: تعديل الأصناف للمالك فقط'); (v.opening || []).forEach(w => { const wh = S.warehouses.find(x => x.id === w.warehouse_id); if (+w.qty && (!wh || wh.branch_id !== me.branch_id)) err('غير مصرح: لا يمكنك العمل على المستودع ' + (wh ? wh.name : '')); }); if (!v.note) v.note = 'أضافه ' + me.full_name + ' من الكاشير'; }
+    else need('admin');
+    const x = v.id && product(v.id); if (!(v.name || '').trim()) err('اكتب اسم الصنف'); let bar = (v.barcode || '').trim() || null; if (bar === 'auto') bar = newBarcode(); const dup = bar && S.products.find(p => p.barcode === bar && p.id !== v.id); if (dup) err('الباركود ' + bar + ' مستخدم للصنف: ' + dup.name);
     const sku = (v.sku || '').trim() || (x && x.sku) || newSku(); if (S.products.some(p => p.sku === sku && p.id !== v.id)) err('الرمز ' + sku + ' مستخدم لصنف ثاني'); if (x && x.unit !== v.unit && S.stock_moves.some(m => m.product_id === x.id)) err('ما يمكن تغيير الوحدة بعد وجود حركة على الصنف. أضف صنفاً جديداً بالوحدة الصحيحة');
     const o = { sku, barcode: bar, name: v.name.trim(), category: v.category, unit: v.unit, cost: r2(v.cost || 0), price: r2(v.price || 0), active: v.active !== false, image_url: v.image_url || null, min_qty: v.min_qty === '' || v.min_qty == null ? null : +v.min_qty, note: v.note || null };
     ['model_id', 'model_name', 'color', 'color_hex', 'size'].forEach(k => { if (k in v) o[k] = (typeof v[k] === 'string' ? v[k].trim() : v[k]) || null; }); if (v.specs) o.specs = v.specs; if (v.images) o.images = v.images;
