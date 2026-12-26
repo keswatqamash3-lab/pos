@@ -34,9 +34,9 @@
     return '<div class="posx"><header class="phead"><div class="brand"><span class="wordmark" role="img" aria-label="كسوة قماش"></span></div><div class="hnav"><button class="hbtn pmenu" id="posMenu" title="القائمة الرئيسية وكل الصفحات" aria-label="القائمة">' + icon('menu') + '<span>القائمة</span></button></div>' +
       '<button class="regb" id="posReg" title="تغيير الكاشير"><span class="sdot' + (sh ? '' : ' off') + '"></span><span><b>' + esc(rg ? rg.name : 'بدون كاشير') + '</b><span>' + esc(branchName(bid)) + '</span></span></button>' +
       '<nav class="dock" aria-label="أدوات الكاشير"><div class="tray"><i class="dgl" aria-hidden="true"></i>' + (sh ? key('posHo', 'handover', 'استلام نقد', 'استلام نقد من الدرج') + key('posEx', 'expenses', 'مصروف', 'تسجيل مصروف من الدرج') : key('openSh', 'shifts', 'فتح الكاشير', 'ابدأ الوردية عشان تبيع', 'gold')) +
-      key('heldB', 'hold', 'المعلقة<i class="num" id="kHd" hidden></i>', 'الفواتير المعلقة') + key('qtL', 'quote', 'العروض', 'عروض الأسعار المحفوظة') + key('rsL', 'gift', 'الحجوزات<i class="num" id="kRs" hidden></i>', 'الحجوزات بالعربون') + key('ldK', 'leaders', 'الترتيب', 'ترتيب البائعين هالشهر') + key('retB', 'ret', 'مرتجع', 'مرتجع برقم الفاتورة') + key('lastB', 'invoices', 'الفواتير', 'فواتير الفرع') + (sh ? key('posZ', 'lock', 'الإقفال', 'ملخص اليوم وعدّ الدرج والإقفال', 'lockk') : lastZ(rg) ? key('posLz', 'reports', 'آخر إقفال', 'تقرير آخر إقفال') : '') + '</div></nav>' + K.syncBtn() +
+      key('heldB', 'hold', 'المعلقة<i class="num" id="kHd" hidden></i>', 'الفواتير المعلقة') + key('qtL', 'quote', 'العروض', 'عروض الأسعار المحفوظة') + key('rsL', 'gift', 'الحجوزات<i class="num" id="kRs" hidden></i>', 'الحجوزات بالعربون') + key('ldK', 'leaders', 'الترتيب', 'ترتيب البائعين هالشهر') + key('retB', 'ret', 'مرتجع', 'مرتجع برقم الفاتورة') + key('lastB', 'invoices', 'الفواتير', 'فواتير الفرع') + key('kioB', 'tag', 'فحص السعر', 'شاشة فحص السعر للعميل') + (sh ? key('posZ', 'lock', 'الإقفال', 'ملخص اليوم وعدّ الدرج والإقفال', 'lockk') : lastZ(rg) ? key('posLz', 'reports', 'آخر إقفال', 'تقرير آخر إقفال') : '') + '</div></nav>' + K.syncBtn() +
       '<div class="pclk" id="pclk"></div>' + (K.langBtn ? K.langBtn() : '') + '<div class="pme" title="' + esc(me().full_name) + '">' + K.avatar(me()) + '<span><b>' + esc(K.shortName(me().full_name)) + '</b><small>' + esc(K.ROLE[me().role].replace(/ \(.*/, '')) + '</small></span></div></header>' +
-      '<div class="pbody"><section class="pleft">' + (API.live ? '' : '<div class="demo-bar" style="margin:0">نسخة تجربة ببيانات وهمية.</div>') + '<div class="catw"><button class="cgo" id="cP" aria-label="الأقسام السابقة" hidden>‹</button><div class="cats" id="cats"></div><button class="cgo n" id="cN" aria-label="باقي الأقسام" hidden>‹</button></div><div class="ptools"><div class="find">' + icon('scan') + '<input id="posQ" aria-label="بحث أو باركود" placeholder="امسح الباركود أو ابحث بالاسم" autocomplete="off" enterkeyhint="search" value="' + esc(ui.posQ || '') + '"><span class="fct" id="qN" aria-live="polite"></span><button class="fx" id="qX" aria-label="مسح البحث" hidden>×</button></div>' + (can('admin', 'branch_manager', 'cashier', 'salesperson') ? '<button class="fbtn npb" id="npB" title="إضافة صنف جديد للفرع">' + icon('plus') + '<span>صنف جديد</span></button>' : '') + '<div class="ptr"><button class="fbtn" id="fltB">' + icon('filter') + '<span>فلترة</span><i id="fltN" class="num" hidden></i></button><div class="vseg" id="vs" role="group" aria-label="حجم البطاقات">' + VW.map(v => '<button data-vw="' + v[0] + '" title="بطاقات ' + v[1] + '" aria-label="بطاقات ' + v[1] + '">' + icon('v' + v[0]) + '</button>').join('') + '</div></div></div><div class="fon" id="fon" hidden></div><div class="pgrid" id="pg"></div></section><aside class="cart" id="cart" aria-label="الفاتورة"></aside></div><div class="cart-bar"><button class="paybtn" id="showCart"></button></div></div>';
+      '<div class="pbody"><section class="pleft">' + (API.live ? '' : '<div class="demo-bar" style="margin:0">نسخة تجربة ببيانات وهمية.</div>') + '<div class="catw"><button class="cgo" id="cP" aria-label="الأقسام السابقة" hidden>‹</button><div class="cats" id="cats"></div><button class="cgo n" id="cN" aria-label="باقي الأقسام" hidden>‹</button></div><div class="ptools"><div class="find">' + icon('scan') + '<input id="posQ" aria-label="بحث أو باركود" placeholder="امسح الباركود أو ابحث بالاسم" autocomplete="off" enterkeyhint="search" value="' + esc(ui.posQ || '') + '"><span class="fct" id="qN" aria-live="polite"></span><button class="fx" id="qX" aria-label="مسح البحث" hidden>×</button>' + (SR ? '<button class="qmic" id="qMic" title="البحث بالصوت" aria-label="البحث بالصوت">' + icon('mic') + '</button>' : '') + '</div>' + (can('admin', 'branch_manager', 'cashier', 'salesperson') ? '<button class="fbtn npb" id="npB" title="إضافة صنف جديد للفرع">' + icon('plus') + '<span>صنف جديد</span></button>' : '') + '<div class="ptr"><button class="fbtn" id="fltB">' + icon('filter') + '<span>فلترة</span><i id="fltN" class="num" hidden></i></button><div class="vseg" id="vs" role="group" aria-label="حجم البطاقات">' + VW.map(v => '<button data-vw="' + v[0] + '" title="بطاقات ' + v[1] + '" aria-label="بطاقات ' + v[1] + '">' + icon('v' + v[0]) + '</button>').join('') + '</div></div></div><div class="fon" id="fon" hidden></div><div class="favs" id="favs" hidden></div><div class="pgrid" id="pg"></div></section><aside class="cart" id="cart" aria-label="الفاتورة"></aside></div><div class="cart-bar"><button class="paybtn" id="showCart"></button></div></div>';
   };
   // إضاءة وحدة تنزلق بين أزرار الشريط مع الماوس
   document.addEventListener('pointerover', e => {
@@ -111,7 +111,7 @@
     const pg = $('#pg'); pg.className = 'pgrid v-' + F.view;
     put(pg, cards.length ? cards.slice(0, lim).map(card).join('') : '<div class="empty blank" style="grid-column:1/-1">' + icon('scan') + '<b>' + (tq0() ? 'ما لقينا «' + esc(tq0()) + '»' : 'ما فيه صنف يطابق') + '</b><span>' + (n ? 'الفلترة شغالة الحين، جرّب تمسحها.' : tq0() ? can('admin') ? 'إذا الصنف جديد، أضفه الحين ويدخل الفاتورة مباشرة.' : 'جرّب كلمة أقصر. وإذا الصنف جديد، المالك يضيفه.' : 'جرّب كلمة أقصر أو امسح الباركود.') + '</span>' + (n ? '<button class="btn" id="eCl" style="margin-top:8px">مسح الفلترة</button>' : tq0() && can('admin') ? '<button class="btn pri" id="eNp" style="margin-top:10px">' + icon('plus') + (isCode(tq0()) ? 'إضافة صنف بهذا الباركود' : 'إضافة «' + esc(tq0()) + '» كصنف جديد') + '</button>' : '') + '</div>'); const ec = $('#eCl'); if (ec) ec.onclick = clearF; const en = $('#eNp'); if (en) en.onclick = () => newProduct(tq0());
     const tq = (ui.posQ || '').trim(); $('#qX').hidden = !tq; $('#qN').innerHTML = tq ? '<span class="num">' + cards.length + '</span> ' + (cards.length > 10 ? 'نتيجة' : 'نتائج') : '';
-    marks(); if (swap === true) { pg.scrollTop = 0; if (pg.animate && !calm()) pg.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 160 }); }
+    drawFavs(); marks(); if (swap === true) { pg.scrollTop = 0; if (pg.animate && !calm()) pg.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 160 }); }
   }
   let tap = null; // آخر بطاقة انضغطت: تطير منها القطعة للفاتورة
   function bindGrid() {
@@ -180,11 +180,11 @@
     const c = getCart(), t = totals(), sh = K.openShiftOf(posBranch()), who = c.customer_name || c.customer_phone, sp = st().staff.find(x => x.id === c.salesperson_id);
     const tool = (id, ic, t, off, cls) => '<button class="ib ct' + (cls || '') + '" id="' + id + '" title="' + t + '" aria-label="' + t + '"' + (off ? ' disabled' : '') + '>' + icon(ic) + '</button>';
     const top0 = ($('#lines') || {}).scrollTop || 0; $('#cart').innerHTML = '<div class="ch"><button class="btn icon ghost sm" id="hideCart" aria-label="رجوع للأصناف" style="display:none">' + icon('back') + '</button>' + (canSell().length ? '<button class="pick-b spk' + (sp ? ' set' : '') + '" id="spC" title="' + esc(sp ? 'البائع: ' + sp.full_name : 'اختيار البائع') + '">' + (sp ? K.avatar(sp) : icon('staff')) + '<span>' + esc(sp ? K.shortName(sp.full_name) : 'البائع') + '</span></button>' : '') + '<button class="pick-b' + (who ? ' set' : '') + '" id="cuB" title="' + esc(who || 'إضافة عميل') + '">' + icon('mine') + '<span>' + esc(who || 'العميل') + (c.company ? ' <em class="tag">ضريبية</em>' : '') + '</span></button>' + tool('newInv', 'plus', 'فاتورة جديدة') + tool('hold', 'hold', 'تعليق الفاتورة', !t.count) + tool('clr', 'trash', 'إلغاء الفاتورة', !t.count, ' red') + '</div>' +
-      K.custStrip(c) + (c.resv ? '<div class="rvbar">' + icon('gift') + '<span>استلام الحجز <b class="num">' + esc(c.resv.no) + '</b>، العربون المدفوع <b class="num">' + money(c.resv.deposit) + '</b> ر.س ينخصم من الفاتورة</span><button class="btn sm ghost" id="rvX">إلغاء الاستلام</button></div>' : '') + '<div class="lines" id="lines">' + (c.items.length ? c.items.map(lineHtml).join('') : '<div class="empty blank">' + icon('scan') + '<b>الفاتورة فاضية</b><span>امسح الباركود أو اختر صنف من القائمة</span></div>') + '</div>' +
+      K.custStrip(c) + (c.resv ? '<div class="rvbar">' + icon('gift') + '<span>استلام الحجز <b class="num">' + esc(c.resv.no) + '</b>، العربون المدفوع <b class="num">' + money(c.resv.deposit) + '</b> ر.س ينخصم من الفاتورة</span><button class="btn sm ghost" id="rvX">إلغاء الاستلام</button></div>' : '') + '<div class="lines" id="lines">' + (c.items.length ? c.items.map(lineHtml).join('') : '<div class="empty blank">' + icon('scan') + '<b>الفاتورة فاضية</b><span>امسح الباركود أو اختر صنف من القائمة</span></div>') + '</div><div id="mates"></div>' +
       '<div class="sum"><div class="sx"><button class="mini' + (t.disc ? ' set' : '') + '" id="dcB"' + (t.count ? '' : ' disabled') + '>' + icon('percent') + 'خصم</button>' + (c.resv || !API.live ? '' : '<button class="mini" id="rsB" title="حجز الأصناف للعميل بعربون"' + (t.count && sh ? '' : ' disabled') + '>' + icon('gift') + 'حجز</button>') + '<button class="mini' + (c.gift ? ' set' : '') + '" id="gfB"' + (c.gift ? ' title="' + esc([c.gift.to, c.gift.msg].filter(Boolean).join(' · ')) + '"' : '') + '>' + icon('gift') + 'هدية</button><button class="mini' + (c.note ? ' set' : '') + '" id="ntB"' + (c.note ? ' title="' + esc(c.note) + '"' : '') + '>' + icon('note') + 'ملاحظة</button><div class="tot">' + sumRows(t) + '</div></div>' +
       '<div class="payrow"><button class="qtb" id="qtB" title="عرض سعر للعميل بالأصناف الحالية">' + icon('quote') + '<span>عرض سعر</span></button><button class="paybtn" id="pay"' + (t.count && sh ? '' : ' disabled') + '><span>' + (sh ? 'الدفع' + (t.count ? ' <small>' + (t.count === 1 ? 'صنف واحد' : t.count === 2 ? 'صنفين' : '<i class="num">' + t.count + '</i> ' + (t.count < 11 ? 'أصناف' : 'صنف')) + '</small>' : '') : 'افتح الكاشير أولاً') + '</span><span class="num">' + money(t.total) + '</span></button></div></div>';
     $('#showCart').innerHTML = '<span>الفاتورة ' + (t.count ? '(' + t.count + ')' : '') + '</span><span class="num">' + money(t.total) + '</span>';
-    $('#lines').scrollTop = top0; bindQty(); dockInfo(); if (shown !== t.total) { shown = t.total; pop($('#pay .num')); pop($('#showCart .num')); } flash = null;
+    $('#lines').scrollTop = top0; drawMates(); bindQty(); dockInfo(); if (shown !== t.total) { shown = t.total; pop($('#pay .num')); pop($('#showCart .num')); } flash = null;
     const by = (a, f) => $$('#cart [data-' + a + ']').forEach(b => b.onclick = () => f(+b.dataset[a]));
     by('inc', k => { const i = c.items[k]; i.qty = r2(+i.qty + 1); refit(i); flash = { id: i.product_id, k: 'bump' }; changed(); }); by('dec', k => { const i = c.items[k]; flash = { id: i.product_id, k: 'bump' }; i.qty = r2(+i.qty - 1); if (i.qty <= 0) c.items.splice(k, 1); else refit(i); changed(); });
     by('del', k => { c.items.splice(k, 1); changed(); }); $$('#cart [data-ed]').forEach(b => b.onclick = e => { const k = +b.dataset.ed, i = c.items[k]; if (e.target.closest('[data-chg]')) return choiceDialog(prod(i.product_id), o => { i.choice = o; changed(); }, i.choice); lineDialog(k, !!e.target.closest('.eprice')); });
@@ -199,8 +199,9 @@
   const floor2 = n => Math.floor(n * 100 + 1e-6) / 100;
 
   // الضغطة تضيف على طول: متر واحد للقماش وقطعة للباقي، والكمية تتعدل من الفاتورة
-  function add(p, qty, ch) {
-    if (p.kit_choice && !ch) return choiceDialog(p, o => add(p, qty, o));
+  function add(p, qty, ch, src) {
+    if (p.kit_choice && !ch) return choiceDialog(p, o => add(p, qty, o, src));
+    if (src !== 'mate') { mateFor = p.id; mateOff = false; }
     const c = getCart(), same = i => i.product_id === p.id && (i.choice || '') === (ch || ''); const ex = c.items.find(same); if (ex) { ex.qty = r2(+ex.qty + qty); refit(ex); } else c.items.push(Object.assign({ product_id: p.id, qty, discount: 0 }, ch ? { choice: ch } : {}));
     beep(true); const left = (ch ? choiceStock(p, ch) : stockOf(p.id)) - c.items.filter(i => i.product_id === p.id && (i.choice || '') === (ch || '')).reduce((a, i) => a + +i.qty, 0); if (left < 0) { const tt = toast('المتوفر من ' + p.name + ' أقل من الكمية المطلوبة', !st().settings.allow_negative_stock); if (API.live && tt) { const b = document.createElement('button'); b.className = 'btn sm'; b.style.cssText = 'margin-inline-start:12px;color:var(--ink)'; b.textContent = 'وين متوفر؟'; b.onclick = () => { tt.remove(); K.whereDialog(p, posBranch(), -left); }; tt.appendChild(b); } }
     const l0 = $('#lines'), top = l0 ? l0.scrollTop : 0; flash = { id: p.id, k: ex ? 'bump' : 'fresh' }; changed(); fly(); if ((ui.posQ || '').trim()) { ui.posQ = ''; const qi = $('#posQ'); if (qi) qi.value = ''; drawGrid(true); } const l = $('#lines'); if (l) { l.scrollTop = ex ? top : l.scrollHeight; const z = ex && $('.line.bump', l); if (z) z.scrollIntoView({ block: 'nearest' }); }
@@ -439,7 +440,7 @@
       try {
         const sale = await run('post_sale', { client_ref: ref, branch_id: bid, shift_id: sh && sh.id, salesperson_id: c.salesperson_id || null, customer_id: c.customer_id || null, customer_name: c.customer_name || null, customer_phone: c.customer_phone || null, note: c.note || null, reservation_id: c.resv ? c.resv.id : undefined, items: c.items.map(i => ({ product_id: i.product_id, choice_id: i.choice || undefined, qty: i.qty, unit_price: i.price != null ? i.price : undefined, discount: i.discount || 0 })), payments: pays.map(p => ({ method: p.method, amount: num(p.amount), reference: p.ref.trim() || null })) });
         if (c.gift) { if (API.live) { try { const g = await run('set_sale_gift', sale.id, c.gift); sale.gift = g.gift; } catch (e) { /* تنطبع فاتورة الهدية بدون الكرت */ } } else sale.gift = c.gift; }
-        const qid = c.quote_id; d.close(); cart = blank(); keep(); render(); doneDialog(sale); if (qid) run('set_quote_status', qid, 'sold', sale.id).catch(() => { });
+        const qid = c.quote_id; d.close(); cart = blank(); keep(); render(); doneDialog(sale); setTimeout(() => cheer(sale), 650); if (qid) run('set_quote_status', qid, 'sold', sale.id).catch(() => { });
       } catch (e) { sent = false; b.firstChild.textContent = 'إصدار الفاتورة'; chk(); }
     }
     $('#pok', d.el).onclick = go; drawSp(); draw();
@@ -450,6 +451,124 @@
     K.paint(m.el, sale); K.bindActions(m.el, sale); const thx = $('#thx', m.el); if (thx) thx.onclick = () => K.waMsg('thanks', sale); $('#nx', m.el).focus(); beep(true); if (opt().autoprint && !(z && z.hold)) K.printReceipt(sale);
     K.bindZatca(m.el, sale, () => { m.close(); K.showReceipt(sale); });
   }
+
+  // ---------- مساعدات البيع: المفضلة، «يمشي معه»، البحث بالصوت، احتفال البائع ----------
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let mateFor = null, mateOff = false, ins = { key: '' };
+  const DAY = 864e5, invOk = s => s.kind === 'invoice';
+  // من مبيعات آخر 30 يوم المحملة: أكثر أصناف الفرع، والأصناف اللي تنباع مع بعض في نفس الفاتورة
+  function insights() {
+    const S = st(), bid = posBranch(), key = bid + ':' + S.sales.length + ':' + S.sale_items.length; if (ins.key === key) return ins;
+    const since = Date.now() - 30 * DAY, all = new Set(), mine = new Set();
+    S.sales.forEach(s => { if (invOk(s) && Date.parse(s.at) >= since) { all.add(s.id); if (s.branch_id === bid) mine.add(s.id); } });
+    const by = new Map(), cnt = new Map();
+    S.sale_items.forEach(i => { if (!all.has(i.sale_id)) return; let x = by.get(i.sale_id); if (!x) by.set(i.sale_id, x = new Set()); x.add(i.product_id); });
+    by.forEach((ids, sid) => { if (mine.has(sid)) ids.forEach(id => cnt.set(id, (cnt.get(id) || 0) + 1)); });
+    const pair = new Map(); by.forEach(ids => { const a = [...ids]; if (a.length < 2 || a.length > 12) return; a.forEach(x => a.forEach(y => { if (x === y) return; let m = pair.get(x); if (!m) pair.set(x, m = new Map()); m.set(y, (m.get(y) || 0) + 1); })); });
+    return ins = { key, cnt, pair };
+  }
+  const kindOf = p => { const n = p.name || ''; if (/سجاد/.test(n)) return 'rug'; if (/جلال|جلباب|شرشف|شراشف|رداء صلاة|إسدال|اسدال/.test(n)) return 'robe'; if (/بطان|تول/.test(n) || p.category === 'بطانة وتول') return 'lining'; if (['أطقم الصلاة والسجاد', 'بوكسات هدايا'].includes(p.category)) return 'other'; return 'fabric'; };
+  const NEXT = { robe: 'rug', rug: 'robe', fabric: 'lining' };
+  const sellable = p => p && here(p) && +p.price > 0 && !(Array.isArray(p.kit) && p.kit.length && !p.kit_choice) && stockOf(p.id) > 0;
+  // المفضلة: أكثر 8 أصناف انباعت في الفرع آخر 30 يوم
+  function drawFavs() {
+    const el = $('#favs'); if (!el) return; const I = insights();
+    const top = [...I.cnt].filter(([id]) => { const p = prod(id); return p && here(p) && +p.price > 0; }).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id]) => prod(id));
+    const show = top.length >= 3 && !(ui.posQ || '').trim() && !filtersOn() && !ui.posCat;
+    el.hidden = !show; if (!show) return;
+    const html = '<span class="fvh">' + icon('star') + '<b>الأكثر طلبًا</b></span><div class="fvs">' + top.map(p => '<button class="fv" data-fv="' + p.id + '" title="' + esc(p.name) + '">' + swatch(p, '', 'width:34px;height:34px;border-radius:9px;flex:none') + '<span><b>' + esc(p.name) + '</b><small class="num">' + money(p.price) + '</small></span></button>').join('') + '</div>';
+    if (el._h !== html) { el._h = html; el.innerHTML = html; $$('[data-fv]', el).forEach(b => b.onclick = () => { const p = prod(b.dataset.fv); if (p) { tap = { el: $('.sw, .pic, img', b) || b, at: Date.now() }; add(p, 1); } }); }
+  }
+  // «يمشي معه»: بعد إضافة صنف، اقتراح صنفين أو ثلاثة ينباعون معه عادة
+  function matesOf(pid) {
+    const p = prod(pid); if (!p) return []; const I = insights(), inCart = new Set(getCart().items.map(i => i.product_id)), out = [], seen = new Set([pid]);
+    const push = q => { if (out.length < 3 && q && !seen.has(q.id) && !inCart.has(q.id) && sellable(q)) { seen.add(q.id); out.push(q); } };
+    const m = I.pair.get(pid); if (m) [...m].filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1]).forEach(([id]) => push(prod(id)));
+    const want = NEXT[kindOf(p)]; if (want && out.length < 3) st().products.filter(q => kindOf(q) === want && sellable(q)).sort((a, b) => (I.cnt.get(b.id) || 0) - (I.cnt.get(a.id) || 0) || (a.sort_order || 0) - (b.sort_order || 0)).forEach(push);
+    return out;
+  }
+  function drawMates() {
+    const el = $('#mates'); if (!el) return; const c = getCart(); if (!mateFor || mateOff || !c.items.some(i => i.product_id === mateFor)) { el.innerHTML = ''; return; }
+    const L = matesOf(mateFor); if (!L.length) { el.innerHTML = ''; return; }
+    el.innerHTML = '<div class="mates"><div class="mth">' + icon('spark') + '<span>يمشي معه عادة</span><button class="mtx" id="mX" aria-label="إخفاء الاقتراح">×</button></div><div class="mtl">' + L.map(p => '<button class="mtb" data-mt="' + p.id + '">' + swatch(p, '', 'width:40px;height:40px;border-radius:10px;flex:none') + '<span><b>' + esc(p.name) + '</b><small><i class="num">' + money(p.price) + '</i> ر.س</small></span><i class="mp" aria-hidden="true">' + icon('plus') + '</i></button>').join('') + '</div></div>';
+    $('#mX', el).onclick = () => { mateOff = true; el.innerHTML = ''; };
+    $$('[data-mt]', el).forEach(b => b.onclick = () => { const p = prod(b.dataset.mt); if (p) { tap = { el: $('.sw, img', b) || b, at: Date.now() }; add(p, 1, undefined, 'mate'); } });
+  }
+  // البحث بالصوت: يسمع جملة وحدة ويكتبها في البحث
+  let rec = null;
+  function listen(q, b) {
+    if (rec) { try { rec.stop(); } catch (e) { /* */ } return; }
+    rec = new SR(); rec.lang = 'ar-SA'; rec.interimResults = true; rec.maxAlternatives = 1; b.classList.add('on'); q.placeholder = 'تكلّم الحين…';
+    rec.onresult = e => { const t = [...e.results].map(r => r[0].transcript).join(' ').replace(/[.،؟?!]+$/g, '').trim(); q.value = ui.posQ = t; drawGrid(true); };
+    const end = () => { rec = null; b.classList.remove('on'); q.placeholder = 'امسح الباركود أو ابحث بالاسم'; };
+    rec.onerror = e => { end(); if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('اسمح للمتصفح باستخدام المايك من إعدادات الموقع', true); else if (e.error === 'no-speech') toast('ما سمعت شي، جرّب مرة ثانية'); };
+    rec.onend = end; try { rec.start(); } catch (e) { end(); }
+  }
+  // احتفال البائع: أول ما يتعدى مبيعاته أمس، أو يكسر أعلى يوم له خلال 30 يوم
+  function cheer(sale) {
+    const sp = sale && sale.salesperson_id; if (!sp || sale.kind !== 'invoice') return;
+    const days = new Map(), d0 = K.localDay(new Date()), y0 = K.localDay(new Date(Date.now() - DAY)), since = Date.now() - 31 * DAY;
+    st().sales.forEach(s => { if (s.salesperson_id !== sp || Date.parse(s.at) < since) return; const k = K.localDay(s.at); days.set(k, (days.get(k) || 0) + (invOk(s) ? 1 : -1) * +s.total); });
+    const now = days.get(d0) || 0, before = now - +sale.total, yest = days.get(y0) || 0;
+    const best = Math.max(0, ...[...days].filter(([k]) => k !== d0).map(x => x[1]));
+    let kind = null; if (best > 0 && now > best && before <= best && days.size >= 4) kind = 'rec'; else if (yest > 0 && now > yest && before <= yest) kind = 'yest';
+    if (!kind) return; const tag = 'kiswa-cheer:' + sp + ':' + d0 + ':' + kind; try { if (localStorage.getItem(tag)) return; localStorage.setItem(tag, '1'); } catch (e) { /* */ }
+    const who = st().staff.find(x => x.id === sp) || {}, name = K.shortName(who.full_name || '');
+    const w = document.createElement('div'); w.className = 'cheer'; w.setAttribute('role', 'status');
+    w.innerHTML = '<canvas aria-hidden="true"></canvas><div class="chc2">' + K.avatar(who) + '<div><b>' + (kind === 'rec' ? 'رقم قياسي جديد يا ' + esc(name) + ' 🏆' : 'تعدّيت مبيعات أمس يا ' + esc(name) + ' 👏') + '</b><span>' + (kind === 'rec' ? 'أعلى يوم لك هالشهر: ' : 'مبيعاتك اليوم ') + '<i class="num">' + money(now) + '</i> ر.س' + (kind === 'yest' ? '، وأمس <i class="num">' + money(yest) + '</i>' : '') + '</span></div></div>';
+    document.body.appendChild(w); chime(kind === 'rec'); if (!calm()) confetti($('canvas', w));
+    const bye = () => { w.classList.add('out'); setTimeout(() => w.remove(), 400); }; setTimeout(bye, 5200); w.onclick = bye;
+  }
+  function chime(big) { if (!opt().sound) return; try { const a = new (window.AudioContext || window.webkitAudioContext)(), t = a.currentTime; (big ? [523, 659, 784, 1047] : [659, 880]).forEach((f, i) => { const o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t + i * .11); g.gain.linearRampToValueAtTime(.12, t + i * .11 + .02); g.gain.exponentialRampToValueAtTime(.001, t + i * .11 + .5); o.connect(g); g.connect(a.destination); o.start(t + i * .11); o.stop(t + i * .11 + .55); }); setTimeout(() => a.close(), 1500); } catch (e) { /* */ } }
+  function confetti(cv) {
+    const r = devicePixelRatio || 1, W = innerWidth, H = innerHeight; cv.width = W * r; cv.height = H * r; const x = cv.getContext('2d'); x.scale(r, r);
+    const C = ['#c9a45c', '#e9d6a6', '#5b6650', '#8fa37a', '#ffffff', '#b4553f'], P = Array.from({ length: 110 }, () => ({ x: W / 2 + (Math.random() - .5) * W * .3, y: H * .32, vx: (Math.random() - .5) * 13, vy: -Math.random() * 12 - 4, s: 5 + Math.random() * 6, r: Math.random() * 6, vr: (Math.random() - .5) * .3, c: C[Math.floor(Math.random() * C.length)] }));
+    const t0 = performance.now(); (function f(t) { const k = (t - t0) / 1000; x.clearRect(0, 0, W, H); P.forEach(p => { p.vy += .32; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr; x.save(); x.globalAlpha = Math.max(0, 1 - k / 2.6); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); }); if (k < 2.6 && cv.isConnected) requestAnimationFrame(f); else x.clearRect(0, 0, W, H); })(t0);
+  }
+
+  // ---------- فحص السعر للعميل: شاشة كاملة، يمسح العميل الباركود ويشوف السعر ----------
+  function kiosk() {
+    if ($('.kio')) return; const bname = branchName(posBranch()), BD = 'BarcodeDetector' in window;
+    const k = document.createElement('div'); k.className = 'kio'; k.setAttribute('translate', 'no'); k.setAttribute('role', 'dialog'); k.setAttribute('aria-label', 'فحص السعر');
+    k.innerHTML = '<header class="kh"><span class="wordmark"></span><span class="kb">' + esc(bname) + '</span><button class="kq" id="kQ" title="اضغط مطولًا للخروج">' + icon('lock') + '<span>اضغط مطولًا للخروج</span><i></i></button></header>' +
+      '<main class="km" id="kM"></main><input class="kin" id="kIn" inputmode="none" autocomplete="off" aria-label="الباركود">' +
+      '<footer class="kf">' + (BD ? '<button class="kcam" id="kCam">' + icon('scan') + '<span>امسح بالكاميرا</span></button>' : '') + '<span>الأسعار شاملة ضريبة القيمة المضافة</span></footer><i class="kbar" id="kBar"></i>';
+    document.body.appendChild(k); document.documentElement.classList.add('kioon');
+    const inp = $('#kIn', k), main = $('#kM', k); let tmr = null, buf = '';
+    const idle = () => { clearTimeout(tmr); $('#kBar', k).classList.remove('run'); main.innerHTML = '<div class="kidle"><div class="kscan" aria-hidden="true">' + icon('scan') + '<i></i></div><h1>امسح الباركود لمعرفة السعر</h1><p lang="en" translate="no">Scan the barcode to see the price</p></div>'; };
+    const find = v => { const s = digits(v).trim(); if (!s) return null; const P = st().products.filter(x => x.active && (!x.only_branch || x.only_branch === posBranch())); return P.find(x => x.barcode === s || (x.sku || '').toLowerCase() === s.toLowerCase() || (x.alt_barcodes || []).includes(s)) || (s.length >= 3 ? P.find(x => norm(x.name).includes(norm(s))) : null); };
+    const show = p => {
+      clearTimeout(tmr); const bar = $('#kBar', k); bar.classList.remove('run'); void bar.offsetWidth; bar.classList.add('run'); tmr = setTimeout(idle, 25000);
+      if (!p) { main.innerHTML = '<div class="kidle kno"><h1>ما لقينا هذا الصنف</h1><p>اسأل الموظف وبيساعدك</p></div>'; tmr = setTimeout(idle, 6000); return; }
+      const s = stockOf(p.id), sib = p.model_id ? st().products.filter(x => x.active && x.model_id === p.model_id && x.id !== p.id && (!x.only_branch || x.only_branch === posBranch())) : [];
+      const unit = p.unit === 'متر' ? 'للمتر' : 'للقطعة', [ri, rf] = money(p.price).split('.');
+      main.innerHTML = '<article class="kres">' + swatch(p, '', '') + '<div class="kinfo"><small class="kcat">' + esc(p.category || '') + '</small><h1>' + esc(p.name) + '</h1>' +
+        '<div class="kpr"><b class="num">' + ri + (rf && rf !== '00' ? '<sup>.' + rf + '</sup>' : '') + '</b><span>ر.س<small>' + unit + '</small></span></div>' +
+        '<span class="kav ' + (s > 0 ? 'ok' : 'no') + '"><i></i>' + (s > 0 ? 'متوفر في الفرع' : 'غير متوفر حاليًا في الفرع') + '</span>' +
+        (sib.length ? '<div class="ksib"><small>ألوان ثانية</small><div>' + sib.slice(0, 8).map(x => '<button data-ks="' + x.id + '">' + swatch(x, '', 'width:30px;height:30px;border-radius:50%') + '<span>' + esc(x.color || x.name) + '</span></button>').join('') + '</div></div>' : '') + '</div></article>';
+      $$('[data-ks]', main).forEach(b => b.onclick = () => show(prod(b.dataset.ks)));
+    };
+    const focus = () => { if (document.activeElement !== inp) inp.focus({ preventScroll: true }); };
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const v = inp.value || buf; inp.value = ''; buf = ''; if (v.trim()) show(find(v)); } };
+    k.addEventListener('pointerup', () => setTimeout(focus, 50)); const fi = setInterval(() => { if (!k.isConnected) return clearInterval(fi); if (!$('.kcamv', k)) focus(); }, 1500);
+    // الخروج بضغطة مطوّلة عشان العميل ما يطلع بالغلط
+    const q = $('#kQ', k); let qt = null; const qs = () => { q.classList.add('hold'); qt = setTimeout(close, 1200); }, qe = () => { q.classList.remove('hold'); clearTimeout(qt); };
+    q.onpointerdown = qs; q.onpointerup = q.onpointerleave = q.onpointercancel = qe; q.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(); } };
+    let stream = null;
+    const camOff = () => { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; const v = $('.kcamv', k); if (v) v.remove(); };
+    function close() { clearTimeout(tmr); camOff(); k.remove(); document.documentElement.classList.remove('kioon'); if (App.view === 'price') { location.hash = '#pos'; } }
+    const cb = $('#kCam', k); if (cb) cb.onclick = async () => {
+      if (stream) return camOff();
+      try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); } catch (e) { toast('اسمح باستخدام الكاميرا من إعدادات المتصفح', true); return; }
+      const w = document.createElement('div'); w.className = 'kcamv'; w.innerHTML = '<video playsinline muted></video><i></i><button aria-label="إغلاق الكاميرا">×</button>'; k.appendChild(w); const v = $('video', w); v.srcObject = stream; await v.play();
+      $('button', w).onclick = camOff; const det = new window.BarcodeDetector();
+      (async function loop() { if (!stream) return; try { const r = await det.detect(v); if (r[0]) { const p = find(r[0].rawValue); camOff(); beep && beep(); show(p); return; } } catch (e) { /* */ } setTimeout(loop, 250); })();
+    };
+    idle(); focus();
+  }
+  K.priceCheck = kiosk; K.cheer = cheer;
+  Views.price = () => '<div class="card stack kland"><h2>فحص السعر للعميل</h2><p class="mute">شاشة كاملة يمسح فيها العميل باركود الصنف ويشوف سعره وتوفره في الفرع. حطها على جهاز أو شاشة جنب الرفوف مع قارئ باركود.</p><div class="row"><button class="btn pri" id="kGo">' + icon('tag') + ' افتح الشاشة</button></div></div>';
+  Views.price_bind = m => { $('#kGo', m).onclick = kiosk; kiosk(); };
 
   // ---------- فواتير الفرع: آخر فاتورة أولاً ----------
   function salesDialogList() {
@@ -502,11 +621,12 @@
     const sale = st().sales.find(x => x.no === s.toUpperCase()); if (sale) { ui.posQ = ''; $('#posQ').value = ''; drawGrid(); K.openSale(sale.id); return true; } return false;
   }
   Views.pos_bind = () => {
+    if (K.morning) setTimeout(() => { if (!getCart().items.length) K.morning(); }, 900);
     const q = $('#posQ'); bindGrid(); $('#qX').onclick = () => { ui.posQ = q.value = ''; drawGrid(true); q.focus(); }; drawGrid(); drawCart(); const wide = window.matchMedia('(min-width:821px) and (pointer:fine)').matches; if (wide) q.focus();
-    q.oninput = () => { ui.posQ = q.value; drawGrid(); };
+    q.oninput = () => { ui.posQ = q.value; drawGrid(); }; const mic = $('#qMic'); if (mic) mic.onclick = () => listen(q, mic);
     q.onkeydown = e => { if (e.key !== 'Enter' || !q.value.trim()) return; e.preventDefault(); if (scan(q.value)) return; const c = $$('#pg [data-p]'); if (c.length === 1) { const one = c[0]; one.click(); q.value = ''; ui.posQ = ''; drawGrid(); } else if (!c.length) { beep(false); toast('ما فيه صنف بهذا الباركود: ' + q.value.trim() + (can('admin') ? '. تقدر تضيفه من الزر تحت' : ''), true); q.select(); } };
     drawn = sig(); $('#posReg').onclick = K.registerPicker;
-    $('#posMenu').onclick = () => K.drawer(); const np = $('#npB'); if (np) np.onclick = () => newProduct(isCode(q.value) || !$$('#pg [data-p]').length ? q.value : ''); $('#heldB').onclick = heldDialog; $('#qtL').onclick = quotesDialog; $('#rsL').onclick = () => K.resvList(posBranch(), resvToCart); $('#ldK').onclick = () => { location.hash = 'leaders'; }; const os = $('#openSh'); if (os) os.onclick = () => K.openShiftDialog((K.regOf(posBranch()) || {}).id); const pz = $('#posZ'); if (pz) pz.onclick = () => K.closeShiftDialog(K.openShiftOf(posBranch()), { cart: getCart().items.length, held: load('held', []).length }); const lz = $('#posLz'); if (lz) lz.onclick = () => K.zReport(lastZ(K.regOf(posBranch())));
+    $('#posMenu').onclick = () => K.drawer(); const np = $('#npB'); if (np) np.onclick = () => newProduct(isCode(q.value) || !$$('#pg [data-p]').length ? q.value : ''); $('#heldB').onclick = heldDialog; $('#kioB').onclick = kiosk; $('#qtL').onclick = quotesDialog; $('#rsL').onclick = () => K.resvList(posBranch(), resvToCart); $('#ldK').onclick = () => { location.hash = 'leaders'; }; const os = $('#openSh'); if (os) os.onclick = () => K.openShiftDialog((K.regOf(posBranch()) || {}).id); const pz = $('#posZ'); if (pz) pz.onclick = () => K.closeShiftDialog(K.openShiftOf(posBranch()), { cart: getCart().items.length, held: load('held', []).length }); const lz = $('#posLz'); if (lz) lz.onclick = () => K.zReport(lastZ(K.regOf(posBranch())));
     $('#lastB').onclick = salesDialogList; const pe = $('#posEx'); if (pe) { pe.onclick = () => K.expenseDialog(K.openShiftOf(posBranch())); $('#posHo').onclick = () => K.cashMoveDialog(K.openShiftOf(posBranch()), 'withdrawal'); }
     $('#retB').onclick = () => { const d = modal('<h2>مرتجع</h2><label class="f">امسح باركود الفاتورة أو اكتب رقمها<input id="rn" dir="ltr" placeholder="SLM1-000123" autocomplete="off"></label><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">بحث</button></div>'); const f = async () => { const v = digits($('#rn', d.el).value).trim().toUpperCase(); if (!v) return; const n = /^\d+$/.test(v) ? (st().branches.find(x => x.id === posBranch()) || {}).code + '-' + v.padStart(6, '0') : v; const s = await K.findSale(n); if (!s) return toast('ما لقينا فاتورة برقم ' + n, true); d.close(); K.openSale(s.id, true); }; $('#ok', d.el).onclick = f; $('#rn', d.el).onkeydown = e => { if (e.key === 'Enter') f(); }; };
   };

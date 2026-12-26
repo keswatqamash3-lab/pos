@@ -26,6 +26,36 @@
     if (!A.length) return '<div class="attn ok"><span class="ai">' + icon('check') + '</span><b>كل شيء تمام</b><span class="mute small">ما فيه شيء يحتاج انتباهك الحين</span></div>';
     return '<div class="card attn"><h2>يحتاج انتباهك</h2><div class="al">' + A.map((x, i) => '<div class="ar ' + x.c + '"><b class="an num">' + x.n + '</b><span><b>' + x.t + '</b><small>' + x.sub + '</small></span><button class="btn sm" data-att="' + i + '">' + x.btn + '</button></div>').join('') + '</div></div>';
   }
+  // ================= ملخص الصباح: أول فتحة باليوم للمالك ومدير الفرع =================
+  function morning(force) {
+    if (!can('admin', 'branch_manager') || (window.KISWA_NO_MORNING && !force)) return; const t = today(), key = 'kiswa-morning:' + me().id;
+    if (!force) { try { if (localStorage.getItem(key) === t) return; } catch (e) { return; } if ($('.modal')) return; }
+    try { localStorage.setItem(key, t); } catch (e) { /* */ }
+    const dayOf = n => { const d = new Date(); d.setDate(d.getDate() - n); return localDay(d); }, y = dayOf(1), y2 = dayOf(2);
+    const on = d => st().sales.filter(s => seesBranch(s.branch_id) && localDay(s.at) === d), L = on(y), net = netSales(L), prev = netSales(on(y2)), inv = L.filter(s => s.kind === 'invoice');
+    const dl = prev ? Math.round((net - prev) / prev * 100) : null, hr = +new Date().toLocaleString('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', hour12: false });
+    const greet = hr < 12 ? 'صباح الخير' : hr < 17 ? 'هلا والله' : 'مساء الخير', first = K.shortName ? K.shortName(me().full_name) : me().full_name;
+    const byB = visibleBranches().map(b => [b, netSales(L.filter(s => s.branch_id === b.id))]).sort((a, b) => b[1] - a[1]), bmax = Math.max(1, ...byB.map(x => x[1]));
+    const sp = new Map(); L.forEach(s => { if (s.salesperson_id) sp.set(s.salesperson_id, (sp.get(s.salesperson_id) || 0) + (s.kind === 'invoice' ? 1 : -1) * +s.total); });
+    const top = [...sp].sort((a, b) => b[1] - a[1])[0], tw = top && st().staff.find(x => x.id === top[0]);
+    const diffs = st().shifts.filter(s => s.status === 'closed' && seesBranch(s.branch_id) && localDay(s.closed_at) === y && Math.abs(+s.cash_diff || 0) >= 1), dsum = r2(diffs.reduce((a, s) => a + +s.cash_diff, 0));
+    const stale = st().shifts.filter(s => s.status === 'open' && seesBranch(s.branch_id) && localDay(s.opened_at) < t);
+    const low = st().products.filter(p => p.active && K.visibleWarehouses().some(w => { const q = (st().stock[w.id] || {})[p.id] || 0; return p.min_qty != null ? q <= +p.min_qty : q > 0 && q <= (p.unit === 'متر' ? 10 : 3); })).length;
+    const wd = new Date(y + 'T12:00').toLocaleDateString('ar-SA-u-nu-latn-ca-gregory', { weekday: 'long', day: 'numeric', month: 'long' });
+    const chip = (c, n, t1, go) => '<button class="mnc ' + c + '"' + (go ? ' data-mg="' + go + '"' : '') + '><b class="num">' + n + '</b><span>' + t1 + '</span></button>';
+    const d = modal('<div class="morn"><header class="mrh"><span class="mrs" aria-hidden="true">' + icon('sun') + '</span><div><h2>' + greet + ' يا ' + esc(first) + '</h2><small>ملخص أمس، ' + esc(wd) + '</small></div><button class="mtx" data-close aria-label="إغلاق">×</button></header>' +
+      '<section class="mrhero"><small>صافي مبيعات أمس' + (isGlobal() ? '' : ' في ' + esc(branchName(me().branch_id))) + '</small><div class="mrv"><b class="num">' + money(net) + '</b><span>ر.س</span>' + (dl == null ? '' : '<em class="' + (dl < 0 ? 'dn' : 'up') + '"><i class="num">' + (dl > 0 ? '+' : '') + dl + '%</i> عن اللي قبله</em>') + '</div>' +
+      '<div class="mrm"><span><b class="num">' + inv.length + '</b> فاتورة</span><span>متوسط الفاتورة <b class="num">' + money(inv.length ? net / inv.length : 0) + '</b></span></div></section>' +
+      (byB.length > 1 ? '<section class="mrb"><h3>الفروع</h3>' + byB.map(([b, v], i) => '<div class="mrr' + (i === 0 && v > 0 ? ' best' : '') + '"><span class="mrn">' + esc(b.name.replace(/^فرع\s*/, '')) + (i === 0 && v > 0 ? '<i>الأعلى</i>' : '') + '</span><span class="mrt"><i style="transform:scaleX(' + (v / bmax).toFixed(3) + ')"></i></span><b class="num">' + money(v) + '</b></div>').join('') + '</section>' : '') +
+      (tw ? '<section class="mrtop">' + K.avatar(tw) + '<div><small>نجم أمس</small><b>' + esc(tw.full_name) + '</b></div><span class="num">' + money(top[1]) + '<small> ر.س</small></span></section>' : '') +
+      '<section class="mncs">' + chip(dsum < 0 ? 'bad' : diffs.length ? 'warn' : 'ok', diffs.length ? money(Math.abs(dsum)) : '0', diffs.length ? (dsum < 0 ? 'ناقص في الدرج' : 'فرق في الدرج') : 'الأدراج مضبوطة', diffs.length ? 'z' : '') + chip(stale.length ? 'warn' : 'ok', stale.length, stale.length ? 'كاشير ما انقفل' : 'كل الكاشيرات مقفلة', stale.length ? 'sh' : '') + chip(low ? 'warn' : 'ok', low, 'أصناف قربت تخلص', low ? 'low' : '') + '</section>' +
+      '<footer class="mrf"><button class="btn" data-mg="rep">التقرير الكامل</button><button class="btn pri" data-close>يلا نبدأ اليوم</button></footer></div>', { noFocus: true });
+    d.el.classList.add('mornm');
+    const G = { z: ['reports', { rpT: 'z' }], sh: ['shifts', {}], low: ['stock', { stTab: 'items', stF: 'low' }], rep: ['reports', {}] };
+    $$('[data-mg]', d.el).forEach(b => b.onclick = () => { const [v, k] = G[b.dataset.mg]; d.close(); Object.assign(ui, k); if (location.hash.slice(1) === v) render(); else location.hash = v; });
+  }
+  K.morning = morning;
+
   Views.dash = () => {
     const p = ui.dashP || (ui.dashP = periodOf('today'));
     const list = salesIn(p); const inv = list.filter(s => s.kind === 'invoice');
@@ -39,7 +69,7 @@
     const dmax = Math.max(1, ...days.map(d => d[1]));
     const recent = inv.slice().sort((a, b) => b.at < a.at ? -1 : 1).slice(0, 6);
     const att = attention();
-    return K.head(isGlobal() ? 'نظرة عامة' : branchName(me().branch_id), '', can('admin', 'branch_manager') ? '<a class="btn pri" href="#pos">' + icon('pos') + 'فتح الكاشير</a>' : '') + periodChips(p, np => { ui.dashP = np; render(); }) + att +
+    return K.head(isGlobal() ? 'نظرة عامة' : branchName(me().branch_id), '', can('admin', 'branch_manager') ? '<button class="btn" id="mornB">' + icon('sun') + 'ملخص الصباح</button><a class="btn pri" href="#pos">' + icon('pos') + 'فتح الكاشير</a>' : '') + periodChips(p, np => { ui.dashP = np; render(); }) + att +
       '<div class="grid g4" style="margin-top:12px"><div class="card kpi hero"><div class="l">صافي المبيعات شامل الضريبة</div><div class="v">' + sar(net) + '</div>' + (dl == null ? '' : '<div class="small mute"><span class="dl ' + (dl < 0 ? 'dn' : 'up') + ' num">' + (dl > 0 ? '+' : '') + dl + '%</span> عن ' + (span === 1 ? 'اليوم السابق' : 'الأيام السابقة') + '</div>') + '</div>' +
       '<div class="card kpi"><div class="l">عدد الفواتير</div><div class="v num">' + inv.length + '</div><div class="small mute">متوسط الفاتورة ' + money(inv.length ? net / inv.length : 0) + '</div></div>' +
       '<div class="card kpi"><div class="l">ضريبة القيمة المضافة</div><div class="v">' + sar(vat) + '</div></div>' +
@@ -51,6 +81,7 @@
       '';
   };
   Views.dash_bind = m => {
+    const mb = $('#mornB', m); if (mb) mb.onclick = () => morning(true); setTimeout(() => morning(), 700);
     $$('[data-sale]', m).forEach(r => r.onclick = () => showReceipt(st().sales.find(s => s.id === r.dataset.sale)));
     const G = ui._att || [];
     $$('[data-att]', m).forEach(b => b.onclick = () => { const [v, k0] = G[+b.dataset.att], k = Object.assign({}, k0), r = k.rates; delete k.rates; Object.assign(ui, k); if (location.hash.slice(1) === v) render(); else location.hash = v; if (r) setTimeout(() => { const x = $('#rates'); if (x) x.click(); }, 300); });
