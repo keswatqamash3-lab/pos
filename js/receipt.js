@@ -165,7 +165,9 @@
       obj(o + 1, '<</Type/XObject/Subtype/Image/Width ' + p.cv.width + '/Height ' + p.cv.height + '/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ' + imgs[i].length + '>>stream\n', imgs[i], '\nendstream'); obj(o + 2, '<</Length ' + body.length + '>>stream\n' + body + '\nendstream');
     });
     const x0 = n; put('xref\n0 ' + N + '\n0000000000 65535 f \n' + at.slice(1).map(v => String(v).padStart(10, '0') + ' 00000 n \n').join('') + 'trailer\n<</Size ' + N + '/Root 1 0 R/Info 3 0 R>>\nstartxref\n' + x0 + '\n%%EOF');
-    return new File(out, title + '.pdf', { type: 'application/pdf' });
+    // اسم الملف بحروف إنجليزية وأرقام بس: الأسماء العربية تطلع رموز غريبة في واتساب الكمبيوتر
+    const fn = ((title || '').match(/[A-Za-z0-9][A-Za-z0-9-]*/g) || []).join('-') || 'kiswa-' + new Date().toISOString().slice(0, 10);
+    return new File(out, 'Kiswa-' + fn + '.pdf', { type: 'application/pdf' });
   }
   const pdfName = s => (s.kind === 'credit_note' ? 'إشعار دائن ' : 'فاتورة ') + s.no;
   const pdfSize = sale => sale.buyer || opt().paper === 'a4' ? 'a4' : '80';
@@ -194,12 +196,12 @@
       } else
       $('#wb', d.el).innerHTML = first ? A('wsh', K.icon('wa') + 'إرسال ملف PDF', 1) + A('wop', o.anyone ? 'فتح واتساب' : 'فتح محادثة الرقم') : A('wop', K.icon('wa') + (o.anyone ? 'تنزيل الملف وفتح واتساب' : 'تنزيل الملف وفتح محادثة العميل'), 1) + (can ? A('wsh', 'مشاركة الملف من الجهاز') : '');
       if (!o.pdfOnly) $('#wh', d.el).textContent = first ? 'اختر واتساب من القائمة ثم المستلم، والملف يوصله كمرفق.' + (o.anyone ? '' : ' إذا الرقم مو محفوظ عندك استخدم «فتح محادثة الرقم»: ينزل الملف وتفتح المحادثة، وترفقه من الملفات.') : 'تفتح المحادثة والملف ينزل في التنزيلات. اسحبه للمحادثة واضغط إرسال.';
-      const s = $('#wsh', d.el), op = $('#wop', d.el); if (s) s.onclick = async () => { try { await navigator.share(o.note ? { files: [file], text: o.note } : { files: [file] }); d.close(); } catch (e) { if (e.name !== 'AbortError') { saveFile(file); toast('تعذرت المشاركة من هذا المتصفح، ونزل الملف على الجهاز', true); } } };
+      const s = $('#wsh', d.el), op = $('#wop', d.el); if (s) s.onclick = async () => { try { await navigator.share({ files: [file] }); d.close(); } catch (e) { if (e.name !== 'AbortError') { saveFile(file); toast('تعذرت المشاركة من هذا المتصفح، ونزل الملف على الجهاز', true); } } };
       const dr = $('#wdr', d.el); if (dr) dr.onclick = async () => { const v = $('#wp', d.el).value.trim(); if (!waPhone(v)) { toast(v ? 'رقم الجوال غير صحيح' : 'اكتب رقم جوال العميل', true); return $('#wp', d.el).focus(); }
         dr.disabled = true; $('#wst', d.el).textContent = 'جاري الإرسال…';
         try { const b64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(file); }); await run('wa_send', { sale_id: o.direct.id, phone: v, pdf: b64 }); toast('انرسلت الفاتورة PDF على واتساب ' + v); d.close(); }
         catch (e) { dr.disabled = false; if (d.el.isConnected) $('#wst', d.el).textContent = 'ما انرسلت. جرّب مرة ثانية أو شارك الملف من الجهاز'; } };
-      if (op) op.onclick = () => { const v = $('#wp', d.el).value.trim(), n = waPhone(v); if (!n && (v || !o.anyone)) { toast(v ? 'رقم الجوال غير صحيح' : 'اكتب رقم جوال العميل', true); return $('#wp', d.el).focus(); } if (o.sent) o.sent(v); saveFile(file); window.open('https://wa.me/' + (n || '') + (o.note ? '?text=' + encodeURIComponent(o.note) : ''), '_blank', 'noopener'); $('#wst', d.el).textContent = 'نزل الملف. أرفقه في المحادثة المفتوحة'; };
+      if (op) op.onclick = () => { const v = $('#wp', d.el).value.trim(), n = waPhone(v); if (!n && (v || !o.anyone)) { toast(v ? 'رقم الجوال غير صحيح' : 'اكتب رقم جوال العميل', true); return $('#wp', d.el).focus(); } if (o.sent) o.sent(v); saveFile(file); window.open('https://wa.me/' + (n || ''), '_blank', 'noopener'); $('#wst', d.el).textContent = 'نزل الملف. أرفقه في المحادثة المفتوحة'; };
     };
     draw(); $('#wp', d.el).oninput = () => { if (o.pdfOnly && file) draw(); }; o.make().then(f => { file = f; if (!d.el.isConnected) return; $('#wst', d.el).textContent = 'جاهز، ' + Math.max(1, Math.round(f.size / 1024)) + ' كيلوبايت'; draw(); }).catch(() => { if (d.el.isConnected) $('#wst', d.el).textContent = 'تعذر تجهيز الملف. أغلق النافذة وجرّب مرة ثانية'; });
   }

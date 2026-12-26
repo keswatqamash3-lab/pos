@@ -1379,7 +1379,7 @@ async function voucherPdf(g){
 let waLast='';try{waLast=localStorage.getItem('inv-wa')||''}catch{}
 function shareVoucher(g,fresh=false){
  const tot=g.lines.reduce((a,l)=>a+Math.abs(l.q),0),br=g.b?S.branches[g.b]:null,txt=voucherText(g);
- const pre=br?.phone||waLast||'',fname=`${VT[g.t]}-${g.v}${g.b?'-'+bName(g.b):''}.pdf`.replace(/[\s()]+/g,'-');
+ const pre=br?.phone||waLast||'',fname=`${String(g.v||'voucher').replace(/[^\w-]/g,'')||'voucher'}.pdf`;
  const b=openDlg(fresh?'تم الحفظ بنجاح':VT[g.t],`<div class="shr">
   <div class="vcard"><div class="vh2"><div><b>${esc(VT[g.t])}</b><br><span dir="ltr">${esc(g.v)}</span></div><span>${esc(dtf.format(g.at))}${g.b?'<br>'+esc(bName(g.b)):''}</span></div>
    <div class="vb">${g.lines.map(l=>{const p=S.products[l.pid];return`<div class="vr">${sw(p)}<div><span>${esc(pName(l.pid))}</span><small>${esc(CATS[p?.cat]||'')} · ${esc(p?.sku||'')}${g.after?` · الرصيد الآن ${fmt(g.after[l.pid])}`:''}</small></div><b>${fmt(l.q)}</b></div>`}).join('')}</div>
@@ -1398,7 +1398,7 @@ function shareVoucher(g,fresh=false){
  const short=`${VT[g.t]} رقم ${g.v}${g.b?` — ${bName(g.b)}`:''}\nالإجمالي: ${fmt(tot)} قطعة (${fmt(g.lines.length)} صنف)\nالملف مرفق.`;
  const dir=b.querySelector('#waDirect');let link='';
  try{if(!navigator.canShare?.({files:[new File(['x'],'a.pdf',{type:'application/pdf'})]}))b.querySelector('#waHint').textContent='على الكمبيوتر: ينزل ملف السند، وتفتح محادثة المدير وترفق الملف فيها.'}catch{}
- const upd=()=>{const n=waNumber(num.value);go.href=`https://wa.me/${n}?text=${encodeURIComponent(short)}`;wt.href=`https://wa.me/${n}?text=${encodeURIComponent(txt)}`;
+ const upd=()=>{const n=waNumber(num.value);go.href=`https://wa.me/${n}`;wt.href=`https://wa.me/${n}?text=${encodeURIComponent(txt)}`;
   const lab=dir.querySelector('span'),off=t=>{dir.setAttribute('aria-disabled','true');dir.removeAttribute('href');lab.textContent=t};
   if(!link)return off(link===null?'تعذر رفع السند، استخدم مشاركة الملف':'جارٍ تجهيز السند…');
   if(n.length<11)return off('اكتب رقم الواتساب أول');
@@ -1417,7 +1417,7 @@ function shareVoucher(g,fresh=false){
  b.querySelector('#waPdf').onclick=async e=>{
   const bt=e.currentTarget,h=bt.innerHTML;remember();
   if(blob){const file=new File([blob],fname,{type:'application/pdf'});
-   try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],text:short});sound('ok');toast('تم إرسال السند','ok');return}}catch(err){if(err?.name==='AbortError')return}}
+   try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});sound('ok');toast('تم إرسال السند','ok');return}}catch(err){if(err?.name==='AbortError')return}}
   bt.disabled=true;bt.textContent='جارٍ تجهيز السند…';
   try{const x=blob||await ready();await save(fname,x,'application/pdf');b.querySelector('#step2').hidden=false;b.querySelector('#step2').scrollIntoView({behavior:'smooth',block:'center'});sound('ok')}
   catch{sound('err');toast('تعذر تجهيز السند، تحقق من الإنترنت','err')}
