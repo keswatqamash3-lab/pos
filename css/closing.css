@@ -44,3 +44,37 @@
 .mv td:nth-child(2){white-space:nowrap}
 .zcount .zbig input{font-size:26px;font-weight:700;min-height:58px;text-align:center;letter-spacing:.5px}
 .zcount textarea{resize:vertical;min-height:58px}
+/* مبيعات الموظفين في التقرير: الأكثر والأقل مبيعًا ثم الترتيب */
+.zT{border-radius:16px;padding:14px 14px 12px;background:linear-gradient(180deg,var(--pt,#f4f1ea),transparent 70%);box-shadow:inset 0 0 0 1px #0000001a}
+.zTh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}.zTh h4{margin:0}.zTh small{font-size:11.5px;color:#6d7264}
+.zpod{display:grid;grid-template-columns:1.15fr 1fr;gap:10px;margin-bottom:12px}.zpod.one{grid-template-columns:1fr}
+.zcard{border-radius:14px;padding:12px 13px;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center}
+.zcard.best{background:linear-gradient(150deg,#fbf3df,#f1e0b8);box-shadow:inset 0 0 0 1.5px #e0c487;color:#2a2e25}
+.zcard.least{background:#fbf8f5;box-shadow:inset 0 0 0 1.5px #ecdcd3;color:#2a2e25}
+.zav{grid-row:span 2;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:17px;position:relative}
+.best .zav{background:var(--pb,#3f4736);color:#f6ecd5;box-shadow:0 0 0 2.5px #fff,0 0 0 4.5px var(--pl,#c9a45c)}
+.best .zav::after{content:"🏆";position:absolute;bottom:-6px;left:-7px;font-size:15px}
+.least .zav{background:#e8e0d6;color:#5d5243}
+.zbg{font-size:11px;font-weight:600;padding:2px 9px;border-radius:99px;justify-self:start}
+.best .zbg{background:var(--pl,#c9a45c);color:#3a2c0d}.least .zbg{background:#f7e5df;color:#a9503b}
+.znm{font-size:15px;font-weight:700}.znm small{font-size:11px;font-weight:400;color:#6d7264;margin-inline-start:4px}
+.zam{grid-column:1/-1;display:flex;align-items:baseline;gap:6px;margin-top:6px;flex-wrap:wrap}.zam b{font-size:20px;font-weight:700}.zam small{font-size:11px;color:#6d7264}
+.znt{grid-column:1/-1;margin-top:6px;font-size:12px;line-height:1.65;padding:6px 9px;border-radius:9px;background:#ffffffc4}
+.best .znt{color:#5a4413}.least .znt{color:#6c4a3d}
+.zrk{display:grid;gap:6px}
+.zrw{display:grid;grid-template-columns:16px 28px minmax(0,1fr) 72px 92px 128px;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1px #0000001a;font-size:12.5px;color:#2a2e25}
+.zno{color:#6d7264;font-weight:600;text-align:center}
+.zsa{width:28px;height:28px;border-radius:50%;background:#ece8dd;display:grid;place-items:center;font-weight:700;font-size:12px;color:#4b4a3e}
+.zwn{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.zwn b{font-weight:600}
+.zbd{font-size:10px;font-weight:600;padding:1px 7px;border-radius:99px;margin-inline-start:5px}
+.zrw.b1{background:#fdf8ec;box-shadow:inset 0 0 0 1px #ead7a9}.zrw.b1 .zsa{background:var(--pb,#3f4736);color:#f6ecd5}.zrw.b1 .zbd{background:var(--pl,#c9a45c);color:#3a2c0d}
+.zrw.lz{background:#fdf7f4;box-shadow:inset 0 0 0 1px #efdcd4}.zrw.lz .zbd{background:#f7e5df;color:#a9503b}
+.zrw.nb{background:transparent;color:#6d7264}
+.zin{color:#6d7264;font-size:11.5px}.zv2{text-align:left;font-weight:600}
+.zpc{display:grid;grid-template-columns:1fr 30px;gap:5px;align-items:center;font-size:11px;color:#6d7264}
+.zbx{height:7px;background:#eeebe2;border-radius:9px;overflow:hidden;display:flex}.zbx i{height:100%;background:var(--pa,#5b6650);border-radius:9px}
+.zrw.b1 .zbx i{background:var(--pl,#c9a45c)}.zrw.lz .zbx i{background:#c98b79}
+.zavg{display:flex;gap:16px;margin-top:9px;font-size:11.5px;color:#6d7264}.zavg b{color:#2a2e25}
+.zteam .ztg{font-style:normal;font-size:11px;font-weight:600;padding:1px 8px;border-radius:99px;margin-inline-start:4px;white-space:nowrap}
+.zteam .tp .ztg{background:#c9a45c;color:#3a2c0d}.zteam .lw .ztg{background:#f7e5df;color:#a9503b}
+.zteam .tp u{background:#c9a45c}.zteam .lw u{background:#c98b79}
