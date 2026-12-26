@@ -203,7 +203,7 @@
     if (p.kit_choice && !ch) return choiceDialog(p, o => add(p, qty, o));
     const c = getCart(), same = i => i.product_id === p.id && (i.choice || '') === (ch || ''); const ex = c.items.find(same); if (ex) { ex.qty = r2(+ex.qty + qty); refit(ex); } else c.items.push(Object.assign({ product_id: p.id, qty, discount: 0 }, ch ? { choice: ch } : {}));
     beep(true); const left = (ch ? choiceStock(p, ch) : stockOf(p.id)) - c.items.filter(i => i.product_id === p.id && (i.choice || '') === (ch || '')).reduce((a, i) => a + +i.qty, 0); if (left < 0) { const tt = toast('المتوفر من ' + p.name + ' أقل من الكمية المطلوبة', !st().settings.allow_negative_stock); if (API.live && tt) { const b = document.createElement('button'); b.className = 'btn sm'; b.style.cssText = 'margin-inline-start:12px;color:var(--ink)'; b.textContent = 'وين متوفر؟'; b.onclick = () => { tt.remove(); K.whereDialog(p, posBranch(), -left); }; tt.appendChild(b); } }
-    const l0 = $('#lines'), top = l0 ? l0.scrollTop : 0; flash = { id: p.id, k: ex ? 'bump' : 'fresh' }; changed(); fly(); const l = $('#lines'); if (l) { l.scrollTop = ex ? top : l.scrollHeight; const z = ex && $('.line.bump', l); if (z) z.scrollIntoView({ block: 'nearest' }); }
+    const l0 = $('#lines'), top = l0 ? l0.scrollTop : 0; flash = { id: p.id, k: ex ? 'bump' : 'fresh' }; changed(); fly(); if ((ui.posQ || '').trim()) { ui.posQ = ''; const qi = $('#posQ'); if (qi) qi.value = ''; drawGrid(true); } const l = $('#lines'); if (l) { l.scrollTop = ex ? top : l.scrollHeight; const z = ex && $('.line.bump', l); if (z) z.scrollIntoView({ block: 'nearest' }); }
   }
   // نافذة اختيار النقش: إجبارية، وكل نقش جنبه كم طقم يطلع منه في الفرع
   function choiceDialog(p, done, cur) {
