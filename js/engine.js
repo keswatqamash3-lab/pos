@@ -222,6 +222,14 @@
     S.quotes.push(q); return q;
   }
   function set_quote_status(id, st, sale) { const q = (S.quotes || []).find(x => x.id === id); if (!q) err('العرض غير موجود'); q.status = st; q.sale_id = st === 'sold' ? sale || null : null; q.updated_at = new Date().toISOString(); return q; }
+  function import_customers(o) {
+    need('admin', 'accountant'); const c = { added: 0, updated: 0, skipped: 0 };
+    (o.rows || []).forEach(r => { let ph = String(r.phone || '').replace(/[^\d+]/g, '').replace(/^\+?966/, '0').replace(/^5/, '05'); if (!/^05\d{8}$/.test(ph)) { c.skipped++; return; }
+      const x = S.customers.find(k => k.active && k.phone === ph && k.kind === 'person'); const ext = { zid: { orders: +r.orders || undefined, spent: +r.spent || undefined, last_order: r.last_order || undefined } };
+      if (x) { if (x.name === x.phone) x.name = r.name || x.name; x.city = x.city || r.city || null; x.email = x.email || r.email || null; x.source = x.source || 'zid'; x.ext = Object.assign({}, x.ext, ext); c.updated++; }
+      else { S.customers.push({ id: uid(), code: (S.customers.reduce((m, k) => Math.max(m, k.code || 0), 1000) + 1), kind: 'person', name: r.name || ph, phone: ph, city: r.city || null, email: r.email || null, source: 'zid', ext, note: 'من المتجر الإلكتروني (زد)', active: true, created_at: new Date().toISOString() }); c.added++; } });
+    return c;
+  }
   function save_customer(p) {
     need('admin', 'branch_manager', 'cashier'); const t = k => String(p[k] || '').trim() || null, co = p.kind === 'company'; const v = { kind: co ? 'company' : 'person', phone: phone_(p.phone), name: t('name') || phone_(p.phone), note: t('note') };
     ['vat_number', 'cr_number', 'city', 'district', 'street', 'building_no', 'postal_code'].forEach(k => { v[k] = co ? t(k) : null; }); if (!v.name) err('اكتب اسم العميل أو جواله'); if (v.phone && !/^\+?\d{9,15}$/.test(v.phone)) err('رقم الجوال غير صحيح'); if (co && !/^3\d{13}3$/.test(v.vat_number || '')) err('الرقم الضريبي 15 رقم، يبدأ وينتهي بـ 3');
@@ -489,7 +497,7 @@
   }
   function reset() { try { localStorage.removeItem(KEY); } catch (e) { /* */ } fresh(); save(); return S; }
 
-  const OPS = { save_quote, set_quote_status, save_customer, delete_customer, open_register, save_register, delete_register, set_register_staff, add_seller, open_shift, close_shift, add_cash_move, post_sale, return_sale, add_expense, receive_purchase, send_transfer, receive_transfer, adjust_stock, save_row, save_settings, save_method, pay_supplier, save_product, delete_products, save_model, change_stock_many, bulk_products, import_products, delete_product, change_stock, void_purchase, scan_invoice };
+  const OPS = { save_quote, set_quote_status, save_customer, import_customers, delete_customer, open_register, save_register, delete_register, set_register_staff, add_seller, open_shift, close_shift, add_cash_move, post_sale, return_sale, add_expense, receive_purchase, send_transfer, receive_transfer, adjust_stock, save_row, save_settings, save_method, pay_supplier, save_product, delete_products, save_model, change_stock_many, bulk_products, import_products, delete_product, change_stock, void_purchase, scan_invoice };
   function call(name, ...args) {
     const snap = JSON.stringify(S);
     try { const r = OPS[name](...args); save(); return r; } catch (e) { S = JSON.parse(snap); throw e; }

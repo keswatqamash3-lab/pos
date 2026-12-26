@@ -335,3 +335,5 @@ html[data-theme=night] .phead .tray .key:not(.gold){background:linear-gradient(1
 .ptools .npb{flex:none;min-height:52px;padding-inline:14px 16px;gap:7px;font-weight:600}
 @media (max-width:820px){.ptools .find{flex:1 1 0}.ptools .npb{order:1;padding-inline:12px}.ptools .ptr{order:2;flex:1 0 100%}.ptools .npb span{display:inline;white-space:nowrap}}
 @media (max-width:380px){.ptools .npb span{display:none}}
+.tag.zid{background:#ede7fb;color:#4b3a8c;border-color:#d9cff5}
+.zsteps{margin:0;padding-inline-start:22px;line-height:1.9}.zsteps li{padding-inline-start:4px}

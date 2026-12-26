@@ -193,6 +193,7 @@
     close_shift: (s, c, n) => ({ p_shift_id: s, p_counted_cash: c, p_note: n }),
     add_cash_move: (s, t, a, r, k, w) => ({ p_shift_id: s, p_type: t, p_amount: a, p_reason: r, p_kind: k || 'bank', p_receiver: w || null }),
     save_customer: p => ({ p_payload: p }),
+    import_customers: p => ({ p_rows: p.rows, p_source: p.source || 'zid' }),
     delete_customer: id => ({ p_customer_id: id }),
     save_product: p => ({ p_payload: p }),
     save_model: p => ({ p_payload: p }),
