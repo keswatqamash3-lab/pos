@@ -144,7 +144,7 @@
   async function listen() {
     unlisten(); const { data } = await sb.auth.getSession(); if (!data.session || !meRow) return; sb.realtime.setAuth(data.session.access_token);
     const c = chan = sb.channel('kiswa', { config: { private: true } });
-    c.on('broadcast', { event: 'change' }, m => { const p = m.payload || {}; if (!p.t) return; dirty.add(p.t); if (p.d) gone.add(p.t); clearTimeout(wait); wait = setTimeout(flush, 200 + Math.random() * 200); });
+    c.on('broadcast', { event: 'change' }, m => { const p = m.payload || {}; if (!p.t) return; if (p.t === 'zid_orders' && Live.onZid) setTimeout(() => Live.onZid(), 600); dirty.add(p.t); if (p.d) gone.add(p.t); clearTimeout(wait); wait = setTimeout(flush, 200 + Math.random() * 200); });
     let was = false;
     c.subscribe(s => {
       if (c !== chan) return; if (s === 'SUBSCRIBED') { link(true); if (was) Live.onRemote && Live.onRemote(sync()); was = true; return; }
@@ -259,6 +259,8 @@
     },
     async signOut() { leave(); await sb.auth.signOut({ scope: 'local' }); },
     me: () => meRow,
+    async zidNew(since) { const r = await sb.from('zid_orders').select('code, status, at, created_at, cancelled, lines, unmatched').gt('created_at', since).order('created_at', { ascending: true }).limit(20); if (r.error) throw fail(r.error); return r.data; },
+    async zidLast() { const r = await sb.from('zid_orders').select('created_at').order('created_at', { ascending: false }).limit(1); if (r.error) throw fail(r.error); return r.data[0] ? r.data[0].created_at : null; },
     setupOwner: v => fn('setup_owner', v),
     async changePassword(p) { const { error } = await sb.auth.updateUser({ password: p }); if (error) throw fail(/different|same/i.test(error.message) ? 'اختر كلمة مرور مختلفة عن الحالية' : /password/i.test(error.message) ? 'كلمة المرور ضعيفة، اختر كلمة أقوى' : error); },
     async call(name, ...args) {

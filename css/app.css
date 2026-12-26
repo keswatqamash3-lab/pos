@@ -897,3 +897,30 @@ button.whsel{min-width:200px;justify-content:flex-start}button.whsel span{flex:1
 .dst th,.dst td{vertical-align:middle}
 .dst td.tot b{display:inline-block;padding:5px 0}
 .ds .dsbar.filters{margin:0}
+/* تنبيه طلبات المتجر الإلكتروني */
+.za{position:fixed;inset:0;z-index:90;display:grid;place-items:start center;padding:max(16px,env(safe-area-inset-top)) 12px 16px;background:#1b26314d;backdrop-filter:blur(2px)}
+.za-box{width:min(520px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:var(--card);border-radius:18px;box-shadow:0 0 0 1px #32465a14,0 24px 60px -12px #1b263166;overflow:hidden;border-top:5px solid var(--gold)}
+.za.za-in .za-box{animation:zaIn .34s cubic-bezier(.23,1,.32,1)}
+@keyframes zaIn{from{opacity:0;transform:translateY(-14px) scale(.97)}to{opacity:1;transform:none}}
+.za-top{display:flex;gap:12px;align-items:flex-start;padding:16px 18px 12px;background:var(--gold-soft)}
+.za-top h3{margin:0 0 3px;font-size:18px;color:var(--ink)}
+.za-top p{margin:0;font-size:13px;color:var(--mute)}
+.za-bell{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--gold);color:#fff}
+.za.za-in .za-bell svg{animation:zaRing 1s ease-in-out 2}
+@keyframes zaRing{0%,100%{transform:rotate(0)}15%{transform:rotate(14deg)}30%{transform:rotate(-12deg)}45%{transform:rotate(8deg)}60%{transform:rotate(-5deg)}}
+.za-list{overflow:auto;padding:12px 18px;display:grid;gap:10px}
+.za-c{border:1px solid var(--line);border-radius:12px;padding:12px}
+.za-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:8px}
+.za-no{font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
+.za-t{font-size:12px;color:var(--mute)}
+.za-ls{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.za-ln{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.za-q{flex:none;font-weight:700;color:var(--brand);font-variant-numeric:tabular-nums}
+.za-pt{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.za-pt span{font-size:12.5px;background:var(--chip);border-radius:8px;padding:3px 8px}
+.za-pt b{color:var(--bad);font-variant-numeric:tabular-nums}
+.za-un{margin-top:8px;font-size:13px;background:var(--bad-soft);color:var(--bad);border-radius:8px;padding:7px 9px}
+.za-e{margin:0;font-size:13px;color:var(--mute)}
+.za-act{display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px 16px;border-top:1px solid var(--line)}
+.za-act .btn.pri{flex:1;min-height:46px;font-size:15px}
+@media (prefers-reduced-motion:reduce){.za.za-in .za-box,.za.za-in .za-bell svg{animation:none}}
