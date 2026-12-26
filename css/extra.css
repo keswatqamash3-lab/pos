@@ -80,3 +80,20 @@ body.lvtv .app{grid-template-columns:minmax(0,1fr)!important;display:block}body.
 .lv.tv{gap:20px}.lv.tv .lvbig{font-size:clamp(56px,8vw,110px)}.lv.tv .lvbn{font-size:40px}.lv.tv .lvb header b{font-size:18px}
 .lvtvh{display:flex;align-items:center;gap:16px;font-size:20px;font-weight:600}.lvtvh .wordmark{width:170px;color:var(--ink)}.lvtvh span:nth-child(2){flex:1;text-align:center}
 @media (prefers-reduced-motion:reduce){.lvdot{animation:none}.lvr .v{transition:none}}
+
+/* رسالة الواتساب: معاينة بشكل فقاعة */
+.wab{background:#efeae2;border-radius:14px;padding:14px;max-height:46vh;overflow:auto}
+.wabb{background:#d9fdd3;color:#111b21;border-radius:10px 2px 10px 10px;padding:10px 12px;font-size:14px;line-height:1.65;width:fit-content;max-width:92%;margin-inline-start:auto;box-shadow:0 1px 1px #0000001a;white-space:normal;word-break:break-word}
+.wabb u{color:#027eb5;text-decoration:none;direction:ltr;unicode-bidi:isolate}
+.wa-go{background:#1f8f4e!important;border-color:#1f8f4e!important}
+.small.warn{color:var(--warn)}
+/* سجل الأسعار */
+.pll{max-height:64vh;overflow:auto}.pll table{width:100%;border-collapse:collapse;font-size:13.5px}.pll th{position:sticky;top:0;background:var(--card);text-align:start;font-weight:500;color:var(--mute);font-size:12.5px;padding:8px;border-bottom:1px solid var(--line)}.pll td{padding:8px;border-bottom:1px solid var(--line)}.pll td.ok{color:var(--ok)}.pll td.bad{color:var(--bad)}
+/* ساعات الذروة */
+.pkt{overflow-x:auto}
+.pkg{display:grid;gap:3px;min-width:560px}
+.pkh{font-size:11px;color:var(--mute);text-align:center}
+.pkd{font-size:12.5px;color:var(--mute);align-self:center}
+.pkg i{display:block;height:28px;border-radius:6px;background:color-mix(in srgb,var(--brand) calc(var(--k) * 100%),var(--chip))}
+.pkg i.hot{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--gold) 70%,transparent)}
+.pks{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;font-size:13px}

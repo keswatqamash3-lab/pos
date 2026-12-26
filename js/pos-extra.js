@@ -91,8 +91,8 @@
   };
   function resvDone(r) {
     const m = modal('<div class="done"><div class="stack"><div class="row"><span class="tick">' + icon('check') + '</span><div><h2>انحجز <span class="num">' + esc(r.no) + '</span></h2><span class="mute">استلمت عربون <b class="num">' + money(r.deposit) + '</b> ر.س ' + esc(payName(r.deposit_method)) + '، والباقي <b class="num">' + money(r.total - r.deposit) + '</b> وقت الاستلام</span></div></div>' +
-      '<div class="row dact"><button class="btn" data-close>تم</button><button class="btn pri" id="pr">' + icon('print') + 'طباعة إيصال العربون</button></div></div></div>');
-    $('#pr', m.el).onclick = () => { printResv(r); m.close(); };
+      '<div class="row dact"><button class="btn" data-close>تم</button><button class="btn" id="wa">' + icon('wa') + 'تأكيد للعميل بالواتساب</button><button class="btn pri" id="pr">' + icon('print') + 'طباعة إيصال العربون</button></div></div></div>');
+    $('#pr', m.el).onclick = () => { printResv(r); }; $('#wa', m.el).onclick = () => K.waMsg('resv', r);
   }
   function printResv(r) {
     const p = opt().paper === '58' ? '58' : '80', L = (a, b, s) => '<span' + (s ? ' style="font-weight:700"' : '') + '>' + a + '</span><span class="n"' + (s ? ' style="font-weight:700"' : '') + '>' + b + '</span>', hr = '<span style="grid-column:1/-1;border-top:1px dotted #000"></span>';
@@ -113,10 +113,10 @@
         return '<div class="rvc"><div class="rvh"><span><b class="num">' + esc(r.no) + '</b> <span class="tag ' + c + '">' + t + '</span></span><span class="mute small">' + dt(r.at) + '</span></div>' +
           '<div class="rvb"><span><b>' + esc(r.customer_name || 'عميل') + '</b>' + (r.customer_phone ? ' <span class="num mute">' + esc(r.customer_phone) + '</span>' : '') + '<br><span class="small mute">' + (r.items || []).map(i => esc(i.name) + ' × ' + qtyf(i.qty)).join('، ') + '</span>' + (r.note ? '<br><span class="small">' + esc(r.note) + '</span>' : '') + '</span>' +
           '<span class="rvn"><span>القيمة <b class="num">' + money(r.total) + '</b></span><span>العربون <b class="num ok">' + money(r.deposit) + '</b></span><span>الباقي <b class="num">' + money(rest) + '</b></span>' + (r.due_date && r.status === 'open' ? '<span class="small mute">الاستلام <span class="num">' + esc(r.due_date) + '</span></span>' : '') + '</span></div>' +
-          '<div class="row end rva"><button class="btn sm ghost" data-pr="' + r.id + '">' + icon('print') + 'الإيصال</button>' + (r.status === 'open' ? '<button class="btn sm ghost danger" data-cx="' + r.id + '">إلغاء وإرجاع العربون</button>' + (onPickup ? '<button class="btn sm pri" data-pk="' + r.id + '">' + icon('cart') + 'استلام وإكمال الدفع</button>' : '') : '') + '</div></div>';
+          '<div class="row end rva"><button class="btn sm ghost" data-pr="' + r.id + '">' + icon('print') + 'الإيصال</button>' + (r.status === 'open' ? '<button class="btn sm ghost" data-wa="' + r.id + '">' + icon('wa') + 'تذكير بالواتساب</button>' : '') + (r.status === 'open' ? '<button class="btn sm ghost danger" data-cx="' + r.id + '">إلغاء وإرجاع العربون</button>' + (onPickup ? '<button class="btn sm pri" data-pk="' + r.id + '">' + icon('cart') + 'استلام وإكمال الدفع</button>' : '') : '') + '</div></div>';
       }).join('') || '<div class="empty">' + (f === 'open' ? 'ما فيه حجوزات مفتوحة في هذا الفرع' : 'ما فيه حجوزات') + '</div>';
       const by = (a, fn) => $$('[data-' + a + ']', d.el).forEach(b => b.onclick = () => fn(RS().find(r => r.id === b.dataset[a])));
-      by('pr', printResv); by('pk', r => { d.close(); onPickup(r); }); by('cx', r => cancel(r, draw));
+      by('pr', printResv); by('wa', r => K.waMsg('remind', r)); by('pk', r => { d.close(); onPickup(r); }); by('cx', r => cancel(r, draw));
     };
     $('#rq', d.el).oninput = e => { q = e.target.value; draw(); }; $$('#rf button', d.el).forEach(b => b.onclick = () => { f = b.dataset.v; draw(); }); draw();
   };
@@ -151,6 +151,76 @@
     const N = $('#cnote', d.el), sv = $('#nsv', d.el); N.oninput = () => { sv.disabled = N.value.trim() === (cu.note || ''); };
     sv.onclick = async () => { sv.disabled = true; try { await run('set_customer_note', id, N.value); toast('انحفظت الملاحظة'); } catch (e) { sv.disabled = false; } };
     $$('[data-pk]', d.el).forEach(b => b.onclick = () => { d.close(); onPickup(RS().find(r => r.id === b.dataset.pk)); });
+  };
+
+
+  // ---------- رسائل واتساب للعميل بضغطة ----------
+  // تنفتح الرسالة جاهزة في واتساب الموظف. أول رابط فيها يطلع له بطاقة معاينة (موقع الفرع أو صفحة التقييم)
+  const waNum = v => { let d = digits(String(v || '')).replace(/\D/g, ''); if (/^05\d{8}$/.test(d)) d = '966' + d.slice(1); else if (/^5\d{8}$/.test(d)) d = '966' + d; else if (/^00/.test(d)) d = d.slice(2); return /^\d{10,15}$/.test(d) ? d : ''; };
+  const first = n => { const w = String(n || '').trim().split(/\s+/)[0] || ''; return /^\d|^\+/.test(w) ? '' : w; };
+  const sar2 = n => money(n).replace(/\.00$/, '');
+  const company = () => st().settings.company_name ? 'كسوة قماش' : 'كسوة قماش';
+  const brOf = id => st().branches.find(b => b.id === id) || {};
+  const shortBr = id => (brOf(id).name || '').replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim();
+  const itemsTxt = l => (l || []).slice(0, 6).map(i => '▫️ ' + i.name + ' × ' + qtyf(i.qty)).join('\n') + ((l || []).length > 6 ? '\n▫️ و' + ((l.length - 6) === 1 ? 'صنف ثاني' : (l.length - 6) + ' أصناف ثانية') : '');
+  const MSG = {
+    thanks: s => { const b = brOf(s.branch_id), nm = first(s.customer_name); return [
+      'أهلاً' + (nm ? ' ' + nm : '') + ' 🤍',
+      'شكراً لزيارتك ' + company() + ' – ' + shortBr(s.branch_id) + '، سعدنا بخدمتك.',
+      '',
+      '🧾 فاتورتك: ' + s.no,
+      '💳 المبلغ: ' + sar2(s.total) + ' ر.س',
+      b.review_url ? '\nرأيك يهمنا ويساعد غيرك يختار صح، يسعدنا تقييمك بنجوم قوقل ⭐\n' + b.review_url : '',
+      b.maps_url ? '\n📍 موقع الفرع:\n' + b.maps_url : '',
+      '',
+      'نتشرف بزيارتك دايماً 🌿'].join('\n').replace(/\n{3,}/g, '\n\n'); },
+    resv: r => { const b = brOf(r.branch_id), nm = first(r.customer_name); return [
+      'أهلاً' + (nm ? ' ' + nm : '') + ' 🤍',
+      'تم تأكيد حجزك في ' + company() + ' – ' + shortBr(r.branch_id) + ' ✅',
+      '',
+      '🔖 رقم الحجز: ' + r.no,
+      itemsTxt(r.items),
+      '',
+      '💰 العربون المدفوع: ' + sar2(r.deposit) + ' ر.س',
+      '🧾 الباقي عند الاستلام: ' + sar2(r.total - r.deposit) + ' ر.س',
+      r.due_date ? '📅 موعد الاستلام: ' + r.due_date : '',
+      b.maps_url ? '\n📍 موقع الفرع:\n' + b.maps_url : '',
+      '',
+      'ننتظرك 🌿'].filter(x => x !== null).join('\n').replace(/\n{3,}/g, '\n\n'); },
+    remind: r => { const b = brOf(r.branch_id), nm = first(r.customer_name); return [
+      'أهلاً' + (nm ? ' ' + nm : '') + ' 🤍',
+      'نذكّرك إن حجزك رقم ' + r.no + ' في ' + company() + ' – ' + shortBr(r.branch_id) + ' جاهز للاستلام' + (r.due_date ? ' (موعدك ' + r.due_date + ')' : '') + ' ✨',
+      '',
+      itemsTxt(r.items),
+      '',
+      '🧾 الباقي عند الاستلام: ' + sar2(r.total - r.deposit) + ' ر.س',
+      b.maps_url ? '\n📍 موقع الفرع:\n' + b.maps_url : '',
+      '',
+      'نتشرف بزيارتك 🌿'].join('\n').replace(/\n{3,}/g, '\n\n'); },
+  };
+  const TITLE = { thanks: 'رسالة شكر للعميل', resv: 'تأكيد الحجز للعميل', remind: 'تذكير بموعد الاستلام' };
+  K.waMsg = (kind, o) => {
+    const ph = o.customer_phone || '', txt = MSG[kind](o), b = brOf(o.branch_id), miss = kind === 'thanks' ? !b.review_url : !b.maps_url;
+    const d = modal('<div class="row between"><div><h2>' + TITLE[kind] + '</h2><span class="mute small">تنفتح في واتساب جاهزة، وتضغط إرسال</span></div><button class="btn sm ghost" data-close>إغلاق</button></div>' +
+      '<label class="f">جوال العميل<input id="wp" inputmode="tel" dir="ltr" value="' + esc(ph) + '" placeholder="05xxxxxxxx"></label>' +
+      '<div class="wab"><div class="wabb" id="wt"></div></div>' +
+      (miss ? '<p class="small warn" style="margin:0">' + (can('admin') ? 'أضف رابط ' + (kind === 'thanks' ? 'التقييم' : 'موقع الفرع') + ' في قوقل من الإعدادات ← الفروع، عشان يطلع في الرسالة.' : 'رابط ' + (kind === 'thanks' ? 'التقييم' : 'الموقع') + ' للفرع ما انضاف للحين، اطلبه من المالك.') + '</p>' : '') +
+      '<div class="row end"><button class="btn" id="cp">نسخ الرسالة</button><button class="btn pri wa-go" id="go">' + icon('wa') + 'فتح واتساب</button></div>', { noFocus: !!ph });
+    $('#wt', d.el).innerHTML = esc(txt).replace(/(https:\/\/\S+)/g, '<u>$1</u>').replace(/\n/g, '<br>');
+    $('#cp', d.el).onclick = async () => { try { await navigator.clipboard.writeText(txt); toast('انتسخت الرسالة'); } catch (e) { /* */ } };
+    $('#go', d.el).onclick = () => { const n = waNum($('#wp', d.el).value); if (!n) { toast('اكتب رقم جوال العميل صحيح', true); return $('#wp', d.el).focus(); } window.open('https://wa.me/' + n + '?text=' + encodeURIComponent(txt), '_blank'); d.close(); };
+  };
+
+  // ---------- سجل تعديلات الأسعار ----------
+  K.priceLog = async pid => {
+    const d = modal('<div class="row between"><div><h2>سجل تعديلات الأسعار</h2><span class="mute small">كل تغيير في سعر البيع: مين غيّره ومتى</span></div><button class="btn sm ghost" data-close>إغلاق</button></div><div class="filters"><div class="find">' + icon('scan') + '<input id="pq" placeholder="اسم الصنف أو الموظف" autocomplete="off"></div></div><div id="pl" class="pll"><p class="mute">جاري التحميل…</p></div>', { wide: true, noFocus: true });
+    let L = []; try { L = await API.priceLog(); } catch (e) { $('#pl', d.el).innerHTML = '<p class="bad">' + esc(e.userMessage || e.message) + '</p>'; return; }
+    const draw = () => {
+      const q = $('#pq', d.el).value.trim(), R = L.filter(r => (!pid || r.product_id === pid) && (!q || ((prod(r.product_id) || {}).name + ' ' + staffName(r.changed_by)).includes(q)));
+      $('#pl', d.el).innerHTML = R.length ? '<div class="tbl"><table><thead><tr><th>الوقت</th><th>الصنف</th><th>السعر قبل</th><th>السعر بعد</th><th>التغيير</th><th>التكلفة</th><th>بواسطة</th></tr></thead><tbody>' + R.map(r => { const p = prod(r.product_id) || {}, df = r2(+r.new_price - +r.old_price), pc = +r.old_price ? df / +r.old_price * 100 : 0;
+        return '<tr><td class="num small">' + dt(r.at) + '</td><td><b>' + esc(p.name || 'صنف محذوف') + '</b></td><td class="num">' + money(r.old_price) + '</td><td class="num"><b>' + money(r.new_price) + '</b></td><td class="num ' + (df > 0 ? 'ok' : 'bad') + '">' + (df > 0 ? '▲ ' : '▼ ') + money(Math.abs(df)) + ' <small>(' + Math.abs(pc).toFixed(0) + '%)</small></td><td class="num small mute">' + (r.new_cost != null ? money(r.new_cost) : '') + '</td><td>' + esc(r.changed_by ? staffName(r.changed_by) : 'النظام') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty">ما فيه تعديلات أسعار مسجلة' + (L.length ? ' بهذا البحث' : ' من بعد تشغيل السجل') + '</div>';
+    };
+    $('#pq', d.el).oninput = draw; draw();
   };
 
   // ---------- تنبيه طلبات التحويل ----------

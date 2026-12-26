@@ -29,6 +29,26 @@
     return { tot, inv, avg: inv ? tot / inv : 0, wkT, delta: wkT ? (tot - wkT) / wkT * 100 : null, pay, brs, team: [...team.values()].sort((a, b) => b.net - a.net).slice(0, 6), feed: tdy.filter(s => s.kind === 'invoice').sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 9), target, mtd, mpct: target ? Math.min(100, mtd / target * 100) : 0, dleft, dim, openN: brs.filter(x => x.open).length };
   }
 
+
+  // ساعات الذروة: متوسط آخر 4 أسابيع لكل يوم وساعة (بتوقيت الرياض)
+  const DAYS = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'], WD = { Sat: 0, Sun: 1, Mon: 2, Tue: 3, Wed: 4, Thu: 5, Fri: 6 };
+  const fH = new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', weekday: 'short', timeZone: 'Asia/Riyadh' });
+  const hr = h => { const x = h % 24; return x === 0 ? '12ص' : x < 12 ? x + 'ص' : x === 12 ? '12م' : (x - 12) + 'م'; };
+  function peak() {
+    const from = Date.now() - 28 * 864e5, bf = ui.pkB || '', byV = ui.pkM === 'v', G = DAYS.map(() => new Array(24).fill(0));
+    st().sales.forEach(s => { if (s.kind !== 'invoice' || (bf && s.branch_id !== bf)) return; const t = Date.parse(s.at); if (t < from) return; const parts = fH.formatToParts(new Date(t)); const w = WD[parts.find(x => x.type === 'weekday').value], h = +parts.find(x => x.type === 'hour').value; G[w][h] += byV ? +s.total : 1; });
+    const cols = []; for (let h = 0; h < 24; h++) if (G.some(r => r[h])) cols.push(h);
+    if (!cols.length) return '<p class="mute">ما فيه مبيعات كافية في آخر 4 أسابيع</p>';
+    const lo = Math.min(...cols), hi = Math.max(...cols), H = []; for (let h = lo; h <= hi; h++) H.push(h);
+    const mx = Math.max(...G.flat()), top = [];
+    G.forEach((r, w) => H.forEach(h => { if (r[h]) top.push([r[h], w, h]); })); top.sort((a, b) => b[0] - a[0]);
+    const avg = v => v / 4, fmt = v => byV ? big(avg(v)) + ' ر.س' : (avg(v) < 10 ? avg(v).toFixed(1) : Math.round(avg(v))) + ' فاتورة';
+    return '<div class="pkt"><div class="pkg" style="grid-template-columns:64px repeat(' + H.length + ',minmax(26px,1fr))"><span></span>' + H.map(h => '<span class="pkh">' + hr(h) + '</span>').join('') +
+      G.map((r, w) => '<span class="pkd">' + DAYS[w] + '</span>' + H.map(h => { const v = r[h], k = mx ? v / mx : 0; return '<i title="' + DAYS[w] + ' ' + hr(h) + ': ' + (v ? fmt(v) + ' بالمتوسط' : 'ما فيه') + '" style="--k:' + k.toFixed(3) + '"' + (k > .55 ? ' class="hot"' : '') + '></i>'; }).join('')).join('') + '</div></div>' +
+      '<div class="pks"><span class="mute">أزحم الأوقات:</span>' + top.slice(0, 3).map((x, i) => '<span class="tag' + (i ? '' : ' warn') + '">' + DAYS[x[1]] + ' ' + hr(x[2]) + '–' + hr(x[2] + 1) + ' · ' + fmt(x[0]) + '</span>').join('') + '</div>';
+  }
+  const peakCard = () => '<section class="lvp lvpk"><div class="row between wrap" style="gap:10px;margin-bottom:10px"><h3 style="margin:0">ساعات الذروة <small class="mute">متوسط آخر 4 أسابيع</small></h3><div class="row" style="gap:8px"><select id="pkB" style="max-width:200px"><option value="">كل الفروع</option>' + st().branches.filter(b => b.active !== false).map(b => '<option value="' + b.id + '"' + (ui.pkB === b.id ? ' selected' : '') + '>' + esc(b.name) + '</option>').join('') + '</select><div class="seg" id="pkM"><button data-v="n" class="' + (ui.pkM !== 'v' ? 'on' : '') + '">الفواتير</button><button data-v="v" class="' + (ui.pkM === 'v' ? 'on' : '') + '">المبيعات</button></div></div></div>' + peak() + '</section>';
+
   const ring = (pct, size, stroke) => { const r = (size - stroke) / 2, c = 2 * Math.PI * r; return '<svg class="lvr" viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '" aria-hidden="true"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + stroke + '" class="t"/><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + stroke + '" class="v" stroke-dasharray="' + c + '" stroke-dashoffset="' + (c * (1 - pct / 100)) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg>'; };
 
   Views.live = () => {
@@ -45,11 +65,13 @@
         '<div class="lvbm"><span><b class="num">' + x.inv + '</b> فاتورة</span><span>' + (x.last ? 'آخر بيع ' + ago(x.last) : 'ما فيه بيع اليوم') + '</span></div>' +
         '<div class="lvbt"><div class="row between"><span>الشهر <b class="num">' + big(x.mtd) + '</b>' + (x.target ? ' من <b class="num">' + big(x.target) + '</b>' : '') + '</span><b class="num">' + (x.target ? x.pct.toFixed(0) + '%' : '') + '</b></div><div class="lvtb"><i style="width:' + x.pct.toFixed(1) + '%"></i></div>' + (x.target ? '<small>' + (x.mtd >= x.target ? 'تحقق الهدف' : 'يحتاج <b class="num">' + big(x.need) + '</b> يومياً') + '</small>' : '<small class="mute">ما تحدد هدف</small>') + '</div></article>').join('') + '</section>' +
       '<section class="lvc"><div class="lvp"><h3>أعلى البائعين اليوم</h3>' + (D.team.length ? D.team.map((t, i) => { const s = st().staff.find(x => x.id === t.id) || { full_name: staffName(t.id) }; return '<div class="lvt' + (i === 0 ? ' first' : '') + '"><span class="lvn num">' + (i + 1) + '</span>' + K.avatar(s) + '<span class="lvtn"><b>' + esc(K.shortName(s.full_name || '')) + '</b><small>' + esc(branchName(t.br)) + ' · ' + t.n + ' فاتورة</small></span><b class="num">' + big(t.net) + '</b></div>'; }).join('') : '<p class="mute">ما فيه مبيعات باسم بائع اليوم</p>') + '</div>' +
-      '<div class="lvp"><h3>آخر الفواتير</h3>' + (D.feed.length ? D.feed.map(s => '<div class="lvf"><span class="num mute">' + tm(s.at) + '</span><span><b>' + esc(branchName(s.branch_id)) + '</b><small>' + esc(s.salesperson_id ? K.shortName(staffName(s.salesperson_id)) : '') + '</small></span><b class="num">' + money(s.total) + '</b></div>').join('') : '<p class="mute">ما فيه فواتير اليوم للحين</p>') + '</div></section></div>';
+      '<div class="lvp"><h3>آخر الفواتير</h3>' + (D.feed.length ? D.feed.map(s => '<div class="lvf"><span class="num mute">' + tm(s.at) + '</span><span><b>' + esc(branchName(s.branch_id)) + '</b><small>' + esc(s.salesperson_id ? K.shortName(staffName(s.salesperson_id)) : '') + '</small></span><b class="num">' + money(s.total) + '</b></div>').join('') : '<p class="mute">ما فيه فواتير اليوم للحين</p>') + '</div></section>' + (tv ? '' : peakCard()) + '</div>';
   };
   Views.live_bind = m => {
     $$('#lvF').forEach(b => b.onclick = async () => { ui.lvTv = !ui.lvTv; document.body.classList.toggle('lvtv', ui.lvTv); try { if (ui.lvTv && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); else if (!ui.lvTv && document.fullscreenElement) await document.exitFullscreen(); } catch (e) { /* */ } K.render(); });
     [$('#lvT', m), $('#lvT2', m)].forEach(b => { if (b) b.onclick = targets; });
+    const pb = $('#pkB', m); if (pb) pb.onchange = () => { ui.pkB = pb.value; App.keepScroll = true; K.render(); };
+    $$('#pkM button', m).forEach(b => b.onclick = () => { ui.pkM = b.dataset.v; App.keepScroll = true; K.render(); });
   };
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && ui.lvTv) { ui.lvTv = false; document.body.classList.remove('lvtv'); if (App.view === 'live') K.render(); } });
   function targets() {

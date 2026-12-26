@@ -111,7 +111,7 @@
       body = '<div class="lgsw" role="group" aria-label="مصدر الحركة"><button data-lg="" class="' + (ui.stLg ? '' : 'on') + '">حركة الكاشير</button><button data-lg="z" class="' + (ui.stLg === 'z' ? 'on' : '') + '">طلبات زد</button><button data-lg="1" class="' + (ui.stLg === '1' ? 'on' : '') + '">سجل برنامج المخزون القديم</button></div>' + body;
     }
     const TB = [['items', 'الأصناف']].concat(whs.length > 1 ? [['all', 'توزيع الفروع']] : [], writable().length ? [['count', 'الجرد']] : [], [['mv', 'حركة المخزون']]);
-    return K.head('المخزون', '', (adm ? '<button class="btn pri" id="newPr">' + icon('plus') + 'صنف جديد</button><button class="btn" id="stIm">استيراد من إكسل</button>' : '') + exportBtn('المخزون') + '<button class="btn" id="stLb">' + icon('scan') + 'طباعة باركود</button>' + (buyWh().length ? '<button class="btn" id="stBuy">' + icon('purchases') + 'فاتورة شراء</button>' : '')) +
+    return K.head('المخزون', '', (adm ? '<button class="btn pri" id="newPr">' + icon('plus') + 'صنف جديد</button><button class="btn" id="stIm">استيراد من إكسل</button>' : '') + exportBtn('المخزون') + '<button class="btn" id="stLb">' + icon('scan') + 'طباعة باركود</button>' + (API.live && can('admin', 'accountant', 'branch_manager') ? '<button class="btn" id="stPl">' + icon('percent') + 'سجل الأسعار</button>' : '') + (buyWh().length ? '<button class="btn" id="stBuy">' + icon('purchases') + 'فاتورة شراء</button>' : '')) +
       '<div class="stnav"><div class="tabs">' + TB.map(([k, l]) => '<button data-t="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' + prayBtn() + '<span class="sp"></span>' + whSel(whs, tab) + '</div>' + body;
   };
   // طلبات زد: تنخصم تلقائياً من المستودع الرئيسي؛ اللي ما تطابق (أقمشة أو صنف جديد) تظهر هنا للمتابعة
@@ -166,7 +166,7 @@
     const W = $('#stW', m); if (W) W.onchange = () => { if (ui.stTab === 'count') { ui.cnt = { w: W.value, q: {} }; } else ui.stW = W.value; render(); };
     if ((ui.stTab || 'items') === 'items') K.stock.listBind(m);
     $$('[data-pr]', m).forEach(r => r.onclick = () => K.productSheet(prod(r.dataset.pr)));
-    const on = (id, f) => { const b = $(id, m); if (b) b.onclick = f; }; on('#newPr', () => K.stock.edit()); on('#stIm', () => K.stock.importDialog()); on('#stBuy', () => newPurchase()); on('#stLb', () => labelsDialog(st().products.filter(p => p.active && p.barcode && K.inGroup(p) && (!ui.stC || p.category === ui.stC) && (!ui.stQ || hit(p, ui.stQ))).map(p => ({ p, n: 1 }))));
+    const on = (id, f) => { const b = $(id, m); if (b) b.onclick = f; }; on('#newPr', () => K.stock.edit()); on('#stIm', () => K.stock.importDialog()); on('#stBuy', () => newPurchase()); on('#stPl', () => K.priceLog()); on('#stLb', () => labelsDialog(st().products.filter(p => p.active && p.barcode && K.inGroup(p) && (!ui.stC || p.category === ui.stC) && (!ui.stQ || hit(p, ui.stQ))).map(p => ({ p, n: 1 }))));
     if (ui.stTab === 'count') bindCount(m);
   };
   const byCode = v => { const s = digits(v).trim().toLowerCase(); return s && st().products.find(p => (p.barcode || '').toLowerCase() === s || p.sku.toLowerCase() === s) || s && st().products.find(p => (p.alt_barcodes || []).includes(s)); };

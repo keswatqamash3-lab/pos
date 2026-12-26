@@ -266,6 +266,8 @@
     },
     async signOut() { leave(); await sb.auth.signOut({ scope: 'local' }); },
     me: () => meRow,
+    // سجل تعديلات الأسعار (آخر 400)
+    async priceLog() { const r = await sb.from('price_changes').select('*').order('at', { ascending: false }).limit(400); if (r.error) throw fail(r.error); return r.data; },
     // قراءة فقط من القاعدة بدون مزامنة بعدها
     async ask(name, ...args) { const r = await sb.rpc(name, RPC[name](...args)); if (r.error) throw fail(r.error); return r.data; },
     async zidNew(since) { const r = await sb.from('zid_orders').select('code, status, at, created_at, cancelled, lines, unmatched').gt('created_at', since).order('created_at', { ascending: true }).limit(20); if (r.error) throw fail(r.error); return r.data; },
