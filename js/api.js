@@ -284,7 +284,20 @@
     const row = st.sales.find(x => x.id === sale.id) || sale;
     [row, sale].forEach(x => { if (r.env === 'production' && r.qr) { x.qr = r.qr; x.zatca_status = r.status; } x.zatca_error = r.error || null; });
   }
+  // ساعة الجهاز إذا كانت غلط (متقدمة أو متأخرة) الجلسة تنتهي عنده على طول وكل الطلبات ترجع «ليس لديك صلاحية»
+  async function clockCheck() {
+    try {
+      const { data } = await sb.auth.getSession(); const t = data && data.session && data.session.access_token; if (!t) return;
+      const iat = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).iat; if (!iat) return;
+      const skew = Date.now() - iat * 1000; if (Math.abs(skew) < 5 * 60e3) return;
+      const real = new Date(iat * 1000).toLocaleString('ar-SA-u-nu-latn-ca-gregory', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+      const dev = new Date().toLocaleString('ar-SA-u-nu-latn-ca-gregory', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+      await sb.auth.signOut({ scope: 'local' });
+      throw fail('ساعة الجهاز غلط: الجهاز يقول ' + dev + ' والوقت الصحيح ' + real + '. صحّح التاريخ والوقت من إعدادات الجهاز (فعّل «ضبط الوقت تلقائيًا» والمنطقة الرياض) وسجّل دخول من جديد.');
+    } catch (e) { if (e && e.userMessage) throw e; }
+  }
   async function enter(user) {
+    await clockCheck();
     const { data, error } = await sb.from('staff').select('*').eq('id', user.id).maybeSingle();
     if (error) throw fail(error);
     if (!data || !data.active) { await sb.auth.signOut(); throw fail('حسابك غير مفعّل في النظام، راجع المالك'); }
