@@ -78,3 +78,17 @@
 .zteam .ztg{font-style:normal;font-size:11px;font-weight:600;padding:1px 8px;border-radius:99px;margin-inline-start:4px;white-space:nowrap}
 .zteam .tp .ztg{background:#c9a45c;color:#3a2c0d}.zteam .lw .ztg{background:#f7e5df;color:#a9503b}
 .zteam .tp u{background:#c9a45c}.zteam .lw u{background:#c98b79}
+.zcg{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px}
+.zcat{padding:12px 14px 11px;border-radius:12px;background:#f7f8f9;box-shadow:inset 0 0 0 1px #e3e7eb;break-inside:avoid}
+.zcat.prayer{background:#fbf6ea;box-shadow:inset 0 0 0 1px #ead9b4}
+.zct{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.zct b{font-size:13px;font-weight:600;color:#2b3640}
+.zct em{font-style:normal;font-size:12px;font-weight:700;color:#6b7985}
+.zcat.prayer .zct em{color:#9a6f22}
+.zcat strong{display:block;margin:4px 0 7px;font-size:20px;font-weight:700;color:#1f2a33;font-variant-numeric:tabular-nums}
+.zcat strong small{font-size:11.5px;font-weight:500;color:#6b7985}
+.zcb{display:block;height:5px;border-radius:3px;background:#e3e7eb;overflow:hidden}
+.zcb s{display:block;height:100%;border-radius:3px;background:var(--pb,#3d5d76);text-decoration:none}
+.zcat.prayer .zcb s{background:#c09344}
+.zcat.other .zcb s{background:#97a3ad}
+.zcat>span{display:block;margin-top:6px;font-size:11.5px;color:#6b7985}
