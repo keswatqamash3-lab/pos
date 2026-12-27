@@ -71,6 +71,7 @@
     out: '<path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
     star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
+    bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
     tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
     price: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -345,11 +346,32 @@ let g = null;
     if (Views[App.view + '_bind']) Views[App.view + '_bind'](main);
     if (App.keepScroll) { window.scrollTo(0, sy); App.keepScroll = false; }
   }
+  // ================= تنبيهات الإدارة: بطاقة باسم مدير الفرع لين يضغط «فهمت» =================
+  let ntcAt = 0, ntcBusy = false;
+  async function notices(force) {
+    if (!me() || !API.notices || ntcBusy || $('.ntc') || (!force && Date.now() - ntcAt < 300000)) return; ntcAt = Date.now(); ntcBusy = true;
+    let L = []; try { L = await API.notices(); } catch (e) { /* نحاول بعدين */ } ntcBusy = false;
+    if (L.length) showNotice(L, 0);
+  }
+  function showNotice(L, i) {
+    const n = L[i]; if (!n) return; const m = n.manager || (me().role === 'branch_manager' ? me() : null), who = m ? K.shortName(m.full_name) : K.shortName(me().full_name);
+    const w = document.createElement('div'); w.className = 'ntc'; w.setAttribute('role', 'alertdialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', 'ntcT');
+    const dt0 = new Date(n.at || Date.now()).toLocaleDateString('ar-SA-u-nu-latn-ca-gregory', { day: 'numeric', month: 'long' }), bn = branchName((m && m.branch_id) || me().branch_id);
+    w.innerHTML = '<div class="ntcd"><header class="ntch"><div class="ntct"><span class="ntcb" aria-hidden="true">' + icon('bell') + '</span><span>تنبيه من الإدارة</span><time>' + esc(dt0) + '</time></div>' +
+      '<div class="ntcm">' + K.avatar(m || me()) + '<div><small>عزيزنا</small><b>' + esc(who) + '</b><span>' + (m ? 'مدير ' + esc(bn) + '، ولكل فريق الفرع' : esc(bn)) + '</span></div></div></header>' +
+      '<div class="ntcbody"><h2 id="ntcT">' + esc(n.title) + '</h2>' + (n.body ? '<p>' + esc(n.body) + '</p>' : '') +
+      ((n.items || []).length ? '<section class="ntcl"><h3>الأسعار الجديدة</h3>' + n.items.map(x => '<div class="ntcr"><span>' + esc(x.n) + (x.x ? '<em>' + esc(x.x) + '</em>' : '') + '</span><i class="ntcdots" aria-hidden="true"></i><b><i class="num">' + money(x.p).replace(/\.00$/, '') + '</i> ر.س</b></div>').join('') + '</section>' : '') +
+      (n.promo ? '<div class="ntcp"><div class="ntcpb"><b class="num">' + n.promo.pct + '<small>%</small></b><span>خصم</span></div><div class="ntcpt"><b>' + esc(n.promo.t) + '</b><ol>' + (n.promo.s || []).map(x => '<li>' + esc(x) + '</li>').join('') + '</ol></div></div>' : '') +
+      '<button class="ntck" type="button">' + icon('check') + 'فهمت</button><small class="ntcf">كسوة قماش · الإدارة' + (L.length > 1 ? ' · ' + (i + 1) + ' من ' + L.length : '') + '</small></div></div>';
+    document.body.appendChild(w); const b = $('.ntck', w); setTimeout(() => b.focus({ preventScroll: true }), 300);
+    w.addEventListener('keydown', e => { if (e.key === 'Escape') e.stopPropagation(); }, true);
+    b.onclick = async () => { b.disabled = true; try { await API.ackNotice(n.id); } catch (e) { b.disabled = false; return toast('ما انحفظ، تأكد من الإنترنت وجرب مرة ثانية', true); } if (n.promo) { try { localStorage.setItem('kiswa-dchint', String(n.promo.pct)); localStorage.setItem('kiswa-dctour', String(n.promo.pct)); } catch (e) { /* */ } } w.classList.add('out'); setTimeout(() => { w.remove(); if (L[i + 1]) return showNotice(L, i + 1); if (n.promo) { if (App.view === 'pos') { render(); setTimeout(() => K.discTour && K.discTour(), 350); } } }, 260); };
+  }
   async function start() {
     if (!me()) return loginView();
     App.ui = Object.assign(App.ui, { posBranch: null, posQ: '', posCat: '' });
     if (window.K.resetCart) K.resetCart(); trail.length = 0; App.view = null;
-    shell(); go();
+    shell(); go(); setTimeout(() => notices(true), 400);
   }
   // المزامنة: التغيير من أي جهاز يوصل خلال ثواني. لو المستخدم يكتب، ينتظر لين يخلص أو يضغط زر التحديث فوق
   let fresh = false, spinning = false, newVer = null;
@@ -396,7 +418,8 @@ let g = null;
   let lastPoll = Date.now(); setInterval(() => { if (Date.now() - lastPoll < (API.live && API.link().live ? 300000 : 10000)) return; lastPoll = Date.now(); autoRefresh(); }, 2000);
   setInterval(newVersion, 20000); setTimeout(newVersion, 3000);
   API.onRemote = p => autoRefresh(p); API.onLink = paintSync; window.addEventListener('online', () => { paintSync(); autoRefresh(); }); window.addEventListener('offline', paintSync);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { autoRefresh(); newVersion(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { autoRefresh(); newVersion(); notices(); } });
+  setInterval(() => { if (!document.hidden) notices(); }, 300000);
   window.addEventListener('hashchange', () => { if (me() && $('#main')) go(); });
 
   const Views = {};

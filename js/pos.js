@@ -183,7 +183,7 @@
     const tool = (id, ic, t, off, cls) => '<button class="ib ct' + (cls || '') + '" id="' + id + '" title="' + t + '" aria-label="' + t + '"' + (off ? ' disabled' : '') + '>' + icon(ic) + '</button>';
     const top0 = ($('#lines') || {}).scrollTop || 0; $('#cart').innerHTML = '<div class="ch"><button class="btn icon ghost sm" id="hideCart" aria-label="رجوع للأصناف" style="display:none">' + icon('back') + '</button>' + (canSell().length ? '<button class="pick-b spk' + (sp ? ' set' : '') + '" id="spC" title="' + esc(sp ? 'البائع: ' + sp.full_name : 'اختيار البائع') + '">' + (sp ? K.avatar(sp) : icon('staff')) + '<span>' + esc(sp ? K.shortName(sp.full_name) : 'البائع') + '</span></button>' : '') + '<button class="pick-b' + (who ? ' set' : '') + '" id="cuB" title="' + esc(who || 'إضافة عميل') + '">' + icon('mine') + '<span>' + esc(who || 'العميل') + (c.company ? ' <em class="tag">ضريبية</em>' : '') + '</span></button>' + tool('newInv', 'plus', 'فاتورة جديدة') + tool('hold', 'hold', 'تعليق الفاتورة', !t.count) + tool('clr', 'trash', 'إلغاء الفاتورة', !t.count, ' red') + '</div>' +
       K.custStrip(c) + (c.resv ? '<div class="rvbar">' + icon('gift') + '<span>استلام الحجز <b class="num">' + esc(c.resv.no) + '</b>، العربون المدفوع <b class="num">' + money(c.resv.deposit) + '</b> ر.س ينخصم من الفاتورة</span><button class="btn sm ghost" id="rvX">إلغاء الاستلام</button></div>' : '') + '<div class="lines" id="lines">' + (c.items.length ? c.items.map(lineHtml).join('') : '<div class="empty blank">' + icon('scan') + '<b>الفاتورة فاضية</b><span>امسح الباركود أو اختر صنف من القائمة</span></div>') + '</div><div id="mates"></div>' +
-      '<div class="sum"><div class="sx"><button class="mini' + (t.disc ? ' set' : '') + '" id="dcB"' + (t.count ? '' : ' disabled') + '>' + icon('percent') + 'خصم</button>' + (c.resv || !API.live ? '' : '<button class="mini" id="rsB" title="حجز الأصناف للعميل بعربون"' + (t.count && sh ? '' : ' disabled') + '>' + icon('gift') + 'حجز</button>') + '<button class="mini' + (c.gift ? ' set' : '') + '" id="gfB"' + (c.gift ? ' title="' + esc([c.gift.to, c.gift.msg].filter(Boolean).join(' · ')) + '"' : '') + '>' + icon('gift') + 'هدية</button><button class="mini' + (c.note ? ' set' : '') + '" id="ntB"' + (c.note ? ' title="' + esc(c.note) + '"' : '') + '>' + icon('note') + 'ملاحظة</button><div class="tot">' + sumRows(t) + '</div></div>' +
+      '<div class="sum"><div class="sx"><button class="mini' + (t.disc ? ' set' : '') + (dcHint() && t.count && !t.disc ? ' dchint' : '') + '" id="dcB"' + (t.count ? '' : ' disabled') + '>' + icon('percent') + 'خصم' + (dcHint() && t.count && !t.disc ? '<i class="dctip">خصم ' + dcHint() + '% من هنا</i>' : '') + '</button>' + (c.resv || !API.live ? '' : '<button class="mini" id="rsB" title="حجز الأصناف للعميل بعربون"' + (t.count && sh ? '' : ' disabled') + '>' + icon('gift') + 'حجز</button>') + '<button class="mini' + (c.gift ? ' set' : '') + '" id="gfB"' + (c.gift ? ' title="' + esc([c.gift.to, c.gift.msg].filter(Boolean).join(' · ')) + '"' : '') + '>' + icon('gift') + 'هدية</button><button class="mini' + (c.note ? ' set' : '') + '" id="ntB"' + (c.note ? ' title="' + esc(c.note) + '"' : '') + '>' + icon('note') + 'ملاحظة</button><div class="tot">' + sumRows(t) + '</div></div>' +
       '<div class="payrow"><button class="qtb" id="qtB" title="عرض سعر للعميل بالأصناف الحالية">' + icon('quote') + '<span>عرض سعر</span></button><button class="paybtn" id="pay"' + (t.count && sh ? '' : ' disabled') + '><span>' + (sh ? 'الدفع' + (t.count ? ' <small>' + (t.count === 1 ? 'صنف واحد' : t.count === 2 ? 'صنفين' : '<i class="num">' + t.count + '</i> ' + (t.count < 11 ? 'أصناف' : 'صنف')) + '</small>' : '') : 'افتح الكاشير أولاً') + '</span><span class="num">' + money(t.total) + '</span></button></div></div>';
     $('#showCart').innerHTML = '<span>الفاتورة ' + (t.count ? '(' + t.count + ')' : '') + '</span><span class="num">' + money(t.total) + '</span>';
     $('#lines').scrollTop = top0; drawMates(); bindQty(); dockInfo(); if (shown !== t.total) { shown = t.total; pop($('#pay .num')); pop($('#showCart .num')); } flash = null;
@@ -242,11 +242,41 @@
       Object.assign(i, { qty: q, discount: x, pct, price: pr === r2(p.price) ? null : pr }); d.close(); changed();
     };
   }
+  // ---------- جولة «كيف أسوي الخصم»: تظهر بعد «فهمت» في تنبيه الإدارة ----------
+  function discTour() {
+    let pct = ''; try { pct = localStorage.getItem('kiswa-dctour') || ''; } catch (e) { return; } if (!pct || $('.tour') || $('.ntc') || $('.modal')) return;
+    const S = [
+      ['#pg', 'الخطوة 1 من 3', 'أضف أصناف العميل للفاتورة', 'اختر الأصناف من هنا أو امسح الباركود، مثل أي بيع عادي.'],
+      ['#dcB', 'الخطوة 2 من 3', 'اضغط زر «خصم»', 'الزر تحت الفاتورة، جنب «هدية» و«ملاحظة». بيتلوّن ذهبي عشان تلقاه بسهولة.'],
+      ['#dcB', 'الخطوة 3 من 3', 'اختر ' + pct + '% وبعدها اضغط دفع', '<span class="tchips">' + [5, 10, 15, 20].map(x => '<i' + (String(x) === pct ? ' class="on"' : '') + '>' + x + '%</i>').join('') + '</span>بيطلع لك مربع فيه النسب، اضغط ' + pct + '% والخصم ينطبق على الفاتورة كلها.'],
+    ];
+    const t = document.createElement('div'); t.className = 'tour'; t.innerHTML = '<i class="tspot"></i><div class="tbox" role="dialog" aria-live="polite"></div>'; document.body.appendChild(t);
+    const end = () => { try { localStorage.removeItem('kiswa-dctour'); } catch (e) { /* */ } t.remove(); window.removeEventListener('resize', place); };
+    let k = 0;
+    function place() {
+      const el = $(S[k][0]); const sp = $('.tspot', t), bx = $('.tbox', t); if (!el) return end(); const r = el.getBoundingClientRect(), pad = 8;
+      Object.assign(sp.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
+      const bw = Math.min(340, innerWidth - 24), below = r.bottom + 230 < innerHeight, big = r.height > innerHeight * 0.5;
+      let top = big ? r.top + 40 : below ? r.bottom + 16 : r.top - 16 - bx.offsetHeight; let left = Math.min(Math.max(12, r.left + r.width / 2 - bw / 2), innerWidth - bw - 12);
+      Object.assign(bx.style, { width: bw + 'px', top: Math.max(12, top) + 'px', left: left + 'px' });
+    }
+    function step() {
+      const [, n, h, p] = S[k];
+      $('.tbox', t).innerHTML = '<small>' + n + '</small><b>' + h + '</b><p>' + p + '</p><div class="tnav"><button class="tskip">تخطّي</button><button class="tnext">' + (k === S.length - 1 ? 'تمام، فهمت' : 'التالي') + '</button></div>';
+      $('.tskip', t).onclick = end; $('.tnext', t).onclick = () => { k++; k < S.length ? step() : end(); };
+      place(); setTimeout(place, 30);
+    }
+    window.addEventListener('resize', place); step();
+  }
+  K.discTour = discTour;
+  // تلميح مكان زر الخصم بعد تنبيه الإدارة، يختفي أول ما يستخدمه الكاشير
+  const dcHint = () => { try { return localStorage.getItem('kiswa-dchint') || ''; } catch (e) { return ''; } };
   function discountDialog() {
+    const hp = dcHint(); try { localStorage.removeItem('kiswa-dchint'); } catch (e) { /* */ }
     const c = getCart(), t = totals(), lim = limit();
     const d = modal('<h2>خصم على كامل الفاتورة</h2><p class="mute" style="margin:0">قيمة الفاتورة قبل الخصم <b class="num">' + money(t.gross) + '</b> ر.س. يتوزع الخصم على الأصناف.' + (lim < 100 ? ' أقصى خصم لك ' + lim + '%.' : '') + '</p><div class="chips">' + [5, 10, 15, 20, 25, 30].filter(x => x <= lim).map(x => '<button class="chip" data-pc="' + x + '">' + x + '%</button>').join('') + '</div><label class="f">أو اكتب مبلغ الخصم (ر.س)<input id="dv" inputmode="decimal" dir="ltr" placeholder="0.00"></label><div class="row between"><button class="btn danger" id="rm">إزالة الخصم</button><div class="row"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">تطبيق المبلغ</button></div></div>');
     const pctAll = x => { c.items.forEach(i => { i.pct = x; i.discount = floor2(gross(i) * x / 100); }); d.close(); changed(); };
-    $$('[data-pc]', d.el).forEach(b => b.onclick = () => pctAll(+b.dataset.pc)); $('#rm', d.el).onclick = () => pctAll(0);
+    $$('[data-pc]', d.el).forEach(b => b.onclick = () => pctAll(+b.dataset.pc)); $('#rm', d.el).onclick = () => pctAll(0); if (hp) { const hc = $('[data-pc="' + hp + '"]', d.el); if (hc) { hc.classList.add('pchint'); hc.insertAdjacentHTML('beforeend', '<i class="dctip">اضغط هنا</i>'); } }
     $('#ok', d.el).onclick = () => {
       const a = r2(num($('#dv', d.el).value)); if (!(a > 0)) return toast('اكتب مبلغ الخصم', true); if (a > r2(t.gross * lim / 100)) return toast('الخصم يتجاوز الحد المسموح لك (' + money(t.gross * lim / 100) + ')', true);
       c.items.forEach(i => { i.pct = 0; i.discount = floor2(gross(i) * a / t.gross); }); let left = Math.round((a - c.items.reduce((s, i) => s + i.discount, 0)) * 100);
@@ -651,6 +681,7 @@
   }
   Views.pos_bind = () => {
     if (K.morning) setTimeout(() => { if (!getCart().items.length) K.morning(); }, 900);
+    setTimeout(discTour, 700);
     const q = $('#posQ'); bindGrid(); $('#qX').onclick = () => { ui.posQ = q.value = ''; drawGrid(true); q.focus(); }; drawGrid(); drawCart(); const wide = window.matchMedia('(min-width:821px) and (pointer:fine)').matches; if (wide) q.focus();
     q.oninput = () => { ui.posQ = q.value; drawGrid(); }; const mic = $('#qMic'); if (mic) mic.onclick = () => listen(q, mic);
     q.onkeydown = e => { if (e.key !== 'Enter' || !q.value.trim()) return; e.preventDefault(); if (scan(q.value)) return; const c = $$('#pg [data-p]'); if (c.length === 1) { const one = c[0]; one.click(); q.value = ''; ui.posQ = ''; drawGrid(); } else if (!c.length) { beep(false); toast('ما فيه صنف بهذا الباركود: ' + q.value.trim() + (can('admin') ? '. تقدر تضيفه من الزر تحت' : ''), true); q.select(); } };

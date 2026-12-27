@@ -29,7 +29,7 @@
   // ================= ملخص الصباح: أول فتحة باليوم للمالك ومدير الفرع =================
   function morning(force) {
     if (!can('admin', 'branch_manager') || (window.KISWA_NO_MORNING && !force)) return; const t = today(), key = 'kiswa-morning:' + me().id;
-    if (!force) { try { if (localStorage.getItem(key) === t) return; } catch (e) { return; } if ($('.modal')) return; }
+    if (!force) { try { if (localStorage.getItem(key) === t) return; } catch (e) { return; } if ($('.modal') || $('.ntc')) return; }
     try { localStorage.setItem(key, t); } catch (e) { /* */ }
     const dayOf = n => { const d = new Date(); d.setDate(d.getDate() - n); return localDay(d); }, y = dayOf(1), y2 = dayOf(2);
     const on = d => st().sales.filter(s => seesBranch(s.branch_id) && localDay(s.at) === d), L = on(y), net = netSales(L), prev = netSales(on(y2)), inv = L.filter(s => s.kind === 'invoice');

@@ -33,6 +33,8 @@
     async init() { DemoEngine.load(); },
     state: () => DemoEngine.state(),
     users: () => DemoEngine.state().staff.filter(s => s.active),
+    async notices() { const me = DemoEngine.user(); if (!me || !['branch_manager', 'cashier'].includes(me.role) || window.KISWA_NO_NOTICE || localStorage.getItem('demo-ack')) return []; const m = DemoEngine.state().staff.find(x => x.role === 'branch_manager' && x.branch_id === me.branch_id); return [{ id: 'demo', title: 'تم تحديث أسعار أطقم الصلاة والسجاد', body: 'نرجو الانتباه للأسعار الجديدة عند البيع، وتأكيدها مع العميل قبل إصدار الفاتورة.', items: [{ n: 'سجاد كسوة قماش (الثريا، السعف، المحراب، الورود)', p: 235 }, { n: 'طقم 3 شراشف مربعة مع سجاد', p: 799 }, { n: 'طقم شرشف مربع مع سجادة', p: 319 }, { n: 'طقم 3 شراشف مفصّلة مع سجاد', p: 899 }, { n: 'طقم شرشف مفصّل مع سجادة', p: 369 }, { n: 'جلباب الصلاة مفصّل', p: 219 }, { n: 'جلال الصلاة مربع', p: 186 }], promo: { pct: 15, t: 'خصم 15% لعملائكم على أطقم الصلاة والسجاد', s: ['أضف الأصناف للفاتورة', 'اضغط زر «خصم» تحت الفاتورة', 'اختر 15% واضغط دفع'] }, manager: m || null }]; },
+    async ackNotice() { localStorage.setItem('demo-ack', '1'); },
     async signIn(id) { return DemoEngine.setUser(id); },
     async signOut() { DemoEngine.setUser(null); },
     me: () => DemoEngine.user(),
@@ -308,6 +310,9 @@
     me: () => meRow,
     // المساعد الذكي
     aiAsk: (q, history) => fn('ask', { question: q, history }, 'assistant'),
+    // تنبيهات الإدارة: اللي ما ضغط عليها «فهمت»
+    async notices() { const r = await sb.rpc('my_notices'); if (r.error) throw fail(r.error); return r.data || []; },
+    async ackNotice(id) { const r = await sb.rpc('ack_notice', { p_id: id }); if (r.error) throw fail(r.error); },
     aiWarm: () => { if (live) fetch(cfg.supabaseUrl + '/functions/v1/assistant', { method: 'GET', headers: { apikey: cfg.supabaseKey } }).catch(() => 0); },
     // نفس السؤال لكن بالبث: الجواب يوصل وهو ينكتب
     aiStream: async (q, history, on) => {
