@@ -268,13 +268,14 @@
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-lang-pick]') && window.KISWA_LANG) window.KISWA_LANG.pick(); });
   document.addEventListener('click', async e => { if (!(e.target.closest && e.target.closest('.inst'))) return; if (!askInstall) return installHelp(); const p = askInstall; askInstall = null; p.prompt(); await p.userChoice; });
   const LASTM = 'kiswa-pos-last-email', lastMail = v => { try { if (v) localStorage.setItem(LASTM, v); return localStorage.getItem(LASTM) || ''; } catch (e) { return ''; } };
+  let bootErr = '';
   function loginView() {
     const root = $('#root');
 document.body.className = ''; const art = '<div class="art"><span class="wordmark" role="img" aria-label="كسوة قماش"></span></div>';
     if (API.live) {
-      root.innerHTML = '<div class="login">' + art + '<div class="pick"><h1>تسجيل الدخول</h1><form id="lf" class="stack" style="max-width:380px"><label class="f">الإيميل<input id="le" type="email" dir="ltr" autocomplete="username" placeholder="name@gmail.com" required value="' + esc(lastMail()) + '"></label><label class="f">كلمة المرور<span class="pwf"><input id="lp" type="password" dir="ltr" autocomplete="current-password" required>' + EYE() + '</span></label><button class="btn pri" id="lb">دخول</button></form>' + instBtn() + '<div class="row small"><button class="btn sm ghost" id="own" style="padding-inline:0">تفعيل حساب المالك</button><a href="?demo">تجربة ببيانات وهمية</a></div><p class="mute small">نسيت كلمة المرور؟ المالك يعطيك كلمة جديدة من شاشة الموظفين.</p></div></div>';
+      root.innerHTML = '<div class="login">' + art + '<div class="pick"><h1>تسجيل الدخول</h1><form id="lf" class="stack" style="max-width:380px"><label class="f">الإيميل<input id="le" type="email" dir="ltr" autocomplete="username" placeholder="name@gmail.com" required value="' + esc(lastMail()) + '"></label><label class="f">كلمة المرور<span class="pwf"><input id="lp" type="password" dir="ltr" autocomplete="current-password" required>' + EYE() + '</span></label><div id="lerr" class="lerr" role="alert"' + (bootErr ? '' : ' hidden') + '>' + esc(bootErr) + '</div><button class="btn pri" id="lb">دخول</button></form>' + instBtn() + '<div class="row small"><button class="btn sm ghost" id="own" style="padding-inline:0">تفعيل حساب المالك</button><a href="?demo">تجربة ببيانات وهمية</a></div><p class="mute small">نسيت كلمة المرور؟ المالك يعطيك كلمة جديدة من شاشة الموظفين.</p></div></div>';
       if ($('#le').value) $('#lp').focus();
-      $('#lf').onsubmit = async e => { e.preventDefault(); const b = $('#lb'); b.disabled = true; b.textContent = 'جاري الدخول…'; try { await API.signIn($('#le').value.trim(), $('#lp').value); lastMail($('#le').value.trim()); start(); } catch (x) { toast(x.message, true); b.disabled = false; b.textContent = 'دخول'; } };
+      $('#lf').onsubmit = async e => { e.preventDefault(); const b = $('#lb'); b.disabled = true; b.textContent = 'جاري الدخول…'; try { await API.signIn($('#le').value.trim(), $('#lp').value); lastMail($('#le').value.trim()); start(); } catch (x) { const le = $('#lerr'); if (le) { le.textContent = x.message; le.hidden = false; } else toast(x.message, true); b.disabled = false; b.textContent = 'دخول'; } };
       $('#own').onclick = ownerDialog;
       return;
     }
@@ -429,7 +430,7 @@ let g = null;
 
   document.addEventListener('DOMContentLoaded', async () => {
     API.onSignedOut = () => { $$('.modal').forEach(m => m.remove()); loginView(); };
-    try { await API.init(); } catch (e) { toast('تعذر الاتصال: ' + e.message, true); }
+    try { await API.init(); } catch (e) { bootErr = /ساعة الجهاز/.test(e.message) ? e.message : 'تعذر الاتصال: ' + e.message; }
     start();
   });
 })();

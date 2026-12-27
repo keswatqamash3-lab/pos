@@ -285,20 +285,21 @@
     [row, sale].forEach(x => { if (r.env === 'production' && r.qr) { x.qr = r.qr; x.zatca_status = r.status; } x.zatca_error = r.error || null; });
   }
   // ساعة الجهاز إذا كانت غلط (متقدمة أو متأخرة) الجلسة تنتهي عنده على طول وكل الطلبات ترجع «ليس لديك صلاحية»
+  // يقارن ساعة الجهاز بساعة السيرفر نفسه (مو بوقت إصدار الجلسة: الجلسة المحفوظة ممكن عمرها ساعة وهذا كان يطلع خطأ كاذب)
   async function clockCheck() {
     try {
-      const { data } = await sb.auth.getSession(); const t = data && data.session && data.session.access_token; if (!t) return;
-      const iat = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).iat; if (!iat) return;
-      const skew = Date.now() - iat * 1000; if (Math.abs(skew) < 5 * 60e3) return;
-      const real = new Date(iat * 1000).toLocaleString('ar-SA-u-nu-latn-ca-gregory', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
-      const dev = new Date().toLocaleString('ar-SA-u-nu-latn-ca-gregory', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+      const t0 = Date.now(); const r = await sb.rpc('server_now'); const t1 = Date.now();
+      if (r.error || !r.data) return;                      // ما قدرنا نسأل السيرفر: لا نوقف الدخول
+      if (t1 - t0 > 20e3) return;                          // الشبكة بطيئة جدًا: القياس غير دقيق
+      const srv = new Date(r.data).getTime(); if (!isFinite(srv)) return;
+      const skew = (t0 + t1) / 2 - srv; if (Math.abs(skew) < 5 * 60e3) return;
+      const f = ms => new Date(ms).toLocaleString('ar-SA-u-nu-latn-ca-gregory', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
       await sb.auth.signOut({ scope: 'local' });
-      throw fail('ساعة الجهاز غلط: الجهاز يقول ' + dev + ' والوقت الصحيح ' + real + '. صحّح التاريخ والوقت من إعدادات الجهاز (فعّل «ضبط الوقت تلقائيًا» والمنطقة الرياض) وسجّل دخول من جديد.');
+      throw fail('ساعة الجهاز غلط: الجهاز يقول ' + f(t1) + ' والوقت الصحيح ' + f(srv) + '. صحّح التاريخ والوقت من إعدادات الجهاز (فعّل «ضبط الوقت تلقائيًا» والمنطقة الزمنية الرياض) ثم سجّل دخول من جديد.');
     } catch (e) { if (e && e.userMessage) throw e; }
   }
   async function enter(user) {
-    await clockCheck();
-    const { data, error } = await sb.from('staff').select('*').eq('id', user.id).maybeSingle();
+    const [, { data, error }] = await Promise.all([clockCheck(), sb.from('staff').select('*').eq('id', user.id).maybeSingle()]);
     if (error) throw fail(error);
     if (!data || !data.active) { await sb.auth.signOut(); throw fail('حسابك غير مفعّل في النظام، راجع المالك'); }
     meRow = data; lazy = {}; await loadAll(); listen(); return meRow;
