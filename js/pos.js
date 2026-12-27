@@ -680,7 +680,7 @@
   function scan(v) {
     tap = null;
     const s = digits(v).trim(); const p = st().products.find(x => here(x) && (x.barcode === s || x.sku.toLowerCase() === s.toLowerCase())) || st().products.find(x => here(x) && (x.alt_barcodes || []).includes(s)); if (p) { ui.posQ = ''; $('#posQ').value = ''; drawGrid(); add(p, 1); return true; }
-    const sale = st().sales.find(x => x.no === s.toUpperCase()); if (sale) { ui.posQ = ''; $('#posQ').value = ''; drawGrid(); K.openSale(sale.id); return true; } return false;
+    const sale = st().sales.find(x => x.no === K.normNo(s)); if (sale) { ui.posQ = ''; $('#posQ').value = ''; drawGrid(); K.openSale(sale.id); return true; } return false;
   }
   Views.pos_bind = () => {
     if (K.morning) setTimeout(() => { if (!getCart().items.length) K.morning(); }, 900);

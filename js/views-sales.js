@@ -148,7 +148,7 @@
     const bs = $('#invB', m); if (bs) bs.onchange = () => { ui.invB = bs.value; render(); };
     $$('[data-sale]', m).forEach(r => { r.onclick = () => openSale(r.dataset.sale); r.onkeydown = e => { if (e.key === 'Enter' && e.target === r) openSale(r.dataset.sale); }; });
   };
-  async function findSale(no) { return st().sales.find(x => x.no === no) || (API.findSale ? await API.findSale(no) : null); }
+  async function findSale(no) { no = K.normNo(no); return st().sales.find(x => x.no === no) || (API.findSale ? await API.findSale(no) : null); }
   function openSale(id, ret) {
     const s = st().sales.find(x => x.id === id);
     const canRet = s.kind === 'invoice' && s.status !== 'returned' && can('admin', 'branch_manager', 'cashier');
