@@ -1,14 +1,112 @@
-// شريط التحفيز في الكاشير: رسائل لمدير الفرع عن فرعه وموظفيه (اللي اشتغلوا فيه آخر 3 أيام)
-// كل رسالة عن شخص واحد تقريباً دقيقة وربع، يطلع 4 دقايق ثم يختفي 10 إلى 15 دقيقة. بدون مبالغ.
+// شريط التحفيز في الكاشير: كلام من صاحب المحل لمدير الفرع (لهجة قصيمية) عن فرعه وموظفيه
+// الموظفين = اللي باعوا في نفس الفرع آخر 3 أيام. كل رسالة تمر مرة وحدة، فراغ، ثم رسالة ثانية بكلام مختلف.
+// يطلع 4 دقايق ثم يختفي 10 إلى 15 دقيقة. بدون مبالغ.
 (function () {
   'use strict';
   const { $, esc, st, me, App, localDay, icon } = K;
-  const SHOW = 4 * 60e3, EACH = 75e3, GAP = () => (10 + Math.random() * 5) * 60e3, SPEED = 32;
+  const SHOW = 4 * 60e3, GAP = () => (10 + Math.random() * 5) * 60e3, SPEED = 34, PAUSE = 3500;
   const P = { bid: '', at: 0, busy: false, data: null };
-  const C = { list: [], i: 0, phase: 'off', until: 0, next: 0, bid: '' };
+  const C = { phase: 'off', until: 0, bid: '', q: [], run: 0, recent: [] };
+
+  // ===== الكلام: كل موقف له عبارات كثيرة بنفس المعنى، ويتغير كل مرة =====
+  const W = {
+    first: [
+      'يا {m} يالذيب، ما شاء الله تبارك الله، فرعك اليوم الأول على الفروع كلها. عز الله إنكم كفو',
+      'يا {m}، ما شاء الله عليكم، فرعكم متصدّر اليوم. شدّوا حيلكم ولا تفكّون الصدارة',
+      'يا {m} يا بعد حيي، اليوم فرعك فوق الكل. الله يعطيكم العافية، كمّلوا على ذا',
+      'يا {m}، الأول اليوم أنتم والحمد لله. أبيكم تقفلون اليوم وأنتم فوق',
+      'يا {m}، تبارك الرحمن، فرعك سابق الفروع اليوم. قل للشباب إني فخور فيهم',
+      'يا {m}، الصدارة لكم لين الحين. لا ترخّون، باقي اليوم طويل',
+      'يا {m} يا كفو، فرعك اليوم هو اللي شايل الراية. الله يزيدكم من فضله'
+    ],
+    second: [
+      'يا {m}، فرعك الثاني اليوم والأول ما هو بعيد. زبون ولا ثنين وتصيرون الأول',
+      'يا {m}، قربتوا من الصدارة، شدّ على الشباب شوي وتسبقون',
+      'يا {m}، أنتم الثاني الحين، وأبي أشوفكم الأول قبل نهاية اليوم',
+      'يا {m}، الفرق بينكم وبين الأول بسيط، فاتورة زينة وتقلبونها',
+      'يا {m}، ما بقي لكم إلا خطوة، حرّك الشباب على الزباين وخذوا الصدارة',
+      'يا {m}، الثاني زين بس الأول أزين. أبيكم تلحقون'
+    ],
+    behind: [
+      'يا {m}، ترى فرعك يقدر يتقدم اليوم. وزّع الشباب على الزباين ولا تخلّ أحد ينتظر',
+      'يا {m}، الفروع الثانية سابقة شوي، وأنا أدري إنكم تقدرون تلحقون',
+      'يا {m}، أبي فرعك يرجع ينافس اليوم. كل زبون يدخل عاملوه كأنه أهم زبون',
+      'يا {m}، لا يهمك الترتيب الحين، اليوم لين آخره. شدّوا حيلكم',
+      'يا {m}، فزعة يالربع، أبي فرعكم فوق قبل نهاية اليوم',
+      'يا {m}، اجمع الشباب دقيقة وقل لهم أبي أشوف فرعهم فوق اليوم'
+    ],
+    start: [
+      'يا {m}، بسم الله توكلنا على الله. أبي أول فاتورة اليوم تطلع من عندكم',
+      'يا {m}، الله يجعله يوم رزق وبركة. افتحوها بفاتورة زينة',
+      'يا {m}، اليوم بدايته بأيديكم، أول زبون يدخل لا يطلع إلا وهو مبسوط',
+      'يا {m}، الله يرزقكم من واسع فضله، أبي فرعكم أول فرع يبيع اليوم',
+      'يا {m}، شدّ حيلك أنت والشباب، اليوم يومكم إن شاء الله'
+    ],
+    mgrTop: [
+      'يا {m} يا بعد حيي، ما شاء الله عليك أنت الأول بفرعك اليوم. خلّ الشباب يلحقونك',
+      'يا {m}، ما شاء الله، أنت شايل الفرع اليوم. علّم الشباب سرّك',
+      'يا {m}، كفو والله، بيعك اليوم فوق الكل بفرعك',
+      'يا {m}، أنت القدوة اليوم ما شاء الله، والشباب يبيلهم يمشون وراك'
+    ],
+    top: [
+      'يا {m}، {x} اليوم الأول بفرعك ما شاء الله. شكّره قدّام الربع، الكلمة الزينة تفرق',
+      'يا {m}، سلّم لي على {x}، ما شاء الله عليه اليوم شايل البيع',
+      'يا {m}، {x} متصدّر فرعك اليوم، قل له إني شاكره وأبيه يكمّل',
+      'يا {m}، ما شاء الله على {x}، اليوم ما خلّى زبون يطلع فاضي',
+      'يا {m}، {x} مبيّض الوجه اليوم، الله يعطيه العافية',
+      'يا {m}، خلّ الشباب يتعلمون من {x}، اليوم هو الأول عندكم',
+      'يا {m}، {x} اليوم ذيب ما شاء الله، لا تنسى تشكره'
+    ],
+    close: [
+      'يا {m}، قل لـ{x} يمسك الزبون الجاي، تراه قريب يلحق {t}',
+      'يا {m}، {x} على كعب {t}، فاتورة وحدة ويسبقه',
+      'يا {m}، المنافسة حامية بين {x} و{t} اليوم، شجّعهم',
+      'يا {m}، {x} قريب من الأول، قل له لا يرخّي',
+      'يا {m}، قل لـ{x}: باقي لك شوي وتصير الأول بالفرع'
+    ],
+    far: [
+      'يا {m}، قل لـ{x} يشدّ حيله شوي، يقدر يرفع بيعه اليوم',
+      'يا {m}، {x} بدأ زين، أبيه يكمّل ويرفع بيعه',
+      'يا {m}، خلّ {x} يعرض على الزبون أكثر من خيار، يرفع بيعه',
+      'يا {m}، {x} يقدر أكثر من كذا، شجّعه بكلمة'
+    ],
+    zero: [
+      'يا {m}، {x} لين الحين ما طلّع ولا فاتورة. قل له يقوم يستقبل الزبون الجاي بنفسه',
+      'يا {m}، خلّ {x} يمسك الزبون الجاي من أوله لآخره',
+      'يا {m}، {x} للحين ما بدأ، أعطه الزبون الجاي وشجّعه',
+      'يا {m}، قل لـ{x}: أبي أشوف اسمك على فاتورة قريب',
+      'يا {m}، {x} يبيله دفّة، خلّه يرحّب بالزبون الجاي ويعرض عليه الجديد',
+      'يا {m}، لا تخلّ {x} واقف، الزبون الجاي له'
+    ],
+    yday: [
+      'يا {m}، {x} أمس كان الأول بفرعك. قل له أبيه اليوم بنفس الحماس',
+      'يا {m}، أمس {x} كفّى ووفّى، أبيه اليوم يعيدها',
+      'يا {m}، سلّم على {x}، أمس كان نجم الفرع',
+      'يا {m}، {x} كان الأول أمس، خلّه يحافظ على مكانه اليوم'
+    ],
+    tip: [
+      'يا {m}، قل للربع يعرضون السجادة مع الطقم، ترى واجد من الزباين ياخذونها سوا',
+      'يا {m}، خلّ الربع يسألون الزبون وش المناسبة، الهدية تحلى ببوكس وكرت إهداء',
+      'يا {m}، لا تخلّون زبون يطلع إلا وقد شاف الجديد',
+      'يا {m}، أبي كل واحد من الربع يرحّب بالزبون من أول ما يدخل، الوجه البشوش نص البيع',
+      'يا {m}، الله يعطيكم العافية على تعبكم، وأبي اليوم يكون أحسن من أمس',
+      'يا {m}، الزبون اللي يطلع مبسوط يرجع ويجيب معه غيره',
+      'يا {m}، اعرضوا على الزبون لونين ثلاثة، يسهل عليه ويشتري',
+      'يا {m}، خلّ الفرع مرتب والبضاعة قدّام العين، الترتيب يبيع',
+      'يا {m}، اللي يسأل عن السعر بس، لا تخلونه يطلع قبل ما يمسك القطعة بيده',
+      'يا {m}، الكبار بالسن قدّروهم وخدموهم، دعوتهم تسوى الدنيا'
+    ]
+  };
 
   const nm = n => String(n || '').trim().split(/\s+/).slice(0, 3).join(' ');
   const shuffle = l => l.slice().sort(() => Math.random() - 0.5);
+  // عبارة من الموقف ما انقالت قريب
+  function say(k, m, x, t) {
+    const fresh = W[k].filter(s => !C.recent.includes(s)), l = fresh.length ? fresh : W[k], s = l[Math.floor(Math.random() * l.length)];
+    C.recent.push(s); if (C.recent.length > 30) C.recent.shift();
+    const b = v => '<b>' + esc(nm(v)) + '</b>';
+    return s.replace('{m}', b(m)).replace(/\{x\}/g, b(x || '')).replace(/\{t\}/g, b(t || ''));
+  }
 
   // نسخة التجربة: نفس الحساب من فواتيرها
   function demoPulse(bid) {
@@ -25,29 +123,34 @@
     return P.data;
   }
 
-  function messages(p) {
-    const mg = nm(p.manager) || 'مدير الفرع', ya = 'يا <b>' + esc(mg) + '</b>، ', b = x => '<b>' + esc(nm(x)) + '</b>', out = [];
-    const S = (p.sellers || []).filter(s => s.name), team = S.filter(s => s.role !== 'branch_manager'), sold = S.filter(s => +s.today > 0);
-    const mine = +p.mine || 0, r = +p.rank || 0, nb = +p.branches || 0;
-    if (mine > 0 && r === 1) out.push('يا <b>' + esc(mg) + '</b> يالذيب، ما شاء الله تبارك الله، فرعك اليوم الأول على الفروع كلها. عز الله إنكم كفو، شدّوا حيلكم ولا تفكّون الصدارة');
-    else if (mine > 0 && r === 2) out.push(ya + 'فرعك الثاني اليوم والأول ما هو بعيد. شدّ على الشباب، زبون ولا ثنين وتصيرون الأول');
-    else if (mine > 0) out.push(ya + 'ترى فرعك يقدر يتقدم اليوم. وزّع الشباب على الزباين ولا تخلّ أحد يوقف ينتظر');
-    else if (nb > 1) out.push(ya + 'بسم الله توكلنا على الله. أبي أول فاتورة اليوم تطلع من عندكم قبل الفروع الثانية');
-    const ppl = [], top = sold[0];
-    if (top) ppl.push(top.role === 'branch_manager' ? 'يا <b>' + esc(mg) + '</b> يا بعد حيي، ما شاء الله عليك أنت الأول بفرعك اليوم. خلّ الشباب يلحقونك' : ya + b(top.name) + ' اليوم الأول بفرعك ما شاء الله. شكّره قدّام الربع، الكلمة الزينة تفرق');
-    sold.slice(1, 3).filter(s => s.role !== 'branch_manager').forEach(s => ppl.push(+s.today >= +top.today * 0.7 ? ya + 'قل لـ' + b(s.name) + ' يمسك الزبون الجاي، تراه قريب ' + (top.role === 'branch_manager' ? 'يلحقك' : 'يلحق ' + b(top.name)) : ya + 'قل لـ' + b(s.name) + ' يشدّ حيله شوي، يقدر يرفع بيعه اليوم'));
-    team.filter(s => !(+s.today > 0)).forEach(s => ppl.push(ya + b(s.name) + ' لين الحين ما طلّع ولا فاتورة. قل له يقوم يستقبل الزبون الجاي بنفسه'));
+  // المواضيع المتاحة الحين (كل واحد رسالة عن الفرع أو عن شخص)، بترتيب يتغير
+  function topics(p) {
+    const mg = nm(p.manager) || 'مدير الفرع', S = (p.sellers || []).filter(s => s.name), team = S.filter(s => s.role !== 'branch_manager'), sold = S.filter(s => +s.today > 0), top = sold[0];
+    const mine = +p.mine || 0, r = +p.rank || 0, nb = +p.branches || 0, l = [];
+    const br = mine > 0 ? (r === 1 ? 'first' : r === 2 ? 'second' : 'behind') : nb > 1 ? 'start' : '';
+    if (top) l.push(top.role === 'branch_manager' ? () => say('mgrTop', mg) : () => say('top', mg, top.name));
+    sold.slice(1, 3).filter(s => s.role !== 'branch_manager').forEach(s => l.push(+s.today >= +top.today * 0.7 ? () => say('close', mg, s.name, top.role === 'branch_manager' ? mg : top.name) : () => say('far', mg, s.name)));
+    team.filter(s => !(+s.today > 0)).forEach(s => l.push(() => say('zero', mg, s.name)));
     const yb = team.filter(s => +s.yday > 0 && !(top && s.id === top.id)).sort((a, c) => c.yday - a.yday)[0];
-    if (yb) ppl.push(ya + b(yb.name) + ' أمس كان الأول بفرعك. قل له أبيه اليوم بنفس الحماس');
-    const tips = ['قل للربع يعرضون السجادة مع الطقم، ترى واجد من الزباين ياخذونها سوا', 'خلّ الربع يسألون الزبون وش المناسبة، الهدية تحلى ببوكس وكرت إهداء', 'لا تخلّون زبون يطلع إلا وقد شاف الجديد', 'أبي كل واحد من الربع يرحّب بالزبون من أول ما يدخل، الوجه البشوش نص البيع', 'الله يعطيكم العافية على تعبكم، وأبي اليوم يكون أحسن من أمس'];
-    return out.concat(shuffle(ppl), [ya + tips[Math.floor(Math.random() * tips.length)]]);
+    if (yb) l.push(() => say('yday', mg, yb.name));
+    const out = shuffle(l); if (br) out.unshift(() => say(br, mg)); out.splice(1 + Math.floor(Math.random() * out.length), 0, () => say('tip', mg));
+    return out;
   }
 
-  function show(el, t) {
-    const one = ('<span class="mqi">' + t + '</span><i class="mqs" aria-hidden="true">✦</i>').repeat(3);
-    el.innerHTML = '<span class="mql">' + icon('spark') + 'اليوم</span><div class="mqv"><div class="mqt">' + one + '<span aria-hidden="true" style="display:contents">' + one + '</span></div></div>';
-    el.setAttribute('aria-label', t.replace(/<[^>]+>/g, '')); el.hidden = false;
-    requestAnimationFrame(() => { const x = $('.mqt', el); if (x) x.style.setProperty('--mqd', Math.max(20, Math.round(x.scrollWidth / 2 / SPEED)) + 's'); });
+  // رسالة وحدة تمر من اليمين لليسار مرة وحدة، بعدها فراغ، ثم اللي بعدها
+  function pass(el, run) {
+    if (run !== C.run || !document.body.contains(el)) return;
+    if (C.phase === 'ending') { C.phase = 'off'; C.until = Date.now() + GAP(); el.hidden = true; el.innerHTML = ''; return; }
+    if (C.phase !== 'on') return;
+    if (!C.q.length) { const p = pulse(C.bid); C.q = p ? topics(p) : []; if (!C.q.length) return; }
+    const t = C.q.shift()();
+    el.hidden = false;
+    el.innerHTML = '<span class="mql">' + icon('spark') + 'اليوم</span><div class="mqv"><div class="mqt"><span class="mqi">' + t + '</span></div></div>';
+    el.setAttribute('aria-label', t.replace(/<[^>]+>/g, ''));
+    const v = $('.mqv', el), x = $('.mqt', el), Wd = v.clientWidth, w = x.scrollWidth;
+    const a = x.animate([{ transform: 'translateX(' + Wd + 'px)' }, { transform: 'translateX(' + -w + 'px)' }], { duration: (Wd + w) / SPEED * 1000, easing: 'linear' });
+    el.onmouseenter = () => a.pause(); el.onmouseleave = () => a.play();
+    a.onfinish = () => { x.style.visibility = 'hidden'; setTimeout(() => pass(el, run), PAUSE); };
   }
 
   function tick() {
@@ -55,16 +158,17 @@
     const bid = K.posBranch && K.posBranch();
     if (!bid || (K.opt && K.opt().ticker === false)) { el.hidden = true; return; }
     const p = pulse(bid), now = Date.now();
-    if (C.bid !== bid) { C.bid = bid; C.phase = 'off'; C.until = 0; C.list = []; }
-    if (C.phase === 'on' && now >= C.until) { C.phase = 'off'; C.until = now + GAP(); el.hidden = true; el.innerHTML = ''; return; }
+    if (C.bid !== bid) { C.bid = bid; C.phase = 'off'; C.until = 0; C.q = []; C.run++; }
+    if (C.phase === 'on' && now >= C.until) { C.phase = 'ending'; return; } // نخلي الرسالة اللي ماشية تكمل
+    if (C.phase === 'ending') { if (now >= C.until + 150e3) { C.phase = 'off'; C.until = now + GAP(); C.run++; el.hidden = true; el.innerHTML = ''; } return; }
     if (C.phase === 'off') {
       if (now < C.until || !p) { el.hidden = true; return; }
-      C.list = messages(p); C.i = 0; C.phase = 'on'; C.until = now + SHOW; C.next = now + EACH; show(el, C.list[0]); return;
+      C.phase = 'on'; C.until = now + SHOW; C.q = topics(p); pass(el, ++C.run); return;
     }
-    if (now >= C.next && C.list.length > 1) { C.i = (C.i + 1) % C.list.length; C.next = now + EACH; show(el, C.list[C.i]); }
-    else if (el.hidden || !el.childElementCount) show(el, C.list[C.i]);
+    if (!el.childElementCount) pass(el, ++C.run); // الصفحة انرسمت من جديد
   }
   K.ticker = () => { tick(); if (API.live && !P.data) setTimeout(tick, 2500); };
   K.tickerState = () => C;
+  K.tickerWords = W;
   setInterval(() => { try { if (me() && App.view === 'pos' && !document.hidden) tick(); } catch (e) { /* قبل الدخول */ } }, 5e3);
 })();
