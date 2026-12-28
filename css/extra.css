@@ -1145,3 +1145,4 @@ html[data-theme=night] .pk .pkr .chip.on,html[data-theme=night] .pk .pkq .chip.o
 @media (max-width:1100px){.lvx .lvtr,.lvx .lvdn{grid-column:span 12}}
 @media (prefers-reduced-motion:reduce){.lvx>.lvbg:before,.lvx>.lvbg:after,.lvsvg .now{animation:none}.lvx.lvin *{animation:none!important}.lvx .lvsvg .t{stroke-dasharray:none}}
 .lvsvg .da,.lvsvg .db,.lvsvg .cx{opacity:0;transition:opacity .2s}.lvsvg:hover .da,.lvsvg:hover .db{opacity:1}.lvsvg:hover .cx{opacity:.6}
+.aisec{font-size:11.5px;color:var(--mute);margin-inline-start:auto}

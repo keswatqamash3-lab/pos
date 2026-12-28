@@ -44,49 +44,15 @@
   }
   const table = t => '<figure class="ait"><figcaption>' + esc(t.title) + '</figcaption><div class="tbl"><table><thead><tr>' + (t.columns || []).map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>' + (t.rows || []).slice(0, 200).map(r => '<tr>' + r.map(v => '<td>' + (typeof v === 'number' ? '<span class="num">' + fmt(v) + '</span>' : esc(v == null ? '' : v)) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div></figure>';
 
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, TTS = 'speechSynthesis' in window;
-  let rec = null, speaking = -1;
   const plain = t => String(t || '').replace(/```[\s\S]*?```/g, '').replace(/[*_#>`|]/g, '').replace(/\n{2,}/g, '. ').replace(/\s+/g, ' ').trim();
-  function speak(i) {
-    if (!TTS) return; const sy = window.speechSynthesis; sy.cancel();
-    if (speaking === i) { speaking = -1; if (App.view === 'ai') K.render(); return; }
-    const x = (ui.aiL || [])[i]; if (!x || !x.text) return;
-    const u = new SpeechSynthesisUtterance(plain(x.text)); u.lang = 'ar-SA'; u.rate = 1;
-    const v = sy.getVoices().filter(v => /^ar/i.test(v.lang)); if (v.length) u.voice = v.find(v => /SA/i.test(v.lang)) || v[0];
-    u.onend = u.onerror = () => { if (speaking === i) { speaking = -1; if (App.view === 'ai') K.render(); } };
-    speaking = i; sy.speak(u); if (App.view === 'ai') K.render();
-  }
-  // المايك: يكتب كلامك في الخانة ويكمل يسمع حتى لو سكتت، وما يرسل شي.
-  // اضغط المايك مرة ثانية عشان يوقف، وبعدها راجع الكلام واضغط إرسال.
-  let want = false;
-  const PH = 'اكتب سؤالك… مثلاً: كم بعنا من السجاد هالأسبوع في كل فرع؟';
-  function listen() {
-    if (want || rec) { want = false; if (rec) rec.stop(); return; }
-    if (TTS) { window.speechSynthesis.cancel(); speaking = -1; }
-    want = true; hear();
-  }
-  function hear() {
-    const b = $('#aiM'), q = $('#aiQ'); if (!b || !q || !want) { want = false; return; }
-    const r = new SR(); r.lang = 'ar-SA'; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
-    const base = q.value.trim(); let fin = '';
-    r.onstart = () => { rec = r; b.classList.add('on'); b.title = 'اضغط عشان توقف التسجيل'; q.placeholder = 'أسمعك… تكلم وأنا أكتب، واضغط المايك لما تخلص'; };
-    r.onresult = e => { let mid = ''; fin = ''; for (let k = 0; k < e.results.length; k++) { const t = e.results[k][0].transcript; if (e.results[k].isFinal) fin += t + ' '; else mid += t; } q.value = ((base ? base + ' ' : '') + fin + mid).replace(/\s+/g, ' ').trimStart(); ui.aiDraft = q.value; q.dispatchEvent(new Event('input')); };
-    r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { want = false; toast('اسمح للبرنامج يستخدم المايك من إعدادات المتصفح'); } else if (e.error === 'audio-capture') { want = false; toast('ما لقيت مايك في الجهاز'); } };
-    r.onend = () => {
-      rec = null; q.value = q.value.trim(); ui.aiDraft = q.value;
-      if (want && q.isConnected) { setTimeout(hear, 150); return; } // المتصفح وقف بعد سكوت طويل: نكمل نسمع
-      want = false; b.classList.remove('on'); b.title = 'اضغط وتكلم'; q.placeholder = PH; if (q.value) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
-    };
-    try { r.start(); } catch (e) { rec = null; want = false; b.classList.remove('on'); toast('تعذر تشغيل المايك'); }
-  }
 
-  const ACI = { closing: '🧾', invoice: '🧾', report: '📄', whatsapp: '💬' };
-  const actsHtml = (m, i) => (m.actions || []).length ? '<div class="aiac">' + m.actions.map((a, j) => '<button class="btn ' + (a.kind === 'whatsapp' || a.kind === 'report' ? 'pri' : '') + '" data-ac="' + i + ':' + j + '">' + (ACI[a.kind] || '') + ' ' + esc(a.label || 'افتح') + '</button>').join('') + '</div>' : '';
+  const ACI = { closing: '🧾', invoice: '🧾', report: '📄' };
+  const actsHtml = (m, i) => (m.actions || []).length ? '<div class="aiac">' + m.actions.map((a, j) => '<button class="btn ' + (a.kind === 'report' ? 'pri' : '') + '" data-ac="' + i + ':' + j + '">' + (ACI[a.kind] || '') + ' ' + esc(a.label || 'افتح') + '</button>').join('') + '</div>' : '';
   function inner(m, i) {
     if (m.live) return (m.text ? '<div class="aitx">' + md(m.text) + '<i class="aicur"></i></div>' : '<div class="aiwait"><i></i><i></i><i></i><span>' + esc(m.status || 'أفكر…') + '</span></div>') + (m.charts || []).map(chart).join('') + (m.tables || []).map(table).join('') + actsHtml(m, i);
     const steps = m.steps || [];
     return '<div class="aitx">' + md(m.text || '') + '</div>' + (m.charts || []).map(chart).join('') + (m.tables || []).map(table).join('') + actsHtml(m, i) +
-      '<div class="aif">' + (steps.length ? '<details><summary>كيف حسبتها (' + steps.length + ' ' + (steps.length === 1 ? 'استعلام' : 'استعلامات') + ')</summary><ol>' + steps.map(s => '<li>' + esc(s.purpose || 'استعلام') + (s.error ? ' <span class="bad">· تعذر</span>' : ' <span class="mute">· ' + s.rows + ' صف</span>') + '<code dir="ltr">' + esc(s.query || '') + '</code></li>').join('') + '</ol></details>' : '') + '<span class="aifb">' + '<button class="btn sm ghost" data-rp="' + i + '">📄 PDF وواتساب</button>' + (TTS ? '<button class="btn sm ghost" data-sp="' + i + '">' + (speaking === i ? '■ إيقاف' : '🔊 اسمع') + '</button>' : '') + '<button class="btn sm ghost" data-cp="' + i + '">' + icon('clip') + 'نسخ</button></span></div>';
+      '<div class="aif">' + (steps.length ? '<details><summary>كيف حسبتها (' + steps.length + ' ' + (steps.length === 1 ? 'استعلام' : 'استعلامات') + ')</summary><ol>' + steps.map(s => '<li>' + esc(s.purpose || 'استعلام') + (s.error ? ' <span class="bad">· تعذر</span>' : ' <span class="mute">· ' + s.rows + ' صف</span>') + '<code dir="ltr">' + esc(s.query || '') + '</code></li>').join('') + '</ol></details>' : '') + ((m.charts || []).length || (m.tables || []).length ? '<span class="aifb"><button class="btn sm ghost" data-rp="' + i + '">📄 تقرير PDF</button></span>' : '') + (m.secs ? '<span class="aisec num">' + m.secs + ' ث</span>' : '') + '</div>';
   }
   function msgHtml(m, i) {
     if (m.role === 'q') return '<div class="aim q"><div class="aib">' + esc(m.text) + '</div></div>';
@@ -101,7 +67,7 @@
     if (off) return head + off;
     const empty = '<div class="aie"><span class="aiav big">' + icon('ai') + '</span><h2>هلا ' + esc(K.shortName((me() || {}).full_name || '')) + '، وش تبي تعرف؟</h2><p class="mute">أقرأ كل الفواتير والمخزون والمصروفات في الفروع، وأرد بالأرقام والرسوم. ما أعدّل أي شيء.</p><div class="aisg">' + SUG.map(([t, qs]) => '<div><h4>' + t + '</h4>' + qs.map(q => '<button class="aisq" data-q="' + esc(q) + '">' + esc(q) + '</button>').join('') + '</div>').join('') + '</div></div>';
     return head + '<div class="aiw"><div class="ail2" id="aiLog">' + (L.length ? L.map(msgHtml).join('') : empty) + '' + '</div>' +
-      '<form class="aiin" id="aiF"><textarea id="aiQ" rows="1" placeholder="اكتب سؤالك… مثلاً: كم بعنا من السجاد هالأسبوع في كل فرع؟" maxlength="1500"' + (busy ? ' disabled' : '') + '>' + esc(ui.aiDraft || '') + '</textarea>' + (SR ? '<button type="button" class="btn aimic' + (want ? ' on' : '') + '" id="aiM"' + (busy ? ' disabled' : '') + ' aria-label="تكلم بدل الكتابة" title="اضغط وتكلم"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>' : '') + '<button class="btn pri" id="aiS"' + (busy ? ' disabled' : '') + ' aria-label="إرسال"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></form></div>';
+      '<form class="aiin" id="aiF"><textarea id="aiQ" rows="1" placeholder="اكتب سؤالك… مثلاً: كم بعنا من السجاد هالأسبوع في كل فرع؟" maxlength="1500"' + (busy ? ' disabled' : '') + '>' + esc(ui.aiDraft || '') + '</textarea>' + '' + '<button class="btn pri" id="aiS"' + (busy ? ' disabled' : '') + ' aria-label="إرسال"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></form></div>';
   };
   Views.ai_bind = m => {
     if (API.aiWarm && Date.now() - warmT > 180000) { warmT = Date.now(); API.aiWarm(); }
@@ -109,17 +75,14 @@
     const s = $('#aiSet', m); if (s) s.onclick = () => { ui.seTab = 'ai'; location.hash = 'settings'; };
     const n = $('#aiN', m); if (n) n.onclick = () => { ui.aiL = []; save([]); K.render(); };
     $$('[data-q]', m).forEach(b => b.onclick = () => ask(b.dataset.q));
-    $$('[data-cp]', m).forEach(b => b.onclick = async () => { const x = (ui.aiL || [])[+b.dataset.cp]; try { await navigator.clipboard.writeText(x.text || ''); toast('انتسخ الجواب'); } catch (e) { /* */ } });
-    $$('[data-sp]', m).forEach(b => b.onclick = () => speak(+b.dataset.sp));
     bindActs(m);
     $$('[data-rp]', m).forEach(b => b.onclick = () => report(+b.dataset.rp));
-    const mic = $('#aiM', m); if (mic) mic.onclick = () => listen();
     const f = $('#aiF', m), q = $('#aiQ', m); if (!f) return;
     const fit = () => { q.style.height = 'auto'; q.style.height = Math.min(160, q.scrollHeight) + 'px'; }; fit();
     q.oninput = () => { ui.aiDraft = q.value; fit(); };
     q.onfocus = () => { if (API.aiWarm && Date.now() - warmT > 180000) { warmT = Date.now(); API.aiWarm(); } };
     q.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } };
-    f.onsubmit = e => { e.preventDefault(); want = false; if (rec) rec.abort(); const v = q.value.trim(); if (v) ask(v); };
+    f.onsubmit = e => { e.preventDefault(); const v = q.value.trim(); if (v) ask(v); };
     if (!busy && window.matchMedia('(pointer:fine)').matches) q.focus();
   };
   // يحدّث رسالة الجواب الحية فقط بدون إعادة رسم الصفحة
@@ -140,10 +103,10 @@
     try {
       const r = await API.aiStream(q, hist.slice(-6), e => {
         if (e.t === 'text') a.text += e.d; else if (e.t === 'clear') a.text = ''; else if (e.t === 'step') { a.text = ''; a.status = 'أجيب البيانات: ' + e.d; }
-        else if (e.t === 'chart') a.charts.push(e.d); else if (e.t === 'table') a.tables.push(e.d); else if (e.t === 'action') a.actions.push(e.d);
+        else if (e.t === 'chart') a.charts.push(e.d); else if (e.t === 'table') a.tables.push(e.d); else if (e.t === 'action' && e.d && e.d.kind !== 'whatsapp') a.actions.push(e.d);
         paint();
       });
-      Object.assign(a, { text: r.answer, charts: r.charts || a.charts, tables: r.tables || a.tables, actions: r.actions || a.actions, steps: r.steps, secs: Math.round((Date.now() - t0) / 100) / 10 });
+      Object.assign(a, { text: r.answer, charts: r.charts || a.charts, tables: r.tables || a.tables, actions: (r.actions || a.actions).filter(x => x && x.kind !== 'whatsapp'), steps: r.steps, secs: Math.round((Date.now() - t0) / 100) / 10 });
     } catch (e) { const k = L.indexOf(a); L[k] = { role: 'a', error: e.userMessage || (/fetch|network/i.test(e.message || '') ? 'تأكد من الإنترنت وحاول مرة ثانية' : e.message) || 'صار خطأ، حاول مرة ثانية' }; }
     delete a.live; delete a.status; busy = false; save(L);
     if (App.view === 'ai') K.render(); else toast('وصل جواب المساعد الذكي');
