@@ -71,6 +71,7 @@
   const plusDays = n => { const d = new Date(Date.now() + n * 864e5); return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Riyadh' }); };
   // o: { items: [{product_id, qty, unit_price, discount, choice_id}], total, customer_id, customer_name, customer_phone, salesperson_id, shift, pickCustomer }
   K.resvCreate = (o, done) => {
+    if (K.viewOnly('الحجز والعربون')) return;
     if (!live()) return toast('الحجز بالعربون يشتغل في النسخة الحقيقية', true);
     if (!o.shift) return toast('افتح الكاشير أول عشان تستلم العربون', true);
     let method = 'cash', cust = { id: o.customer_id || '', name: o.customer_name || '', phone: o.customer_phone || '' };
@@ -120,7 +121,7 @@
         return '<div class="rvc"><div class="rvh"><span><b class="num">' + esc(r.no) + '</b> <span class="tag ' + c + '">' + t + '</span></span><span class="mute small">' + dt(r.at) + '</span></div>' +
           '<div class="rvb"><span><b>' + esc(r.customer_name || 'عميل') + '</b>' + (r.customer_phone ? ' <span class="num mute">' + esc(r.customer_phone) + '</span>' : '') + '<br><span class="small mute">' + (r.items || []).map(i => esc(i.name) + ' × ' + qtyf(i.qty)).join('، ') + '</span>' + (r.note ? '<br><span class="small">' + esc(r.note) + '</span>' : '') + '</span>' +
           '<span class="rvn"><span>القيمة <b class="num">' + money(r.total) + '</b></span><span>العربون <b class="num ok">' + money(r.deposit) + '</b></span><span>الباقي <b class="num">' + money(rest) + '</b></span>' + (r.due_date && r.status === 'open' ? '<span class="small mute">الاستلام <span class="num">' + esc(r.due_date) + '</span></span>' : '') + '</span></div>' +
-          '<div class="row end rva"><button class="btn sm ghost" data-pr="' + r.id + '">' + icon('print') + 'الإيصال</button>' + (r.status === 'open' ? '<button class="btn sm ghost" data-wa="' + r.id + '">' + icon('wa') + 'تذكير بالواتساب</button>' : '') + (r.status === 'open' ? '<button class="btn sm ghost danger" data-cx="' + r.id + '">إلغاء وإرجاع العربون</button>' + (onPickup ? '<button class="btn sm pri" data-pk="' + r.id + '">' + icon('cart') + 'استلام وإكمال الدفع</button>' : '') : '') + '</div></div>';
+          '<div class="row end rva"><button class="btn sm ghost" data-pr="' + r.id + '">' + icon('print') + 'الإيصال</button>' + (r.status === 'open' ? '<button class="btn sm ghost" data-wa="' + r.id + '">' + icon('wa') + 'تذكير بالواتساب</button>' : '') + (r.status === 'open' && !K.can('admin') ? '<button class="btn sm ghost danger" data-cx="' + r.id + '">إلغاء وإرجاع العربون</button>' + (onPickup ? '<button class="btn sm pri" data-pk="' + r.id + '">' + icon('cart') + 'استلام وإكمال الدفع</button>' : '') : '') + '</div></div>';
       }).join('') || '<div class="empty">' + (f === 'open' ? 'ما فيه حجوزات مفتوحة في هذا الفرع' : 'ما فيه حجوزات') + '</div>';
       const by = (a, fn) => $$('[data-' + a + ']', d.el).forEach(b => b.onclick = () => fn(RS().find(r => r.id === b.dataset[a])));
       by('pr', printResv); by('wa', r => K.waMsg('remind', r)); by('pk', r => { d.close(); onPickup(r); }); by('cx', r => cancel(r, draw));
@@ -128,6 +129,7 @@
     $('#rq', d.el).oninput = e => { q = e.target.value; draw(); }; $$('#rf button', d.el).forEach(b => b.onclick = () => { f = b.dataset.v; draw(); }); draw();
   };
   function cancel(r, after) {
+    if (K.viewOnly('إلغاء الحجز وإرجاع العربون')) return;
     const sh = K.openShiftOf(r.branch_id); if (!sh) return toast('افتح الكاشير أول عشان ترجع العربون للعميل', true);
     let m = PM().some(x => x.code === r.deposit_method) ? r.deposit_method : 'cash';
     const d = modal('<h2>إلغاء الحجز <span class="num">' + esc(r.no) + '</span></h2><p class="mute" style="margin:0">يرجع للعميل العربون <b class="num">' + money(r.deposit) + '</b> ر.س، والأصناف ترجع متاحة للبيع.</p><div class="f"><span>طريقة إرجاع العربون</span><div class="rvm">' + PM().map(x => '<button data-m="' + x.code + '" class="' + (x.code === m ? 'on' : '') + '">' + esc(x.name) + '</button>').join('') + '</div></div><label class="f">السبب (اختياري)<input id="rs"></label><div class="row end"><button class="btn" data-close>رجوع</button><button class="btn pri danger" id="ok">إلغاء الحجز وإرجاع العربون</button></div>');

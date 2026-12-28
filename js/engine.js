@@ -536,6 +536,7 @@
   const OPS = { my_waitlist, waitlist_add, waitlist_set, my_remnants, remnant_add, remnant_remove, post_sale_remnants, return_to_credit, customer_wallet_of, points_convert, wallet_summary, loyalty_set, odd_ops, odd_ack, odd_set, set_products_order, rename_category, save_quote, set_quote_status, save_customer, import_customers, delete_customer, open_register, save_register, delete_register, set_register_staff, add_seller, open_shift, close_shift, add_cash_move, post_sale: sale_, return_sale: (a, b, c, d) => ret_(a, b, c, d), add_expense, receive_purchase, send_transfer, receive_transfer, adjust_stock, save_row, save_settings, save_method, pay_supplier, save_product, delete_products, save_model, change_stock_many, bulk_products, import_products, delete_product, change_stock, void_purchase, scan_invoice };
   function call(name, ...args) {
     const snap = JSON.stringify(S);
+    if (me && me.role === 'admin' && ['open_register', 'open_shift', 'close_shift', 'add_cash_move', 'add_expense', 'save_reservation', 'cancel_reservation'].includes(name)) err('حساب المالك للاطلاع فقط. التنفيذ من حساب الفرع.');
     try { const r = OPS[name](...args); save(); return r; } catch (e) { S = JSON.parse(snap); throw e; }
   }
   window.DemoEngine = {

@@ -127,6 +127,8 @@
   const me = () => API.me();
   const isGlobal = () => ['admin', 'accountant'].includes(me().role);
   const can = (...roles) => roles.includes(me().role);
+  // المالك يشوف كل شيء، والتنفيذ (فتح وإقفال ومصروف وحركة درج) من حساب الفرع بس
+  const viewOnly = what => can('admin') && (toast('حساب المالك للاطلاع فقط. ' + what + ' من حساب الفرع.', true), true);
   const branchName = id => (st().branches.find(b => b.id === id) || {}).name || 'الإدارة';
   const whName = id => (st().warehouses.find(w => w.id === id) || {}).name || '';
   const staffName = id => (st().staff.find(s => s.id === id) || {}).full_name || '—';
@@ -464,7 +466,7 @@ let g = null;
   const normNo = raw => { const v = String(raw || '').trim().toUpperCase(), m = v.match(/^([A-Z][A-Z0-9]*)-0*(\d+)$/); if (!m) return v; const b = (st().branches || []).find(x => x.code === m[1]); return b && b.num ? String(b.num) + String(m[2]).padStart(4, '0') : v; };
   // ترتيب الفئات اللي يحدده المالك (الإعدادات)، والباقي بعدها
   const catRank = c => { const l = (opt().cats || []), i = l.indexOf(c); return i < 0 ? 1e6 : i; };
-  window.K = { catRank, normNo, applyTheme, navBtns, $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, inPeriod, periodOf, periodName, periodChips, branchSelect, toast, modal, run, head, syncBtn, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, hue, catIcon, PAL, beep, csv, exportBtn, drawer, render, Views, langBtn };
+  window.K = { catRank, normNo, applyTheme, navBtns, $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, viewOnly, inPeriod, periodOf, periodName, periodChips, branchSelect, toast, modal, run, head, syncBtn, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, hue, catIcon, PAL, beep, csv, exportBtn, drawer, render, Views, langBtn };
 
   document.addEventListener('DOMContentLoaded', async () => {
     API.onSignedOut = () => { $$('.modal').forEach(m => m.remove()); loginView(); };

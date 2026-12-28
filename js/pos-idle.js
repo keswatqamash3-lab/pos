@@ -10,7 +10,7 @@
 
   function html(bid) {
     const hint = '<div class="idh">' + icon('scan') + '<span><b>جاهز للفاتورة الجاية</b><small>امسح الباركود أو اختر صنف من القائمة</small></span><button type="button" class="ib" data-idh title="' + (hide ? 'إظهار الأرقام' : 'إخفاء الأرقام') + '" aria-label="' + (hide ? 'إظهار الأرقام' : 'إخفاء الأرقام') + '" aria-pressed="' + hide + '">' + icon(hide ? 'eyeoff' : 'eye') + '</button></div>';
-    if (!K.openShiftOf(bid)) return '<div class="idl"><div class="wgs">' + tile('shut', bid, 'dk w2 ids', '<span class="wlo">' + M.LOCK + '</span><b>الكاشير مقفل</b><small>افتحه عشان تبدأ البيع</small>' + ($('#openSh') ? '<span class="idb">فتح الكاشير</span>' : ''), $('#openSh') ? 'data-ido' : '') + '</div></div>';
+    if (!K.openShiftOf(bid)) return '<div class="idl"><div class="wgs">' + tile('shut', bid, 'dk w2 ids', '<span class="wlo">' + M.LOCK + '</span><b>الكاشير مقفل</b><small>' + (K.can('admin') ? 'الفرع يفتحه من حسابه' : 'افتحه عشان تبدأ البيع') + '</small>' + ($('#openSh') ? '<span class="idb">فتح الكاشير</span>' : ''), $('#openSh') ? 'data-ido' : '') + '</div></div>';
     const now = new Date(), t = localDay(now), y = localDay(new Date(now - 864e5)), mine = st().sales.filter(s => s.branch_id === bid && s.status !== 'void'), D = mine.filter(s => localDay(s.at) === t), inv = D.filter(s => s.kind === 'invoice');
     const sum = l => l.reduce((a, s) => a + sg(s), 0), net = sum(D), yes = sum(mine.filter(s => localDay(s.at) === y));
     const H = D.map(s => hOf(s.at)), lo = Math.min(9, ...H), hi = Math.max(hOf(now), lo + 1, ...H), V = [0], C = []; let run = 0;
