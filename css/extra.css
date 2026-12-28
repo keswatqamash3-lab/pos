@@ -1012,3 +1012,56 @@ html[data-theme=night] .pk .pkr .chip.on,html[data-theme=night] .pk .pkq .chip.o
 .ptsel select{width:auto;max-width:180px;flex:none;background-image:none!important;padding-inline-end:4px}
 .ptsel:after{content:"";width:7px;height:7px;border:solid var(--mute);border-width:0 0 2px 2px;transform:rotate(-45deg) translateY(-2px);flex:none;pointer-events:none}
 .ptb .ptsel{flex:none}.ptb .ptsel select{min-width:0!important;width:auto!important;flex:none!important}
+/* ===== اللوحة المباشرة: شبكة بينتو زجاجية بخطوط هندسية بيج ===== */
+.lv.lvx{--gl:rgba(255,253,249,.62);--glb:rgba(255,255,255,.78);--bei:#c9b48f;--bei2:#e9dcc4;position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-flow:row dense;gap:14px;padding:16px;border-radius:30px;background:linear-gradient(150deg,#f6efe2,#efe5d3 45%,#f3ece0);overflow:hidden}
+.lvx>.lvbg{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.55;
+  background-image:
+    repeating-linear-gradient(45deg,transparent 0 46px,color-mix(in srgb,var(--bei) 55%,transparent) 46px 47px),
+    repeating-linear-gradient(-45deg,transparent 0 46px,color-mix(in srgb,var(--bei) 55%,transparent) 46px 47px),
+    radial-gradient(circle at 50% 50%,transparent 0 22px,color-mix(in srgb,var(--bei) 40%,transparent) 22px 23px,transparent 23px);
+  background-size:auto,auto,66.5px 66.5px;
+  -webkit-mask-image:radial-gradient(ellipse at 30% 0%,#000 0 40%,transparent 85%);mask-image:radial-gradient(ellipse at 30% 0%,#000 0 40%,transparent 85%)}
+.lvx>.lvbg:after{content:"";position:absolute;inset:-20%;background:radial-gradient(circle at 85% 15%,#e6d2ad88,transparent 40%),radial-gradient(circle at 10% 80%,#d9c7a666,transparent 45%)}
+.lvx .lvg,.lvx .lvc{display:contents}
+.lvx .lvh,.lvx .lvb,.lvx .lvp{position:relative;background:var(--gl);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);border:1px solid var(--glb);box-shadow:0 1px 0 #fff inset,0 18px 40px -26px #6b5232a0,0 2px 6px -2px #6b523218;border-radius:24px;transition:transform .45s cubic-bezier(.22,1.3,.36,1),box-shadow .3s,background .3s}
+.lvx .lvh{grid-column:span 8;color:var(--ink)}
+.lvx .lvh:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:repeating-linear-gradient(60deg,transparent 0 22px,#c9b48f22 22px 23px),repeating-linear-gradient(-60deg,transparent 0 22px,#c9b48f22 22px 23px);-webkit-mask-image:linear-gradient(270deg,#000,transparent 65%);mask-image:linear-gradient(270deg,#000,transparent 65%)}
+.lvx .lvh :is(.lvl,.lvs,.lvsp,.lvrm,.mute,.lvrc span,.lvbig small){color:#7a6a55}
+.lvx .lvh .lvbig{color:#3b2f22}.lvx .lvh b{color:#3b2f22}
+.lvx .lvh .lvr .t{stroke:#e4d6bd}.lvx .lvh .lvr .v{stroke:url(#lvgold);stroke:#b8862b}
+.lvx .lvsb{background:#d9c7a6}.lvx .lvsb i{background:linear-gradient(90deg,#b8862b,#d9ad5c)}
+.lvx .lvh .lnk{color:#946a2c}
+.lvx .lvc>.lvp:first-child{grid-column:span 4;grid-row:span 2}
+.lvx .lvb{grid-column:span 4;padding:16px 18px;cursor:default}
+.lvx .lvc>.lvp:last-child{grid-column:span 4;grid-row:span 2}
+.lvx .lvpk{grid-column:span 12}
+.lvx .lvb:hover,.lvx .lvp:hover{transform:translateY(-4px);background:rgba(255,253,249,.78);box-shadow:0 1px 0 #fff inset,0 26px 46px -26px #6b5232b8,0 0 0 1px #c9b48f55}
+.lvx .lvb:active{transform:scale(.98)}
+.lvx .lvb:focus-visible{outline:2px solid #b8862b;outline-offset:3px}
+.lvx .lvb header{display:flex;align-items:center;gap:10px}.lvx .lvb header b{flex:1}
+.lvhi{width:34px;height:34px;flex:none;border-radius:11px;display:inline-grid;place-items:center;background:linear-gradient(140deg,#f3e6cc,#e6d2ad);color:#8a6326;box-shadow:0 1px 0 #fff inset,0 4px 10px -6px #8a632680;transition:transform .4s cubic-bezier(.22,1.4,.36,1)}
+.lvhi svg{width:17px;height:17px}
+.lvx .lvb:hover .lvhi,.lvx .lvp:hover .lvhi{transform:rotate(-8deg) scale(1.08)}
+.lvx .lvp h3{display:flex;align-items:center;gap:10px;font-size:15.5px}
+.lvx .lvbb{background:#efe4d0}.lvx .lvbb i{background:linear-gradient(90deg,#a98552,#c9a66b)}
+.lvx .lvtb{background:#efe4d0}
+.lvx .lvbt{border-top:1px dashed #d9c7a6}
+.lvx .lvt,.lvx .lvf{border-bottom:1px dashed #e2d4bb;border-radius:12px;transition:background .2s,transform .3s cubic-bezier(.22,1.4,.36,1)}
+.lvx .lvt:hover,.lvx .lvf:hover{background:#fffaf0b0;transform:translateX(-3px)}
+.lvx .lvt.first .lvn{color:#b8862b}
+.lvx .btn,.lvx .seg button,.lvx select{transition:transform .25s cubic-bezier(.22,1.4,.36,1),box-shadow .2s,background .2s}
+.lvx .seg{background:#efe4d0aa;border-radius:14px}
+.lvx .seg button.on{background:#fffdf8;color:#6b4a12;box-shadow:0 2px 8px -4px #6b523260}
+.lvx button:active,.lvx select:active{transform:scale(.95)}
+.lvx select{background-color:#fffdf8cc;border-color:#e2d4bb}
+.lvx .pkg i{background:color-mix(in srgb,#b8862b calc(var(--k)*100%),#f3ebdc)!important;border-radius:6px;transition:transform .2s}
+.lvx .pkg i:hover{transform:scale(1.18);box-shadow:0 4px 10px -4px #6b5232}
+.lvx .pkg i.hot{background:color-mix(in srgb,#8a5a1c calc(var(--k)*100%),#d9ad5c)!important}
+@media (max-width:1100px){.lvx .lvh{grid-column:span 12}.lvx .lvc>.lvp:first-child,.lvx .lvc>.lvp:last-child{grid-column:span 6;grid-row:auto}.lvx .lvb{grid-column:span 6}}
+@media (max-width:700px){.lv.lvx{grid-template-columns:minmax(0,1fr);padding:10px;border-radius:22px}.lvx>*:not(.lvbg),.lvx .lvb,.lvx .lvp,.lvx .lvh{grid-column:1/-1!important}}
+@media (prefers-reduced-motion:reduce){.lvx .lvb,.lvx .lvp,.lvhi,.lvx .lvt,.lvx .lvf{transition:none}.lvx .lvb:hover,.lvx .lvp:hover{transform:none}}
+.lvx .lvh .num,.lvx .lvh b,.lvx .lvh .lvrc b{color:#3b2f22!important}
+.lvx .lvh .lvl,.lvx .lvh .lvs,.lvx .lvh .lvsp,.lvx .lvh .lvrm,.lvx .lvh .lvrc span{color:#7a6a55!important}
+.lvx .lvc>.lvp:first-child,.lvx .lvc>.lvp:last-child{grid-row:auto}
+.lvx .lvd.up{color:#2e7d62}.lvx .lvd.dn{color:#b3433a}
+.lvx .lvb{align-content:start}.lvx .lvt .av{background:#efe4d0;color:#8a6326}
