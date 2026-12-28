@@ -140,6 +140,7 @@
 
   // ---------- شكل صفحة الموظفين: الفرق حسب الفروع ----------
   const RK = { admin: 0, accountant: 1, warehouse: 2, branch_manager: 3, cashier: 4, salesperson: 5 };
+  const RI = { own: 'star', mgr: 'leaders', csh: 'pos', sp: 'tag', acc: 'accounting', off: 'eyeoff', '': 'staff' };
   const RC = { admin: 'own', accountant: 'acc', warehouse: 'acc', branch_manager: 'mgr', cashier: 'csh', salesperson: 'sp' };
   function teamView(list, rgs) {
     const u = ui, q = (u.tmQ || '').trim(), rf = u.tmR || '', adm = can('admin');
@@ -150,7 +151,7 @@
     const vis2 = rf === 'acc' ? list.filter(s => s.active && (s.role === 'accountant' || s.role === 'warehouse') && (!q || nq(s.full_name).includes(nq(q)))) : vis;
     const card = s => { const rg = rgs(s.id), more = K.branchesOf(s).filter(b => b !== s.branch_id).map(branchName);
       return '<article class="tmc r-' + RC[s.role] + (s.active ? '' : ' off') + (adm ? ' click' : '') + '"' + (adm ? ' data-st="' + s.id + '" tabindex="0" role="button"' : '') + '>' +
-        '<div class="tmt"><span class="tmav">' + K.avatar(s) + (s.active ? '<i class="tmon" title="نشط"></i>' : '') + '</span><div class="tmn"><b>' + esc(s.full_name) + '</b><span class="tmr">' + ROLE[s.role] + '</span></div>'+ (s.active ? '' : '<span class="tmst x">موقوف</span>') + '</div>' +
+        '<div class="tmt"><span class="tmav">' + K.avatar(s) + (s.active ? '<i class="tmon" title="نشط"></i>' : '') + '</span><div class="tmn"><b>' + esc(s.full_name) + '</b><span class="tmr">' + icon(s.role === 'warehouse' ? 'stock' : RI[RC[s.role]]) + ROLE[s.role] + '</span></div>'+ (s.active ? '' : '<span class="tmst x">موقوف</span>') + '</div>' +
         '<dl class="tmd"><div><dt>' + icon('pos') + '</dt><dd>' + (rg ? esc(rg) : '<span class="mute">بدون كاشير</span>') + '</dd></div>' +
         (more.length ? '<div><dt>' + icon('transfers') + '</dt><dd>يشتغل بعد في ' + esc(more.join('، ')) + '</dd></div>' : '') +
         '<div><dt>' + icon('key') + '</dt><dd>' + (s.email ? '<span class="tmok">له دخول للبرنامج</span>' : '<span class="mute">بدون دخول للبرنامج</span>') + '</dd></div></dl>' +
@@ -158,8 +159,8 @@
     const bs = st().branches.filter(b => vis2.some(s => s.branch_id === b.id));
     const grp = [['', isGlobal() ? 'الإدارة وكل الفروع' : 'بدون فرع محدد', vis2.filter(s => !s.branch_id || !st().branches.some(b => b.id === s.branch_id))]].concat(bs.map(b => [b.id, b.name, vis2.filter(s => s.branch_id === b.id)])).filter(g => g[2].length);
     const sec = ([id, name, l]) => { l = l.slice().sort((a, b) => b.active - a.active || RK[a.role] - RK[b.role] || a.full_name.localeCompare(b.full_name, 'ar')); const m = l.find(s => s.role === 'branch_manager');
-      return '<section class="tmsec"><header><span class="tmbi">' + icon(id ? 'pos' : 'staff') + '</span><div><h2>' + esc(name) + '</h2><p><span class="num">' + l.length + '</span> ' + (l.length === 1 ? 'موظف' : 'موظفين') + (m ? '، المدير ' + esc(m.full_name) : '') + '</p></div></header><div class="tmgrid">' + l.map(card).join('') + '</div></section>'; };
-    return '<div class="tm"><div class="tmbar filters"><div class="find tmq">' + icon('scan') + '<input id="tmQ" placeholder="ابحث بالاسم أو الجوال أو الفرع" autocomplete="off" value="' + esc(q) + '"></div><div class="seg tmf" id="tmF">' + F.map(([k, l, n]) => '<button data-v="' + k + '" class="' + (rf === k ? 'on' : '') + '">' + l + ' <span class="num small">' + n + '</span></button>').join('') + '</div></div>' +
+      return '<section class="tmsec"><header><span class="tmbi">' + icon(id ? 'pos' : 'staff') + '</span><div><h2>' + esc(name) + '</h2><p><span class="num">' + l.length + '</span> ' + (l.length === 1 ? 'موظف' : 'موظفين') + (m ? '، المدير ' + esc(m.full_name) : '') + '</p></div><span class="sp"></span><span class="tmstk" aria-hidden="true">' + l.slice(0, 5).map(x => '<span class="r-' + RC[x.role] + '">' + K.avatar(x) + '</span>').join('') + (l.length > 5 ? '<em class="num">+' + (l.length - 5) + '</em>' : '') + '</span></header><div class="tmgrid">' + l.map(card).join('') + '</div></section>'; };
+    return '<div class="tm"><div class="tmbar filters"><div class="find tmq">' + icon('scan') + '<input id="tmQ" placeholder="ابحث بالاسم أو الجوال أو الفرع" autocomplete="off" value="' + esc(q) + '"></div></div><div class="tmk" id="tmF">' + F.map(([k, l, n]) => { const c = { '': 'all', branch_manager: 'mgr', salesperson: 'sp', cashier: 'csh', acc: 'acc', off: 'off' }[k]; return '<button data-v="' + k + '" class="tmkb r-' + c + (rf === k ? ' on' : '') + '" aria-pressed="' + (rf === k) + '"><span class="tmki">' + icon(RI[c === 'all' ? '' : c]) + '</span><b class="num">' + n + '</b><small>' + l + '</small></button>'; }).join('') + '</div>' +
       (grp.length ? grp.map(sec).join('') : '<div class="card empty">ما فيه موظف يطابق البحث</div>') + '</div>';
   }
   Views.staff = () => {
