@@ -24,9 +24,7 @@
     return [...m.values()].sort((a, b) => so(a) - so(b) || title(a[0]).localeCompare(title(b[0]), 'ar'));
   }
 
-  // لون ثابت لكل فئة: حسب نوعها (قماش، أطقم، سجاد، هدايا، إكسسوار) وإذا تكرر النوع ناخذ لون ثاني
-  const KIND = { fabric: '#3f6f94', set: '#2e7d62', rug: '#a0522d', gift: '#b8862b', acc: '#7b55a8' }, MORE = ['#b0476b', '#2f7f8f', '#6b6f2a', '#8a5a3c', '#4c5fa8'];
-  function tones(L) { const used = new Set(), t = new Map(); L.forEach(x => { let c = KIND[K.catIcon(x.c)]; if (!c || used.has(c)) c = MORE.find(m => !used.has(m)) || '#5b6b78'; used.add(c); t.set(x.c, c); }); return t; }
+  const tones = L => new Map(L.map(x => [x.c, K.catTone(x.c)]));
 
   Views.cats = () => {
     if (!can('admin')) return K.head('إدارة الفئات', '') + '<div class="card"><p class="mute">هذي الصفحة للمالك.</p></div>';
