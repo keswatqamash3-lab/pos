@@ -254,3 +254,34 @@ html[data-theme=night] .sy:not(.done,.off,.new){--b1:#4a525d;--b2:#1c2127}
 @media (max-width:820px){.mvr{grid-template-columns:40px minmax(0,1fr) 84px;gap:10px}.mvw{grid-column:2;grid-row:2;margin-top:-4px}.mvq{grid-row:1/3;grid-column:3}.mvi{width:40px;height:40px;grid-row:1/3}}
 .wio2{display:flex;gap:18px;margin-top:6px}.wio2>span{display:flex;flex-direction:column}.wio2 b{font-size:clamp(22px,2.1vw,30px);font-weight:600;line-height:1.25}.wio2 small{font-size:12px;color:var(--mute)}.wio2 .in b{color:var(--ok)}.wio2 .out b{color:var(--bad)}
 .wio .wbt{margin-top:auto}
+/* مصادر السندات: ثلاث بطاقات */
+.mvsw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.mvsw button{display:flex;align-items:center;gap:12px;min-height:74px;padding:12px 16px;border:0;border-radius:22px;background:var(--card);color:var(--ink);font:inherit;text-align:start;cursor:pointer;box-shadow:var(--sh);transition:transform .34s cubic-bezier(.22,1.3,.36,1),background .25s,color .25s,box-shadow .25s}
+.mvsw button:hover{transform:translateY(-3px)}.mvsw button:active{transform:scale(.97)}
+.mvsi{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:14px;background:var(--chip);color:var(--brand)}.mvsi svg{width:21px;height:21px}
+.mvst{display:flex;flex-direction:column;gap:2px;min-width:0}.mvst b{font-size:15px;font-weight:600}.mvst small{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mvsw button.on{background:var(--pb,var(--brand));color:#fff;box-shadow:0 14px 28px -16px #000a}.mvsw button.on .mvst small{color:#ffffffb3}.mvsw button.on .mvsi{background:#ffffff1f;color:#fff}
+.mvsw button.z .mvsi{background:none}
+/* شارة زد: مربع بنفسجي وكلمة زد */
+.zidb{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:13px;background:linear-gradient(145deg,#8a4fd0,#5b2a96);color:#fff;font-weight:700;font-size:16px;line-height:1;box-shadow:inset 0 1px 0 #ffffff40,0 6px 14px -8px #5b2a96}
+.mvi .zidb{width:46px;height:46px;border-radius:15px;font-size:17px}
+.mk-zid{--k:#6c35b0}.mk-zid .mvi{background:none}
+.mvr{position:relative}.mvr:before{content:"";position:absolute;inset-inline-start:0;top:16px;bottom:16px;width:3px;border-radius:3px;background:var(--k);opacity:0;transition:opacity .2s}.mvr:hover:before{opacity:1}
+.mvref{flex:none;font-size:11.5px;color:var(--ink);background:var(--card);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent);border-radius:7px;padding:0 7px;line-height:20px;direction:ltr}
+.mvtm{font-weight:500;color:var(--ink)}.mvu.auto svg{width:15px;height:15px;color:#6c35b0}.mvu.auto span{color:#6c35b0;font-weight:500}
+.mvq{min-width:96px;padding:6px 12px;border-radius:14px;background:color-mix(in srgb,var(--ok) 9%,transparent)}.mvq.out{background:color-mix(in srgb,var(--bad) 9%,transparent)}.mvq:not(.in):not(.out){background:var(--chip)}
+.mvhint{margin:12px 4px 0;font-size:12.5px;color:var(--mute)}
+.mvold{margin-top:14px}
+/* طلبات زد: بطاقة لكل طلب */
+.zdsum{display:flex;gap:8px;flex-wrap:wrap}.zdsum span{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:99px;background:var(--card);box-shadow:var(--sh);font-size:13px;white-space:nowrap}.zdsum b{font-size:15px}
+.zd1 b{color:var(--ok)}.zd2 b{color:#b68a1f}.zd3 b{color:var(--bad)}
+.zdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:14px;align-items:start}
+.zdc{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:22px;background:var(--card);box-shadow:var(--sh);transition:transform .34s cubic-bezier(.22,1.3,.36,1);min-width:0}
+.zdc:hover{transform:translateY(-3px)}
+.zdc header{display:flex;align-items:center;gap:12px}.zdh{display:flex;flex-direction:column;min-width:0}.zdh b{font-size:16px}.zdh small{font-size:12px;color:var(--mute)}
+.zds{margin-inline-start:auto;font-style:normal;font-size:11.5px;font-weight:600;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.zd-ok .zds{background:color-mix(in srgb,var(--ok) 13%,transparent);color:var(--ok)}.zd-part .zds{background:#b68a1f22;color:#8a6610}.zd-can .zds{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}
+.zd-can{opacity:.72}
+.zdl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}.zdl li{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;font-size:13.5px;border-top:1px solid color-mix(in srgb,var(--ink) 7%,transparent)}.zdl b{color:var(--bad)}
+.zdu{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-radius:14px;background:#b68a1f14}.zdu>span{width:100%;font-size:11.5px;font-weight:600;color:#8a6610}.zdu i{font-style:normal;font-size:12.5px;background:var(--card);border-radius:8px;padding:2px 8px}
+@media (max-width:820px){.mvsw{grid-template-columns:1fr}.mvsw button{min-height:62px}}

@@ -119,7 +119,8 @@
     else {
       const wid = ui.stW === 'all' ? whs[0].id : ui.stW; const lz = API.live ? API.lazy('moves', [wid], render) : null; const mv = (lz ? lz.data || [] : st().stock_moves.filter(m => m.warehouse_id === wid).slice(-200).reverse()).filter(m => K.inGroup(prod(m.product_id))); const H = ['الوقت', 'الصنف', 'الحركة', 'الكمية', 'ملاحظة', 'بواسطة'];
       K.movesNow = { mv, wid }; body = ui.stLg === 'z' ? zidBody() : ui.stLg ? legacyBody(wid) : pg === 'moves' ? ledger(mv, wid, lz) : '<div class="card"><p class="mute small" style="margin-top:0">آخر الحركات في ' + esc(whName(wid)) + '</p>' + table(H, mv.map(m => moveRow(m, H, true)), { stack: true, empty: lz && lz.loading ? 'جاري التحميل…' : lz && lz.error ? esc(lz.error) : 'ما فيه حركة' }) + '</div>';
-      body = '<div class="lgsw mvsrc" role="group" aria-label="مصدر الحركة"><button data-lg="" class="' + (ui.stLg ? '' : 'on') + '">حركة المخزون</button><button data-lg="z" class="' + (ui.stLg === 'z' ? 'on' : '') + '">طلبات زد</button><button data-lg="1" class="' + (ui.stLg === '1' ? 'on' : '') + '">سجل برنامج المخزون القديم</button></div>' + body;
+      const SRC = [['', icon('moves'), 'حركة المخزون', 'بيع وشراء وتحويل وجرد'], ['z', ZB, 'طلبات زد', 'تنخصم تلقائياً من الرئيسي'], ['1', icon('clip'), 'السجل القديم', 'من برنامج المخزون، للاطلاع']];
+      body = '<div class="mvsw" role="tablist" aria-label="مصدر الحركة">' + SRC.map(([k, ic, t, d]) => '<button role="tab" data-lg="' + k + '" class="' + ((ui.stLg || '') === k ? 'on' : '') + (k === 'z' ? ' z' : '') + '" aria-selected="' + ((ui.stLg || '') === k) + '"><span class="mvsi">' + ic + '</span><span class="mvst"><b>' + t + '</b><small>' + d + '</small></span></button>').join('') + '</div>' + body;
     }
     const TB = [['items', 'الأصناف']].concat(whs.length > 1 ? [['all', 'توزيع الفروع']] : []);
     if (pg !== 'stock') return K.head(pg === 'count' ? 'جرد مخزون' : 'السندات المخزنية', '', pg === 'moves' ? exportBtn('السندات المخزنية') : '') + '<div class="stnav">' + (pg === 'count' ? prayBtn() : '') + '<span class="sp"></span>' + whSel(whs, tab) + '</div>' + body;
@@ -129,8 +130,9 @@
 
   // ===== السندات المخزنية: سجل فاخر مجمّع باليوم، بفلترة نوع الحركة وبحث =====
   const MVK = { sale: ['بيع', 'mk-sale', 'cart'], sale_return: ['مرتجع بيع', 'mk-ret', 'ret'], purchase: ['مشتريات', 'mk-buy', 'purchases'], transfer_in: ['تحويل وارد', 'mk-tin', 'transfers'], transfer_out: ['تحويل صادر', 'mk-tout', 'transfers'], adjust: ['تعديل أو جرد', 'mk-adj', 'count'], opening: ['رصيد افتتاحي', 'mk-open', 'stock'] };
-  const MVF = [['', 'الكل'], ['sale', 'بيع'], ['sale_return', 'مرتجع'], ['purchase', 'مشتريات'], ['tr', 'تحويل'], ['adjust', 'جرد وتعديل'], ['opening', 'افتتاحي']];
-  const mvIn = (m, f) => !f || (f === 'tr' ? /^transfer/.test(m.move_type) : m.move_type === f);
+  const ZB = '<span class="zidb" aria-label="زد">زد</span>', isZid = m => m.ref_table === 'zid_orders' || /^طلب زد/.test(m.note || '');
+  const MVF = [['', 'الكل'], ['zid', 'طلبات زد'], ['sale', 'بيع'], ['sale_return', 'مرتجع'], ['purchase', 'مشتريات'], ['tr', 'تحويل'], ['adjust', 'جرد وتعديل'], ['opening', 'افتتاحي']];
+  const mvIn = (m, f) => !f || (f === 'zid' ? isZid(m) : f === 'sale' ? m.move_type === 'sale' && !isZid(m) : f === 'tr' ? /^transfer/.test(m.move_type) : m.move_type === f);
   const DAYN = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'], MONN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
   const dayName = d => { const t = K.today(), y = new Date(Date.parse(t) - 864e5).toISOString().slice(0, 10), x = new Date(d + 'T12:00:00Z'); return (d === t ? 'اليوم' : d === y ? 'أمس' : DAYN[x.getUTCDay()]) + '، ' + x.getUTCDate() + ' ' + MONN[x.getUTCMonth()]; };
   const hm = t => new Date(t).toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh' });
@@ -140,8 +142,9 @@
     const L = mv.filter(m => mvIn(m, f) && (!q || (prod(m.product_id).name || '').toLowerCase().includes(q) || (m.note || '').toLowerCase().includes(q)));
     const G = new Map(); L.forEach(m => { const d = K.localDay(m.at); if (!G.has(d)) G.set(d, []); G.get(d).push(m); });
     const unit = p => p.unit || 'قطعة';
-    const row = m => { const p = prod(m.product_id), k = MVK[m.move_type] || [m.move_type, 'mk-adj', 'stock'], u = m.created_by && st().staff.find(x => x.id === m.created_by);
-      return '<li class="mvr ' + k[1] + '"><span class="mvi">' + icon(k[2]) + '</span><span class="mvb"><b>' + esc(p.name || 'صنف محذوف') + '</b><small><em class="mvt">' + k[0] + '</em>' + (m.note ? '<span class="mvn">' + esc(m.note) + '</span>' : '') + '</small></span><span class="mvw"><span class="num">' + hm(m.at) + '</span>' + (u ? '<span class="mvu" title="' + esc(u.full_name) + '">' + K.avatar(u) + '<span>' + esc(K.shortName(u.full_name)) + '</span></span>' : '') + '</span><span class="mvq ' + (m.qty < 0 ? 'out' : 'in') + '"><b class="num">' + (m.qty > 0 ? '+' : '−') + qtyf(Math.abs(m.qty)) + '</b><small>' + unit(p) + '</small></span></li>'; };
+    const row = m => { const p = prod(m.product_id), z = isZid(m), k = z ? ['طلب زد', 'mk-zid', ''] : MVK[m.move_type] || [m.move_type, 'mk-adj', 'stock'], u = m.created_by && st().staff.find(x => x.id === m.created_by);
+      const nt = String(m.note || ''), zc = z && (nt.match(/#(\d+)/) || [])[1], ref = zc ? '#' + zc : (nt.match(/\b[A-Z]{2,4}-\d{3,}\b/) || [])[0], rest = nt.replace(/^طلب زد #\d+\s*/, '').replace(ref || '§', '').replace(/^[\s(]+|[\s)]+$/g, '');
+      return '<li class="mvr ' + k[1] + '"><span class="mvi">' + (z ? ZB : icon(k[2])) + '</span><span class="mvb"><b>' + esc(p.name || 'صنف محذوف') + '</b><small><em class="mvt">' + k[0] + '</em>' + (ref ? '<span class="mvref num">' + esc(ref) + '</span>' : '') + (rest ? '<span class="mvn">' + esc(rest) + '</span>' : '') + '</small></span><span class="mvw"><span class="mvtm num">' + hm(m.at) + '</span>' + (u ? '<span class="mvu" title="' + esc(u.full_name) + '">' + K.avatar(u) + '<span>' + esc(K.shortName(u.full_name)) + '</span></span>' : z ? '<span class="mvu auto">' + icon('sync') + '<span>تلقائي</span></span>' : '') + '</span><span class="mvq ' + (m.qty < 0 ? 'out' : 'in') + '"><b class="num">' + (m.qty > 0 ? '+' : '−') + qtyf(Math.abs(m.qty)) + '</b><small>' + unit(p) + '</small></span></li>'; };
     const sumIn = l => l.filter(m => m.qty > 0).reduce((a, m) => a + +m.qty, 0), sumOut = l => l.filter(m => m.qty < 0).reduce((a, m) => a - m.qty, 0);
     const bar = '<div class="mvbar"><label class="mvs">' + icon('search') + '<input id="mvQ" placeholder="ابحث باسم الصنف أو الملاحظة" value="' + esc(ui.mvQ || '') + '" autocomplete="off"></label><div class="mvf" role="group" aria-label="نوع الحركة">' + MVF.map(([k, l]) => { const c = cnt(k); return c || !k ? '<button data-mvt="' + k + '" class="' + (f === k ? 'on' : '') + '">' + l + '<span class="num">' + c + '</span></button>' : ''; }).join('') + '</div></div>';
     const empty = lz && lz.loading ? 'جاري تحميل السندات…' : lz && lz.error ? esc(lz.error) : q || f ? 'ما فيه سندات بهالبحث' : 'ما فيه حركة في ' + esc(whName(wid));
@@ -154,23 +157,30 @@
   // طلبات زد: تنخصم تلقائياً من المستودع الرئيسي؛ اللي ما تطابق (أقمشة أو صنف جديد) تظهر هنا للمتابعة
   function zidBody() {
     const lz = API.live ? API.lazy('zid', [], render) : null, all = lz && lz.data || [], skuName = k => (st().products.find(p => p.sku === k) || {}).name || k;
-    const H = ['الوقت', 'رقم الطلب', 'الحالة', 'انخصم من الرئيسي', 'ما انخصم'];
-    const lines = all.map(o => tr([dt(o.at), '<b class="num">' + esc(o.code) + '</b>', o.cancelled ? '<span class="bad">ملغي (رجعت الكمية)</span>' : esc(o.status || ''),
-      (o.lines || []).flatMap(l => (l.parts || []).map(x => esc(skuName(x.sku)) + ' <b class="num bad">−' + qtyf(x.q) + '</b>')).join('<br>') || '<span class="mute">—</span>',
-      (o.unmatched || []).map(u => esc(u.name) + ' <span class="num mute">×' + u.qty + '</span>').join('<br>') || '<span class="ok">كله انخصم</span>'], '', H));
-    return '<div class="card"><p class="mute small" style="margin-top:0">كل طلب جديد في زد ينخصم تلقائياً من المستودع الرئيسي، والملغي يرجع. اللي في «ما انخصم» أصناف مو من منتجات الصلاة أو ما تعرّفنا عليها.</p>' +
-      table(H, lines, { stack: true, empty: !API.live ? 'طلبات زد تظهر في النسخة الحقيقية فقط' : lz && lz.loading ? 'جاري التحميل…' : lz && lz.error ? esc(lz.error) : 'ما وصل طلب بعد' }) + '</div>';
+    if (!all.length) return '<div class="card mvempty">' + ZB + '<p>' + (!API.live ? 'طلبات زد تظهر في النسخة الحقيقية فقط' : lz && lz.loading ? 'جاري تحميل طلبات زد…' : lz && lz.error ? esc(lz.error) : 'ما وصل طلب بعد') + '</p></div>';
+    const q = (ui.zQ || '').trim(), L = all.filter(o => !q || String(o.code).includes(q) || JSON.stringify(o.lines || '').includes(q));
+    const ok = L.filter(o => !o.cancelled && !(o.unmatched || []).length).length, part = L.filter(o => !o.cancelled && (o.unmatched || []).length).length, can = L.filter(o => o.cancelled).length;
+    const card = o => { const parts = (o.lines || []).flatMap(l => l.parts || []), un = o.unmatched || [], st_ = o.cancelled ? ['zd-can', 'ملغي، رجعت الكمية'] : un.length ? ['zd-part', parts.length ? 'انخصم جزء' : 'ما انخصم'] : ['zd-ok', 'انخصم كامل'];
+      return '<article class="zdc ' + st_[0] + '"><header>' + ZB + '<span class="zdh"><b class="num">#' + esc(o.code) + '</b><small>' + esc(dt(o.at)) + (o.status ? ' · ' + esc(o.status) : '') + '</small></span><em class="zds">' + st_[1] + '</em></header>' +
+        (parts.length ? '<ul class="zdl">' + parts.map(x => '<li><span>' + esc(skuName(x.sku)) + '</span><b class="num">−' + qtyf(x.q) + '</b></li>').join('') + '</ul>' : '') +
+        (un.length ? '<div class="zdu"><span>ما انخصم (أقمشة أو صنف ما تعرّفنا عليه)</span>' + un.map(u => '<i>' + esc(u.name) + ' <b class="num">×' + u.qty + '</b></i>').join('') + '</div>' : '') + '</article>'; };
+    return '<div class="mvbar"><label class="mvs">' + icon('search') + '<input id="zQ" placeholder="رقم الطلب أو اسم الصنف" value="' + esc(ui.zQ || '') + '" autocomplete="off"></label><div class="zdsum"><span class="zd1"><b class="num">' + ok + '</b> انخصم كامل</span><span class="zd2"><b class="num">' + part + '</b> يحتاج متابعة</span><span class="zd3"><b class="num">' + can + '</b> ملغي</span></div></div>' +
+      '<p class="mvhint">كل طلب جديد في زد ينخصم تلقائياً من المستودع الرئيسي خلال دقيقة، والملغي ترجع كميته.</p><div class="zdg">' + L.map(card).join('') + '</div>';
   }
+
   // سجل برنامج المخزون القديم: للاطلاع فقط، منقول كما هو ولا يغير الكميات
   function legacyBody(wid) {
     const lz = API.live ? API.lazy('legacy', [], render) : null, all = lz && lz.data || [], w = st().warehouses.find(x => x.id === wid) || {}, br = w.branch_id && st().branches.find(b => b.id === w.branch_id), code = br && br.code;
     const q = (ui.lgQ || '').trim(), rows = all.filter(r => (ui.lgAll || (code ? r.branch_code === code : ['in', 'out', 'ret'].includes(r.kind))) && (!q || (r.product_name + ' ' + (r.voucher || '') + ' ' + (r.sku || '')).includes(q)));
     const sign = r => code && !ui.lgAll ? (r.kind === 'ret' || r.kind === 'sale' ? -1 : 1) : (r.kind === 'out' ? -1 : r.kind === 'ret' || r.kind === 'in' ? 1 : 0);
-    const H = ['الوقت', 'السند', 'الحركة', 'الصنف', 'الكمية', 'من ← إلى', 'ملاحظة', 'بواسطة'];
-    const lines = rows.map(r => { const s = sign(r); return tr([dt(r.at), '<span class="num small">' + esc(r.voucher || '') + '</span>', esc(r.kind_ar), '<b>' + esc(r.product_name) + '</b>', '<b class="num ' + (s < 0 ? 'bad' : s > 0 ? 'ok' : '') + '">' + (s < 0 ? '−' : s > 0 ? '+' : '') + qtyf(r.qty) + '</b>', esc([r.from_wh, r.to_wh].filter(Boolean).join(' ← ')), esc(r.note || ''), esc(r.by_name || '')], '', H); });
-    return '<div class="card"><div class="row between wrap" style="gap:10px;margin-bottom:10px"><p class="mute small" style="margin:0">منقول من برنامج المخزون كما هو، للاطلاع فقط، ولا يغيّر الكميات الحالية. ' + (ui.lgAll ? 'كل المستودعات' : esc(whName(wid))) + ': <b class="num">' + rows.length + '</b> حركة من <span class="num">' + all.length + '</span></p><div class="row" style="gap:8px"><input id="lgQ" type="search" placeholder="بحث بالصنف أو السند" value="' + esc(ui.lgQ || '') + '" style="width:220px"><label class="row small" style="gap:6px"><input type="checkbox" id="lgAll"' + (ui.lgAll ? ' checked' : '') + '>كل المستودعات</label></div></div>' +
-      table(H, lines, { stack: true, empty: !API.live ? 'السجل القديم يظهر في النسخة الحقيقية فقط' : lz && lz.loading ? 'جاري التحميل…' : lz && lz.error ? esc(lz.error) : 'ما فيه حركة لهذا المستودع' }) + '</div>';
+    const KC = { in: 'mk-buy', out: 'mk-tout', ret: 'mk-ret', sale: 'mk-sale' };
+    const row = r => { const sg = sign(r), path = [r.from_wh, r.to_wh].filter(Boolean).join(' ← ');
+      return '<li class="mvr ' + (KC[r.kind] || 'mk-open') + '"><span class="mvi">' + icon('clip') + '</span><span class="mvb"><b>' + esc(r.product_name) + '</b><small><em class="mvt">' + esc(r.kind_ar || '') + '</em>' + (r.voucher ? '<span class="mvref num">' + esc(r.voucher) + '</span>' : '') + (path || r.note ? '<span class="mvn">' + esc([path, r.note].filter(Boolean).join(' · ')) + '</span>' : '') + '</small></span><span class="mvw"><span class="mvtm num">' + esc(dt(r.at)) + '</span>' + (r.by_name ? '<span class="mvu"><span>' + esc(r.by_name) + '</span></span>' : '') + '</span><span class="mvq ' + (sg < 0 ? 'out' : sg > 0 ? 'in' : '') + '"><b class="num">' + (sg < 0 ? '−' : sg > 0 ? '+' : '') + qtyf(r.qty) + '</b></span></li>'; };
+    const bar = '<div class="mvbar"><label class="mvs">' + icon('search') + '<input id="lgQ" placeholder="بحث بالصنف أو رقم السند" value="' + esc(ui.lgQ || '') + '" autocomplete="off"></label><div class="mvf"><button id="lgAllB" class="' + (ui.lgAll ? 'on' : '') + '">كل المستودعات</button></div></div><p class="mvhint">منقول من برنامج المخزون القديم كما هو، للاطلاع فقط ولا يغيّر الكميات. ' + (ui.lgAll ? 'كل المستودعات' : esc(whName(wid))) + ': <b class="num">' + rows.length + '</b> حركة من <span class="num">' + all.length + '</span></p>';
+    if (!rows.length) return bar + '<div class="card mvempty">' + icon('clip') + '<p>' + (!API.live ? 'السجل القديم يظهر في النسخة الحقيقية فقط' : lz && lz.loading ? 'جاري التحميل…' : lz && lz.error ? esc(lz.error) : 'ما فيه حركة لهذا المستودع') + '</p></div>';
+    return bar + '<ol class="mvlg mvold">' + rows.slice(0, 300).map(row).join('') + '</ol>';
   }
+
   const moveRow = (m, H, withName) => tr([dt(m.at)].concat(withName ? ['<b>' + esc(prod(m.product_id).name) + '</b>'] : [esc(whName(m.warehouse_id))], [MOVE[m.move_type] || m.move_type, '<b class="num ' + (m.qty < 0 ? 'bad' : 'ok') + '">' + (m.qty > 0 ? '+' : '') + qtyf(m.qty) + '</b>', esc(m.note || ''), m.created_by ? esc(staffName(m.created_by)) : '']), '', H);
   // برنامج المخزون يفتح فوق الكاشير ويبقى محمّل: الدخول والرجوع فوري بدون تحميل
   let invV = Date.now();
@@ -193,6 +203,8 @@
     $$('[data-mvt]', m).forEach(b => b.onclick = () => { ui.mvT = b.dataset.mvt; App.keepScroll = true; render(); });
     { const q = $('#mvQ', m); if (q) q.oninput = () => { ui.mvQ = q.value; App.keepScroll = true; render(); setTimeout(() => { const e = $('#mvQ'); if (e) { e.focus(); e.setSelectionRange(e.value.length, e.value.length); } }); }; }
     const LA = $('#lgAll', m); if (LA) LA.onchange = () => { ui.lgAll = LA.checked; App.keepScroll = true; render(); };
+    const LB = $('#lgAllB', m); if (LB) LB.onclick = () => { ui.lgAll = !ui.lgAll; App.keepScroll = true; render(); };
+    const ZQ = $('#zQ', m); if (ZQ) ZQ.oninput = () => { ui.zQ = ZQ.value; clearTimeout(ui.zT); ui.zT = setTimeout(() => { App.keepScroll = true; render(); const n = $('#zQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); };
     const LQ = $('#lgQ', m); if (LQ) LQ.oninput = () => { ui.lgQ = LQ.value; clearTimeout(ui.lgT); ui.lgT = setTimeout(() => { App.keepScroll = true; render(); const n = $('#lgQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); };
     $$('[data-g]', m).forEach(b => b.onclick = () => { if (b.dataset.g === 'prayer' && API.live) { invOpen(); return; } ui.stG = b.dataset.g; ui.stC = ''; try { localStorage.setItem('kiswa-pos-stG', ui.stG); } catch (e) { /* مساحة */ } render(); });
     $$('[data-wh]', m).forEach(b => b.onclick = () => { ui.stW = b.dataset.wh; ui.stN = 0; App.keepScroll = true; render(); });
