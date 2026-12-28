@@ -1093,3 +1093,55 @@ html[data-theme=night] .pk .pkr .chip.on,html[data-theme=night] .pk .pkq .chip.o
 .lvx .pkg i.hot{background:color-mix(in srgb,#2f4a62 calc(var(--k)*100%),var(--brand2))!important}
 .lvx .lvb:focus-visible{outline-color:var(--brand)}
 .lvx .lvh .mute,.lvx .lvh .mute b{color:#ffffffc2!important}
+/* ===== اللوحة المباشرة: خلفية أخف + توهج ناعم + مخططات تفاعلية ===== */
+.lvx>.lvbg{opacity:1;background-image:repeating-linear-gradient(45deg,transparent 0 56px,#8fabc017 56px 57px),repeating-linear-gradient(-45deg,transparent 0 56px,#8fabc017 56px 57px);background-size:auto}
+.lvx>.lvbg:before,.lvx>.lvbg:after{content:"";position:absolute;width:520px;height:520px;border-radius:50%;filter:blur(70px);opacity:.55;inset:auto;animation:lvblob 18s ease-in-out infinite alternate}
+.lvx>.lvbg:before{top:-160px;right:-120px;background:radial-gradient(circle,#9fc0dc,transparent 65%)}
+.lvx>.lvbg:after{bottom:-200px;left:-140px;background:radial-gradient(circle,#e7d3a6,transparent 65%);opacity:.4;animation-duration:22s}
+@keyframes lvblob{to{transform:translate(-60px,50px) scale(1.12)}}
+/* توهج يتبع الماوس */
+.lvx .lvb:after,.lvx .lvp:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),#8fb4d633,transparent 60%)}
+.lvx .lvb:hover:after,.lvx .lvp:hover:after{opacity:1}
+.lvx .lvb:hover,.lvx .lvp:hover{box-shadow:0 1px 0 #fff inset,0 26px 46px -26px #32465ab8,0 0 0 1px #8fb4d670,0 0 32px -8px #8fb4d666}
+.lvx .lvh{box-shadow:0 24px 50px -26px #2f4a62cc,0 0 40px -14px #6f95b866}
+/* دخول البطاقات بالتتابع أول مرة */
+.lvx.lvin>:not(.lvbg),.lvx.lvin .lvg>*,.lvx.lvin .lvc>*{animation:lvup .7s cubic-bezier(.22,1,.36,1) both}
+.lvx.lvin .lvg>:nth-child(2){animation-delay:.06s}.lvx.lvin .lvg>:nth-child(3){animation-delay:.12s}.lvx.lvin .lvg>:nth-child(4){animation-delay:.18s}.lvx.lvin .lvg>:nth-child(5){animation-delay:.24s}.lvx.lvin .lvg>:nth-child(n+6){animation-delay:.3s}
+.lvx.lvin .lvtr,.lvx.lvin .lvdn{animation-delay:.28s}.lvx.lvin .lvc>*{animation-delay:.36s}.lvx.lvin .lvpk{animation-delay:.44s}
+@keyframes lvup{from{opacity:0;transform:translateY(16px) scale(.985);filter:blur(4px)}}
+/* بطاقة المسار */
+.lvx .lvtr{grid-column:span 8}.lvx .lvdn{grid-column:span 4}
+.lvch{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}.lvch h3{margin:0!important}
+.lvlg{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--mute)}.lvlg span{display:inline-flex;align-items:center;gap:6px}.lvlg i{width:16px;height:3px;border-radius:3px;background:var(--brand)}.lvlg .b i{background:repeating-linear-gradient(90deg,#9fb3c6 0 4px,transparent 4px 7px)}
+.lvdl{font-size:12.5px;padding:2px 9px;border-radius:99px}.lvdl.up{color:#2e7d62;background:#2e7d6215}.lvdl.dn{color:#b3433a;background:#b3433a15}
+.lvcw{position:relative}
+.lvsvg{width:100%;height:auto;display:block;overflow:visible;cursor:crosshair}
+.lvsvg .g{stroke:#32465a14;stroke-width:1}
+.lvsvg .w{fill:none;stroke:#9fb3c6;stroke-width:2;stroke-dasharray:5 5}
+.lvsvg .ar{fill:url(#lvga)}
+.lvsvg .t{fill:none;stroke:var(--brand);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 4px 8px #4a6b8766)}
+.lvx.lvin .lvsvg .t{stroke-dasharray:1;stroke-dashoffset:1;animation:lvdraw 1.6s .4s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes lvdraw{to{stroke-dashoffset:0}}
+.lvsvg .now{fill:var(--brand);stroke:#fff;stroke-width:3;animation:lvpulse 2s infinite}
+@keyframes lvpulse{50%{r:8;opacity:.75}}
+.lvsvg .tk text{font-size:11px;fill:var(--mute);text-anchor:middle;font-family:inherit}
+.lvsvg .cx{stroke:var(--brand);stroke-width:1;stroke-dasharray:3 3;opacity:.6}
+.lvsvg .da{fill:var(--brand);stroke:#fff;stroke-width:2.5}.lvsvg .db{fill:#9fb3c6;stroke:#fff;stroke-width:2}
+.lvtip{position:absolute;top:0;min-width:160px;display:grid;gap:3px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 12px 28px -14px #1b2631aa,0 0 0 1px #ffffffaa;font-size:12px;color:var(--mute);pointer-events:none;transition:left .12s ease-out}
+.lvtip>b{color:var(--ink);font-size:13px}.lvtip span{display:flex;justify-content:space-between;gap:10px}.lvtip span b{color:var(--ink)}.lvtip .a b{color:var(--brand)}
+/* الدائرة */
+.lvdw{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.lvdc{position:relative;width:180px;height:180px;flex:none;margin:auto}
+.lvdsvg{width:180px;height:180px;overflow:visible}
+.lvdsvg .bg{fill:none;stroke:#32465a0d;stroke-width:22}
+.lvdsvg .sg{fill:none;stroke-width:22;stroke-linecap:butt;cursor:pointer;transition:stroke-width .3s cubic-bezier(.22,1.4,.36,1),opacity .25s,filter .25s}
+.lvdn.hv .sg{opacity:.35}.lvdn.hv .sg.on{opacity:1;stroke-width:30;filter:drop-shadow(0 4px 10px #32465a55)}
+.lvx.lvin .lvdsvg .sg{animation:lvseg 1s .3s cubic-bezier(.22,1,.36,1) both}@keyframes lvseg{from{opacity:0;stroke-width:0}}
+.lvdt{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}.lvdt b{font-size:22px;font-weight:700;color:var(--ink)}.lvdt small{font-size:12px;color:var(--mute)}
+.lvdl2{list-style:none;margin:0;padding:0;flex:1;min-width:150px;display:grid;gap:4px}
+.lvdl2 li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;font-size:13px;cursor:default;transition:background .2s,transform .3s cubic-bezier(.22,1.4,.36,1)}
+.lvdl2 li i{width:10px;height:10px;border-radius:3px;flex:none}.lvdl2 li span{flex:1}.lvdl2 li b{font-size:12.5px;color:var(--mute)}
+.lvdl2 li.on{background:#ffffffb8;transform:translateX(-4px);box-shadow:0 4px 12px -8px #32465a80}.lvdl2 li.on b{color:var(--ink)}
+@media (max-width:1100px){.lvx .lvtr,.lvx .lvdn{grid-column:span 12}}
+@media (prefers-reduced-motion:reduce){.lvx>.lvbg:before,.lvx>.lvbg:after,.lvsvg .now{animation:none}.lvx.lvin *{animation:none!important}.lvx .lvsvg .t{stroke-dasharray:none}}
+.lvsvg .da,.lvsvg .db,.lvsvg .cx{opacity:0;transition:opacity .2s}.lvsvg:hover .da,.lvsvg:hover .db{opacity:1}.lvsvg:hover .cx{opacity:.6}
