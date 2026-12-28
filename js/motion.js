@@ -4,7 +4,7 @@
   'use strict';
   const calm = window.matchMedia ? window.matchMedia('(prefers-reduced-motion:reduce)') : { matches: false };
   const SPR = 'cubic-bezier(.22,1.3,.36,1)', OUT = 'cubic-bezier(.23,1,.32,1)';
-  const NUM = '.kpi .v,.wg .wn,.lvbig,.lvbn,.lvrc b,.ar .an';
+  const NUM = '.kpi .v,.wgk .wg>b,.wgh .rpbig b,.wgh .cmbig b,.wgh .rpv b,.rpw .rpv b,.wg .wn,.lvbig,.lvbn,.lvrc b,.ar .an';
   const seen = new Map(); let lastView = null;
 
   // ---------- عدّاد الأرقام ----------

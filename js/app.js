@@ -318,7 +318,7 @@ document.body.className = ''; const art = artHTML();
 let g = null;
     root.innerHTML = '<div class="app"><aside class="side" id="side"><a href="#' + allowed()[0][0] + '" aria-label="الرئيسية"><span class="wordmark"></span></a><nav class="nav" id="nav" aria-label="القائمة الرئيسية"><i class="glide" aria-hidden="true"></i>' +
       allowed().map(n => { const t = n[3] && n[3] !== g ? '<span class="gt">' + n[3] + '</span>' : ''; g = n[3]; return t + '<a href="#' + n[0] + '" data-v="' + n[0] + '"' + (n[0] === 'pos' ? ' class="sell"' : '') + '>' + icon(n[0]) + '<span>' + n[1] + '</span></a>'; }).join('') + '</nav>' + instBtn() + '<div class="who">' + (me().photo_url && K.avatar ? K.avatar(me()) : '<span class="av">' + icon('mine') + '</span>') + '<div class="wn"><b>' + esc(me().full_name) + '</b>' + ROLE[me().role] + '، ' + esc(me().branch_id ? branchName(me().branch_id) : 'كل الفروع') + '</div>' + langBtn() + (API.live ? '<button class="ib" id="chp" title="تغيير كلمة المرور" aria-label="تغيير كلمة المرور">' + icon('key') + '</button>' : '') + '<button class="ib" id="out" title="' + (API.live ? 'تسجيل الخروج' : 'تبديل المستخدم') + '" aria-label="' + (API.live ? 'تسجيل الخروج' : 'تبديل المستخدم') + '">' + icon('out') + '</button></div></aside><main class="main" id="main"></main></div>';
-    const nv = $('#nav'); nv.onpointerover = e => { const a = e.target.closest('a'); if (a && e.pointerType === 'mouse') glide(a); }; nv.onpointerleave = () => glide();
+    if (K.navTiles) K.navTiles($('#nav')); const nv = $('#nav'); nv.onpointerover = e => { const a = e.target.closest('a'); if (a && e.pointerType === 'mouse') glide(a); }; nv.onpointerleave = () => glide();
     $('#out').onclick = async () => { const f = document.getElementById('invFrame'); if (f) f.remove(); document.documentElement.classList.remove('invon'); await API.signOut(); location.hash = ''; loginView(); };
     const cp = $('#chp'); if (cp) cp.onclick = passwordDialog;
   }
@@ -327,7 +327,7 @@ let g = null;
   function glide(a, snap) {
     const n = $('#nav'); if (!n) return; a = a || $('a.on', n); const g = $('.glide', n); if (!a || !a.offsetHeight) { g.style.opacity = 0; return; }
     if (snap || g.style.opacity !== '1') { g.style.transition = 'none'; requestAnimationFrame(() => requestAnimationFrame(() => { g.style.transition = ''; })); }
-    g.style.transform = 'translateY(' + a.offsetTop + 'px)'; g.style.height = a.offsetHeight + 'px'; g.style.opacity = 1; $$('a', n).forEach(x => x.classList.toggle('hov', x === a));
+    g.style.transform = 'translate(' + a.offsetLeft + 'px,' + a.offsetTop + 'px)'; g.style.width = a.offsetWidth + 'px'; g.style.height = a.offsetHeight + 'px'; g.style.opacity = 1; $$('a', n).forEach(x => x.classList.toggle('hov', x === a));
   }
   window.addEventListener('resize', () => glide(null, true));
   document.addEventListener('keydown', e => { const sd = $('#side'); if (e.key === 'Escape' && sd && sd.classList.contains('open')) sd.classList.remove('open'); });
@@ -349,6 +349,7 @@ let g = null;
     const sy = window.scrollY;
     try { main.innerHTML = (API.live || App.view === 'pos' ? '' : '<div class="demo-bar">نسخة تجربة ببيانات وهمية. ' + (window.KISWA_CONFIG.supabaseUrl ? '<a href="./">الدخول للنظام الحقيقي</a> ' : '') + '<button class="btn sm" id="rst">إرجاع البيانات للبداية</button></div>') + Views[App.view](); }
     catch (e) { console.error(e); main.innerHTML = '<div class="card bad">صار خطأ في عرض الصفحة: ' + esc(e.message) + '</div>'; }
+    if (K.bento) K.bento(main, App.view);
     fresh = false; paintSync(); const mb = $('#menuBtn'); if (mb) mb.onclick = () => drawer();
     const hm = $('#hMore', main); if (hm) { const xs = () => $$('.hact > .btn:not(.pri):not(.hmore):not([hidden])', main); hm.hidden = !xs().length; hm.onclick = () => { const d = modal('<h2>المزيد</h2><div class="hsheet">' + xs().map((b, i) => '<button class="btn" data-hx="' + i + '">' + b.innerHTML + '</button>').join('') + '</div>', { noFocus: true }); $$('[data-hx]', d.el).forEach(x => x.onclick = () => { const b = xs()[+x.dataset.hx]; d.close(); b.click(); }); }; }
     const rb = $('#rst'); if (rb) rb.onclick = async () => { await API.reset(); toast('رجعت البيانات التجريبية للبداية'); const id = me().id; await API.signIn(id); render(); };

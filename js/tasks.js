@@ -24,7 +24,7 @@
     b.hidden = !n; const c = $('#kTk'); if (c) { c.textContent = n; c.hidden = !n; }
   }
   K.tasksKey = () => { paintKey(); load(); };
-  K.tasksLoad = load;
+  K.tasksLoad = load; K.tasksAll = () => T.list;
   // الكاشير يشوف المهام الجديدة بدون ما يحدّث الصفحة
   setInterval(() => { try { if (me() && (App.view === 'pos' || App.view === 'tasks') && !document.hidden) load(true); } catch (e) { /* قبل الدخول */ } }, 120e3);
 

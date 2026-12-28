@@ -28,6 +28,7 @@
   const av = (x, cls) => x.photo_url ? '<img class="' + cls + '" src="' + esc(x.photo_url) + '" alt="">' : '<span class="' + cls + ' ini">' + esc((x.name || '؟').trim().charAt(0)) + '</span>';
   const short = n => K.shortName ? K.shortName(n || '') : n;
 
+  K.ldData = () => { const ym = ui.ldM || ymOf(new Date()), [, , cur, last] = range(ym), a = load(ym); return a && { rows: ui.ldB ? a.filter(x => x.branch_id === ui.ldB) : a, cur, last }; };
   Views.leaders = () => {
     const ym = ui.ldM || ymOf(new Date()), [, , cur, last] = range(ym), all = load(ym), bf = ui.ldB || '';
     const head = K.head('ترتيب البائعين', 'منافسة كل الفروع على صافي المبيعات · ' + monthName(ym), '<button class="btn" id="ldAw">🎉 تكريم الشهر</button><select id="ldM" style="max-width:190px">' + months().map(m => '<option value="' + m + '"' + (m === ym ? ' selected' : '') + '>' + monthName(m) + (m === ymOf(new Date()) ? ' (الحالي)' : '') + '</option>').join('') + '</select>');

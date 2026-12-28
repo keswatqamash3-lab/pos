@@ -91,6 +91,7 @@
     first();
   }
 
+  K.custAll = all; K.custStats = stats;
   Views.customers = () => {
     const c = ui.cuId && get(ui.cuId); if (c) return page(c); ui.cuId = null;
     const A = all(), f = ui.cuF || '', S = stats(), l = find(ui.cuQ || '', recent()).filter(x => !f || (f === 'zid' ? x.source === 'zid' : x.kind === f)), lim = ui.cuN || PAGE, n = k => A.filter(x => x.kind === k).length; const H = ['العميل', 'الجوال', 'النوع', 'الفواتير', 'مشترياته', 'آخر شراء'];
