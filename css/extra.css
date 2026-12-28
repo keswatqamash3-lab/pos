@@ -972,3 +972,43 @@ html[data-theme=night] .pk .pkr .chip.on,html[data-theme=night] .pk .pkq .chip.o
 .fzs2 .fzdb{height:10px}
 @media (max-width:900px){.fzs2 .fzd{border:0;padding-inline-start:0;flex-basis:100%}.fzk2{padding:4px 10px}}
 .fzs2 .fzdl{gap:3px 10px;font-size:11.5px}
+/* ===== المنتجات: شريط البحث والترتيب والعرض والحالة ===== */
+.ptb{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0}
+.ptq{flex:1 1 320px;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 6px 0 6px;padding-inline-start:16px;border:0;border-radius:18px;background:var(--chip);box-shadow:inset 0 0 0 1px transparent;transition:box-shadow .25s,background .25s;margin:0;max-width:none}
+.ptq:focus-within{background:var(--card);box-shadow:inset 0 0 0 2px var(--brand),0 10px 24px -14px var(--brand)}
+.ptqi{display:grid;place-items:center;color:var(--mute);transition:color .2s,transform .3s cubic-bezier(.22,1.4,.36,1)}.ptqi svg{width:20px;height:20px}
+.ptq:focus-within .ptqi{color:var(--brand);transform:scale(1.1) rotate(-8deg)}
+.ptq input{flex:1;min-width:0;border:0!important;background:none!important;outline:0;font:inherit;font-size:14.5px;padding:0;box-shadow:none!important}
+.ptcam,.ptscan{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;border:0;background:var(--grad);color:#fff;cursor:pointer;box-shadow:0 6px 14px -8px var(--brand);transition:transform .3s cubic-bezier(.22,1.4,.36,1)}
+.ptscan{background:var(--card);color:var(--brand);box-shadow:0 0 0 1px var(--line);cursor:default}
+.ptcam svg,.ptscan svg{width:19px;height:19px}.ptcam:hover{transform:scale(1.07) rotate(-4deg)}.ptcam:active{transform:scale(.94)}
+.ptsel{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 14px;border-radius:18px;background:var(--card);box-shadow:0 0 0 1px var(--line);cursor:pointer;transition:box-shadow .2s,transform .3s cubic-bezier(.22,1.4,.36,1)}
+.ptsel:hover{box-shadow:0 0 0 1px var(--line2),0 8px 18px -12px #1b263166;transform:translateY(-1px)}
+.ptsel>svg{width:18px;height:18px;color:var(--brand);flex:none}
+.ptsel select{border:0!important;background:transparent!important;box-shadow:none!important;font:inherit;font-weight:600;font-size:14px;padding:0 4px;padding-inline-end:22px;min-height:0;height:auto;cursor:pointer;outline:0;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%)!important;background-position:left 4px center,left 9px center!important;background-size:5px 5px!important;background-repeat:no-repeat!important}
+.ptv{position:relative;display:inline-flex;padding:4px;border-radius:18px;background:var(--chip);min-height:52px;align-items:stretch}
+.ptv button{position:relative;z-index:1;border:0;background:none;display:inline-flex;align-items:center;gap:7px;padding:0 16px;border-radius:14px;font:inherit;font-size:13.5px;font-weight:500;color:var(--mute);cursor:pointer;transition:color .25s;min-width:92px;justify-content:center}
+.ptv button svg{width:17px;height:17px}.ptv button.on{color:#fff;font-weight:700}
+.ptvk{position:absolute;top:4px;bottom:4px;width:calc(50% - 4px);inset-inline-start:4px;border-radius:14px;background:var(--grad);box-shadow:0 8px 18px -10px var(--brand);transition:inset-inline-start .35s cubic-bezier(.22,1.2,.36,1)}
+.ptv:not(.c) .ptvk{inset-inline-start:50%}
+.pts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ptc{--s:var(--brand);display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 6px 0 6px;padding-inline-start:12px;border:0;border-radius:99px;background:color-mix(in srgb,var(--s) 7%,var(--card));box-shadow:0 0 0 1px color-mix(in srgb,var(--s) 18%,transparent);color:var(--ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:transform .3s cubic-bezier(.22,1.4,.36,1),background .2s,box-shadow .2s}
+.ptc i{width:8px;height:8px;border-radius:50%;background:var(--s);box-shadow:0 0 0 3px color-mix(in srgb,var(--s) 20%,transparent)}
+.ptc b{min-width:26px;height:28px;padding:0 8px;border-radius:99px;display:grid;place-items:center;font-size:12.5px;background:color-mix(in srgb,var(--s) 14%,var(--card));color:var(--s)}
+.ptc:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 0 0 1px color-mix(in srgb,var(--s) 40%,transparent),0 8px 16px -10px var(--s)}
+.ptc:active:not(:disabled){transform:scale(.96)}
+.ptc:disabled{opacity:.45;cursor:default}
+.ptc.on{background:var(--s);color:#fff;font-weight:700;box-shadow:0 10px 20px -10px var(--s)}.ptc.on i{background:#fff;box-shadow:0 0 0 3px #ffffff40}.ptc.on b{background:#ffffff2e;color:#fff}
+.ptc.s-need{--s:#b8862b}.ptc.s-low{--s:#c26b1e}.ptc.s-out{--s:#b3433a}.ptc.s-hidden{--s:#6b7a88}.ptc.s-nocost{--s:#7b55a8}
+.ptw .ccats{padding-top:14px;margin-top:12px;border-top:1px dashed var(--line)}
+.ptw .ccat{border:0;border-radius:15px;min-height:46px;box-shadow:0 0 0 1px var(--line);transition:transform .3s cubic-bezier(.22,1.4,.36,1),box-shadow .2s,background .2s}
+.ptw .ccat:hover{transform:translateY(-2px)}
+.ptw .ccat.tn svg{width:28px;height:28px;padding:6px;border-radius:9px;background:color-mix(in srgb,var(--t) 12%,transparent)}.ptw .ccat.tn.on svg{background:#ffffff26}
+.ptw .ccat.ccfg{box-shadow:inset 0 0 0 1.5px var(--brand);background:color-mix(in srgb,var(--brand) 5%,var(--card))}
+.ptw .ccat[data-cc=""]{box-shadow:0 0 0 1px var(--line)}.ptw .ccat[data-cc=""].on{background:var(--grad);box-shadow:0 10px 20px -12px var(--brand);border:0}
+@media (max-width:700px){.ptq{flex-basis:100%}.ptsel{flex:1}.ptv{flex:1}.ptv button{flex:1;min-width:0}.pts{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px}.ptc{flex:none}}
+@media (prefers-reduced-motion:reduce){.ptc,.ptsel,.ptcam,.ptvk,.ptw .ccat{transition:none}}
+.filters .ptq svg{position:static;inset:auto;top:auto;width:19px;height:19px;color:inherit}
+.ptsel select{width:auto;max-width:180px;flex:none;background-image:none!important;padding-inline-end:4px}
+.ptsel:after{content:"";width:7px;height:7px;border:solid var(--mute);border-width:0 0 2px 2px;transform:rotate(-45deg) translateY(-2px);flex:none;pointer-events:none}
+.ptb .ptsel{flex:none}.ptb .ptsel select{min-width:0!important;width:auto!important;flex:none!important}
