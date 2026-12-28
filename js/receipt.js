@@ -160,7 +160,7 @@
   }
   const makePDF = async (sale, size) => buildPDF([await toCanvas(sale, size)], pdfName(sale));
   async function buildPDF(pages, title) {
-    const imgs = []; for (const p of pages) imgs.push(new Uint8Array(await (await new Promise((ok, no) => p.cv.toBlob(b => b ? ok(b) : no(new Error('pdf')), 'image/jpeg', .94))).arrayBuffer()));
+    const imgs = []; for (const p of pages) imgs.push(p.jpg || new Uint8Array(await (await new Promise((ok, no) => p.cv.toBlob(b => b ? ok(b) : no(new Error('pdf')), 'image/jpeg', .94))).arrayBuffer()));
     const enc = new TextEncoder(), out = [], at = []; let n = 0; const put = v => { const b = typeof v === 'string' ? enc.encode(v) : v; out.push(b); n += b.length; }; const obj = (i, ...v) => { at[i] = n; put(i + ' 0 obj\n'); v.forEach(put); put('\nendobj\n'); };
     const hex = t => '<FEFF' + [...t].map(c => c.charCodeAt(0).toString(16).padStart(4, '0')).join('') + '>', pt = mm => (mm / 25.4 * 72).toFixed(2), P = i => 4 + i * 3, N = 4 + pages.length * 3;
     put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10])); obj(1, '<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</DisplayDocTitle true>>>>'); obj(2, '<</Type/Pages/Kids[' + pages.map((_, i) => P(i) + ' 0 R').join(' ') + ']/Count ' + pages.length + '>>'); obj(3, '<</Title' + hex(title) + '/Author' + hex(st().settings.company_name || '') + '>>');

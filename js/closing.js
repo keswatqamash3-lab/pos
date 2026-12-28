@@ -209,16 +209,38 @@
     paper({ done, title: (done ? 'انقفل الكاشير' : z.closed ? 'تقرير الإقفال' : 'تقرير الوردية الحالي') + ' <span class="num">' + esc(sh.no) + '</span>', sub: esc(branchName(sh.branch_id)) + '، ' + esc(sh.register_name) + '، ' + (z.closed ? 'أقفله ' + esc(staffName(sh.closed_by)) + ' ' + dt(sh.closed_at) : 'فتحه ' + esc(staffName(sh.opened_by)) + ' ' + dt(sh.opened_at)),
       html: k => sheets(z, k), name: docName(z), note: note(z), side: sumHtml(z), roll: () => printRoll(z), wa: 'إرسال الإقفال بالواتساب' });
   }
+  // مسح بالجوال: نفس صفحات التقرير تنتقل للجوال بباركود يشتغل لجوال واحد ولمدة 10 دقايق
+  function toPhone(o, html) {
+    if (!API.live) return toast('المسح بالجوال يشتغل في البرنامج الحقيقي', true); if ($('.cqf')) return;
+    const w = document.createElement('div'); w.className = 'cqf zqf'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'باركود التقرير');
+    w.innerHTML = '<div class="cqd"><span class="wordmark" role="img" aria-label="كسوة قماش"></span><h2>التقرير على جوالك</h2><p>افتح الكاميرا ووجّهها على الباركود</p><div class="cqw"><div class="cqp"><span class="zqw" role="status">جاري تجهيز التقرير…</span></div><div class="cqy">' + icon('check') + '<b>وصل التقرير لجوالك</b></div></div><div class="cqm"><span>' + esc(o.name) + '</span></div><p class="zqn">ينفتح لجوال واحد، ويشتغل 10 دقايق</p></div><button type="button" class="cqx">إغلاق</button>';
+    document.body.appendChild(w); const was = document.activeElement, box = w.querySelector('.cqp'), x = w.querySelector('.cqx');
+    const close = () => { w.classList.add('out'); document.removeEventListener('keydown', key, true); setTimeout(() => w.remove(), 220); if (was && was.isConnected) was.focus({ preventScroll: true }); }, key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
+    document.addEventListener('keydown', key, true); x.onclick = close; x.focus({ preventScroll: true });
+    const say = (t, again) => { box.innerHTML = '<span class="zqw" role="status">' + esc(t) + (again ? '<button type="button" class="btn pri">جرّب مرة ثانية</button>' : '') + '</span>'; if (again) box.querySelector('button').onclick = go; };
+    async function go() {
+      say('جاري تجهيز التقرير…');
+      try {
+        const pages = (await K.snap(await html(), 2.5)).map(p => ({ j: p.cv.toDataURL('image/jpeg', .88).split(',')[1], w: p.cv.width, h: p.cv.height, mm: p.mm }));
+        const t = await API.ask('report_share_new', o.name, pages); if (!w.isConnected) return;
+        box.innerHTML = ''; K.makeQR(box, document.baseURI.split(/[?#]/)[0].replace(/[^/]*$/, '') + 'r.html#' + t); const t0 = Date.now();
+        (async function f() { if (!w.isConnected) return; if (Date.now() - t0 > 590e3) return say('انتهى وقت الباركود', true);
+          let ok = false; if (!document.hidden) try { ok = await API.ask('report_share_seen', t); } catch (e) { /* نعيد المحاولة */ }
+          if (ok && w.isConnected) { w.classList.add('ok'); if (K.beep) K.beep(true); return setTimeout(() => { if (w.isConnected) close(); }, 2600); } setTimeout(f, 2000); })();
+      } catch (e) { console.error(e); if (w.isConnected) say((e && e.userMessage) || 'تعذر تجهيز الباركود، تأكد من الإنترنت', true); }
+    }
+    go();
+  }
   // نافذة أي تقرير: معاينة الورقة، وإرسالها أو تنزيلها أو طباعتها
   function paper(o) {
     let detail = false, turn = 0;
     const d = modal('<div class="row between zhd"><div class="row" style="flex-wrap:nowrap">' + (o.done ? '<span class="tick">' + icon('check') + '</span>' : '') + '<div><h2>' + o.title + '</h2><p class="mute small" style="margin:0">' + o.sub + '</p></div></div><button class="btn sm ghost" data-close>إغلاق</button></div>' +
-      '<div class="zcols rep"><div class="zside">' + (o.kinds && o.kinds.length > 1 ? '<div class="seg" id="zk"><button data-k="0" class="on">' + o.kinds[0] + '</button><button data-k="1">' + o.kinds[1] + '</button></div>' : '') + '<button class="btn pri" data-a="wa">' + icon('wa') + 'إرسال بالواتساب</button><div class="row zacts"><button class="btn" data-a="pdf">' + icon('down') + 'تنزيل PDF</button><button class="btn" data-a="a4">' + icon('print') + 'طباعة A4</button>' + (o.roll ? '<button class="btn" data-a="roll">' + icon('print') + 'طابعة الكاشير</button>' : '') + '</div><div class="zsum">' + o.side + '</div></div><div class="zprev" id="zv" aria-label="معاينة التقرير"><div class="empty">جاري تجهيز التقرير…</div></div></div>', { noFocus: true, wide: true }); d.el.firstElementChild.classList.add('zdlg');
+      '<div class="zcols rep"><div class="zside">' + (o.kinds && o.kinds.length > 1 ? '<div class="seg" id="zk"><button data-k="0" class="on">' + o.kinds[0] + '</button><button data-k="1">' + o.kinds[1] + '</button></div>' : '') + '<button class="btn pri" data-a="wa">' + icon('wa') + 'إرسال بالواتساب</button><button class="btn zqr" data-a="qr">' + icon('qr') + 'مسح بالجوال</button><div class="row zacts"><button class="btn" data-a="pdf">' + icon('down') + 'تنزيل PDF</button><button class="btn" data-a="a4">' + icon('print') + 'طباعة A4</button>' + (o.roll ? '<button class="btn" data-a="roll">' + icon('print') + 'طابعة الكاشير</button>' : '') + '</div><div class="zsum">' + o.side + '</div></div><div class="zprev" id="zv" aria-label="معاينة التقرير"><div class="empty">جاري تجهيز التقرير…</div></div></div>', { noFocus: true, wide: true }); d.el.firstElementChild.classList.add('zdlg');
     const V = $('#zv', d.el); const fit = () => { const w = V.clientWidth; if (w) V.style.setProperty('--k', Math.min(1, w / 794)); }; new ResizeObserver(fit).observe(V);
     const draw = async () => { const my = ++turn, h = await o.html(detail); if (my !== turn || !d.el.isConnected) return; V.innerHTML = h; $$('.zp', V).forEach(p => { const w = document.createElement('div'); w.className = 'zw'; p.replaceWith(w); w.appendChild(p); }); fit(); }; draw();
     $$('#zk button', d.el).forEach(b => b.onclick = () => { detail = b.dataset.k === '1'; $$('#zk button', d.el).forEach(x => x.classList.toggle('on', x === b)); draw(); });
     const pdf = async k => K.buildPDF(await K.snap(await o.html(k), 2.5), o.name);
-    const A = { wa: () => { const k = detail; share(o.wa, o.name, o.note, () => pdf(k)); }, pdf: async () => { K.saveFile(await pdf(detail)); toast('نزل ملف التقرير'); }, a4: async () => K.printHTML(await o.html(detail), 'a4'), roll: () => o.roll() };
+    const A = { wa: () => { const k = detail; share(o.wa, o.name, o.note, () => pdf(k)); }, pdf: async () => { K.saveFile(await pdf(detail)); toast('نزل ملف التقرير'); }, a4: async () => K.printHTML(await o.html(detail), 'a4'), roll: () => o.roll(), qr: () => { const k = detail; toPhone(o, () => o.html(k)); } };
     $$('[data-a]', d.el).forEach(b => b.onclick = async () => { b.disabled = true; try { await A[b.dataset.a](); } catch (e) { console.error(e); toast('تعذر تجهيز التقرير، جرّب مرة ثانية', true); } b.disabled = false; });
   }
 
