@@ -95,3 +95,18 @@
 /* مسح بالجوال */
 .zqr svg{color:var(--brand,#3d5d76)}
 .zqw{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#26303a;font-size:17px;font-weight:500;text-align:center;line-height:1.7}.zqf .zqn{margin-top:12px;font-size:14px;color:#c4d4e0}
+/* أكثر فرع مبيعاً في تقرير الإدارة: نجمة ذهبية وإطار ذهبي */
+.zbest{position:relative;isolation:isolate;display:flex;align-items:center;gap:22px;padding:20px 26px;border-radius:16px;color:#fff;overflow:hidden;
+background:radial-gradient(120% 140% at 85% 0%,color-mix(in srgb,var(--pb,#3d5d76) 70%,#fff) 0%,var(--pb,#3d5d76) 45%,color-mix(in srgb,var(--pb,#3d5d76) 70%,#000) 100%);
+box-shadow:0 0 0 1.5px #d4a94f,inset 0 0 0 5px color-mix(in srgb,var(--pb,#3d5d76) 85%,#000),inset 0 0 0 6px #d4a94f80}
+.zbest:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(115deg,#ffffff07 0 2px,#0000 2px 9px);pointer-events:none}
+.zbm{width:64px;height:64px;flex:none;filter:drop-shadow(0 0 10px #e2b95c66) drop-shadow(0 3px 5px #0005)}
+.zbt{display:flex;flex-direction:column;gap:2px}
+.zbt span{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.3px;color:#e9cf8f}
+.zbt span:after{content:"";width:46px;height:1px;background:linear-gradient(90deg,#e9cf8f00,#e9cf8f)}
+.zbt b{font-size:30px;font-weight:700;line-height:1.45;padding-bottom:4px;background:linear-gradient(180deg,#fff8e6,#f1d89c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.zbn{margin-inline-start:auto;display:flex;align-items:stretch}
+.zbn>div{display:flex;flex-direction:column;justify-content:center;text-align:center;padding:0 18px}
+.zbn>div+div{border-inline-start:1px solid #d4a94f66}
+.zbn b{display:block;font-size:21px;font-weight:600;line-height:1.35;color:#fff}
+.zbn small{font-size:11px;color:#e9cf8fcc}

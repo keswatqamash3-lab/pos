@@ -24,7 +24,7 @@
   async function load(k, force) {
     if (!me() || !allow[k]() || busy[k] || (!force && D[k] && Date.now() - at[k] < 60e3)) return D[k];
     busy[k] = true; const who = me().id, was = JSON.stringify(D[k]);
-    try { const v = await ask(SRC[k], ...(ARGS[k] || [])); if (!me() || me().id !== who) return; D[k] = v; err[k] = ''; } catch (e) { err[k] = e.userMessage || e.message; } finally { busy[k] = false; }
+    try { const v = await ask(SRC[k], ...(ARGS[k] || [])); if (!me() || me().id !== who) return; D[k] = k === 'loyal' || Array.isArray(v) ? v : []; err[k] = ''; } catch (e) { err[k] = e.userMessage || e.message; } finally { busy[k] = false; }
     at[k] = Date.now(); keys(); if (k === 'odd') oddNew(); if (App.view === k && (force || was !== JSON.stringify(D[k]) || err[k])) redraw();
     return D[k];
   }

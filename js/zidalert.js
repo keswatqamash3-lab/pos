@@ -65,7 +65,7 @@
   }
   function openList() {
     const ui = (window.K && K.App && K.App.ui) || {}; ui.stTab = 'mv'; ui.stLg = 'z'; ui.ed = null; ui.it = null;
-    if (location.hash === '#stock') window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = 'stock';
+    if (location.hash === '#moves') window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = 'moves';
   }
   function close() { queue = []; saveQ(); badge(0); const b = document.getElementById('zidA'); if (b) b.remove(); document.title = document.title.replace(/^\(\d+\) /, ''); }
   function paint(fresh) {

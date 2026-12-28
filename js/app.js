@@ -18,6 +18,11 @@
   const PAY = { cash: 'نقداً', mada: 'مدى', visa: 'فيزا', mastercard: 'ماستركارد', transfer: 'تحويل بنكي', bank: 'بنك', credit: 'آجل' };
   // أيقونات Lucide (ترخيص ISC)
   const I = {
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    cats: '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+    folder: '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+    moves: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h8M8 17h5"/>',
+    count: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
     sort: '<path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/>',
     pen: '<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-4-4L4 16v4z"/><path d="M14 6l4 4"/>',
   eye: '<path d="M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
@@ -109,10 +114,13 @@
     ['loyal', 'الولاء والرصيد', ['admin', 'accountant'], 'المبيعات'],
     ['shifts', 'الكاشيرات', ['admin', 'accountant', 'branch_manager', 'cashier'], 'المبيعات'],
     ['reports', 'التقارير', ['admin', 'accountant', 'branch_manager', 'cashier'], 'المبيعات'],
-    ['stock', 'المخزون', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المخزون'],
-    ['rem', 'ركن البواقي', ['admin', 'accountant', 'branch_manager', 'cashier', 'salesperson'], 'المخزون'],
-    ['transfers', 'التحويلات', ['admin', 'branch_manager', 'warehouse'], 'المخزون'],
-    ['purchases', 'المشتريات والموردون', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المخزون'],
+    ['stock', 'المنتجات', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المنتجات والمخزون'],
+    ['cats', 'إدارة الفئات', ['admin'], 'المنتجات والمخزون'],
+    ['moves', 'السندات المخزنية', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المنتجات والمخزون'],
+    ['count', 'جرد مخزون', ['admin', 'branch_manager', 'warehouse'], 'المنتجات والمخزون'],
+    ['transfers', 'تحويل مخزون', ['admin', 'branch_manager', 'warehouse'], 'المنتجات والمخزون'],
+    ['rem', 'ركن البواقي', ['admin', 'accountant', 'branch_manager', 'cashier', 'salesperson'], 'المنتجات والمخزون'],
+    ['purchases', 'المشتريات والموردون', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المشتريات'],
     ['expenses', 'المصروفات', ['admin', 'accountant', 'branch_manager', 'cashier'], 'المالية'],
     ['accounting', 'المحاسبة', ['admin', 'accountant'], 'المالية'],
     ['odd', 'العمليات الغريبة', ['admin', 'accountant'], 'الإدارة'],
@@ -435,7 +443,7 @@ let g = null;
   }
   setInterval(() => { if (fresh && me() && !inUse()) show(); }, 1500);
   // المستخدم يكتب أو فاتح نافذة أو عنده إدخال ما انحفظ
-  const dirtyForm = () => (App.view === 'purchases' && !!App.ui.po) || (App.view === 'stock' && (App.ui.stTab === 'count' || !!App.ui.ed || !!App.ui.itMx));
+  const dirtyForm = () => (App.view === 'purchases' && !!App.ui.po) || (App.view === 'count') || (App.view === 'stock' && (!!App.ui.ed || !!App.ui.itMx));
   function inUse() {
     const a = document.activeElement; const typing = a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && (a.id !== 'posQ' || !!a.value);
     return typing || !!$('.modal') || App.view === 'settings' || dirtyForm();

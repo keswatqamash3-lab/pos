@@ -110,7 +110,7 @@
   }
   function stView() { const whs = visibleWarehouses(); if (!ui.stW || (ui.stW !== 'all' && !whs.some(w => w.id === ui.stW))) ui.stW = whs.length > 1 ? 'all' : whs[0].id; return whs; }
   Views.stock = () => {
-    const whs = stView(); if (ui.ed) return K.stock.editor(); if (ui.it) { const h = K.stock.page(); if (h) return h; } const tab = ui.stTab || 'items', adm = can('admin'); let body = '';
+    const whs = stView(); if (ui.ed) return K.stock.editor(); if (ui.it) { const h = K.stock.page(); if (h) return h; } const pg = App.view, adm = can('admin'); let tab = pg === 'count' ? 'count' : pg === 'moves' ? 'mv' : (ui.stTab === 'all' ? 'all' : 'items'); ui.stTab = tab; let body = '';
     if (tab === 'items') {
       body = K.stock.list();
     } else if (tab === 'all') {
@@ -121,10 +121,14 @@
       body = ui.stLg === 'z' ? zidBody() : ui.stLg ? legacyBody(wid) : '<div class="card"><p class="mute small" style="margin-top:0">آخر الحركات في ' + esc(whName(wid)) + '</p>' + table(H, mv.map(m => moveRow(m, H, true)), { stack: true, empty: lz && lz.loading ? 'جاري التحميل…' : lz && lz.error ? esc(lz.error) : 'ما فيه حركة' }) + '</div>';
       body = '<div class="lgsw" role="group" aria-label="مصدر الحركة"><button data-lg="" class="' + (ui.stLg ? '' : 'on') + '">حركة الكاشير</button><button data-lg="z" class="' + (ui.stLg === 'z' ? 'on' : '') + '">طلبات زد</button><button data-lg="1" class="' + (ui.stLg === '1' ? 'on' : '') + '">سجل برنامج المخزون القديم</button></div>' + body;
     }
-    const TB = [['items', 'الأصناف']].concat(whs.length > 1 ? [['all', 'توزيع الفروع']] : [], writable().length ? [['count', 'الجرد']] : [], [['mv', 'حركة المخزون']]);
-    return K.head('المخزون', '', (adm ? '<button class="btn pri" id="newPr">' + icon('plus') + 'صنف جديد</button><button class="btn" id="stIm">استيراد من إكسل</button><button class="btn" id="stBp">' + icon('percent') + 'تعديل الأسعار</button>' : '') + exportBtn('المخزون') + '<button class="btn" id="stLb">' + icon('scan') + 'طباعة باركود</button>' + (API.live && can('admin', 'accountant', 'branch_manager') ? '<button class="btn" id="stPl">' + icon('percent') + 'سجل الأسعار</button>' : '') + (buyWh().length ? '<button class="btn" id="stBuy">' + icon('purchases') + 'فاتورة شراء</button>' : '')) +
-      '<div class="stnav"><div class="tabs">' + TB.map(([k, l]) => '<button data-t="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' + prayBtn() + '<span class="sp"></span>' + whSel(whs, tab) + '</div>' + body;
+    const TB = [['items', 'الأصناف']].concat(whs.length > 1 ? [['all', 'توزيع الفروع']] : []);
+    if (pg !== 'stock') return K.head(pg === 'count' ? 'جرد مخزون' : 'السندات المخزنية', '', pg === 'moves' ? exportBtn('السندات المخزنية') : '') + '<div class="stnav">' + (pg === 'count' ? prayBtn() : '') + '<span class="sp"></span>' + whSel(whs, tab) + '</div>' + body;
+    return K.head('المنتجات', '', (adm ? '<button class="btn pri" id="newPr">' + icon('plus') + 'صنف جديد</button><button class="btn" id="stIm">استيراد من إكسل</button><button class="btn" id="stBp">' + icon('percent') + 'تعديل الأسعار</button>' : '') + exportBtn('المخزون') + '<button class="btn" id="stLb">' + icon('scan') + 'طباعة باركود</button>' + (API.live && can('admin', 'accountant', 'branch_manager') ? '<button class="btn" id="stPl">' + icon('percent') + 'سجل الأسعار</button>' : '') + (buyWh().length ? '<button class="btn" id="stBuy">' + icon('purchases') + 'فاتورة شراء</button>' : '')) +
+      '<div class="stnav">' + (TB.length > 1 ? '<div class="tabs">' + TB.map(([k, l]) => '<button data-t="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' : '') + '<span class="sp"></span>' + whSel(whs, tab) + '</div>' + body;
   };
+  // صفحات المخزون المنفصلة (مثل رواء): الجرد والسندات المخزنية لها صفحتها، وتستخدم نفس الأدوات
+  Views.count = () => Views.stock(); Views.count_bind = m => Views.stock_bind(m);
+  Views.moves = () => Views.stock(); Views.moves_bind = m => Views.stock_bind(m);
   // طلبات زد: تنخصم تلقائياً من المستودع الرئيسي؛ اللي ما تطابق (أقمشة أو صنف جديد) تظهر هنا للمتابعة
   function zidBody() {
     const lz = API.live ? API.lazy('zid', [], render) : null, all = lz && lz.data || [], skuName = k => (st().products.find(p => p.sku === k) || {}).name || k;
