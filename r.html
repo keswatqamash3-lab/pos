@@ -28,13 +28,13 @@ button{display:flex;align-items:center;justify-content:center;gap:8px;min-height
 <body>
 <header><div class="logo" role="img" aria-label="كسوة قماش"></div><h1 id="t">جاري فتح التقرير…</h1></header>
 <main id="m"></main>
-<script src="js/config.js?v=ba9bafb"></script>
+<script src="js/config.js?v=a9e0bce"></script>
 <script>
 var CO = 'مؤسسة كسوة قماش التجارية', NO = function () { };
 window.API = { live: true };
 window.K = { $: NO, esc: String, r2: Number, money: String, qtyf: String, dt: String, st: function () { return { settings: { company_name: CO } }; }, staffName: String, payName: String, modal: NO, toast: NO, run: NO, opt: function () { return {}; } };
 </script>
-<script src="js/receipt.js?v=ba9bafb"></script>
+<script src="js/receipt.js?v=a9e0bce"></script>
 <script>
 (function () {
   var C = window.KISWA_CONFIG, M = document.getElementById('m'), T = document.getElementById('t'), tok = location.hash.slice(1), me = '';
@@ -51,7 +51,7 @@ window.K = { $: NO, esc: String, r2: Number, money: String, qtyf: String, dt: St
     var pg = M.querySelector('.pg'), h = document.getElementById('h');
     var P = d.pages.map(function (p, i) { var s = atob(p.j), u = new Uint8Array(s.length); for (var k = 0; k < s.length; k++) u[k] = s.charCodeAt(k); var im = new Image(); im.width = +p.w; im.height = +p.h; im.alt = 'صفحة ' + (i + 1); im.src = URL.createObjectURL(new Blob([u], { type: 'image/jpeg' })); pg.appendChild(im); return { jpg: u, cv: { width: +p.w, height: +p.h }, mm: p.mm.map(Number) }; });
     return K.buildPDF(P, d.name).then(function (pdf) {
-      var nm = pdf.name.replace(/\.pdf$/, ''), jp = P.map(function (p, i) { return new File([p.jpg], nm + (P.length > 1 ? '-' + (i + 1) : '') + '.jpg', { type: 'image/jpeg' }); }), ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      var nm = pdf.name.replace(/\.pdf$/, ''), jp = P.map(function (p, i) { return new File([p.jpg], nm + (P.length > 1 ? ' - صفحة ' + (i + 1) : '') + '.jpg', { type: 'image/jpeg' }); }), ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       var can = function (f) { try { return !!(navigator.canShare && navigator.canShare({ files: f })); } catch (e) { return false; } };
       var dl = function (f) { f.forEach(function (x, i) { setTimeout(function () { K.saveFile(x); }, i * 400); }); h.textContent = 'انحفظ في التنزيلات'; };
       var go = function (f, share, tip) { return function () { if (!share || !can(f)) return dl(f); h.textContent = tip; navigator.share({ files: f }).then(function () { h.textContent = ''; }).catch(function (e) { h.textContent = ''; if (e && e.name !== 'AbortError') dl(f); }); }; };

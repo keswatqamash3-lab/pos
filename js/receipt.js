@@ -159,6 +159,13 @@
     } finally { h.remove(); }
   }
   const makePDF = async (sale, size) => buildPDF([await toCanvas(sale, size)], pdfName(sale));
+  // اسم الملف: على الجوال عربي واضح مثل «إقفال فرع القصيم - 27 ديسمبر 2026». وعلى الكمبيوتر إنجليزي واضح، لأن واتساب الكمبيوتر يخرّب الأسماء العربية
+  const EN = [['إقفالات', 'Closing'], ['إقفال', 'Closing'], ['التقرير الشهري', 'Monthly-Report'], ['تقرير', 'Report'], ['وردية', 'Shift'], ['كل الفروع', 'All-Branches'], ['النسيم', 'Naseem'], ['السلام', 'Salam'], ['النرجس', 'Narjis'], ['القصيم', 'Qassim'], ['إشعار دائن', 'Credit-Note'], ['فاتورة', 'Invoice'], ['عرض سعر', 'Quote'], [' إلى ', ' to ']].concat('يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر'.split(' ').map((m, i) => [m, String(i + 1).padStart(2, '0')]));
+  const onPhone = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function fileName(title) {
+    const t = String(title || '').normalize('NFC'); if (onPhone() && t) return t.replace(/[\\/:*?"<>|()]/g, ' ').replace(/\s+/g, ' ').trim();
+    const e = EN.reduce((v, [a, b]) => v.split(a).join(' ' + b.trim() + ' '), t), fn = (e.match(/[A-Za-z0-9][A-Za-z0-9-]*/g) || []).join('-') || new Date().toISOString().slice(0, 10); return 'Kiswa-' + fn;
+  }
   async function buildPDF(pages, title) {
     const imgs = []; for (const p of pages) imgs.push(p.jpg || new Uint8Array(await (await new Promise((ok, no) => p.cv.toBlob(b => b ? ok(b) : no(new Error('pdf')), 'image/jpeg', .94))).arrayBuffer()));
     const enc = new TextEncoder(), out = [], at = []; let n = 0; const put = v => { const b = typeof v === 'string' ? enc.encode(v) : v; out.push(b); n += b.length; }; const obj = (i, ...v) => { at[i] = n; put(i + ' 0 obj\n'); v.forEach(put); put('\nendobj\n'); };
@@ -169,11 +176,9 @@
       obj(o + 1, '<</Type/XObject/Subtype/Image/Width ' + p.cv.width + '/Height ' + p.cv.height + '/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ' + imgs[i].length + '>>stream\n', imgs[i], '\nendstream'); obj(o + 2, '<</Length ' + body.length + '>>stream\n' + body + '\nendstream');
     });
     const x0 = n; put('xref\n0 ' + N + '\n0000000000 65535 f \n' + at.slice(1).map(v => String(v).padStart(10, '0') + ' 00000 n \n').join('') + 'trailer\n<</Size ' + N + '/Root 1 0 R/Info 3 0 R>>\nstartxref\n' + x0 + '\n%%EOF');
-    // اسم الملف بحروف إنجليزية وأرقام بس: الأسماء العربية تطلع رموز غريبة في واتساب الكمبيوتر
-    const fn = ((title || '').match(/[A-Za-z0-9][A-Za-z0-9-]*/g) || []).join('-') || 'kiswa-' + new Date().toISOString().slice(0, 10);
-    return new File(out, 'Kiswa-' + fn + '.pdf', { type: 'application/pdf' });
+    return new File(out, fileName(title) + '.pdf', { type: 'application/pdf' });
   }
-  const pdfName = s => (s.kind === 'credit_note' ? 'إشعار دائن ' : 'فاتورة ') + s.no;
+  const pdfName = s => (s.kind === 'credit_note' ? 'إشعار دائن كسوة قماش ' : 'فاتورة كسوة قماش ') + s.no;
   const pdfSize = sale => sale.buyer || opt().paper === 'a4' ? 'a4' : '80';
   const saveFile = f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
   async function downloadPDF(sale) { if (held(sale)) return; try { const f = await makePDF(sale, pdfSize(sale)); saveFile(f); toast('نزلت ' + pdfName(sale) + ' بصيغة PDF'); } catch (e) { toast('تعذر تجهيز ملف PDF، جرّب مرة ثانية', true); } }
@@ -222,5 +227,5 @@
     if (z && z.rejected && sale.buyer && !sale.zatca_error) run('zatca_sign', sale.id).then(() => { Object.assign(sale, st().sales.find(x => x.id === sale.id)); const b = $('.zkbar', m.el); if (b && sale.zatca_error) b.firstChild.insertAdjacentHTML('afterend', '<span class="small" dir="auto">' + esc(sale.zatca_error) + '</span>'); }).catch(() => { }); // سبب الرفض من الخادم
     return m;
   }
-  Object.assign(K, { canKP, quoteHTML, printQuote, downloadQuote, shareQuote, makeQuotePDF, zatcaState, zatcaBar, bindZatca, receiptHTML, paint, makeQR, barcode, printHTML, printReceipt, showReceipt, shareWhatsApp, shareDoc, saveFile, snap, buildPDF, makePDF, receiptActions: actions, bindActions });
+  Object.assign(K, { canKP, quoteHTML, printQuote, downloadQuote, shareQuote, makeQuotePDF, zatcaState, zatcaBar, bindZatca, receiptHTML, paint, makeQR, barcode, printHTML, printReceipt, showReceipt, shareWhatsApp, shareDoc, saveFile, snap, buildPDF, fileName, makePDF, receiptActions: actions, bindActions });
 })();

@@ -119,7 +119,9 @@
   }
   const sheets = (z, detail) => layout(blocks(z, detail), [esc(branchName(z.sh.branch_id)) + '، ' + esc(z.sh.register_name), 'إقفال ' + N(esc(z.sh.no))]);
   const brClean = id => String(branchName(id) || '').replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim();
-  const docName = z => ((z.closed ? 'إقفال كاشير ' : 'تقرير وردية ') + brClean(z.sh.branch_id) + ' ' + localDay(z.closed ? z.sh.closed_at : new Date())).normalize('NFC');
+  // «27 ديسمبر 2026»: الشهر بالاسم حتى ما ينقلب ترتيب التاريخ مع العربي
+  const fileDay = d => new Date(d).toLocaleDateString('ar-SA-u-nu-latn-ca-gregory', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'long', year: 'numeric' }).replace(/[\u200e\u200f]/g, '').replace(/،/g, '').replace(/\s+/g, ' ').trim();
+  const docName = z => ((z.closed ? 'إقفال ' : 'تقرير وردية ') + brClean(z.sh.branch_id) + ' - ' + fileDay(z.closed ? z.sh.closed_at : new Date())).normalize('NFC');
   const pdfOf = async (z, detail) => K.buildPDF(await K.snap(await sheets(z, detail), 2.5), docName(z));
   const note = z => [(z.closed ? 'إقفال الكاشير' : 'تقرير الوردية') + ' ' + z.sh.no, branchName(z.sh.branch_id) + '، ' + dt(z.closed ? z.sh.closed_at : new Date().toISOString()), '', 'صافي المبيعات: ' + money(z.net), 'الشبكة: ' + money(z.card), 'النقد: ' + money(z.cash)].concat(z.other.map(x => x[0] + ': ' + money(x[1])), z.s.cash_expenses ? ['المصروفات: ' + money(z.s.cash_expenses)] : [], z.hand ? ['استلمت الإدارة: ' + money(z.hand)] : [], z.closed ? ['في الدرج آخر اليوم: ' + money(z.sh.counted_cash), 'الفرق: ' + diffTxt(z.diff) + (z.diff ? ' ' + money(Math.abs(z.diff)) : '')] : [], z.sh.note ? [(z.diff ? 'سبب الفرق: ' : 'ملاحظة: ') + z.sh.note] : []).join('\n');
   function share(title, name, text, make) {
@@ -190,7 +192,7 @@
       L[0] = Object.assign({}, L[0]); delete L[0].nl;
       return layout(L, [esc(title), esc(perTxt(p))]);
     };
-    const name = ('إقفالات ' + (br ? brClean(br) : 'كل الفروع') + ' ' + (one ? p.from : p.from + ' إلى ' + p.to)).normalize('NFC');
+    const at12 = d => fileDay(d + 'T12:00:00+03:00'), name = ((one ? 'إقفال ' : 'إقفالات ') + (br ? brClean(br) : 'كل الفروع') + ' - ' + (one ? at12(p.from) : at12(p.from) + ' إلى ' + at12(p.to))).normalize('NFC');
     const note = [title, perTxt(p), ''].concat(br ? [] : M.map(m => branchName(m.Z[0].sh.branch_id) + ': ' + money(m.net) + ' (شبكة ' + money(m.card) + '، نقد ' + money(m.cash) + (m.diff ? '، ' + diffTxt(m.diff) + ' ' + money(Math.abs(m.diff)) : '') + ')'), ['', 'صافي المبيعات: ' + money(all.net), 'الشبكة: ' + money(all.card), 'النقد: ' + money(all.cash), 'الفواتير: ' + all.inv], all.diff ? ['الفروقات: ' + diffTxt(all.diff) + ' ' + money(Math.abs(all.diff))] : [], miss.length ? ['', 'ما أقفل: ' + miss.join('، ')] : []).join('\n').replace(/\n\n\n/g, '\n\n');
     const side = '<div class="zl">' + (br ? '<span>الشبكة</span>' + N(money(all.card)) + '<span>النقد</span>' + N(money(all.cash)) : M.map(m => '<span>' + esc(branchName(m.Z[0].sh.branch_id)) + '</span>' + N(money(m.net))).join('')) + '<b>الصافي</b><b class="n">' + money(all.net) + '</b></div>';
     paper({ title: esc(title), sub: esc(perTxt(p)) + '، ' + all.n + ' إقفال، ' + (br ? 'بطاقة الفرع' : 'بطاقة لكل فرع وبعدها المجموع'), html, name, note, side, wa: 'إرسال ' + title });
