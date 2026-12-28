@@ -269,9 +269,15 @@
   document.addEventListener('click', async e => { if (!(e.target.closest && e.target.closest('.inst'))) return; if (!askInstall) return installHelp(); const p = askInstall; askInstall = null; p.prompt(); await p.userChoice; });
   const LASTM = 'kiswa-pos-last-email', lastMail = v => { try { if (v) localStorage.setItem(LASTM, v); return localStorage.getItem(LASTM) || ''; } catch (e) { return ''; } };
   let bootErr = '';
+  // لوحة الدخول: قماش حرير يتموّج (نفس صفحة روابط كسوة قماش) والشعار ينكتب عليه
+  function artHTML() {
+    return '<div class="art lart"><canvas class="silkc" aria-hidden="true"></canvas><div class="lhead"><div class="lh1"><img src="img/logo.png" width="596" height="136" alt="كسوة قماش"><canvas class="ink" aria-hidden="true"></canvas></div><p class="ltag">الخامة أساس الفخامة</p></div></div>';
+  }
+  function artBind() { const a = document.querySelector('.lart'); if (a && window.KSilk) try { window.KSilk(a); } catch (e) { } }
   function loginView() {
+    queueMicrotask(artBind);
     const root = $('#root');
-document.body.className = ''; const art = '<div class="art"><span class="wordmark" role="img" aria-label="كسوة قماش"></span></div>';
+document.body.className = ''; const art = artHTML();
     if (API.live) {
       root.innerHTML = '<div class="login">' + art + '<div class="pick"><h1>تسجيل الدخول</h1><form id="lf" class="stack" style="max-width:380px"><label class="f">الإيميل<input id="le" type="email" dir="ltr" autocomplete="username" placeholder="name@gmail.com" required value="' + esc(lastMail()) + '"></label><label class="f">كلمة المرور<span class="pwf"><input id="lp" type="password" dir="ltr" autocomplete="current-password" required>' + EYE() + '</span></label><div id="lerr" class="lerr" role="alert"' + (bootErr ? '' : ' hidden') + '>' + esc(bootErr) + '</div><button class="btn pri" id="lb">دخول</button></form>' + instBtn() + '<div class="row small"><button class="btn sm ghost" id="own" style="padding-inline:0">تفعيل حساب المالك</button><a href="?demo">تجربة ببيانات وهمية</a></div><p class="mute small">نسيت كلمة المرور؟ المالك يعطيك كلمة جديدة من شاشة الموظفين.</p></div></div>';
       if ($('#le').value) $('#lp').focus();

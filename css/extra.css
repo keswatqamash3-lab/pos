@@ -707,3 +707,19 @@ html[dir=ltr] .hnav .hbtn[data-nav=back] svg{transform:scaleX(-1)}
 .paybtn.own small{display:block;font-size:11.5px;font-weight:500;opacity:.8}
 
 .lerr{background:#fdecea;color:#8a1f17;border:1px solid #f2c4bf;border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.7}.lerr[hidden]{display:none}
+/* لوحة الدخول: قماش الحرير وكتابة الشعار (نفس صفحة روابط كسوة قماش) */
+.login .lart{background:#d7c2b4;color:#2e211b;isolation:isolate;place-items:stretch}
+.login .lart::before{display:none}
+.silkc{position:absolute;inset:0;width:100%;height:100%;display:block;background:#d7c2b4 url(../img/silk-cloth.webp) center top/max(100%,900px) 118%}
+.lhead{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;pointer-events:none}
+.lh1{position:relative;width:min(400px,64%)}
+.lh1 img{display:block;width:100%;height:auto;-webkit-mask:linear-gradient(to left,#000 0 45%,transparent 55%) 0 0/220% 100% no-repeat;mask:linear-gradient(to left,#000 0 45%,transparent 55%) 0 0/220% 100% no-repeat;animation:lwrite 1.9s .25s cubic-bezier(.5,.1,.25,1) both}
+@keyframes lwrite{from{-webkit-mask-position:0 0;mask-position:0 0}to{-webkit-mask-position:100% 0;mask-position:100% 0}}
+.lh1 .ink{position:absolute;left:-8%;top:-45%;width:116%;height:190%;display:none}
+.lh1.live .ink{display:block}.lh1.live img{visibility:hidden;animation:none}
+.ltag{margin:20px 0 0;font-size:19px;font-weight:400;color:#3b2a22;opacity:0;animation:lfade 1s ease-out 1.9s forwards}
+@keyframes lfade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.login .pick .btn.pri{background:linear-gradient(135deg,#4a3329,#2e211b);border-color:#2e211b;box-shadow:0 10px 22px -12px #2e211b}
+.login .pick .btn.pri:hover{background:linear-gradient(135deg,#5a4034,#3a2a22)}
+@media (max-width:760px){.ltag{display:none}.lh1{width:min(260px,62%)}}
+@media (prefers-reduced-motion:reduce){.lh1 img,.ltag{animation:none!important}.lh1 img{-webkit-mask:none;mask:none}.ltag{opacity:1}}
