@@ -99,3 +99,26 @@ svg.i *{transform-box:fill-box;transform-origin:50% 50%}
 @keyframes moTurn{to{transform:rotate(90deg)}}@keyframes moBell{20%{transform:rotate(16deg)}40%{transform:rotate(-13deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-4deg)}}
 @keyframes moCup{30%{transform:translateY(-4px) rotate(-8deg)}60%{transform:translateY(0) rotate(6deg)}}@keyframes moBack{45%{transform:rotate(28deg) scale(1.05)}}@keyframes moGo{45%{transform:translateX(4px)}}@keyframes moKey{40%{transform:rotate(-28deg)}}
 @media print{.odn b{display:none!important}.odn u{visibility:visible}}
+/* الكاشير: بطاقات وقت الفراغ */
+.idl{padding:12px 14px 14px;animation:moFade .3s}
+.idh{display:flex;align-items:center;gap:11px;padding:2px 2px 0}.idh>svg{width:26px;height:26px;flex:none;color:var(--brand)}.idh span{flex:1;min-width:0;line-height:1.4}.idh b{display:block;font-size:14.5px}.idh small{font-size:12.5px;color:var(--mute)}.idh .ib{color:var(--mute)}
+.idl .wgs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.idl .wg{min-height:0;height:134px;padding:13px 15px;border-radius:20px;background:var(--chip);box-shadow:none}.idl .wg.dk{height:142px;background:var(--pb,#34495c)}
+.idl .wg:not(button):hover{transform:none;box-shadow:none}.idl .wg:not(button):active{transform:none}
+.idl .wg.dk>.wn{font-size:30px}.idl .wn small{font-size:14px;font-weight:400}.idl .wln{min-height:36px;margin-top:4px}.idl .wd::after{content:none}
+.idl .wb{min-height:34px;margin-top:6px}
+.idl .wrg{padding:8px}.idl .wr{width:112px}.idl .wr .t{stroke:color-mix(in srgb,var(--ink) 12%,transparent)}.idl .wr .v{stroke:var(--gold)}.idl .wr b{font-size:20px}.idl .wr small{font-size:11px;color:var(--mute)}
+.idl .idr{height:auto;min-height:62px;flex-direction:row;align-items:center;gap:12px;padding:7px 14px}.idt{flex:1;min-width:0;line-height:1.4}.idt small{display:block;font-size:12px;color:var(--mute)}.idt i{font-style:normal}.idt b{font-size:14.5px;font-weight:600}
+.idl .idr .wpay{width:152px;flex:none;margin:0;height:48px;padding:5px;padding-inline-start:15px;font-size:15.5px}.idl .wpay i{width:38px;height:38px}.idl .wpay i svg{width:22px;height:22px}
+.idp .av{width:38px;height:38px;flex:none}.idp>b{font-size:16px}
+.idl .ids{height:230px!important;align-items:center;justify-content:center;gap:5px;text-align:center}.ids .wlo{width:62px;height:62px;background:#ffffff1f;margin-bottom:6px}.ids .wlk{width:31px;height:31px}.ids .wlk circle{fill:var(--pb,#34495c)}.ids small{color:#ffffffb8}.idb{margin-top:10px;padding:9px 22px;border-radius:99px;background:#ecdcb6;color:#2e220a;font-weight:600}
+.ids:hover .wlk .sh{transform:translateY(-1.5px) rotate(24deg)}
+.msk{letter-spacing:3px;opacity:.6}
+.lines:has(>.idl){container-type:size}
+@container (max-height:505px){.idp{display:none!important}}
+@container (max-height:438px){.idl .wb{min-height:16px;margin-top:3px}.idl [data-mo=inv]>.wn{font-size:23px;margin-top:0;line-height:1.2}.idl .wg:not(.idr):not(.ids){height:110px}.idl .wg.dk:not(.ids){height:118px}.idl .wr{width:92px}.idl .wr b{font-size:17px}.idl .wr small{font-size:10px}.idl .idr{min-height:56px}}
+@container (max-height:386px){.idl .idr{display:none}}
+@container (max-height:318px){.idl .idr:not(.idp){display:flex}.idl [data-mo=inv],.idl .wrg{display:none}}
+@container (max-height:262px){.idl .idr:not(.idp){display:none}.idl .ids{height:170px!important}.ids .wlo{width:44px;height:44px}}
+/* الدفع: علامة صح على الطريقة المختارة */
+.meth button{position:relative}.meth button.on::after{content:"";position:absolute;top:7px;inset-inline-end:7px;width:21px;height:21px;border-radius:50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.500 12.500 10.300 16l7-8' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/17px no-repeat var(--ok);animation:moPop .38s cubic-bezier(.22,1.5,.36,1)}

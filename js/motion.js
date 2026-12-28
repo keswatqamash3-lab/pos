@@ -8,7 +8,8 @@
   const seen = new Map(); let lastView = null;
 
   // ---------- عدّاد الأرقام ----------
-  function roll(el, from) {
+  function roll(el, from, ms) {
+    const base = ms || 700, step = ms ? 0 : 70;
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), T = []; let n; while ((n = w.nextNode())) if (/\d/.test(n.nodeValue)) T.push(n);
     const old = (from || '').replace(/\D/g, ''); const all = T.map(t => t.nodeValue).join('').replace(/\D/g, ''); let left = all.length;
     T.forEach(t => {
@@ -21,12 +22,12 @@
           left--; const o = old[old.length - 1 - left], a = o === undefined ? 0 : +o;
           const i = document.createElement('i'); i.innerHTML = '<u>' + c + '</u><b>0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</b>'; s.append(i);
           const b = i.lastChild; b.style.transform = 'translateY(' + -c * 10 + '%)';
-          if (a !== +c) b.animate([{ transform: 'translateY(' + -a * 10 + '%)' }, { transform: 'translateY(' + -c * 10 + '%)' }], { duration: 700 + 70 * Math.min(6, all.length - left), easing: OUT, fill: 'backwards' });
+          if (a !== +c) b.animate([{ transform: 'translateY(' + -a * 10 + '%)' }, { transform: 'translateY(' + -c * 10 + '%)' }], { duration: base + step * Math.min(6, all.length - left), easing: OUT, fill: 'backwards' });
         }
         box.append(s);
       });
       // بعد الحركة يرجع النص الأصلي نفسه بالضبط
-      t.replaceWith(box); setTimeout(() => { if (box.isConnected) box.replaceWith(t); }, 1250);
+      t.replaceWith(box); setTimeout(() => { if (box.isConnected) box.replaceWith(t); }, base + 550);
     });
   }
 
@@ -55,9 +56,13 @@
       [...main.querySelectorAll('.wg,.card,.icard,.lvh,.lvb,.lvp')].filter(e => !e.parentElement.closest('.card,.lvh,.lvb,.lvp') && e.getBoundingClientRect().top < innerHeight).slice(0, 14)
         .forEach((e, i) => e.animate([{ opacity: 0, transform: 'translateY(16px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: i * 38, easing: OUT, fill: 'backwards' }));
     }
-    main.querySelectorAll('[data-mo]').forEach(e => { const k = view + '/' + e.dataset.mo, v = e.dataset.mv; if (fresh || seen.get(k) !== v) { e.classList.add('go'); e.querySelectorAll('.wln').forEach(draw); } seen.set(k, v); });
+    if (view !== 'pos') main.querySelectorAll('[data-mo]').forEach(e => { const k = view + '/' + e.dataset.mo, v = e.dataset.mv; if (fresh || seen.get(k) !== v) { e.classList.add('go'); e.querySelectorAll('.wln').forEach(draw); } seen.set(k, v); });
     if (view !== 'pos') [...main.querySelectorAll(NUM)].slice(0, 30).forEach((e, i) => { const k = view + '#' + i, v = e.textContent; if (fresh) roll(e, ''); else if (seen.get(k) !== v) roll(e, seen.get(k)); seen.set(k, v); });
     if (fresh) main.classList.add('mo-in'), setTimeout(() => main.classList.remove('mo-in'), 1500);
+  }
+  // مجموعة بطاقات داخل شاشة: تتحرك اللي تغيّر رقمها فقط
+  function tiles(root, key) {
+    root.querySelectorAll('[data-mo]').forEach(e => { const k = key + '/' + e.dataset.mo, v = e.dataset.mv, n = e.querySelector('.wn'), o = seen.get(k + '#'), now = n && n.textContent; if (!calm.matches && !document.hidden && seen.get(k) !== v) { e.classList.add('go'); e.querySelectorAll('.wln').forEach(draw); if (n) roll(n, o); } seen.set(k, v); if (n) seen.set(k + '#', now); });
   }
   function remember(main, view) { main.querySelectorAll('[data-mo]').forEach(e => seen.set(view + '/' + e.dataset.mo, e.dataset.mv)); [...main.querySelectorAll(NUM)].slice(0, 30).forEach((e, i) => seen.set(view + '#' + i, e.textContent)); }
 
@@ -75,5 +80,5 @@
   }
   // الرسالة السفلية: صح للنجاح، وحلقة لو فيه شيء يتحمل
   const badge = msg => /…$/.test(msg) ? '<i class="tsp"></i>' : /^(ما|لا|مافي|اختر|اكتب|بدون)\s/.test(msg) ? '' : '<i class="tok">' + CHECK + '</i>';
-  window.KMotion = { enter, line, ring, LOCK, CHECK, begin, badge, SPR };
+  window.KMotion = { enter, tiles, roll: (e, f, ms) => { if (e && !calm.matches) roll(e, f, ms); }, line, ring, LOCK, CHECK, begin, badge, SPR };
 })();
