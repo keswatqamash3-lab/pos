@@ -8,13 +8,13 @@
   const time = iso => new Date(iso).toLocaleTimeString('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', hour: 'numeric', minute: '2-digit' });
   const add = (a, f) => r2(a.reduce((x, v) => x + (+f(v) || 0), 0));
   const inv = (n, w) => n === 1 ? 'فاتورة وحدة' : n === 2 ? 'فاتورتين' : w(n) + (n > 2 && n < 11 ? ' فواتير' : ' فاتورة'), W = n => '<span class="num">' + n + '</span>';
-  const GROUP = { cash: 'نقداً', card: 'الشبكة', transfer: 'تحويل بنكي', wallet: 'المحافظ', installment: 'التقسيط', deposit: 'عربون مدفوع مسبقاً' };
+  const GROUP = { cash: 'نقداً', card: 'الشبكة', transfer: 'تحويل بنكي', wallet: 'المحافظ', installment: 'التقسيط', deposit: 'عربون ورصيد عملاء' };
 
   // ---------- كل أرقام الوردية ----------
   function dataOf(sh) {
     const S = st(), s = API.shiftSummary(S, sh), sales = S.sales.filter(x => x.shift_id === sh.id).sort((a, b) => a.at < b.at ? -1 : 1), ids = new Map(sales.map(x => [x.id, x]));
     const items = S.sale_items.filter(i => ids.has(i.sale_id)), pays = S.sale_payments.filter(p => ids.has(p.sale_id)); const sg = x => x.kind === 'invoice' ? 1 : -1;
-    const kind = c => c === 'cash' ? 'cash' : c === 'deposit' ? 'deposit' : (payMethods(true).find(m => m.code === c) || {}).kind || 'card';
+    const kind = c => c === 'cash' ? 'cash' : c === 'deposit' || c === 'credit' ? 'deposit' : (payMethods(true).find(m => m.code === c) || {}).kind || 'card';
     const ways = {}; Object.entries(s.payments).forEach(([k, v]) => { const back = k.startsWith('refund_'), c = back ? k.slice(7) : k; const w = ways[c] = ways[c] || { c, name: payName(c), kind: kind(c), in: 0, out: 0 }; w[back ? 'out' : 'in'] += +v; });
     const way = Object.values(ways).map(w => Object.assign(w, { net: r2(w.in - w.out), n: new Set(pays.filter(p => p.method === w.c && ids.get(p.sale_id).kind === 'invoice').map(p => p.sale_id)).size })).sort((a, b) => b.net - a.net);
     const grp = k => add(way.filter(w => w.kind === k), w => w.net);

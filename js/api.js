@@ -257,6 +257,11 @@
     request_transfer: p => ({ p: p }),
     answer_transfer_request: (id, a, q, r) => ({ p_id: id, p_action: a, p_qty: q == null ? null : q, p_reply: r || null }),
     customer_profile: id => ({ p_customer_id: id }),
+    my_waitlist: () => ({}), waitlist_add: p => ({ p }), waitlist_set: (id, s) => ({ p_id: id, p_status: s }),
+    my_remnants: () => ({}), remnant_add: p => ({ p }), remnant_remove: id => ({ p_id: id }), post_sale_remnants: p => ({ p_payload: p }),
+    odd_ops: d => ({ p_days: d }), odd_ack: k => ({ p_keys: k }), odd_set: p => ({ p }),
+    customer_wallet_of: id => ({ p_customer: id }), points_convert: (id, n) => ({ p_customer: id, p_points: n }), wallet_summary: () => ({}), loyalty_set: p => ({ p }),
+    return_to_credit: (id, items, sh, c) => ({ p_sale_id: id, p_items: items, p_shift_id: sh || null, p_customer: c }),
     seller_ranking: (f, t) => ({ p_from: f, p_to: t }),
     branch_pulse: b => ({ p_branch: b }),
     month_awards: m => ({ p_month: m }),
@@ -272,7 +277,7 @@
     pay_supplier: p => ({ p_payload: p }),
     adjust_stock: (w, p, n, t) => ({ p_warehouse_id: w, p_product_id: p, p_counted_qty: n, p_note: t }),
   };
-  const FEEDBACK = { open_register: 'shifts', close_shift: 'shifts', add_cash_move: 'cash_moves', post_sale: 'sales', return_sale: 'sales', add_expense: 'expenses', receive_purchase: 'purchases', send_transfer: 'transfers', receive_transfer: 'transfers', pay_supplier: 'supplier_payments', void_purchase: 'purchases', save_quote: 'quotes', set_quote_status: 'quotes', save_reservation: 'reservations', set_sale_gift: 'sales', cancel_reservation: 'reservations', request_transfer: 'transfer_requests', answer_transfer_request: 'transfer_requests' };
+  const FEEDBACK = { open_register: 'shifts', close_shift: 'shifts', add_cash_move: 'cash_moves', post_sale: 'sales', return_sale: 'sales', post_sale_remnants: 'sales', return_to_credit: 'sales', add_expense: 'expenses', receive_purchase: 'purchases', send_transfer: 'transfers', receive_transfer: 'transfers', pay_supplier: 'supplier_payments', void_purchase: 'purchases', save_quote: 'quotes', set_quote_status: 'quotes', save_reservation: 'reservations', set_sale_gift: 'sales', cancel_reservation: 'reservations', request_transfer: 'transfer_requests', answer_transfer_request: 'transfer_requests' };
   async function fn(action, body, name) {
     const { data, error } = await sb.functions.invoke(name || 'accounts', { body: Object.assign({ action }, body) });
     if (!error) return data;
@@ -391,11 +396,11 @@
       for (let i = 0; ; i++) {
         r = await sb.rpc(name, RPC[name](...args));
         // انقطاع الشبكة أثناء البيع: نعيد بنفس client_ref فترجع نفس الفاتورة لو كانت انحفظت
-        if (r.error && (name === 'post_sale' || name === 'receive_purchase') && args[0].client_ref && fail(r.error).network && i < 2) { await new Promise(z => setTimeout(z, 1200)); continue; }
+        if (r.error && (/^post_sale/.test(name) || name === 'receive_purchase') && args[0].client_ref && fail(r.error).network && i < 2) { await new Promise(z => setTimeout(z, 1200)); continue; }
         break;
       }
       if (r.error) throw fail(r.error);
-      const row = r.data; if (name === 'post_sale' || name === 'return_sale') await zatcaSign(row);
+      const row = r.data; if (/^(post_sale|return_sale|post_sale_remnants|return_to_credit)$/.test(name)) await zatcaSign(row);
       if (FEEDBACK[name] && st) merge(st, FEEDBACK[name], [row]);
       lazy = {};
       // العملية انحفظت في القاعدة؛ لو فشلت المزامنة بعدها لا نعتبرها فاشلة

@@ -413,7 +413,7 @@
     const f = $('#of', m), ex = sampleSale(); const read = () => { const v = { paper: f.paper.value, legal: f.legal.value }; OPTS.forEach(([k]) => v[k] = f[k].checked); return v; };
     const draw = () => { const s = st().settings, a = s.options, b = s.invoice_footer; s.options = read(); s.invoice_footer = f.footer.value; const sz = s.options.paper; $('#lgN', m).textContent = !f.logo.checked ? 'الشعار مخفي، فيطلع الاسم مكانه.' : f.legal.value === 'none' ? 'هيئة الزكاة تطلب اسم البائع على الفاتورة المبسطة. تأكد من محاسبك إن الشعار يكفي.' : ''; $('#pv', m).innerHTML = K.receiptHTML(ex, sz); if (sz === 'a4') $('#pv .rcp', m).style.zoom = 0.5; K.paint($('#pv', m), ex); s.options = a; s.invoice_footer = b; };
     f.oninput = draw; draw(); $('#tp', m).onclick = () => K.printReceipt(ex, f.paper.value);
-    f.onsubmit = async e => { e.preventDefault(); try { await run('save_settings', { options: read(), invoice_footer: f.footer.value.trim() }); toast('انحفظت إعدادات الفاتورة'); } catch (x) { } };
+    f.onsubmit = async e => { e.preventDefault(); try { await run('save_settings', { options: Object.assign({}, st().settings.options, read()), invoice_footer: f.footer.value.trim() }); toast('انحفظت إعدادات الفاتورة'); } catch (x) { } };
   }
   function aiBody() {
     if (!API.live) return '<p>في النسخة الحقيقية يتفعل هنا الربط مع الذكاء الاصطناعي. نسخة التجربة ترجع فاتورة مثال جاهزة.</p>';

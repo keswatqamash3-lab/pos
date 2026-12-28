@@ -15,10 +15,10 @@
   }
   // القائمة ما تستقبل الضغط (pointer-events:none عشان ما تفتح قائمة الجهاز)، فنلقط الضغطة من اللي تحتها ونشوف هل هي فوق قائمة
   function hit(e) {
-    const x = e.clientX, y = e.clientY; let n = e.target;
+    const x = e.clientX, y = e.clientY; let n = e.target; const top = n.closest ? n.closest('.modal') : null; // نافذة فوق نافذة: ما نلقط قائمة من النافذة اللي تحت
     for (let d = 0; n && d < 6; d++, n = n.parentElement) {
       if (!n.querySelectorAll) continue;
-      for (const s of n.querySelectorAll('select.nsx')) { if (s.disabled) continue; const r = s.getBoundingClientRect(); if (r.width && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return s; }
+      for (const s of n.querySelectorAll('select.nsx')) { if (s.disabled || s.closest('.modal') !== top) continue; const r = s.getBoundingClientRect(); if (r.width && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return s; }
     }
     return null;
   }
