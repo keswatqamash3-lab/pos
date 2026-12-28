@@ -1,10 +1,10 @@
 // شريط التحفيز في الكاشير: كلام من صاحب المحل لمدير الفرع (لهجة قصيمية) عن فرعه وموظفيه
-// الموظفين = اللي باعوا في نفس الفرع آخر 3 أيام. كل رسالة تظهر من أولها وتنساب ببطء ثم تختفي، فراغ، ثم رسالة ثانية بكلام مختلف.
+// الموظفين = اللي باعوا في نفس الفرع آخر 3 أيام. كل رسالة تمشي من اليسار لليمين مرة وحدة، فراغ، ثم رسالة ثانية بكلام مختلف.
 // يطلع 4 دقايق ثم يختفي 10 إلى 15 دقيقة. بدون مبالغ.
 (function () {
   'use strict';
   const { $, esc, st, me, App, localDay } = K;
-  const SHOW = 4 * 60e3, GAP = () => (10 + Math.random() * 5) * 60e3, SPEED = 22, PAUSE = 5000;
+  const SHOW = 4 * 60e3, GAP = () => (10 + Math.random() * 5) * 60e3, SPEED = 46, PAUSE = 4000;
   const P = { bid: '', at: 0, busy: false, data: null };
   const C = { phase: 'off', until: 0, bid: '', q: [], run: 0, recent: [] };
 
@@ -185,18 +185,9 @@ void main(){vec2 p=gl_FragCoord.xy/R.y;float e=.01;float a=h(p),x=h(p+vec2(e,0.)
     if (!$('.mqv', el)) { el.innerHTML = '<canvas class="mqbg" aria-hidden="true"></canvas><span class="mql">' + STAR + '<span>رسالة اليوم</span></span><div class="mqv"></div>'; satin(el); }
     $('.mqv', el).innerHTML = '<div class="mqt"><span class="mqi">' + t + '</span></div>';
     el.setAttribute('aria-label', t.replace(/<[^>]+>/g, ''));
-    // تبدأ الجملة من أولها (اليمين) وتظهر بهدوء، ثم تنساب لليسار ببطء لين يبان آخرها، وتختفي
-    const v = $('.mqv', el), x = $('.mqt', el), Wd = v.clientWidth, w = x.scrollWidth, x0 = Wd - w - 22, x1 = w > Wd - 44 ? 22 : x0 - 70;
-    const move = Math.abs(x0 - x1) / SPEED * 1000, read = Math.max(7000, t.replace(/<[^>]+>/g, '').length * 110), dur = 1400 + read * 0.35 + move + read * 0.4 + 1200;
-    const k = (ms) => ms / dur;
-    const a = x.animate([
-      { transform: 'translateX(' + (x0 + 26) + 'px)', opacity: 0, filter: 'blur(4px)', offset: 0 },
-      { transform: 'translateX(' + x0 + 'px)', opacity: 1, filter: 'blur(0)', offset: k(1400) },
-      { transform: 'translateX(' + x0 + 'px)', opacity: 1, offset: k(1400 + read * 0.35) },
-      { transform: 'translateX(' + x1 + 'px)', opacity: 1, offset: k(1400 + read * 0.35 + move) },
-      { transform: 'translateX(' + x1 + 'px)', opacity: 1, filter: 'blur(0)', offset: k(dur - 1200) },
-      { transform: 'translateX(' + (x1 - 20) + 'px)', opacity: 0, filter: 'blur(4px)', offset: 1 }
-    ], { duration: dur, easing: 'cubic-bezier(.45,.05,.4,1)', fill: 'both' });
+    // الرسالة تدخل من اليسار وتمشي لليمين لين تطلع كاملة: أول الجملة (طرفها اليمين) يبان أول، مثل شريط الأخبار العربي
+    const v = $('.mqv', el), x = $('.mqt', el), Wd = v.clientWidth, w = x.scrollWidth;
+    const a = x.animate([{ transform: 'translateX(' + -w + 'px)' }, { transform: 'translateX(' + Wd + 'px)' }], { duration: (Wd + w) / SPEED * 1000, easing: 'linear', fill: 'both' });
     el.onmouseenter = () => a.pause(); el.onmouseleave = () => a.play();
     a.onfinish = () => { x.style.visibility = 'hidden'; setTimeout(() => pass(el, run), PAUSE); };
   }

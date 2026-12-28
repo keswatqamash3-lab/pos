@@ -339,7 +339,7 @@ html[data-theme=night] .tray .key.gold svg{color:#16191d}
 .mqstar{width:19px;height:19px;flex:none;fill:none;stroke:#e6cf9a;stroke-width:1.25;filter:drop-shadow(0 0 4px #e6cf9a59);animation:mqspin 40s linear infinite}
 .mqstar circle{fill:#e6cf9a;stroke:none}
 @keyframes mqspin{to{transform:rotate(360deg)}}
-.mqv{flex:1;min-width:0;overflow:hidden;direction:ltr;-webkit-mask:linear-gradient(90deg,#0000,#000 52px,#000 calc(100% - 14px),#0000);mask:linear-gradient(90deg,#0000,#000 52px,#000 calc(100% - 14px),#0000)}
+.mqv{flex:1;min-width:0;overflow:hidden;direction:ltr;-webkit-mask:linear-gradient(90deg,#0000,#000 60px,#000 calc(100% - 60px),#0000);mask:linear-gradient(90deg,#0000,#000 60px,#000 calc(100% - 60px),#0000)}
 .mqt{display:flex;align-items:center;width:max-content;height:100%;direction:rtl;will-change:transform,opacity}
 .mqi{white-space:nowrap;font-size:15.5px;font-weight:500;color:#f6eedc;letter-spacing:.1px;padding-inline:8px;text-shadow:0 1px 3px #00000059}
 .mqi b{font-weight:700;background:linear-gradient(90deg,#d9b56a,#f7e6b5 50%,#d9b56a);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 1px 2px #0006)}
