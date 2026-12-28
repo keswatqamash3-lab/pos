@@ -54,7 +54,7 @@
   }
 
   // ================= القائمة =================
-  const SORT = { name: 'الاسم', sold: 'الأكثر مبيعاً', qty: 'الأقل كمية', value: 'الأعلى قيمة', last: 'الأحدث إضافة' };
+  const SORT = { my: 'ترتيبي', name: 'الاسم', sold: 'الأكثر مبيعاً', qty: 'الأقل كمية', value: 'الأعلى قيمة', last: 'الأحدث إضافة' };
   // صنف خاص بفرع (مثل أصناف النرجس) يظهر في مستودع فرعه بس، ويظهر في «كل الفروع»
   const inWh = p => { const w = ui.stW; if (!p.only_branch || !w || w === 'all') return true; const x = st().warehouses.find(v => v.id === w); return !!x && x.branch_id === p.only_branch; };
   K.inWh = inWh;
@@ -64,7 +64,7 @@
     if (!f) l = l.filter(g => g.v.some(p => p.active)); // «الكل» بدون المخفي: المخفي له خانته
     else if (f === 'hidden') l = l.filter(g => g.v.some(p => !p.active)); else if (f === 'nocost') l = l.filter(g => g.v.some(p => p.active && !(+p.cost > 0))); else if (f) l = l.filter(g => g.v.some(p => { const q = qOf(p, w); return p.active && (f === 'out' ? q <= 0 : f === 'need' ? q <= minOf(p) : q > 0 && q <= minOf(p)); }));
     const sd = sold30().q; l.forEach(g => { g.q = r3(g.v.reduce((a, p) => a + qOf(p, w), 0)); g.val = r2(g.v.reduce((a, p) => a + Math.max(0, qOf(p, w)) * p.cost, 0)); g.sold = r3(g.v.reduce((a, p) => a + (sd[p.id] || 0), 0)); });
-    const s = ui.stS || 'name'; l.sort((a, b) => s === 'sold' ? b.sold - a.sold : s === 'qty' ? a.q - b.q : s === 'value' ? b.val - a.val : s === 'last' ? String(b.p.created_at || '').localeCompare(String(a.p.created_at || '')) : a.p.category.localeCompare(b.p.category, 'ar') || a.name.localeCompare(b.name, 'ar')); return l;
+    const s = ui.stS || 'my', so = g => Math.min(...g.v.map(p => p.sort_order == null ? 1e9 : +p.sort_order)); l.sort((a, b) => s === 'my' ? K.catRank(a.p.category) - K.catRank(b.p.category) || a.p.category.localeCompare(b.p.category, 'ar') || so(a) - so(b) || a.name.localeCompare(b.name, 'ar') : s === 'sold' ? b.sold - a.sold : s === 'qty' ? a.q - b.q : s === 'value' ? b.val - a.val : s === 'last' ? String(b.p.created_at || '').localeCompare(String(a.p.created_at || '')) : a.p.category.localeCompare(b.p.category, 'ar') || a.name.localeCompare(b.name, 'ar')); return l;
   }
   const dots = g => { const c = [...new Map(g.v.filter(p => p.color).map(p => [p.color, p])).values()]; return c.length ? '<span class="dots">' + c.slice(0, 7).map(p => dot(p)).join('') + (c.length > 7 ? '<span class="small mute num">+' + (c.length - 7) + '</span>' : '') + '</span>' : ''; };
   const count = g => { const c = new Set(g.v.map(p => p.color).filter(Boolean)).size, z = new Set(g.v.map(p => p.size).filter(Boolean)).size; const n = (x, a, b, d) => x === 1 ? a : x === 2 ? b : x + ' ' + (x > 10 ? a : d); return [c ? n(c, 'لون', 'لونين', 'ألوان') : '', z ? n(z, 'مقاس', 'مقاسين', 'مقاسات') : ''].filter(Boolean).join(' و'); };
@@ -93,7 +93,7 @@
       (adm ? '<button type="button" class="ib" data-qa="ed" data-k="' + g.k + '" title="تعديل الصنف" aria-label="تعديل ' + n + '">' + icon('note') + '</button><button type="button" class="ib" data-qa="vis" data-k="' + g.k + '" title="' + (on ? 'إخفاء من الكاشير' : 'إظهار في الكاشير') + '" aria-label="' + (on ? 'إخفاء ' : 'إظهار ') + n + '">' + icon(on ? 'eye' : 'eyeoff') + '</button>' : '') +
       '<span class="ic-go" aria-hidden="true">' + icon('back') + '</span></div></div></div>';
   }
-  const catBar = (all, sg) => { const dup = sg && sg.length ? '<button class="dupc" id="sgG">' + icon('fabric') + (sg.length === 1 ? 'صنف مكرر' : sg.length + (sg.length < 11 ? ' أصناف مكررة' : ' صنف مكرر')) + '</button>' : ''; const m = new Map(); all.forEach(p => m.set(p.category, (m.get(p.category) || new Set()).add(gid(p)))); const l = [...m.entries()].sort((a, b) => K.catRank(a[0]) - K.catRank(b[0]) || b[1].size - a[1].size); const cfg = can('admin') ? '<button class="ccat ccfg" id="ccEd" title="إضافة فئة وترتيبها وتغيير أسمائها">' + icon('settings') + '<span>الفئات</span></button>' : ''; if (l.length < 2) return dup || cfg ? '<div class="ccats">' + cfg + dup + '</div>' : ''; return '<div class="ccats" role="group" aria-label="الفئة">' + cfg + '<button class="ccat' + (ui.stC ? '' : ' on') + '" data-cc="">' + icon('all') + '<span>كل الفئات</span></button>' + l.map(([c, x]) => '<button class="ccat' + (ui.stC === c ? ' on' : '') + '" data-cc="' + esc(c) + '">' + icon(K.catIcon(c)) + '<span>' + esc(c) + '</span><span class="num">' + x.size + '</span></button>').join('') + dup + '</div>'; };
+  const catBar = (all, sg) => { const dup = sg && sg.length ? '<button class="dupc" id="sgG">' + icon('fabric') + (sg.length === 1 ? 'صنف مكرر' : sg.length + (sg.length < 11 ? ' أصناف مكررة' : ' صنف مكرر')) + '</button>' : ''; const m = new Map(); all.forEach(p => m.set(p.category, (m.get(p.category) || new Set()).add(gid(p)))); const l = [...m.entries()].sort((a, b) => K.catRank(a[0]) - K.catRank(b[0]) || b[1].size - a[1].size); const cfg = can('admin') ? '<button class="ccat ccfg" id="ccEd" title="إضافة فئة وترتيبها وتغيير أسمائها">' + icon('settings') + '<span>الفئات</span></button><button class="ccat ccfg" id="ordEd" title="ترتيب الأصناف داخل كل فئة">' + icon('sort') + '<span>ترتيب الأصناف</span></button>' : ''; if (l.length < 2) return dup || cfg ? '<div class="ccats">' + cfg + dup + '</div>' : ''; return '<div class="ccats" role="group" aria-label="الفئة">' + cfg + '<button class="ccat' + (ui.stC ? '' : ' on') + '" data-cc="">' + icon('all') + '<span>كل الفئات</span></button>' + l.map(([c, x]) => '<button class="ccat' + (ui.stC === c ? ' on' : '') + '" data-cc="' + esc(c) + '">' + icon(K.catIcon(c)) + '<span>' + esc(c) + '</span><span class="num">' + x.size + '</span></button>').join('') + dup + '</div>'; };
   S.list = () => {
     const all = st().products.filter(p => (!K.inGroup || K.inGroup(p)) && inWh(p)), act = all.filter(p => p.active), w = ui.stW, adm = can('admin'); const val = r2(all.reduce((a, p) => a + Math.max(0, qOf(p, w)) * p.cost, 0)), sell = r2(act.reduce((a, p) => a + (Array.isArray(p.kit) && p.kit.length ? 0 : Math.max(0, qOf(p, w)) * p.price), 0)), pf = profit(sell, val);
     const low = act.filter(p => { const q = qOf(p, w); return q > 0 && q <= minOf(p); }).length, out = act.filter(p => qOf(p, w) <= 0).length; if (!ui.stV) { try { ui.stV = localStorage.getItem('kiswa-pos-stV') || 'cards'; } catch (e) { ui.stV = 'cards'; } } const l = pick(), sg = adm && !ui.sgHide ? suggestions() : [], cards = ui.stV === 'cards'; const s = sel(); [...s].forEach(k => { if (!l.some(g => g.k === k)) s.delete(k); });
@@ -104,7 +104,7 @@
     const kf = K.kfmt || (n => money(n)), kc = (l, v, t, u) => { const m = String(v).match(/^(\S+)\s*(.*)$/) || [0, v, '']; return '<div title="' + esc(t) + '"><span class="l">' + l + '</span><b class="num">' + m[1] + '</b><i>' + [m[2], u].filter(Boolean).join(' ') + '</i></div>'; };
     return '<div class="kstrip">' + kc('رأس مال المخزون', kf(val), sar(val) + ' قبل الضريبة', 'ر.س') + kc('قيمته بسعر البيع', kf(sell), sar(sell) + ' شامل الضريبة', 'ر.س') + kc('الربح المتوقع', kf(pf.amt), sar(pf.amt) + ' بعد الضريبة', 'ر.س') +
       '<div class="kneed' + (low + out ? '' : ' zero') + '"><span class="l">يحتاج طلب</span><b class="num">' + (low + out) + '</b><i>صنف</i>' + (low + out ? '<button class="klink" data-f="need">عرض ←</button>' : '') + '</div></div>' +
-      '<div class="card"><div class="filters"><div class="find">' + icon('scan') + '<input id="stQ" placeholder="الاسم أو اللون أو الخامة، أو امسح الباركود" autocomplete="off" value="' + esc(ui.stQ || '') + '"></div>' + (camOK ? '<button class="btn icon" id="stCam" aria-label="مسح بالكاميرا">' + icon('camera') + '</button>' : '') + '<select id="stF" class="fsel' + (ui.stF ? ' on' : '') + '" aria-label="الحالة">' + FL.map(([k, t, n]) => '<option value="' + k + '"' + ((ui.stF || '') === k ? ' selected' : '') + '>' + (k ? t : 'الحالة: الكل') + ' (' + n + ')</option>').join('') + '</select><select id="stS" aria-label="الترتيب">' + Object.entries(SORT).map(([k, v]) => '<option value="' + k + '"' + ((ui.stS || 'name') === k ? ' selected' : '') + '>' + v + '</option>').join('') + '</select><div class="seg"><button data-vw="table" class="' + (cards ? '' : 'on') + '">جدول</button><button data-vw="cards" class="' + (cards ? 'on' : '') + '">صور</button></div></div>' + catBar(all, sg) + body + (l.length > 400 ? '<p class="small mute">يظهر أول 400 صنف. استخدم البحث للباقي.</p>' : '') + '</div>' +
+      '<div class="card"><div class="filters"><div class="find">' + icon('scan') + '<input id="stQ" placeholder="الاسم أو اللون أو الخامة، أو امسح الباركود" autocomplete="off" value="' + esc(ui.stQ || '') + '"></div>' + (camOK ? '<button class="btn icon" id="stCam" aria-label="مسح بالكاميرا">' + icon('camera') + '</button>' : '') + '<select id="stF" class="fsel' + (ui.stF ? ' on' : '') + '" aria-label="الحالة">' + FL.map(([k, t, n]) => '<option value="' + k + '"' + ((ui.stF || '') === k ? ' selected' : '') + '>' + (k ? t : 'الحالة: الكل') + ' (' + n + ')</option>').join('') + '</select><select id="stS" aria-label="الترتيب">' + Object.entries(SORT).map(([k, v]) => '<option value="' + k + '"' + ((ui.stS || 'my') === k ? ' selected' : '') + '>' + v + '</option>').join('') + '</select><div class="seg"><button data-vw="table" class="' + (cards ? '' : 'on') + '">جدول</button><button data-vw="cards" class="' + (cards ? 'on' : '') + '">صور</button></div></div>' + catBar(all, sg) + body + (l.length > 400 ? '<p class="small mute">يظهر أول 400 صنف. استخدم البحث للباقي.</p>' : '') + '</div>' +
       (s.size ? '<div class="selbar"><b>' + s.size + ' محدد</b><button class="btn sm" data-bk="price">تغيير السعر</button><button class="btn sm" data-bk="cat">الفئة</button><button class="btn sm" data-bk="hide">إخفاء</button><button class="btn sm" data-bk="show">إظهار</button><button class="btn sm" data-bk="lab">باركود</button>' + (s.size > 1 ? '<button class="btn sm" data-bk="merge">جمع تحت صنف واحد</button><button class="btn sm danger" data-bk="del">حذف</button>' : '') + '<button class="btn sm ghost" data-bk="x">إلغاء التحديد</button></div>' : '');
   };
   S.listBind = m => {
@@ -112,7 +112,7 @@
     q.onkeydown = e => { if (e.key !== 'Enter') return; const p = byCode(q.value); if (p) { clearTimeout(ui.sT); ui.stQ = ''; open(p); } };
     const cm = $('#stCam', m); if (cm) cm.onclick = () => camScan(v => { const p = byCode(v); p ? open(p) : can('admin') ? edit(null, { barcode: v }) : toast('ما فيه صنف بهذا الباركود', true); });
     const mo = $('#stMore', m); if (mo) { mo.onclick = () => { ui.stN = (ui.stN || 60) + 120; App.keepScroll = true; render(); }; if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); mo.click(); } }, { rootMargin: '800px 0px' }); io.observe(mo); } }
-    $$('[data-cc]', m).forEach(b => b.onclick = () => { ui.stN = 0; ui.stC = b.dataset.cc; App.keepScroll = true; render(); }); { const ce = $('#ccEd', m); if (ce) ce.onclick = catsDialog; } $('#stS', m).onchange = e => { ui.stS = e.target.value; App.keepScroll = true; render(); };
+    $$('[data-cc]', m).forEach(b => b.onclick = () => { ui.stN = 0; ui.stC = b.dataset.cc; App.keepScroll = true; render(); }); { const ce = $('#ccEd', m); if (ce) ce.onclick = catsDialog; const oe = $('#ordEd', m); if (oe) oe.onclick = orderDialog; } $('#stS', m).onchange = e => { ui.stS = e.target.value; App.keepScroll = true; render(); };
     $$('[data-f]', m).forEach(b => b.onclick = () => { ui.stN = 0; ui.stF = b.dataset.f; render(); }); const SF = $('#stF', m); if (SF) SF.onchange = () => { ui.stN = 0; ui.stF = SF.value; App.keepScroll = true; render(); }; $$('[data-vw]', m).forEach(b => b.onclick = () => { ui.stV = b.dataset.vw; try { localStorage.setItem('kiswa-pos-stV', ui.stV); } catch (e) { } App.keepScroll = true; render(); });
     $$('[data-qa]', m).forEach(b => b.onclick = async e => { e.stopPropagation(); const g = groupOf(b.dataset.k); if (!g) return; const k = b.dataset.qa; if (k === 'lab') return labelsDialog(g.v.filter(p => p.barcode).map(p => ({ p, n: 1 }))); if (k === 'ed') return edit(g); if (k === 'vis') { const on = g.v.some(p => p.active); if (on) { const have = (st().stock || []).filter(x => g.v.some(p => p.id === x.product_id)).reduce((a, x) => a + Math.max(0, +x.qty), 0); const ok = await new Promise(res => { const c = modal('<h2>إخفاء «' + esc(g.v[0].name) + '»؟</h2><p class="mute" style="margin:0">بيختفي من الكاشير ومن مخزون منتجات الصلاة، وما يقراه قارئ الباركود.' + (have > 0 ? ' عنده كمية <b class="num">' + K.qtyf(have) + '</b> في المخازن.' : '') + '</p><div class="row end"><button class="btn" id="no">إلغاء</button><button class="btn danger" id="ok">إخفاء</button></div>'); $('#ok', c.el).onclick = () => { c.close(); res(true); }; $('#no', c.el).onclick = () => { c.close(); res(false); }; }); if (!ok) return; } try { await run('bulk_products', g.v.map(p => p.id), 'active', on ? 'false' : 'true', 0); toast(on ? 'انخفى من الكاشير' : 'ظهر في الكاشير'); App.keepScroll = true; render(); } catch (x) { } } });
     $$('.icard', m).forEach(c => c.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); c.click(); } });
@@ -121,6 +121,14 @@
     const g = $('#sgG', m); if (g) g.onclick = suggestDialog; $$('[data-bk]', m).forEach(b => b.onclick = () => bulk(b.dataset.bk));
   };
   const picked = () => st().products.filter(p => sel().has(gid(p)));
+  // سحب بالماوس أو اللمس لترتيب قائمة (الفئات والأصناف)
+  function dragSort(e, li, box, L, draw) {
+    e.preventDefault(); const from = +li.dataset.i, items = $$('.cfi', box), r0 = li.getBoundingClientRect(), y0 = e.clientY; let to = from;
+    li.classList.add('drag'); li.setPointerCapture && li.setPointerCapture(e.pointerId);
+    const mv = ev => { const dy = ev.clientY - y0; li.style.transform = 'translateY(' + dy + 'px)'; const mid = r0.top + r0.height / 2 + dy; to = items.reduce((k, x, j) => { const r = x.getBoundingClientRect(); return mid > r.top + r.height / 2 && j > k && x !== li ? j : k; }, -1); to = Math.max(0, items.findIndex((x, j) => x !== li && mid < x.getBoundingClientRect().top + x.getBoundingClientRect().height / 2)); if (to < 0) to = items.length - 1; if (to > from) to--; if (mid > items[items.length - 1].getBoundingClientRect().bottom - 4) to = items.length - 1; items.forEach((x, j) => x.classList.toggle('gap', x !== li && j === (to >= from ? to + 1 : to))); };
+    const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); const [c] = L.splice(from, 1); L.splice(Math.min(Math.max(to, 0), L.length), 0, c); draw(); };
+    document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+  }
   // الفئات: إضافة فئة، ترتيبها بالسحب، وتغيير اسمها (يتغير لكل أصنافها)
   function catsDialog() {
     const cnt = {}; st().products.forEach(p => { cnt[p.category] = (cnt[p.category] || 0) + 1; });
@@ -133,16 +141,8 @@
       $$('[data-up]', box).forEach(b => b.onclick = () => { const i = +b.dataset.up; [L[i - 1], L[i]] = [L[i], L[i - 1]]; draw(); });
       $$('[data-dn]', box).forEach(b => b.onclick = () => { const i = +b.dataset.dn; [L[i + 1], L[i]] = [L[i], L[i + 1]]; draw(); });
       $$('[data-rm]', box).forEach(b => b.onclick = () => { L.splice(+b.dataset.rm, 1); draw(); });
-      $$('.cfh', box).forEach(h => h.onpointerdown = e => drag(e, h.closest('.cfi')));
+      $$('.cfh', box).forEach(h => h.onpointerdown = e => dragSort(e, h.closest('.cfi'), box, L, draw));
     };
-    // سحب بالماوس أو اللمس
-    function drag(e, li) {
-      e.preventDefault(); const from = +li.dataset.i, items = $$('.cfi', box), r0 = li.getBoundingClientRect(), y0 = e.clientY; let to = from;
-      li.classList.add('drag'); li.setPointerCapture && li.setPointerCapture(e.pointerId);
-      const mv = ev => { const dy = ev.clientY - y0; li.style.transform = 'translateY(' + dy + 'px)'; const mid = r0.top + r0.height / 2 + dy; to = items.reduce((k, x, j) => { const r = x.getBoundingClientRect(); return mid > r.top + r.height / 2 && j > k && x !== li ? j : k; }, -1); to = Math.max(0, items.findIndex((x, j) => x !== li && mid < x.getBoundingClientRect().top + x.getBoundingClientRect().height / 2)); if (to < 0) to = items.length - 1; if (to > from) to--; if (mid > items[items.length - 1].getBoundingClientRect().bottom - 4) to = items.length - 1; items.forEach((x, j) => x.classList.toggle('gap', x !== li && j === (to >= from ? to + 1 : to))); };
-      const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); const [c] = L.splice(from, 1); L.splice(Math.min(Math.max(to, 0), L.length), 0, c); draw(); };
-      document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
-    }
     const add = () => { const v = $('#cfn', d.el).value.trim(); if (!v) return; if (L.some(c => c.name.trim() === v)) return toast('الفئة موجودة', true); L.push({ old: null, name: v }); $('#cfn', d.el).value = ''; draw(); box.lastElementChild.scrollIntoView({ block: 'nearest' }); };
     $('#cfa', d.el).onclick = add; $('#cfn', d.el).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
     $('#cfs', d.el).onclick = async () => {
@@ -155,6 +155,27 @@
     draw();
   }
   S.catsDialog = catsDialog;
+  // ترتيب الأصناف داخل الفئة: نفس الترتيب يطلع في الكاشير
+  function orderDialog() {
+    const all = st().products.filter(p => p.active), cs = [...new Set(all.map(p => p.category))].sort((a, b) => K.catRank(a) - K.catRank(b) || a.localeCompare(b, 'ar'));
+    let cat = ui.stC && cs.includes(ui.stC) ? ui.stC : cs[0], L = [], dirty = false;
+    const so = g => Math.min(...g.v.map(p => p.sort_order == null ? 1e9 : +p.sort_order));
+    const load = () => { L = groups(all.filter(p => p.category === cat)).sort((a, b) => so(a) - so(b) || a.name.localeCompare(b.name, 'ar')); dirty = false; };
+    const d = modal('<div class="row between"><div><h2>ترتيب الأصناف</h2><p class="mute small" style="margin:0">اسحب الصنف من المقبض. نفس الترتيب يطلع في الكاشير.</p></div><button class="btn sm ghost" data-close>إغلاق</button></div><div class="ccats" id="ocs"></div><ol class="cfl" id="ofl"></ol><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ofs">حفظ الترتيب</button></div>', { wide: false, noFocus: true });
+    const box = $('#ofl', d.el);
+    const draw = () => {
+      box.innerHTML = L.map((g, i) => { const img = g.v.find(p => p.image_url); return '<li class="cfi ofi" data-i="' + i + '"><span class="cfh" title="اسحب للترتيب" aria-hidden="true"><i></i><i></i><i></i></span><span class="num mute">' + (i + 1) + '</span>' + (img ? pimg(img.image_url, 40) : dot(g.p, true)) + '<span class="ofn">' + esc(g.name) + (g.v.length > 1 ? '<small class="mute"> · <span class="num">' + g.v.length + '</span> ألوان</small>' : '') + '</span><span class="cfm"><button type="button" data-top="' + i + '" aria-label="أول القائمة"' + (i ? '' : ' disabled') + '>⤒</button><button type="button" data-up="' + i + '" aria-label="فوق"' + (i ? '' : ' disabled') + '>▲</button><button type="button" data-dn="' + i + '" aria-label="تحت"' + (i < L.length - 1 ? '' : ' disabled') + '>▼</button></span></li>'; }).join('');
+      $$('[data-top]', box).forEach(b => b.onclick = () => { const [g] = L.splice(+b.dataset.top, 1); L.unshift(g); dirty = true; draw(); });
+      $$('[data-up]', box).forEach(b => b.onclick = () => { const i = +b.dataset.up; [L[i - 1], L[i]] = [L[i], L[i - 1]]; dirty = true; draw(); });
+      $$('[data-dn]', box).forEach(b => b.onclick = () => { const i = +b.dataset.dn; [L[i + 1], L[i]] = [L[i], L[i + 1]]; dirty = true; draw(); });
+      $$('.cfh', box).forEach(h => h.onpointerdown = e => { dirty = true; dragSort(e, h.closest('.cfi'), box, L, draw); });
+    };
+    const tabs = () => { $('#ocs', d.el).innerHTML = cs.map(c => '<button class="ccat' + (c === cat ? ' on' : '') + '" data-oc="' + esc(c) + '">' + icon(K.catIcon(c)) + '<span>' + esc(c) + '</span></button>').join(''); $$('[data-oc]', d.el).forEach(b => b.onclick = async () => { if (b.dataset.oc === cat) return; if (dirty && !await save(true)) return; cat = b.dataset.oc; load(); tabs(); draw(); }); };
+    async function save(stay) { const b = $('#ofs', d.el); b.disabled = true; try { await run('set_products_order', L.map(g => g.v.map(p => p.id))); dirty = false; toast('انحفظ ترتيب ' + cat); if (!stay) { d.close(); render(); } return true; } catch (e) { return false; } finally { b.disabled = false; } }
+    $('#ofs', d.el).onclick = () => save(false);
+    load(); tabs(); draw();
+  }
+  S.orderDialog = orderDialog;
   // تعديل أسعار جماعي: تختار القسم (أو أكثر) وبعدها نفس نافذة تغيير السعر مع معاينة القديم والجديد
   S.bulkPrice = () => {
     const P = st().products.filter(p => p.active !== false && +p.price > 0), C = {}; P.forEach(p => { C[p.category] = (C[p.category] || 0) + 1; });

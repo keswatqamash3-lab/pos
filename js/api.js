@@ -241,6 +241,7 @@
     save_product: p => ({ p_payload: p }),
     save_model: p => ({ p_payload: p }),
     change_stock_many: (r, n) => ({ p_rows: r, p_note: n }),
+    set_products_order: g => ({ p_groups: g }),
     rename_category: (o, n) => ({ p_old: o, p_new: n }),
     bulk_products: (ids, a, v, r) => ({ p_ids: ids, p_action: a, p_value: String(v), p_round: r || 0 }),
     import_products: (r, w, u) => ({ p_rows: r, p_warehouse_id: w, p_update: u !== false }),

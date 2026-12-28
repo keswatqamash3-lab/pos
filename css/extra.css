@@ -785,3 +785,6 @@ html[dir=ltr] .hnav .hbtn[data-nav=back] svg{transform:scaleX(-1)}
 .cfi.drag .cfh{cursor:grabbing}
 .cfm{display:flex;gap:4px}.cfm button{width:30px;height:30px;border:1px solid var(--line);border-radius:8px;background:var(--chip);color:var(--mute);cursor:pointer;font-size:11px}.cfm button:disabled{opacity:.35;cursor:default}.cfm .rm{color:var(--bad)}
 .cfadd{display:flex;gap:8px}.cfadd input{flex:1;height:42px}
+.ofi{grid-template-columns:28px 22px 40px 1fr auto}
+.ofn{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ocs{margin:4px 0 10px;flex-wrap:nowrap;overflow-x:auto}

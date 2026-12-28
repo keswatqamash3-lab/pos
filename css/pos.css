@@ -316,3 +316,8 @@ html[data-theme=night] .tray .key.gold svg{color:#16191d}
 @media (max-height:760px){.paydlg .meth .mi.lg{height:48px}}
 .done .dprint{gap:12px;font-size:20px}
 .done .dprint svg{width:24px;height:24px}
+/* تلميح الخصم: فقاعة فوق الزر بدل ما تدفّ المجاميع */
+.sx .mini{position:relative}
+.dctip{position:absolute;bottom:calc(100% + 8px);inset-inline-start:0;white-space:nowrap;background:var(--brand);color:#fff;font-style:normal;font-size:12px;font-weight:600;padding:5px 10px;border-radius:8px;box-shadow:0 6px 16px -6px #0006;pointer-events:none;z-index:3}
+.dctip::after{content:"";position:absolute;top:100%;inset-inline-start:16px;border:6px solid transparent;border-top-color:var(--brand)}
+.sx{flex-wrap:wrap}.cart .sum .tot{min-width:120px}
