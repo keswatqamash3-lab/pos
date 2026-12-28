@@ -258,6 +258,7 @@
     answer_transfer_request: (id, a, q, r) => ({ p_id: id, p_action: a, p_qty: q == null ? null : q, p_reply: r || null }),
     customer_profile: id => ({ p_customer_id: id }),
     seller_ranking: (f, t) => ({ p_from: f, p_to: t }),
+    branch_pulse: b => ({ p_branch: b }),
     month_awards: m => ({ p_month: m }),
     set_sale_gift: (id, g) => ({ p_sale_id: id, p_gift: g }),
     monthly_report: m => ({ p_month: m }),
