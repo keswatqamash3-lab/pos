@@ -1,0 +1,101 @@
+/* بطاقات حيّة (نظرة عامة) */
+.wgs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:14px}
+.wg{position:relative;overflow:hidden;min-height:176px;padding:18px 20px;border:0;border-radius:26px;background:var(--card);color:var(--ink);box-shadow:var(--sh);display:flex;flex-direction:column;text-align:start;font:inherit;text-decoration:none;transition:transform .34s cubic-bezier(.22,1.3,.36,1),box-shadow .3s}
+.wg.w2{grid-column:span 2}
+.wg.dk{background:var(--pb,#34495c);color:#fff}
+button.wg,a.wg{cursor:pointer}
+@media (hover:hover){.wg:hover{transform:translateY(-3px);box-shadow:0 18px 34px -20px #0000006b}}
+.wg:active{transform:scale(.975);transition-duration:.09s}
+.wg:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.wt{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px;font-weight:500;color:var(--mute)}.dk .wt{color:#ffffffb8}
+.wn{font-weight:600;line-height:1.3}.wg>.wn{font-size:clamp(24px,2.3vw,32px);margin-top:3px}.wg.dk>.wn{font-size:clamp(28px,3vw,40px)}
+.wg>.wn{align-self:flex-start}.wg.dk .wn *{color:inherit}.wg.dk .wn>:not(.num):not(.odo){opacity:.72}
+.wg>small,.wsub{font-size:12.5px;color:var(--mute)}.dk>small{color:#ffffffa8}
+.wg .dl{font-size:13px}.wg.dk .dl{background:#ffffff1f;color:#fff}.wg.dk .dl.up{color:#a9efca}.wg.dk .dl.dn{color:#ffc3bb}
+/* الخط */
+.wln{position:relative;flex:1;min-height:70px;margin:8px 2px 0}.wlc{position:absolute;inset:0}.wln svg{width:100%;height:100%;display:block;overflow:visible}
+.wl{fill:none;stroke:#f0d9a6;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}.wa{fill:#f0d9a61f}
+.wd{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #f0d9a64d}
+.wd::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid #f0d9a6;animation:moPing 2.6s 1.4s cubic-bezier(.2,.6,.3,1) infinite}
+/* الأعمدة */
+.wb{flex:1;display:flex;align-items:flex-end;gap:4px;min-height:58px;margin-top:10px}.wb i{flex:1;max-width:13px;min-height:7px;border-radius:9px;background:var(--ink);opacity:.86;transform-origin:50% 100%}.wb i.z{opacity:.16}.wb i.mx{background:var(--gold);opacity:1}
+.go .wb i{animation:moGrow .62s calc(var(--n)*32ms) cubic-bezier(.22,1.3,.36,1) backwards}
+/* الحلقة */
+.wg.wrg{align-items:center;justify-content:center;padding:12px}.wr{position:relative;width:min(152px,100%);aspect-ratio:1}.wr svg{width:100%;height:100%;transform:rotate(-90deg)}.wr circle{fill:none;stroke-width:12}.wr .t{stroke:#ffffff21}.wr .v{stroke:#fff;stroke-linecap:round}
+.wr>div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.wr b{font-size:25px}.wr small{font-size:12px;color:#ffffffb8}
+.go .wr .v{animation:moRing 1.25s cubic-bezier(.45,0,.2,1) backwards}
+/* الأقفال */
+.wls{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;margin-top:12px}
+.wlb{display:flex;align-items:center;gap:9px;min-height:50px;padding:5px 7px;padding-inline-end:12px;border-radius:99px;background:var(--chip);min-width:0}.wlb>span:last-child{min-width:0;line-height:1.35}.wlb b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wlb small{font-size:11.5px;color:var(--mute)}
+.wlo{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--mute);color:#fff}.wlb.on .wlo{background:var(--ok)}
+.wlk{width:21px;height:21px;overflow:visible}.wlk rect{fill:currentColor}.wlk circle{fill:var(--mute)}.on .wlk circle{fill:var(--ok)}.wlk .sh{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;transform-origin:16px 11px;transition:transform .45s cubic-bezier(.22,1.5,.36,1)}
+.on .wlk .sh{transform:translateY(-1.5px) rotate(24deg)}
+.go .on .wlk .sh{animation:moUnlock .7s calc(.35s + var(--n)*90ms) cubic-bezier(.22,1.5,.36,1) backwards}.go .on .wlo{animation:moPop .5s calc(.35s + var(--n)*90ms) backwards}
+/* آخر فاتورة: الزر ينزلق ثم يصير صح */
+.wpay{position:relative;display:flex;align-items:center;height:62px;margin-top:auto;border-radius:99px;background:#141414;color:#fff;padding:6px;padding-inline-start:18px;font-weight:600;font-size:16px;overflow:hidden}
+.wpay>span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wpay i{flex:none;width:50px;height:50px;border-radius:50%;background:#bfe36a;color:#141414;display:grid;place-items:center}
+.wpay i svg{width:28px;height:28px}.wpay path,.tok path{fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1}
+.go .wpay i{animation:moSlide .95s .3s cubic-bezier(.6,0,.2,1) backwards}[dir=ltr] .go .wpay i{animation-name:moSlideL}.go .wpay path{animation:moDraw .36s 1.2s ease-out backwards}.go .wpay>span{animation:moFade .4s 1s backwards}
+@media (max-width:1180px){.wgs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.wgs{gap:10px}.wg{min-height:154px;padding:14px 15px;border-radius:22px}.wls{grid-template-columns:repeat(2,minmax(0,1fr))}.wpay{padding-inline-start:12px;font-size:13.5px;height:54px}.wpay i{width:42px;height:42px}}
+html[data-theme=night] .wpay{background:#0b0d10}
+/* عدّاد الأرقام */
+.odn{display:inline-block;direction:ltr;unicode-bidi:isolate;white-space:nowrap}.odn i{position:relative;display:inline-block;font-style:normal;clip-path:inset(0 -1px)}.odn u{visibility:hidden;text-decoration:none}.odn b{position:absolute;inset:0 0 auto;display:block!important;font:inherit;color:inherit;margin:0;text-align:center;will-change:transform}
+/* الأعمدة والأشرطة في كل الشاشات */
+.mo-in .bar .t i,.mo-in .lvbb i,.mo-in .lvtb i,.mo-in .lvsb i{animation:moWide .8s .12s cubic-bezier(.23,1,.32,1) backwards;transform-origin:100% 50%}[dir=ltr] .mo-in :is(.bar .t,.lvbb,.lvtb,.lvsb) i{transform-origin:0 50%}
+.mo-in .cols i{animation:moGrow .7s .1s cubic-bezier(.22,1.2,.36,1) backwards;transform-origin:50% 100%}
+.mo-in .lvr .v{animation:moSpin 1.1s cubic-bezier(.23,1,.32,1) backwards}
+/* ضغطة نابضة لكل زر وبطاقة */
+.btn,.chip,.fbtn,.icard,.key,.cat,.ib,.hbtn,.regb,.seg button,.tabs button,.tabs a,.meth button,.pad button{transition:transform .32s cubic-bezier(.22,1.5,.36,1),background .16s,border-color .16s,box-shadow .2s,color .16s}
+.btn:active:not(:disabled),.chip:active,.fbtn:active,.ib:active,.hbtn:active,.regb:active,.seg button:active,.tabs button:active,.meth button:active,.pad button:active{transform:scale(.94);transition-duration:.07s}
+/* زر الحفظ: انتظار ثم صح */
+.mo-wait,.mo-ok{color:transparent!important}.mo-wait>*,.mo-ok>*{opacity:0!important}
+.mo-wait::after{content:"";position:absolute;inset:0;margin:auto;width:22px;height:22px;border-radius:50%;border:3px solid #8886;border-top-color:var(--gold);animation:spin .7s linear infinite}
+.pri.mo-wait::after,.paybtn.mo-wait::after{border-color:#ffffff4d;border-top-color:#fff}
+.paybtn.mo-wait:disabled::after{border-color:#0000001f;border-top-color:var(--brand)}
+.mo-ok::after{content:"";position:absolute;inset:0;margin:auto;width:26px;height:26px;background:var(--ok);-webkit-mask:var(--mk) center/contain no-repeat;mask:var(--mk) center/contain no-repeat;--mk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5.500 12.500 10 17l8.500-9.500' fill='none' stroke='%23000' stroke-width='3.200' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");animation:moPop .45s cubic-bezier(.22,1.5,.36,1)}
+.pri.mo-ok::after,.paybtn.mo-ok::after{background:#fff}
+/* الرسالة السفلية */
+.toast{display:flex;align-items:center;gap:10px;border-radius:99px;padding:9px 18px;animation:moToast .5s cubic-bezier(.22,1.3,.36,1)}
+.tok{flex:none;width:26px;height:26px;margin-inline-start:-8px;border-radius:50%;background:#bfe36a;color:#141414;display:grid;place-items:center;animation:moPop .5s .1s backwards}.tok svg{width:17px;height:17px}.tok path{animation:moDraw .32s .28s ease-out backwards}
+.tsp{flex:none;width:20px;height:20px;border-radius:50%;border:3px solid #8886;border-top-color:currentColor;animation:spin .8s linear infinite}
+/* الأيقونات: كل أيقونة لها حركتها */
+svg.i *{transform-box:fill-box;transform-origin:50% 50%}
+.mo svg.i{animation:moIcon .55s cubic-bezier(.22,1.3,.36,1)}
+.mo :is(.i-lock,.i-gift,.i-print,.i-trash,.i-reports,.i-hold,.i-live,.i-check,.i-dash,.i-tasks,.i-handover,.i-shifts,.i-customers,.i-invoices,.i-expenses,.i-quote,.i-quotes,.i-scan,.i-down,.i-transfers){animation:none}
+.mo .i-lock path:first-of-type{animation:moShackle .8s cubic-bezier(.22,1.3,.36,1)}
+.mo .i-gift path:nth-child(3),.mo .i-gift rect{animation:moLid .7s cubic-bezier(.22,1.3,.36,1)}
+.mo .i-trash path:nth-child(n+4){animation:moLid .6s cubic-bezier(.22,1.3,.36,1)}
+.mo .i-print rect{animation:moFeed .7s ease-in-out}
+.mo .i-reports path:nth-child(n+2){animation:moGrow .5s cubic-bezier(.22,1.3,.36,1) backwards;transform-origin:50% 100%}.mo .i-reports path:nth-child(3){animation-delay:.08s}.mo .i-reports path:nth-child(2){animation-delay:.16s}
+.mo .i-hold rect{animation:moHold .55s cubic-bezier(.22,1.3,.36,1)}.mo .i-hold rect:nth-child(1){animation-delay:.09s}
+.mo :is(.i-live,.i-check) path{stroke-dasharray:62;animation:moTrace .75s ease-out}
+.mo .i-dash rect{animation:moPop .45s backwards}.mo .i-dash rect:nth-child(2){animation-delay:.07s}.mo .i-dash rect:nth-child(3){animation-delay:.14s}.mo .i-dash rect:nth-child(4){animation-delay:.21s}
+.mo .i-tasks path:nth-child(even){stroke-dasharray:14;animation:moTrace2 .45s ease-out backwards}.mo .i-tasks path:nth-child(4){animation-delay:.22s}
+.mo .i-handover circle{animation:moCoin .7s cubic-bezier(.3,1.4,.5,1) backwards}.mo .i-handover circle:last-child{animation-delay:.12s}
+.mo .i-shifts path{animation:moFeed .6s ease-in-out}
+.mo .i-customers path:nth-child(n+3){animation:moPop .5s .1s backwards}
+.mo :is(.i-invoices,.i-expenses,.i-quote,.i-quotes){animation:moPaper .6s cubic-bezier(.22,1.3,.36,1)}
+.mo .i-scan path:nth-child(n+5){animation:moScan .6s ease-in-out}
+.mo .i-down path:nth-child(odd){animation:moDrop .6s ease-in-out}
+.mo .i-transfers path:nth-child(-n+2){animation:moL .6s ease-in-out}.mo .i-transfers path:nth-child(n+3){animation:moR .6s ease-in-out}
+.mo .i-sun,.mo .i-settings{animation:moTurn .8s cubic-bezier(.3,1,.3,1)}.mo .i-plus{animation:moTurn .5s cubic-bezier(.22,1.3,.36,1)}
+.mo .i-bell{animation:moBell .7s ease-in-out;transform-origin:50% 10%}.mo .i-leaders{animation:moCup .7s ease-in-out}
+.mo .i-ret,.mo .i-back{animation:moBack .6s ease-in-out}.mo .i-goback,.mo .i-out{animation:moGo .5s ease-in-out}.mo .i-key{animation:moKey .6s ease-in-out}
+@keyframes moPop{from{transform:scale(.4);opacity:0}60%{transform:scale(1.12);opacity:1}}
+@keyframes moIcon{0%{transform:scale(1)}35%{transform:scale(.8)}70%{transform:scale(1.14)}}
+@keyframes moGrow{from{transform:scaleY(.04)}}@keyframes moWide{from{transform:scaleX(0)}}@keyframes moRing{from{stroke-dasharray:0 100}}@keyframes moSpin{from{opacity:0;stroke-dashoffset:480}}
+@keyframes moUnlock{from{transform:none}}@keyframes moDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes moFade{from{opacity:0}}
+@keyframes moSlide{from{transform:translateX(calc(100cqw - 62px))}}@keyframes moSlideL{from{transform:translateX(calc(62px - 100cqw))}}
+.wpay{container-type:inline-size}
+@keyframes moPing{0%{transform:scale(1);opacity:.9}55%,100%{transform:scale(2.7);opacity:0}}
+@keyframes moToast{from{transform:translateY(26px) scale(.86);opacity:0}}
+@keyframes moShackle{30%,55%{transform:translateY(-3px) rotate(14deg)}80%{transform:translateY(.8px)}}
+@keyframes moLid{40%{transform:translateY(-3.5px) rotate(-7deg)}75%{transform:translateY(.6px)}}
+@keyframes moFeed{40%{transform:translateY(2.5px)}70%{transform:translateY(-1px)}}@keyframes moHold{40%{transform:scaleY(.6)}70%{transform:scaleY(1.08)}}
+@keyframes moTrace{from{stroke-dashoffset:62}to{stroke-dashoffset:0}}@keyframes moTrace2{from{stroke-dashoffset:14}to{stroke-dashoffset:0}}
+@keyframes moCoin{from{transform:translateY(-9px);opacity:0}}@keyframes moPaper{40%{transform:translateY(-4px) rotate(-5deg)}75%{transform:translateY(1px)}}
+@keyframes moScan{50%{transform:scaleY(.45)}}@keyframes moDrop{45%{transform:translateY(3px)}}@keyframes moL{45%{transform:translateX(-3px)}}@keyframes moR{45%{transform:translateX(3px)}}
+@keyframes moTurn{to{transform:rotate(90deg)}}@keyframes moBell{20%{transform:rotate(16deg)}40%{transform:rotate(-13deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-4deg)}}
+@keyframes moCup{30%{transform:translateY(-4px) rotate(-8deg)}60%{transform:translateY(0) rotate(6deg)}}@keyframes moBack{45%{transform:rotate(28deg) scale(1.05)}}@keyframes moGo{45%{transform:translateX(4px)}}@keyframes moKey{40%{transform:rotate(-28deg)}}
+@media print{.odn b{display:none!important}.odn u{visibility:visible}}

@@ -145,8 +145,8 @@
 .tray .key.gold{background:#ecdcb6}.tray .key.gold:hover{background:#f5ead0}.tray .key.gold::after{content:none}
 .tray .key.lockk{margin-inline-start:9px}.tray .key.lockk::before{content:"";position:absolute;inset-block:16px;inset-inline-start:-6px;width:1px;background:#ffffff38}
 @media (hover:hover){.tray .key:hover::after{transform:none;opacity:1}.tray .key:hover svg{color:#fbf0d3}
-#posHo:hover svg{animation:kHand .5s}#posEx:hover svg,#lastB:hover svg,#posLz:hover svg{animation:kPaper .5s}#heldB:hover svg{animation:kHold .5s}#retB:hover svg{animation:kRet .55s}#posZ:hover svg{animation:kLock .45s}}
-@keyframes kHand{40%{transform:translateY(3px)}75%{transform:translateY(-1px)}}@keyframes kPaper{45%{transform:translateY(-4px)}}@keyframes kHold{45%{transform:scaleX(.72)}}@keyframes kRet{45%{transform:rotate(26deg)}}@keyframes kLock{40%{transform:translateY(2px) scale(.92)}70%{transform:scale(1.05)}}
+}
+
 .cat{transition:background .18s,border-color .18s,transform .22s cubic-bezier(.2,.8,.2,1)}@media (hover:hover){.cat:not(.on):hover{transform:translateY(-1px);border-color:#9db5c9}}
 @media (max-width:1400px){.phead{gap:12px}.phead .brand .wordmark{width:150px}.brand{padding-inline:4px 16px}}
 @media (max-width:1240px){.phead{gap:10px}.phead .brand .wordmark{width:126px}.brand{padding-inline:2px 12px}.hnav .hbtn{width:42px;height:44px}.tray{gap:0}}

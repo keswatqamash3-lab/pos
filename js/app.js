@@ -88,7 +88,7 @@
     gift: '<path d="M12 7v14"/><path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5"/><rect x="3" y="7" width="18" height="4" rx="1"/>',
     acc: '<path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/>',
   };
-  const icon = k => '<svg class="i" aria-hidden="true" viewBox="0 0 24 24">' + (I[k] || '') + '</svg>';
+  const icon = k => '<svg class="i i-' + k + '" aria-hidden="true" viewBox="0 0 24 24">' + (I[k] || '') + '</svg>';
   // [الشاشة، الاسم، الصلاحيات، المجموعة]
   const NAV = [
     ['pos', 'نقطة البيع', ['admin', 'branch_manager', 'cashier'], ''],
@@ -209,7 +209,7 @@
   // ---------- رسائل ونوافذ ----------
   function toast(msg, bad) {
     $$('.toast').forEach(x => x.remove());
-    const t = document.createElement('div'); t.className = 'toast' + (bad ? ' bad' : ''); t.setAttribute('role', 'status'); t.textContent = msg;
+    const t = document.createElement('div'); t.className = 'toast' + (bad ? ' bad' : ''); t.setAttribute('role', 'status'); t.textContent = msg; if (!bad && window.KMotion) t.insertAdjacentHTML('afterbegin', KMotion.badge(String(msg)));
     document.body.appendChild(t); setTimeout(() => t.remove(), bad ? 4500 : 3200); return t;
   }
   function modal(html, opts = {}) {
@@ -228,9 +228,9 @@
   async function run(name, ...args) {
     // ضغطة مزدوجة على الحفظ ما تسجل العملية مرتين
     if (busy[name]) throw new Error('busy');
-    busy[name] = true; document.body.classList.add('busy');
-    try { const r = await API.call(name, ...args); return r; }
-    catch (e) { toast(e.userMessage || e.message || 'صار خطأ', true); throw e; }
+    busy[name] = true; document.body.classList.add('busy'); const fin = window.KMotion ? KMotion.begin() : () => { };
+    try { const r = await API.call(name, ...args); fin(true); return r; }
+    catch (e) { fin(false); toast(e.userMessage || e.message || 'صار خطأ', true); throw e; }
     finally { busy[name] = false; document.body.classList.toggle('busy', Object.values(busy).some(Boolean)); }
   }
   // رجوع والرئيسية: في كل صفحة ما عدا الصفحة الأولى. «رجوع» داخل صنف أو فاتورة يطلع للقائمة، وبعدها للصفحة اللي قبل
@@ -355,6 +355,7 @@ let g = null;
     $$('[data-csv]', main).forEach(b => b.onclick = () => { const t = $$('table', main); if (!t.length) return toast('ما فيه بيانات للتصدير', true); csv(b.dataset.csv, t.flatMap(x => $$('tr', x).map(r => $$('th,td', r).map(plain)).concat([[]]))); });
     if (Views[App.view + '_bind']) Views[App.view + '_bind'](main);
     if (App.keepScroll) { window.scrollTo(0, sy); App.keepScroll = false; }
+    if (window.KMotion) try { KMotion.enter(main, App.view); } catch (e) { console.error(e); }
   }
   // ================= تنبيهات الإدارة: بطاقة باسم مدير الفرع لين يضغط «فهمت» =================
   let ntcAt = 0, ntcBusy = false;

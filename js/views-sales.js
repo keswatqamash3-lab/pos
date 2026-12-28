@@ -56,6 +56,27 @@
   }
   K.morning = morning;
 
+  // البطاقات الحيّة: كل بطاقة ترسم رقمها الحقيقي (الحركة في motion.js)
+  function widgets(p, list, inv, net, vat, dl, span) {
+    const M = window.KMotion, sg = s => s.kind === 'invoice' ? +s.total : -s.total, hOf = s => +new Date(s.at).toLocaleString('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', hour12: false }) % 24;
+    // يوم واحد: بالساعة. فترة أطول: بالأيام (12 خانة بالكثير)
+    let V = [], C = [];
+    if (span <= 1) { const H = list.map(hOf), lo = Math.min(9, ...H), hi = Math.max(p.key === 'today' ? hOf({ at: Date.now() }) : 22, lo + 1, ...H); let sum = 0; V.push(0); for (let h = lo; h <= hi; h++) { const x = list.filter(s => hOf(s) === h); sum += x.reduce((a, s) => a + sg(s), 0); V.push(sum); C.push(x.filter(s => s.kind === 'invoice').length); } }
+    else { const n = Math.min(12, span), t0 = Date.parse(p.from), sz = span / n; V = new Array(n).fill(0); C = new Array(n).fill(0); list.forEach(s => { const i = Math.max(0, Math.min(n - 1, Math.floor((Date.parse(localDay(s.at)) - t0) / 864e5 / sz))); V[i] += sg(s); if (s.kind === 'invoice') C[i]++; }); }
+    const cm = Math.max(1, ...C), bs = visibleBranches().filter(b => b.active !== false), ym = today().slice(0, 7);
+    const tg = bs.reduce((a, b) => a + (+b.monthly_target || 0), 0), mtd = tg ? netSales(st().sales.filter(s => seesBranch(s.branch_id) && localDay(s.at).slice(0, 7) === ym)) : 0;
+    let card = 0, all = 0; const ids = new Set(inv.map(s => s.id)), chg = new Map(inv.map(s => [s.id, +s.change_due || 0])); st().sale_payments.forEach(x => { if (!ids.has(x.sale_id)) return; const a = +x.amount - (x.method === 'cash' ? chg.get(x.sale_id) : 0); all += a; if (x.method !== 'cash') card += a; });
+    const rg = tg ? [mtd / tg * 100, 'هدف الشهر'] : [all > 0 ? card / all * 100 : 0, 'شبكة وغيرها'];
+    const last = inv.reduce((a, s) => !a || s.at > a.at ? s : a, null), on = bs.filter(b => K.openShiftOf(b.id)).length, w = (k, v, c, h, x) => '<' + (x ? 'button type="button"' : 'div') + ' class="wg ' + c + '" data-mo="' + k + '" data-mv="' + esc(v) + '" ' + (x || '') + '>' + h + '</' + (x ? 'button' : 'div') + '>';
+    return '<div class="wgs">' +
+      w('net', p.from + p.to + net, 'dk w2', '<span class="wt">صافي المبيعات شامل الضريبة' + (dl == null ? '' : '<span class="dl ' + (dl < 0 ? 'dn' : 'up') + ' num" title="عن ' + (span === 1 ? 'اليوم السابق' : 'الأيام السابقة') + '">' + (dl > 0 ? '+' : '') + dl + '%</span>') + '</span><span class="wn">' + sar(net) + '</span>' + M.line(V)) +
+      w('inv', p.from + p.to + inv.length, '', '<span class="wt">عدد الفواتير</span><span class="wn num">' + inv.length + '</span><small>متوسط الفاتورة ' + money(inv.length ? net / inv.length : 0) + '</small><span class="wb" aria-hidden="true">' + C.map((c, i) => '<i class="' + (c === cm ? 'mx' : c ? '' : 'z') + '" style="--n:' + i + ';height:' + (c / cm * 100).toFixed(0) + '%"></i>').join('') + '</span>') +
+      w('ring', rg[1] + rg[0].toFixed(0), 'dk wrg', M.ring(rg[0], rg[0].toFixed(0) + '%', rg[1])) +
+      w('locks', bs.map(b => b.id + !!K.openShiftOf(b.id)).join(), 'w2', '<span class="wt">الكاشيرات الحين<b class="num" title="المفتوح من كل الكاشيرات">' + on + '/' + bs.length + '</b></span><span class="wls">' + bs.map((b, i) => { const o = !!K.openShiftOf(b.id); return '<span class="wlb' + (o ? ' on' : '') + '" style="--n:' + i + '"><span class="wlo">' + M.LOCK + '</span><span><b>' + esc(b.name.replace(/^فرع\s*/, '').replace(/ - .*/, '')) + '</b><small>' + (o ? 'مفتوح' : 'مقفل') + '</small></span></span>'; }).join('') + '</span>', 'data-go="shifts" aria-label="الكاشيرات"') +
+      w('vat', p.from + p.to + vat, '', '<span class="wt">ضريبة القيمة المضافة</span><span class="wn">' + sar(vat) + '</span><small style="margin-top:auto">من مبيعات الفترة المختارة</small>') +
+      w('last', last ? last.id : '', '', '<span class="wt">آخر فاتورة' + (last ? '<span class="num">' + new Date(last.at).toLocaleTimeString('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit' }) + '</span>' : '') + '</span>' + (last ? '<b style="margin-top:6px">' + esc(branchName(last.branch_id)) + '</b><span class="wpay"><span><span class="num">' + money(last.total) + '</span> ر.س</span><i>' + M.CHECK + '</i></span>' : '<span class="mute" style="margin-top:8px">ما فيه فواتير للحين</span>'), last ? 'data-sale="' + last.id + '"' : '') + '</div>';
+  }
+
   Views.dash = () => {
     const p = ui.dashP || (ui.dashP = periodOf('today'));
     const list = salesIn(p); const inv = list.filter(s => s.kind === 'invoice');
@@ -64,16 +85,12 @@
     const span = Math.round((Date.parse(p.to) - Date.parse(p.from)) / 864e5) + 1; const sh_ = d => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() - span); return localDay(x); };
     const prev = p.key === 'today' || p.key === 'yesterday' || p.key === '7d' ? netSales(salesIn({ from: sh_(p.from), to: sh_(p.to) })) : 0; const dl = prev ? Math.round((net - prev) / prev * 100) : null;
     const byB = visibleBranches().map(b => [b.name, netSales(list.filter(s => s.branch_id === b.id))]).sort((a, b) => b[1] - a[1]);
-    const open = st().shifts.filter(s => s.status === 'open' && seesBranch(s.branch_id));
     const days = []; for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = localDay(d); days.push([k, netSales(st().sales.filter(s => seesBranch(s.branch_id) && localDay(s.at) === k))]); }
     const dmax = Math.max(1, ...days.map(d => d[1]));
     const recent = inv.slice().sort((a, b) => b.at < a.at ? -1 : 1).slice(0, 6);
     const att = attention();
     return K.head(isGlobal() ? 'نظرة عامة' : branchName(me().branch_id), '', can('admin', 'branch_manager') ? '<button class="btn" id="mornB">' + icon('sun') + 'ملخص الصباح</button><a class="btn pri" href="#pos">' + icon('pos') + 'فتح الكاشير</a>' : '') + periodChips(p, np => { ui.dashP = np; render(); }) + att +
-      '<div class="grid g4" style="margin-top:12px"><div class="card kpi hero"><div class="l">صافي المبيعات شامل الضريبة</div><div class="v">' + sar(net) + '</div>' + (dl == null ? '' : '<div class="small mute"><span class="dl ' + (dl < 0 ? 'dn' : 'up') + ' num">' + (dl > 0 ? '+' : '') + dl + '%</span> عن ' + (span === 1 ? 'اليوم السابق' : 'الأيام السابقة') + '</div>') + '</div>' +
-      '<div class="card kpi"><div class="l">عدد الفواتير</div><div class="v num">' + inv.length + '</div><div class="small mute">متوسط الفاتورة ' + money(inv.length ? net / inv.length : 0) + '</div></div>' +
-      '<div class="card kpi"><div class="l">ضريبة القيمة المضافة</div><div class="v">' + sar(vat) + '</div></div>' +
-      '<div class="card kpi"><div class="l">كاشيرات مفتوحة الآن</div><div class="v num">' + open.length + '</div><div class="small mute">' + open.map(s => esc(branchName(s.branch_id))).join('، ') + '</div></div></div>' +
+      widgets(p, list, inv, net, vat, dl, span) +
       '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>المبيعات حسب الفرع</h2><div style="margin-top:12px">' + bars(byB) + '</div></div>' +
       '<div class="card"><h2>آخر 7 أيام</h2><div class="cols">' + days.map(d => '<div class="' + (d[0] === today() ? 'today' : '') + '" title="' + money(d[1]) + '"><span class="cv">' + (d[1] >= 1000 ? (d[1] / 1000).toFixed(1) + ' ألف' : Math.round(d[1])) + '</span><i style="height:' + (d[1] / dmax * 100) + '%"></i><span>' + dshort(d[0] + 'T12:00') + '</span></div>').join('') + '</div></div>' +
       '<div class="card"><h2>طرق الدفع</h2><div style="margin-top:12px">' + bars(Object.entries(pays).map(([k, v]) => [payName(k), r2(v)]).sort((a, b) => b[1] - a[1]), 'g') + '</div></div>' +
@@ -83,6 +100,7 @@
   Views.dash_bind = m => {
     const mb = $('#mornB', m); if (mb) mb.onclick = () => morning(true); setTimeout(() => morning(), 700);
     $$('[data-sale]', m).forEach(r => r.onclick = () => showReceipt(st().sales.find(s => s.id === r.dataset.sale)));
+    $$('[data-go]', m).forEach(b => b.onclick = () => { location.hash = b.dataset.go; });
     const G = ui._att || [];
     $$('[data-att]', m).forEach(b => b.onclick = () => { const [v, k0] = G[+b.dataset.att], k = Object.assign({}, k0), r = k.rates; delete k.rates; Object.assign(ui, k); if (location.hash.slice(1) === v) render(); else location.hash = v; if (r) setTimeout(() => { const x = $('#rates'); if (x) x.click(); }, 300); });
   };
