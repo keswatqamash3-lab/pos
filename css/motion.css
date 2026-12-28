@@ -185,3 +185,4 @@ html[data-theme=night] :is(.wg.dk,.lvh,.ldc.r1,.stnv button.on){background:linea
 @media (min-width:1101px){.phead .tray #lastB:has(.kx:not(:empty))>span{flex:none;overflow:visible}#lastB .kx{gap:8px}}
 @media (min-width:1101px) and (max-width:1420px){.kb u:nth-child(-n+3){display:none}}@media (min-width:1101px) and (max-width:1300px){.kb{display:none!important}}
 @media (min-width:1101px){.phead .tray .key .kw .av{display:grid!important;place-items:center;width:36px;height:36px}}
+.phead .tray .key .kx .kb{border:0;border-radius:0;box-shadow:none;outline:0}
