@@ -71,6 +71,7 @@
     out: '<path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
     star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
+    tasks: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="m8 9 1.6 1.6L12.5 7.8"/><path d="M14.5 9h2"/><path d="m8 15 1.6 1.6 2.9-2.8"/><path d="M14.5 15h2"/>',
     bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
     tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
     price: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
@@ -105,6 +106,7 @@
     ['purchases', 'المشتريات والموردون', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المخزون'],
     ['expenses', 'المصروفات', ['admin', 'accountant', 'branch_manager', 'cashier'], 'المالية'],
     ['accounting', 'المحاسبة', ['admin', 'accountant'], 'المالية'],
+    ['tasks', 'المهام', ['admin', 'accountant', 'branch_manager', 'cashier', 'salesperson'], 'الإدارة'],
     ['staff', 'الموظفون والعمولات', ['admin', 'accountant', 'branch_manager'], 'الإدارة'],
     ['settings', 'الإعدادات', ['admin'], 'الإدارة'],
   ];
@@ -432,7 +434,9 @@ let g = null;
   const Views = {};
   // أرقام الفواتير صارت أرقام بس (رقم الفرع + رقم الفاتورة). الفواتير المطبوعة قبل فيها الشكل القديم مثل NSM-000019، فنحوّله
   const normNo = raw => { const v = String(raw || '').trim().toUpperCase(), m = v.match(/^([A-Z][A-Z0-9]*)-0*(\d+)$/); if (!m) return v; const b = (st().branches || []).find(x => x.code === m[1]); return b && b.num ? String(b.num) + String(m[2]).padStart(4, '0') : v; };
-  window.K = { normNo, applyTheme, navBtns, $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, inPeriod, periodOf, periodName, periodChips, branchSelect, toast, modal, run, head, syncBtn, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, hue, catIcon, PAL, beep, csv, exportBtn, drawer, render, Views, langBtn };
+  // ترتيب الفئات اللي يحدده المالك (الإعدادات)، والباقي بعدها
+  const catRank = c => { const l = (opt().cats || []), i = l.indexOf(c); return i < 0 ? 1e6 : i; };
+  window.K = { catRank, normNo, applyTheme, navBtns, $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, inPeriod, periodOf, periodName, periodChips, branchSelect, toast, modal, run, head, syncBtn, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, hue, catIcon, PAL, beep, csv, exportBtn, drawer, render, Views, langBtn };
 
   document.addEventListener('DOMContentLoaded', async () => {
     API.onSignedOut = () => { $$('.modal').forEach(m => m.remove()); loginView(); };

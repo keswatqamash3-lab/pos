@@ -93,7 +93,7 @@
       (adm ? '<button type="button" class="ib" data-qa="ed" data-k="' + g.k + '" title="تعديل الصنف" aria-label="تعديل ' + n + '">' + icon('note') + '</button><button type="button" class="ib" data-qa="vis" data-k="' + g.k + '" title="' + (on ? 'إخفاء من الكاشير' : 'إظهار في الكاشير') + '" aria-label="' + (on ? 'إخفاء ' : 'إظهار ') + n + '">' + icon(on ? 'eye' : 'eyeoff') + '</button>' : '') +
       '<span class="ic-go" aria-hidden="true">' + icon('back') + '</span></div></div></div>';
   }
-  const catBar = (all, sg) => { const dup = sg && sg.length ? '<button class="dupc" id="sgG">' + icon('fabric') + (sg.length === 1 ? 'صنف مكرر' : sg.length + (sg.length < 11 ? ' أصناف مكررة' : ' صنف مكرر')) + '</button>' : ''; const m = new Map(); all.forEach(p => m.set(p.category, (m.get(p.category) || new Set()).add(gid(p)))); const l = [...m.entries()].sort((a, b) => b[1].size - a[1].size); if (l.length < 2) return dup ? '<div class="ccats">' + dup + '</div>' : ''; return '<div class="ccats" role="group" aria-label="الفئة"><button class="ccat' + (ui.stC ? '' : ' on') + '" data-cc="">' + icon('all') + '<span>كل الفئات</span></button>' + l.map(([c, x]) => '<button class="ccat' + (ui.stC === c ? ' on' : '') + '" data-cc="' + esc(c) + '">' + icon(K.catIcon(c)) + '<span>' + esc(c) + '</span><span class="num">' + x.size + '</span></button>').join('') + '</div>'; };
+  const catBar = (all, sg) => { const dup = sg && sg.length ? '<button class="dupc" id="sgG">' + icon('fabric') + (sg.length === 1 ? 'صنف مكرر' : sg.length + (sg.length < 11 ? ' أصناف مكررة' : ' صنف مكرر')) + '</button>' : ''; const m = new Map(); all.forEach(p => m.set(p.category, (m.get(p.category) || new Set()).add(gid(p)))); const l = [...m.entries()].sort((a, b) => K.catRank(a[0]) - K.catRank(b[0]) || b[1].size - a[1].size); const cfg = can('admin') ? '<button class="ccat ccfg" id="ccEd" title="إضافة فئة وترتيبها وتغيير أسمائها">' + icon('settings') + '<span>الفئات</span></button>' : ''; if (l.length < 2) return dup || cfg ? '<div class="ccats">' + dup + cfg + '</div>' : ''; return '<div class="ccats" role="group" aria-label="الفئة"><button class="ccat' + (ui.stC ? '' : ' on') + '" data-cc="">' + icon('all') + '<span>كل الفئات</span></button>' + l.map(([c, x]) => '<button class="ccat' + (ui.stC === c ? ' on' : '') + '" data-cc="' + esc(c) + '">' + icon(K.catIcon(c)) + '<span>' + esc(c) + '</span><span class="num">' + x.size + '</span></button>').join('') + dup + cfg + '</div>'; };
   S.list = () => {
     const all = st().products.filter(p => (!K.inGroup || K.inGroup(p)) && inWh(p)), act = all.filter(p => p.active), w = ui.stW, adm = can('admin'); const val = r2(all.reduce((a, p) => a + Math.max(0, qOf(p, w)) * p.cost, 0)), sell = r2(act.reduce((a, p) => a + (Array.isArray(p.kit) && p.kit.length ? 0 : Math.max(0, qOf(p, w)) * p.price), 0)), pf = profit(sell, val);
     const low = act.filter(p => { const q = qOf(p, w); return q > 0 && q <= minOf(p); }).length, out = act.filter(p => qOf(p, w) <= 0).length; if (!ui.stV) { try { ui.stV = localStorage.getItem('kiswa-pos-stV') || 'cards'; } catch (e) { ui.stV = 'cards'; } } const l = pick(), sg = adm && !ui.sgHide ? suggestions() : [], cards = ui.stV === 'cards'; const s = sel(); [...s].forEach(k => { if (!l.some(g => g.k === k)) s.delete(k); });
@@ -112,7 +112,7 @@
     q.onkeydown = e => { if (e.key !== 'Enter') return; const p = byCode(q.value); if (p) { clearTimeout(ui.sT); ui.stQ = ''; open(p); } };
     const cm = $('#stCam', m); if (cm) cm.onclick = () => camScan(v => { const p = byCode(v); p ? open(p) : can('admin') ? edit(null, { barcode: v }) : toast('ما فيه صنف بهذا الباركود', true); });
     const mo = $('#stMore', m); if (mo) { mo.onclick = () => { ui.stN = (ui.stN || 60) + 120; App.keepScroll = true; render(); }; if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); mo.click(); } }, { rootMargin: '800px 0px' }); io.observe(mo); } }
-    $$('[data-cc]', m).forEach(b => b.onclick = () => { ui.stN = 0; ui.stC = b.dataset.cc; App.keepScroll = true; render(); }); $('#stS', m).onchange = e => { ui.stS = e.target.value; App.keepScroll = true; render(); };
+    $$('[data-cc]', m).forEach(b => b.onclick = () => { ui.stN = 0; ui.stC = b.dataset.cc; App.keepScroll = true; render(); }); { const ce = $('#ccEd', m); if (ce) ce.onclick = catsDialog; } $('#stS', m).onchange = e => { ui.stS = e.target.value; App.keepScroll = true; render(); };
     $$('[data-f]', m).forEach(b => b.onclick = () => { ui.stN = 0; ui.stF = b.dataset.f; render(); }); const SF = $('#stF', m); if (SF) SF.onchange = () => { ui.stN = 0; ui.stF = SF.value; App.keepScroll = true; render(); }; $$('[data-vw]', m).forEach(b => b.onclick = () => { ui.stV = b.dataset.vw; try { localStorage.setItem('kiswa-pos-stV', ui.stV); } catch (e) { } App.keepScroll = true; render(); });
     $$('[data-qa]', m).forEach(b => b.onclick = async e => { e.stopPropagation(); const g = groupOf(b.dataset.k); if (!g) return; const k = b.dataset.qa; if (k === 'lab') return labelsDialog(g.v.filter(p => p.barcode).map(p => ({ p, n: 1 }))); if (k === 'ed') return edit(g); if (k === 'vis') { const on = g.v.some(p => p.active); if (on) { const have = (st().stock || []).filter(x => g.v.some(p => p.id === x.product_id)).reduce((a, x) => a + Math.max(0, +x.qty), 0); const ok = await new Promise(res => { const c = modal('<h2>إخفاء «' + esc(g.v[0].name) + '»؟</h2><p class="mute" style="margin:0">بيختفي من الكاشير ومن مخزون منتجات الصلاة، وما يقراه قارئ الباركود.' + (have > 0 ? ' عنده كمية <b class="num">' + K.qtyf(have) + '</b> في المخازن.' : '') + '</p><div class="row end"><button class="btn" id="no">إلغاء</button><button class="btn danger" id="ok">إخفاء</button></div>'); $('#ok', c.el).onclick = () => { c.close(); res(true); }; $('#no', c.el).onclick = () => { c.close(); res(false); }; }); if (!ok) return; } try { await run('bulk_products', g.v.map(p => p.id), 'active', on ? 'false' : 'true', 0); toast(on ? 'انخفى من الكاشير' : 'ظهر في الكاشير'); App.keepScroll = true; render(); } catch (x) { } } });
     $$('.icard', m).forEach(c => c.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); c.click(); } });
@@ -121,8 +121,53 @@
     const g = $('#sgG', m); if (g) g.onclick = suggestDialog; $$('[data-bk]', m).forEach(b => b.onclick = () => bulk(b.dataset.bk));
   };
   const picked = () => st().products.filter(p => sel().has(gid(p)));
-  async function bulk(k) {
-    const l = picked(), ids = l.map(p => p.id); if (k === 'x') { ui.sel = null; App.keepScroll = true; return render(); }
+  // الفئات: إضافة فئة، ترتيبها بالسحب، وتغيير اسمها (يتغير لكل أصنافها)
+  function catsDialog() {
+    const cnt = {}; st().products.forEach(p => { cnt[p.category] = (cnt[p.category] || 0) + 1; });
+    let L = [...new Set((K.opt().cats || []).filter(Boolean).concat(Object.keys(cnt).sort((a, b) => K.catRank(a) - K.catRank(b) || cnt[b] - cnt[a])))].map(c => ({ old: c, name: c }));
+    const d = modal('<div class="row between"><div><h2>الفئات</h2><p class="mute small" style="margin:0">اسحب الفئة من المقبض عشان ترتبها. الأولى تطلع أول شي في الكاشير والمخزون.</p></div><button class="btn sm ghost" data-close>إغلاق</button></div><ol class="cfl" id="cfl"></ol><div class="cfadd"><input id="cfn" maxlength="60" placeholder="اسم فئة جديدة" autocomplete="off"><button class="btn" id="cfa">' + icon('plus') + 'إضافة</button></div><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="cfs">حفظ</button></div>', { wide: false, noFocus: true });
+    const box = $('#cfl', d.el);
+    const draw = () => {
+      box.innerHTML = L.map((c, i) => '<li class="cfi" data-i="' + i + '"><span class="cfh" title="اسحب للترتيب" aria-hidden="true"><i></i><i></i><i></i></span>' + icon(K.catIcon(c.name)) + '<input value="' + esc(c.name) + '" maxlength="60" aria-label="اسم الفئة"><span class="num mute">' + (cnt[c.old] || 0) + '</span><span class="cfm"><button type="button" data-up="' + i + '" aria-label="فوق"' + (i ? '' : ' disabled') + '>▲</button><button type="button" data-dn="' + i + '" aria-label="تحت"' + (i < L.length - 1 ? '' : ' disabled') + '>▼</button>' + (cnt[c.old] ? '' : '<button type="button" data-rm="' + i + '" aria-label="حذف" class="rm">✕</button>') + '</span></li>').join('');
+      $$('.cfi input', box).forEach((x, i) => x.oninput = () => { L[i].name = x.value; });
+      $$('[data-up]', box).forEach(b => b.onclick = () => { const i = +b.dataset.up; [L[i - 1], L[i]] = [L[i], L[i - 1]]; draw(); });
+      $$('[data-dn]', box).forEach(b => b.onclick = () => { const i = +b.dataset.dn; [L[i + 1], L[i]] = [L[i], L[i + 1]]; draw(); });
+      $$('[data-rm]', box).forEach(b => b.onclick = () => { L.splice(+b.dataset.rm, 1); draw(); });
+      $$('.cfh', box).forEach(h => h.onpointerdown = e => drag(e, h.closest('.cfi')));
+    };
+    // سحب بالماوس أو اللمس
+    function drag(e, li) {
+      e.preventDefault(); const from = +li.dataset.i, items = $$('.cfi', box), r0 = li.getBoundingClientRect(), y0 = e.clientY; let to = from;
+      li.classList.add('drag'); li.setPointerCapture && li.setPointerCapture(e.pointerId);
+      const mv = ev => { const dy = ev.clientY - y0; li.style.transform = 'translateY(' + dy + 'px)'; const mid = r0.top + r0.height / 2 + dy; to = items.reduce((k, x, j) => { const r = x.getBoundingClientRect(); return mid > r.top + r.height / 2 && j > k && x !== li ? j : k; }, -1); to = Math.max(0, items.findIndex((x, j) => x !== li && mid < x.getBoundingClientRect().top + x.getBoundingClientRect().height / 2)); if (to < 0) to = items.length - 1; if (to > from) to--; if (mid > items[items.length - 1].getBoundingClientRect().bottom - 4) to = items.length - 1; items.forEach((x, j) => x.classList.toggle('gap', x !== li && j === (to >= from ? to + 1 : to))); };
+      const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); const [c] = L.splice(from, 1); L.splice(Math.min(Math.max(to, 0), L.length), 0, c); draw(); };
+      document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+    }
+    const add = () => { const v = $('#cfn', d.el).value.trim(); if (!v) return; if (L.some(c => c.name.trim() === v)) return toast('الفئة موجودة', true); L.push({ old: null, name: v }); $('#cfn', d.el).value = ''; draw(); box.lastElementChild.scrollIntoView({ block: 'nearest' }); };
+    $('#cfa', d.el).onclick = add; $('#cfn', d.el).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
+    $('#cfs', d.el).onclick = async () => {
+      const names = L.map(c => c.name.trim()); if (names.some(x => !x)) return toast('فيه فئة بدون اسم', true); if (new Set(names).size !== names.length) return toast('فيه فئتين بنفس الاسم', true);
+      const b = $('#cfs', d.el); b.disabled = true;
+      try { for (const c of L) if (c.old && c.name.trim() !== c.old && cnt[c.old]) await run('rename_category', c.old, c.name.trim());
+        await run('save_settings', { options: Object.assign({}, (st().settings || {}).options, { cats: names }) }); if (ui.stC && !names.includes(ui.stC)) ui.stC = ''; d.close(); toast('انحفظت الفئات'); render(); }
+      catch (e) { b.disabled = false; }
+    };
+    draw();
+  }
+  S.catsDialog = catsDialog;
+  // تعديل أسعار جماعي: تختار القسم (أو أكثر) وبعدها نفس نافذة تغيير السعر مع معاينة القديم والجديد
+  S.bulkPrice = () => {
+    const P = st().products.filter(p => p.active !== false && +p.price > 0), C = {}; P.forEach(p => { C[p.category] = (C[p.category] || 0) + 1; });
+    const L = Object.keys(C).sort((a, b) => C[b] - C[a]); let on = new Set(), q = '';
+    const d = modal('<div class="row between"><div><h2>تعديل أسعار جماعي</h2><p class="mute small" style="margin:0">اختر القسم، وبعدها حدد الزيادة أو التخفيض. الفواتير السابقة ما تتغير.</p></div><button class="btn sm ghost" data-close>إغلاق</button></div><div class="bpc" id="bpc">' + '<button data-c="*">كل الأقسام <span class="num">' + P.length + '</span></button>' + L.map(c => '<button data-c="' + esc(c) + '">' + esc(c) + ' <span class="num">' + C[c] + '</span></button>').join('') + '</div><label class="f">وتقدر تحصرها باسم (اختياري)<input id="bpq" placeholder="مثلاً: كشميري، سجادة، مفصل" autocomplete="off"></label><div class="row between"><span class="mute" id="bpn">اختر قسم</span><button class="btn pri" id="bpg" disabled>التالي: حدد السعر</button></div>', { noFocus: true });
+    const list = () => P.filter(p => (on.has('*') || on.has(p.category)) && (!q || norm(p.name).includes(norm(q))));
+    const draw = () => { $$('[data-c]', d.el).forEach(b => b.classList.toggle('on', on.has(b.dataset.c))); const n = on.size ? list().length : 0; $('#bpn', d.el).textContent = on.size ? n + ' صنف بيتغير سعره' : 'اختر قسم'; $('#bpg', d.el).disabled = !n; };
+    $$('[data-c]', d.el).forEach(b => b.onclick = () => { const c = b.dataset.c; if (c === '*') on = on.has('*') ? new Set() : new Set(['*']); else { on.delete('*'); on.has(c) ? on.delete(c) : on.add(c); } draw(); });
+    $('#bpq', d.el).oninput = e => { q = e.target.value.trim(); draw(); };
+    $('#bpg', d.el).onclick = () => { const l = list(); d.close(); ui.sel = new Set(l.map(gid)); bulk('price', l); };
+  };
+  async function bulk(k, only) {
+    const l = only || picked(), ids = l.map(p => p.id); if (k === 'x') { ui.sel = null; App.keepScroll = true; return render(); }
     const go = async (a, v, r, msg) => { const n = await run('bulk_products', ids, a, v, r); ui.sel = null; toast(msg + ' (' + n + ')'); App.keepScroll = true; render(); };
     if (k === 'lab') return labelsDialog(l.filter(p => p.barcode).map(p => ({ p, n: 1 })));
     if (k === 'hide') return go('active', 'false', 0, 'انخفت من الكاشير').catch(() => { }); if (k === 'show') return go('active', 'true', 0, 'ظهرت في الكاشير').catch(() => { });

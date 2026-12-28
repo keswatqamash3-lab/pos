@@ -35,6 +35,12 @@
     users: () => DemoEngine.state().staff.filter(s => s.active),
     async notices() { const me = DemoEngine.user(); if (!me || !['branch_manager', 'cashier'].includes(me.role) || window.KISWA_NO_NOTICE || localStorage.getItem('demo-ack')) return []; const m = DemoEngine.state().staff.find(x => x.role === 'branch_manager' && x.branch_id === me.branch_id); return [{ id: 'demo', title: 'تم تحديث أسعار أطقم الصلاة والسجاد', body: 'نرجو الانتباه للأسعار الجديدة عند البيع، وتأكيدها مع العميل قبل إصدار الفاتورة.', items: [{ n: 'سجاد كسوة قماش (الثريا، السعف، المحراب، الورود)', p: 235 }, { n: 'طقم 3 شراشف مربعة مع سجاد', p: 799 }, { n: 'طقم شرشف مربع مع سجادة', p: 319 }, { n: 'طقم 3 شراشف مفصّلة مع سجاد', p: 899 }, { n: 'طقم شرشف مفصّل مع سجادة', p: 369 }, { n: 'جلباب الصلاة مفصّل', p: 219 }, { n: 'جلال الصلاة مربع', p: 186 }], promo: { pct: 15, t: 'خصم 15% لعملائكم على أطقم الصلاة والسجاد', s: ['أضف الأصناف للفاتورة', 'اضغط زر «خصم» تحت الفاتورة', 'اختر 15% واضغط دفع'] }, manager: m || null }]; },
     async ackNotice() { localStorage.setItem('demo-ack', '1'); },
+    // مهام الفروع في نسخة التجربة: محفوظة في المتصفح
+    async tasks() { const me = DemoEngine.user(), S = DemoEngine.state(), L = Demo._tk(), mon = Date.now() - 30 * 864e5; return L.filter(t => (!t.done_at || Date.parse(t.done_at) > mon) && (['admin', 'accountant'].includes(me.role) || t.branch_id === me.branch_id)).map(t => Object.assign({}, t, { branch: (S.branches.find(b => b.id === t.branch_id) || {}).name, by: (S.staff.find(x => x.id === t.created_by) || {}).full_name, done_name: (S.staff.find(x => x.id === t.done_by) || {}).full_name })).sort((a, b) => (!!a.done_at - !!b.done_at) || String(a.due || '9999').localeCompare(String(b.due || '9999')) || b.created_at.localeCompare(a.created_at)); },
+    _tk() { try { return JSON.parse(localStorage.getItem('demo-tasks') || '[]'); } catch (e) { return []; } }, _tkSave(L) { localStorage.setItem('demo-tasks', JSON.stringify(L)); },
+    async taskAdd(b, t, n, d) { const me = DemoEngine.user(); if (!['admin', 'branch_manager'].includes(me.role)) throw { userMessage: 'إرسال المهام للمالك ومدير الفرع فقط' }; if (!(t || '').trim()) throw { userMessage: 'اكتب المهمة' }; const L = Demo._tk(), bs = b ? [b] : DemoEngine.state().branches.map(x => x.id); bs.forEach(id => L.push({ id: 't' + Math.random().toString(36).slice(2), branch_id: id, title: t.trim(), note: (n || '').trim() || null, due: d || null, created_by: me.id, created_at: new Date().toISOString(), done_at: null })); Demo._tkSave(L); return bs.length; },
+    async taskDone(id, n) { const me = DemoEngine.user(), L = Demo._tk(), t = L.find(x => x.id === id); if (t && !t.done_at) { t.done_at = new Date().toISOString(); t.done_by = me.id; t.done_note = (n || '').trim() || null; Demo._tkSave(L); } },
+    async taskDel(id) { Demo._tkSave(Demo._tk().filter(x => x.id !== id)); },
     async signIn(id) { return DemoEngine.setUser(id); },
     async signOut() { DemoEngine.setUser(null); },
     me: () => DemoEngine.user(),
@@ -235,6 +241,7 @@
     save_product: p => ({ p_payload: p }),
     save_model: p => ({ p_payload: p }),
     change_stock_many: (r, n) => ({ p_rows: r, p_note: n }),
+    rename_category: (o, n) => ({ p_old: o, p_new: n }),
     bulk_products: (ids, a, v, r) => ({ p_ids: ids, p_action: a, p_value: String(v), p_round: r || 0 }),
     import_products: (r, w, u) => ({ p_rows: r, p_warehouse_id: w, p_update: u !== false }),
     delete_product: id => ({ p_product_id: id }),
@@ -327,6 +334,10 @@
     // تنبيهات الإدارة: اللي ما ضغط عليها «فهمت»
     async notices() { const r = await sb.rpc('my_notices'); if (r.error) throw fail(r.error); return r.data || []; },
     async ackNotice(id) { const r = await sb.rpc('ack_notice', { p_id: id }); if (r.error) throw fail(r.error); },
+    async tasks() { const r = await sb.rpc('my_tasks'); if (r.error) throw fail(r.error); return r.data || []; },
+    async taskAdd(b, t, n, d) { const r = await sb.rpc('task_add', { p_branch: b || null, p_title: t, p_note: n || null, p_due: d || null }); if (r.error) throw fail(r.error); return r.data; },
+    async taskDone(id, n) { const r = await sb.rpc('task_done', { p_id: id, p_note: n || null }); if (r.error) throw fail(r.error); },
+    async taskDel(id) { const r = await sb.rpc('task_delete', { p_id: id }); if (r.error) throw fail(r.error); },
     aiWarm: () => { if (live) fetch(cfg.supabaseUrl + '/functions/v1/assistant', { method: 'GET', headers: { apikey: cfg.supabaseKey } }).catch(() => 0); },
     // نفس السؤال لكن بالبث: الجواب يوصل وهو ينكتب
     aiStream: async (q, history, on) => {
