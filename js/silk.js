@@ -1,6 +1,6 @@
 // لوحة الدخول: نفس قماش الحرير وكتابة الشعار في صفحة روابط كسوة قماش (WebGL)، مع رجوع هادئ للصورة لو الجهاز ما يدعمه
 (function () {
-  const FS = `precision highp float;uniform vec2 R;uniform float T;uniform vec3 M;uniform vec2 K;uniform float O;uniform float S;
+  const FS = `precision highp float;uniform vec2 R;uniform float T;uniform vec3 M;uniform vec2 K;uniform float O;uniform float S;uniform vec3 CD;uniform vec3 CM;uniform vec3 CH;
 float h(vec2 p){
  float t=T*.32;
  float d=distance(p,M.xy);
@@ -23,7 +23,7 @@ void main(){
  vec3 hv=normalize(l+vec3(0.,0.,1.));float sp=dot(n,hv);
  float sh=pow(max(sp,0.),9.)*.34+pow(max(sp,0.),46.)*.30;
  float rim=pow(1.-n.z,1.6);
- vec3 deep=vec3(.585,.480,.425),mid=vec3(.845,.755,.695),hi=vec3(1.,.968,.935);
+ vec3 deep=CD,mid=CM,hi=CH;
  vec3 col=mix(deep,mid,smoothstep(.0,.9,df));
  col=mix(col,hi,sh);
  col+=vec3(.10,.072,.060)*rim*.45;
@@ -35,7 +35,7 @@ void main(){
  col+=vec3(1.,.95,.89)*.26*exp(-pow((fr-dg-.12)/.11,2.))*(.35+sh*1.6);
  gl_FragColor=vec4(col,1.);
 }`;
-  const INK = `precision highp float;uniform sampler2D L;uniform vec2 R;uniform float T,O,G,K,X;
+  const INK = `precision highp float;uniform sampler2D L;uniform vec2 R;uniform float T,O,G,K,X;uniform vec3 CI,CG;
 float lg(vec2 u){return(u.x<0.||u.x>1.||u.y<0.||u.y>1.)?0.:texture2D(L,u).r;}
 void main(){vec2 s=gl_FragCoord.xy/R;s.y=1.-s.y;
  vec2 u=vec2((s.x-.069)/.862,(s.y-.2368)/.5264);
@@ -47,9 +47,9 @@ void main(){vec2 s=gl_FragCoord.xy/R;s.y=1.-s.y;
  float sh=(lg(p+vec2(-.004,-.030))+lg(p+vec2(-.007,-.052))+lg(p+vec2(-.002,-.045)))/3.;
  float wipe=smoothstep(1.-O*1.25,1.-O*1.25+.16,u.x);
  float bx=u.x+(u.y-.5)*.10;float gl=exp(-pow((bx-G)/.075,2.));
- vec3 c=vec3(.085,.055,.045)+vec3(.10,.068,.052)*max(slope,0.)*.55+vec3(.47,.375,.325)*gl*.92;
+ vec3 c=CI+(CI*.6+vec3(.05,.035,.03))*max(slope,0.)*.55+CG*gl*.92;
  float al=m*wipe,sa=sh*.17*(1.-m)*wipe;
- gl_FragColor=vec4(c*al+vec3(.27,.18,.14)*sa,al+sa);}`;
+ gl_FragColor=vec4(c*al+CI*2.6*sa,al+sa);}`;
   const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
   function prog(g, f) {
     const sh = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); return o; };
@@ -65,6 +65,9 @@ void main(){vec2 s=gl_FragCoord.xy/R;s.y=1.-s.y;
     if (!c) return;
     const g = c.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' });
     if (!g) return; const P = prog(g, FS); if (!P) return;
+    const cs = getComputedStyle(box), col = (n, d) => { const v = (cs.getPropertyValue(n) || '').split(',').map(Number); return v.length === 3 && v.every(isFinite) ? v : d; };
+    const CD = col('--sk-d', [.585, .48, .425]), CM = col('--sk-m', [.845, .755, .695]), CH = col('--sk-h', [1, .968, .935]), CI = col('--sk-i', [.085, .055, .045]), CG = col('--sk-g', [.47, .375, .325]);
+    g.uniform3f(g.getUniformLocation(P, 'CD'), ...CD); g.uniform3f(g.getUniformLocation(P, 'CM'), ...CM); g.uniform3f(g.getUniformLocation(P, 'CH'), ...CH);
     const u = n => g.getUniformLocation(P, n), uR = u('R'), uT = u('T'), uM = u('M'), uK = u('K'), uO = u('O'), uS = u('S');
     let o = still ? 1 : 0, W = 1, H = 1, raf = 0, last = 0, t = 3, mx = 0, my = 0, tx = 0, ty = 0, z = 0, tz = 0, k = 0, kt = 0, dpr = Math.min(devicePixelRatio || 1, 1.3), slow = 0;
     // كتابة الشعار
@@ -73,6 +76,7 @@ void main(){vec2 s=gl_FragCoord.xy/R;s.y=1.-s.y;
       const e = head.querySelector('.ink'), q = e.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false }); if (!q) return;
       const p = prog(q, INK); if (!p) return;
       const U = {}; ['R', 'T', 'O', 'G', 'K', 'X'].forEach(n => U[n] = q.getUniformLocation(p, n));
+      q.uniform3f(q.getUniformLocation(p, 'CI'), ...CI); q.uniform3f(q.getUniformLocation(p, 'CG'), ...CG);
       let ok = false, t0 = 0, kk = 0, xx = .5, lt = 0; const G0 = performance.now();
       const off = () => { ok = false; head.classList.remove('live'); };
       const im = new Image(); im.onload = () => {

@@ -279,8 +279,8 @@
     const root = $('#root');
 document.body.className = ''; const art = artHTML();
     if (API.live) {
-      const hr = new Date().getHours(), hi = hr < 12 ? 'صباح الخير' : 'مساء الخير';
-      root.innerHTML = '<div class="login lux">' + art + '<div class="pick lpick"><div class="lcard"><h1 class="lhi">' + hi + '</h1><p class="lsub">سجّل دخولك وكمّل يومك في كسوة قماش</p><form id="lf" class="lform"><label class="lfld"><span>الإيميل</span><input id="le" type="email" dir="ltr" autocomplete="username" placeholder="name@gmail.com" required value="' + esc(lastMail()) + '"></label><label class="lfld"><span>كلمة المرور</span><span class="pwf"><input id="lp" type="password" dir="ltr" autocomplete="current-password" required>' + EYE() + '</span></label><div id="lerr" class="lerr" role="alert"' + (bootErr ? '' : ' hidden') + '>' + esc(bootErr) + '</div><button class="lbtn" id="lb">دخول</button></form><div class="lrule" aria-hidden="true"></div><p class="lforgot">نسيت كلمة المرور؟ المالك يعطيك كلمة جديدة من شاشة الموظفين.</p></div><a class="ldemo" href="?demo">تجربة ببيانات وهمية</a></div></div>';
+      const hr = new Date().getHours(), hi = hr >= 4 && hr < 12 ? 'صباح <b>الخير</b>' : 'مساك <b>الله بالخير</b>', SAY = ['قل بسم الله وشدّ حيلك، والرزق على الله', 'سمّ بالله وتوكّل، اليوم يومك إن شاء الله', 'يا هلا والله، قل بسم الله ويالله نبدأ', 'حيّ الله هالطلّة، شدّ حيلك والله يكتب لك الخير', 'توكّل على الله، والخير جايّك إن شاء الله'], say = SAY[Math.floor(Math.random() * SAY.length)];
+      root.innerHTML = '<div class="login lux">' + art + '<div class="pick lpick"><div class="lcard"><h1 class="lhi">' + hi + '</h1><p class="lsub">' + say + '</p><form id="lf" class="lform"><label class="lfld"><span>الإيميل</span><input id="le" type="email" dir="ltr" autocomplete="username" placeholder="name@gmail.com" required value="' + esc(lastMail()) + '"></label><label class="lfld"><span>كلمة المرور</span><span class="pwf"><input id="lp" type="password" dir="ltr" autocomplete="current-password" required>' + EYE() + '</span></label><div id="lerr" class="lerr" role="alert"' + (bootErr ? '' : ' hidden') + '>' + esc(bootErr) + '</div><button class="lbtn" id="lb">دخول</button></form><div class="lrule" aria-hidden="true"></div><p class="lforgot">نسيت كلمة المرور؟ المالك يعطيك كلمة جديدة من شاشة الموظفين.</p></div><a class="ldemo" href="?demo">تجربة ببيانات وهمية</a></div></div>';
       if ($('#le').value) $('#lp').focus();
       $('#lf').onsubmit = async e => { e.preventDefault(); const b = $('#lb'); b.disabled = true; b.textContent = 'جاري الدخول…'; try { await API.signIn($('#le').value.trim(), $('#lp').value); lastMail($('#le').value.trim()); start(); } catch (x) { const le = $('#lerr'); if (le) { le.textContent = x.message; le.hidden = false; } else toast(x.message, true); b.disabled = false; b.textContent = 'دخول'; } };
       return;
@@ -339,7 +339,7 @@ let g = null;
     render();
   }
   // شكل البرنامج من الإعدادات ← المظهر
-  const THEMES = { blue: '#4b6d87', graphite: '#1d1d1f', night: '#0e1114', ivory: '#22304a', sage: '#45523f' };
+  const THEMES = { blue: '#4b6d87', silk: '#3d2c24', graphite: '#1d1d1f', night: '#0e1114', ivory: '#22304a', sage: '#45523f' };
   function applyTheme(t) { t = THEMES[t] ? t : THEMES[(opt() || {}).theme] ? opt().theme : 'blue'; const h = document.documentElement; if (h.getAttribute('data-theme') !== t) h.setAttribute('data-theme', t); try { localStorage.setItem('kiswa-theme', t); } catch (e) { /* */ } const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = THEMES[t]; }
   async function render() {
     const main = $('#main'); try { applyTheme(); } catch (e) { /* */ } if (!main) return;

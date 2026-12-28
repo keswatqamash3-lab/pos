@@ -3,7 +3,8 @@
    graphite: أبيض وجرافيت
    night: ليلي وذهبي
    ivory: عاجي وكحلي
-   sage: زيتي هادي */
+   sage: زيتي هادي
+   silk: بيج حريري (نفس صفحة الدخول) */
 
 /* --- مشترك للأشكال الجديدة: بطاقات الأصناف بدون صورة بلون محايد واحد --- */
 html[data-theme]:not([data-theme=blue]) .pic[style]{--t:var(--plain)!important;--ti:var(--plain-ink)!important}
@@ -127,3 +128,16 @@ html[data-theme=night] :is(.rcp,.lab) :is(th,td,tr){background:transparent;color
 html[data-theme=night] .rcp th{border-block:1px solid #000}
 html[data-theme=night] :is(.rcp,.lab){color:#000}
 html[data-theme=night] .a4 th{background:#f0f2f1}
+
+/* --- بيج حريري: بيج دافئ وبني شوكولاتة، نفس قماش صفحة الدخول --- */
+html[data-theme=silk]{--bg:#f4ebe2;--card:#fffaf5;--chip:#efe4d9;--sand:#efe4d9;--sel:#ecdfd2;--shell:#eadccf;--shell2:#fbf6f0;--line:#e8dacd;--line2:#d9c6b6;--ink:#2e211b;--mute:#7a6558;--brand:#3d2c24;--brand-h:#2e211b;--brand2:#6b5044;--on-brand:#f7ede3;--grad:linear-gradient(135deg,#4a3529,#2e211b);--night:linear-gradient(180deg,#3d2c24,#2b1f19);--plain:#ebdccf;--plain-ink:#6d584c;--side:linear-gradient(175deg,#3d2c24,#271b16);--side-ink:#efe2d6;--line-acc:#c9a46a;--soft:#f1e6db;--gold:#8a6a32;--gold-soft:#f7ecd9}
+html[data-theme=silk] .tray,html[data-theme=silk] .phead .regb{background:#ffffff14}
+html[data-theme=silk] .prod{box-shadow:0 0 0 1px #e8dacd,0 4px 12px -10px #2e211b40}
+html[data-theme=silk]{--pb:#3d2c24;--pa:#4e392f;--pt:#f7ede3;--pl:#c9a46a;--pbar:#9c8576;--pv:#ecdfd2}
+/* ألوان قماش صفحة الدخول لكل شكل */
+:root{--sk-d:.360,.450,.550;--sk-m:.780,.840,.890;--sk-h:.970,.985,1.0;--sk-i:.110,.160,.215;--sk-g:.420,.520,.620;--lg-bg:#dfe7ee}
+html[data-theme=silk]{--sk-d:.585,.480,.425;--sk-m:.845,.755,.695;--sk-h:1.0,.968,.935;--sk-i:.085,.055,.045;--sk-g:.470,.375,.325;--lg-bg:#d7c2b4}
+html[data-theme=graphite]{--sk-d:.400,.400,.415;--sk-m:.860,.860,.875;--sk-h:1.0,1.0,1.0;--sk-i:.070,.070,.075;--sk-g:.450,.450,.470;--lg-bg:#dcdce0}
+html[data-theme=night]{--sk-d:.030,.036,.044;--sk-m:.120,.135,.155;--sk-h:.720,.620,.420;--sk-i:.780,.660,.420;--sk-g:1.0,.900,.640;--lg-bg:#15191e}
+html[data-theme=ivory]{--sk-d:.560,.520,.450;--sk-m:.930,.905,.850;--sk-h:1.0,.990,.965;--sk-i:.090,.130,.200;--sk-g:.540,.430,.230;--lg-bg:#e9e1d3}
+html[data-theme=sage]{--sk-d:.340,.400,.310;--sk-m:.770,.805,.730;--sk-h:.975,.985,.950;--sk-i:.110,.135,.100;--sk-g:.480,.540,.400;--lg-bg:#d3d9cc}
