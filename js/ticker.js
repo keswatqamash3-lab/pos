@@ -1,10 +1,10 @@
 // شريط التحفيز في الكاشير: كلام من صاحب المحل لمدير الفرع (لهجة قصيمية) عن فرعه وموظفيه
-// الموظفين = اللي باعوا في نفس الفرع آخر 3 أيام. كل رسالة تمر مرة وحدة، فراغ، ثم رسالة ثانية بكلام مختلف.
+// الموظفين = اللي باعوا في نفس الفرع آخر 3 أيام. كل رسالة تظهر من أولها وتنساب ببطء ثم تختفي، فراغ، ثم رسالة ثانية بكلام مختلف.
 // يطلع 4 دقايق ثم يختفي 10 إلى 15 دقيقة. بدون مبالغ.
 (function () {
   'use strict';
-  const { $, esc, st, me, App, localDay, icon } = K;
-  const SHOW = 4 * 60e3, GAP = () => (10 + Math.random() * 5) * 60e3, SPEED = 34, PAUSE = 3500;
+  const { $, esc, st, me, App, localDay } = K;
+  const SHOW = 4 * 60e3, GAP = () => (10 + Math.random() * 5) * 60e3, SPEED = 22, PAUSE = 5000;
   const P = { bid: '', at: 0, busy: false, data: null };
   const C = { phase: 'off', until: 0, bid: '', q: [], run: 0, recent: [] };
 
@@ -98,6 +98,9 @@
     ]
   };
 
+  const STAR = '<svg class="mqstar" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5.5" width="13" height="13" rx="1"/><rect x="5.5" y="5.5" width="13" height="13" rx="1" transform="rotate(45 12 12)"/><circle cx="12" cy="12" r="2.2"/></svg>';
+  // يختفي بهدوء
+  function hide(el) { if (el.hidden) return; el.classList.remove('in'); el.classList.add('out'); setTimeout(() => { if (el.classList.contains('out')) { el.hidden = true; el.innerHTML = ''; el.classList.remove('out'); } }, 750); }
   const nm = n => String(n || '').trim().split(/\s+/).slice(0, 3).join(' ');
   const shuffle = l => l.slice().sort(() => Math.random() - 0.5);
   // عبارة من الموقف ما انقالت قريب
@@ -140,15 +143,25 @@
   // رسالة وحدة تمر من اليمين لليسار مرة وحدة، بعدها فراغ، ثم اللي بعدها
   function pass(el, run) {
     if (run !== C.run || !document.body.contains(el)) return;
-    if (C.phase === 'ending') { C.phase = 'off'; C.until = Date.now() + GAP(); el.hidden = true; el.innerHTML = ''; return; }
+    if (C.phase === 'ending') { C.phase = 'off'; C.until = Date.now() + GAP(); hide(el); return; }
     if (C.phase !== 'on') return;
     if (!C.q.length) { const p = pulse(C.bid); C.q = p ? topics(p) : []; if (!C.q.length) return; }
     const t = C.q.shift()();
-    el.hidden = false;
-    el.innerHTML = '<span class="mql">' + icon('spark') + 'اليوم</span><div class="mqv"><div class="mqt"><span class="mqi">' + t + '</span></div></div>';
+    if (el.hidden || el.classList.contains('out')) { el.classList.remove('out'); el.hidden = false; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
+    el.innerHTML = '<span class="mql">' + STAR + '<span>رسالة اليوم</span></span><div class="mqv"><div class="mqt"><span class="mqi">' + t + '</span></div></div>';
     el.setAttribute('aria-label', t.replace(/<[^>]+>/g, ''));
-    const v = $('.mqv', el), x = $('.mqt', el), Wd = v.clientWidth, w = x.scrollWidth;
-    const a = x.animate([{ transform: 'translateX(' + Wd + 'px)' }, { transform: 'translateX(' + -w + 'px)' }], { duration: (Wd + w) / SPEED * 1000, easing: 'linear' });
+    // تبدأ الجملة من أولها (اليمين) وتظهر بهدوء، ثم تنساب لليسار ببطء لين يبان آخرها، وتختفي
+    const v = $('.mqv', el), x = $('.mqt', el), Wd = v.clientWidth, w = x.scrollWidth, x0 = Wd - w - 22, x1 = w > Wd - 44 ? 22 : x0 - 70;
+    const move = Math.abs(x0 - x1) / SPEED * 1000, read = Math.max(7000, t.replace(/<[^>]+>/g, '').length * 110), dur = 1400 + read * 0.35 + move + read * 0.4 + 1200;
+    const k = (ms) => ms / dur;
+    const a = x.animate([
+      { transform: 'translateX(' + (x0 + 26) + 'px)', opacity: 0, filter: 'blur(4px)', offset: 0 },
+      { transform: 'translateX(' + x0 + 'px)', opacity: 1, filter: 'blur(0)', offset: k(1400) },
+      { transform: 'translateX(' + x0 + 'px)', opacity: 1, offset: k(1400 + read * 0.35) },
+      { transform: 'translateX(' + x1 + 'px)', opacity: 1, offset: k(1400 + read * 0.35 + move) },
+      { transform: 'translateX(' + x1 + 'px)', opacity: 1, filter: 'blur(0)', offset: k(dur - 1200) },
+      { transform: 'translateX(' + (x1 - 20) + 'px)', opacity: 0, filter: 'blur(4px)', offset: 1 }
+    ], { duration: dur, easing: 'cubic-bezier(.45,.05,.4,1)', fill: 'both' });
     el.onmouseenter = () => a.pause(); el.onmouseleave = () => a.play();
     a.onfinish = () => { x.style.visibility = 'hidden'; setTimeout(() => pass(el, run), PAUSE); };
   }
@@ -160,7 +173,7 @@
     const p = pulse(bid), now = Date.now();
     if (C.bid !== bid) { C.bid = bid; C.phase = 'off'; C.until = 0; C.q = []; C.run++; }
     if (C.phase === 'on' && now >= C.until) { C.phase = 'ending'; return; } // نخلي الرسالة اللي ماشية تكمل
-    if (C.phase === 'ending') { if (now >= C.until + 150e3) { C.phase = 'off'; C.until = now + GAP(); C.run++; el.hidden = true; el.innerHTML = ''; } return; }
+    if (C.phase === 'ending') { if (now >= C.until + 150e3) { C.phase = 'off'; C.until = now + GAP(); C.run++; hide(el); } return; }
     if (C.phase === 'off') {
       if (now < C.until || !p) { el.hidden = true; return; }
       C.phase = 'on'; C.until = now + SHOW; C.q = topics(p); pass(el, ++C.run); return;
