@@ -708,3 +708,28 @@
   const sig = () => { const r = K.regOf(posBranch()), h = K.openShiftOf(posBranch()); return JSON.stringify([posBranch(), r && r.name, h && h.id]); };
   let drawn = ''; K.posSync = () => { if (!$('#pg') || $('.modal')) return; if (cart && cart.items.some(i => !prod(i.product_id).id)) { cart.items = cart.items.filter(i => prod(i.product_id).id); keep(); } if (sig() !== drawn) return render(); drawGrid(); drawCart(); };
 })();
+// تفاعل بطاقات الكاشير: ميلان خفيف مع الماوس، ونبضة وشرارات ناعمة عند الضغط، ولمعة تتبع الماوس على أزرار الأدوات
+(function () {
+  'use strict';
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches, fine = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
+  let raf = 0, cur = null;
+  const reset = el => { if (!el) return; el.style.removeProperty('--rx'); el.style.removeProperty('--ry'); el.classList.remove('tilt'); };
+  document.addEventListener('pointermove', e => {
+    if (K.App.view !== 'pos' || calm()) return;
+    const k = e.target.closest && e.target.closest('.phead .tray .key'); if (k) { const r = k.getBoundingClientRect(); k.style.setProperty('--mx', (e.clientX - r.left) + 'px'); k.style.setProperty('--my', (e.clientY - r.top) + 'px'); }
+    if (!fine()) return;
+    const el = e.target.closest && e.target.closest('#pg .prod');
+    if (el !== cur) { reset(cur); cur = el; }
+    if (!el || raf) return;
+    raf = requestAnimationFrame(() => { raf = 0; if (!cur) return; const r = cur.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      cur.classList.add('tilt'); cur.style.setProperty('--rx', ((.5 - y) * 7).toFixed(2) + 'deg'); cur.style.setProperty('--ry', ((x - .5) * 9).toFixed(2) + 'deg'); cur.style.setProperty('--gx', (x * 100).toFixed(1) + '%'); cur.style.setProperty('--gy', (y * 100).toFixed(1) + '%'); });
+  }, { passive: true });
+  document.addEventListener('pointerleave', () => { reset(cur); cur = null; }, true);
+  document.addEventListener('pointerdown', e => {
+    if (K.App.view !== 'pos') return;
+    const el = e.target.closest && e.target.closest('#pg .prod'); if (!el || el.classList.contains('out') || calm()) return;
+    el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 520);
+    const r = el.getBoundingClientRect(), s = document.createElement('span'); s.className = 'psp'; s.style.left = (e.clientX - r.left) + 'px'; s.style.top = (e.clientY - r.top) + 'px';
+    s.innerHTML = '<i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>'; el.appendChild(s); setTimeout(() => s.remove(), 700);
+  }, { passive: true });
+})();
