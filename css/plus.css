@@ -51,12 +51,16 @@
 .cqm{display:flex;gap:10px;font-size:16px}.cqm>span{background:#ffffff1f;border-radius:99px;padding:7px 17px}
 .cqx{border:1px solid #ffffff52;background:#ffffff1a;color:#fff;font:inherit;font-weight:600;border-radius:16px;min-height:50px;padding:0 42px;cursor:pointer}.cqx:hover{background:#ffffff30}
 @media (prefers-reduced-motion:reduce){.cqf,.cqw,.cqf.ok .cqy svg{animation:none}}
-/* ورقة الباركود الثابتة A4 */
-.sgn{width:794px;height:1123px;background:#3d5d76;color:#fff;display:flex;flex-direction:column;align-items:center;font-family:Readex,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;overflow:hidden;padding:0 60px}
-.sgt{padding-top:58px;display:flex;flex-direction:column;align-items:center}.sgt img{width:260px;height:auto;display:block}.sgt h1{margin:24px 0 0;font-size:58px;font-weight:700;line-height:1.35;color:#fff}.sgt p{margin:0;font-size:25px;color:#d7e2ec}
-.sgq{margin-top:28px;width:452px;height:452px;background:#fff;border-radius:44px;padding:36px;flex:none}.sgq [data-qr]{width:380px;height:380px}.sgq img,.sgq canvas{width:380px!important;height:380px!important}
-.sgs{display:flex;gap:18px;margin-top:34px;width:100%}.sgs>div{flex:1;background:#4d6e88;border-radius:26px;padding:20px 12px;display:flex;flex-direction:column;align-items:center;gap:11px}.sgs i{font-style:normal;width:46px;height:46px;border-radius:23px;background:#ecdcb6;color:#33270f;font-size:24px;font-weight:700;line-height:46px;text-align:center}.sgs b{font-size:21px;font-weight:600;line-height:1.5;color:#fff}
-.sge{margin-top:24px;font-size:20px;color:#d7e2ec}.sgf{margin-top:12px;font-size:19px;color:#ecdcb6;font-weight:500}
+/* ورقة الباركود الثابتة A4: حرير بيج على غبار ورد */
+@font-face{font-family:Messiri;font-weight:600;font-display:swap;src:url(../fonts/messiri-arabic-600.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Messiri;font-weight:700;font-display:swap;src:url(../fonts/messiri-arabic-700.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Messiri;font-weight:600;font-display:swap;src:url(../fonts/messiri-latin-600.woff2) format("woff2");unicode-range:U+0000-00FF}
+@font-face{font-family:Messiri;font-weight:700;font-display:swap;src:url(../fonts/messiri-latin-700.woff2) format("woff2");unicode-range:U+0000-00FF}
+.sgn{position:relative;width:794px;height:1123px;overflow:hidden;background:#e9d8cb;color:#3a2a23;font-family:Messiri,Readex,Tahoma,sans-serif;direction:rtl;text-align:center;letter-spacing:0}.sgbg{position:absolute;left:0;top:0;width:794px;height:1123px;max-width:none;display:block}
+.sgin{position:relative;height:1123px;display:flex;flex-direction:column;align-items:center;padding:74px 64px 0}.sglg{width:290px;height:auto;display:block}.sgn h1{margin:34px 0 0;font:700 66px/1.3 Messiri,Readex,sans-serif;color:#3a2a23;letter-spacing:0}.sgn p{margin:4px 0 0;font-size:27px;font-weight:600;line-height:1.6;color:#7b5d50}
+.sgq{margin-top:32px;width:456px;height:456px;flex:none;background:#fffaf6;border-radius:40px;padding:36px;border:2px solid #c4a08c}.sgq [data-qr]{width:380px;height:380px}.sgq img,.sgq canvas{width:380px!important;height:380px!important}
+.sgs{display:flex;width:100%;margin-top:42px;align-items:flex-start}.sgs>div{flex:1;padding:0 12px;display:flex;flex-direction:column;align-items:center;gap:13px}.sgs>div+div{border-right:1.5px solid #bb9b88}.sgs i{font-style:normal;width:50px;height:50px;border-radius:25px;background:#3a2a23;color:#f6e9df;font-size:25px;font-weight:700;line-height:50px;text-align:center}.sgs b{font-size:24px;font-weight:600;line-height:1.5;color:#3a2a23}
+.sgf{margin-top:34px;font-size:21px;font-weight:600;color:#7b5d50}
 .sgv{height:420px;display:flex;justify-content:center;background:var(--sand,#eef2f5);border-radius:18px;padding:14px;overflow:hidden}.sgv>div{width:277px;height:392px;border-radius:10px;overflow:hidden;box-shadow:0 14px 30px -14px #0007}.sgv .sgn{zoom:.349}
 /* ورقة ولا على جواله؟ */
 .dask{display:flex;flex-direction:column;gap:9px;margin-top:4px}.dask h3{margin:0;font-size:17px;font-weight:600}.dtwo{display:grid;grid-template-columns:1fr 1fr;gap:11px}.dtwo>:only-child{grid-column:1/-1}
