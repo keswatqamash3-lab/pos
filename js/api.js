@@ -257,7 +257,7 @@
     request_transfer: p => ({ p: p }),
     answer_transfer_request: (id, a, q, r) => ({ p_id: id, p_action: a, p_qty: q == null ? null : q, p_reply: r || null }),
     customer_profile: id => ({ p_customer_id: id }),
-    invoice_opened: id => ({ p_sale: id }),
+    invoice_opened: id => ({ p_sale: id }), register_qr_reset: id => ({ p_register: id }),
     my_waitlist: () => ({}), waitlist_add: p => ({ p }), waitlist_set: (id, s) => ({ p_id: id, p_status: s }),
     my_remnants: () => ({}), remnant_add: p => ({ p }), remnant_remove: id => ({ p_id: id }), post_sale_remnants: p => ({ p_payload: p }),
     odd_ops: d => ({ p_days: d }), odd_ack: k => ({ p_keys: k }), odd_set: p => ({ p }),

@@ -502,7 +502,7 @@
     try { const x = localStorage.getItem(KEY); if (x) { S = JSON.parse(x); plusSeed(S); S.customers = S.customers || []; S.quotes = S.quotes || []; return S; } } catch (e) { /* */ }
     fresh(); plusSeed(S); save(); return S;
   }
-  const plusSeed = o => { if (!o.payment_methods.some(m => m.code === 'credit')) { o.payment_methods.push({ code: 'credit', name: 'رصيد العميل', kind: 'deposit', account_code: '2410', active: true, sort: 98 }); o.accounts.push({ code: '2410', name: 'أرصدة العملاء', type: 'liability', parent_code: '2000' }, { code: '5309', name: 'مكافآت نقاط الولاء', type: 'expense', parent_code: '5300' }); } };
+  const plusSeed = o => { (o.registers || []).forEach((r, i) => { r.qr_code = r.qr_code || ('de' + i).padEnd(16, '0'); }); if (!o.payment_methods.some(m => m.code === 'credit')) { o.payment_methods.push({ code: 'credit', name: 'رصيد العميل', kind: 'deposit', account_code: '2410', active: true, sort: 98 }); o.accounts.push({ code: '2410', name: 'أرصدة العملاء', type: 'liability', parent_code: '2000' }, { code: '5309', name: 'مكافآت نقاط الولاء', type: 'expense', parent_code: '5300' }); } };
   function reset() { try { localStorage.removeItem(KEY); } catch (e) { /* */ } fresh(); plusSeed(S); save(); return S; }
 
 
