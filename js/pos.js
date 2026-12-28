@@ -185,11 +185,11 @@
     const c = getCart(), t = totals(), sh = K.openShiftOf(posBranch()), who = c.customer_name || c.customer_phone, sp = st().staff.find(x => x.id === c.salesperson_id);
     const tool = (id, ic, t, off, cls) => '<button class="ib ct' + (cls || '') + '" id="' + id + '" title="' + t + '" aria-label="' + t + '"' + (off ? ' disabled' : '') + '>' + icon(ic) + '</button>';
     const top0 = ($('#lines') || {}).scrollTop || 0; $('#cart').innerHTML = '<div class="ch"><button class="btn icon ghost sm" id="hideCart" aria-label="رجوع للأصناف" style="display:none">' + icon('back') + '</button>' + (canSell().length ? '<button class="pick-b spk' + (sp ? ' set' : '') + '" id="spC" title="' + esc(sp ? 'البائع: ' + sp.full_name : 'اختيار البائع') + '">' + (sp ? K.avatar(sp) : icon('staff')) + '<span>' + esc(sp ? K.shortName(sp.full_name) : 'البائع') + '</span></button>' : '') + '<button class="pick-b' + (who ? ' set' : '') + '" id="cuB" title="' + esc(who || 'إضافة عميل') + '">' + icon('mine') + '<span>' + esc(who || 'العميل') + (c.company ? ' <em class="tag">ضريبية</em>' : '') + '</span></button>' + tool('newInv', 'plus', 'فاتورة جديدة') + tool('hold', 'hold', 'تعليق الفاتورة', !t.count) + tool('clr', 'trash', 'إلغاء الفاتورة', !t.count, ' red') + '</div>' +
-      K.custStrip(c) + (c.resv ? '<div class="rvbar">' + icon('gift') + '<span>استلام الحجز <b class="num">' + esc(c.resv.no) + '</b>، العربون المدفوع <b class="num">' + money(c.resv.deposit) + '</b> ر.س ينخصم من الفاتورة</span><button class="btn sm ghost" id="rvX">إلغاء الاستلام</button></div>' : '') + '<div class="lines" id="lines">' + (c.items.length ? c.items.map(lineHtml).join('') : (K.idle && !c.resv ? K.idle.html(posBranch()) : '<div class="empty blank">' + icon('scan') + '<b>الفاتورة فاضية</b><span>امسح الباركود أو اختر صنف من القائمة</span></div>')) + '</div><div id="mates"></div>' +
+      K.custStrip(c) + (c.resv ? '<div class="rvbar">' + icon('gift') + '<span>استلام الحجز <b class="num">' + esc(c.resv.no) + '</b>، العربون المدفوع <b class="num">' + money(c.resv.deposit) + '</b> ر.س ينخصم من الفاتورة</span><button class="btn sm ghost" id="rvX">إلغاء الاستلام</button></div>' : '') + '<div class="lines" id="lines">' + (c.items.length ? c.items.map(lineHtml).join('') : (K.idle && !c.resv ? K.idle.html(posBranch()) : '<div class="empty blank">' + icon('scan') + '<b>الفاتورة فاضية</b><span>امسح الباركود أو اختر صنف من القائمة</span></div>')) + '</div>' +
       '<div class="sum"><div class="sx"><button class="mini' + (t.disc ? ' set' : '') + (dcHint() && t.count && !t.disc ? ' dchint' : '') + '" id="dcB"' + (t.count ? '' : ' disabled') + '>' + icon('percent') + 'خصم' + (dcHint() && t.count && !t.disc ? '<i class="dctip">خصم ' + dcHint() + '% من هنا</i>' : '') + '</button>' + (c.resv || !API.live ? '' : '<button class="mini" id="rsB" title="حجز الأصناف للعميل بعربون"' + (t.count && sh ? '' : ' disabled') + '>' + icon('gift') + 'حجز</button>') + '<button class="mini' + (c.gift ? ' set' : '') + '" id="gfB"' + (c.gift ? ' title="' + esc([c.gift.to, c.gift.msg].filter(Boolean).join(' · ')) + '"' : '') + '>' + icon('gift') + 'هدية</button><button class="mini' + (c.note ? ' set' : '') + '" id="ntB"' + (c.note ? ' title="' + esc(c.note) + '"' : '') + '>' + icon('note') + 'ملاحظة</button><div class="tot">' + sumRows(t) + '</div></div>' +
       '<div class="payrow"><button class="qtb" id="qtB" title="عرض سعر للعميل بالأصناف الحالية">' + icon('quote') + '<span>عرض سعر</span></button><button class="paybtn' + (owner() ? ' own' : '') + '" id="pay"' + (t.count && sh && !owner() ? '' : ' disabled') + (owner() ? ' title="حساب المالك للاطلاع فقط، البيع من حساب الفرع"' : '') + '><span>' + (owner() ? 'معاينة فقط <small>حساب المالك ما يصدر فواتير</small>' : sh ? 'الدفع' + (t.count ? ' <small>' + (t.count === 1 ? 'صنف واحد' : t.count === 2 ? 'صنفين' : '<i class="num">' + t.count + '</i> ' + (t.count < 11 ? 'أصناف' : 'صنف')) + '</small>' : '') : 'افتح الكاشير أولاً') + '</span><span class="num">' + money(t.total) + '</span></button></div></div>';
     $('#showCart').innerHTML = '<span>الفاتورة ' + (t.count ? '(' + t.count + ')' : '') + '</span><span class="num">' + money(t.total) + '</span>';
-    $('#lines').scrollTop = top0; drawMates(); bindQty(); dockInfo(); if (shown !== t.total) { const was = money(shown || 0); shown = t.total; pop($('#showCart .num')); if (window.KMotion && t.count) KMotion.roll($('#pay>.num'), was, 300); else pop($('#pay .num')); } flash = null; if (K.idle) K.idle.bind(drawCart);
+    $('#lines').scrollTop = top0; bindQty(); dockInfo(); if (shown !== t.total) { const was = money(shown || 0); shown = t.total; pop($('#showCart .num')); if (window.KMotion && t.count) KMotion.roll($('#pay>.num'), was, 300); else pop($('#pay .num')); } flash = null; if (K.idle) K.idle.bind(drawCart);
     const by = (a, f) => $$('#cart [data-' + a + ']').forEach(b => b.onclick = () => f(+b.dataset[a]));
     by('inc', k => { const i = c.items[k]; i.qty = r2(+i.qty + 1); refit(i); flash = { id: i.product_id, k: 'bump' }; changed(); }); by('dec', k => { const i = c.items[k]; flash = { id: i.product_id, k: 'bump' }; i.qty = r2(+i.qty - 1); if (i.qty <= 0) c.items.splice(k, 1); else refit(i); changed(); });
     by('del', k => { c.items.splice(k, 1); changed(); }); $$('#cart [data-ed]').forEach(b => b.onclick = e => { const k = +b.dataset.ed, i = c.items[k]; if (e.target.closest('[data-chg]')) return choiceDialog(prod(i.product_id), o => { i.choice = o; changed(); }, i.choice); lineDialog(k, !!e.target.closest('.eprice')); });
@@ -206,7 +206,6 @@
   // الضغطة تضيف على طول: متر واحد للقماش وقطعة للباقي، والكمية تتعدل من الفاتورة
   function add(p, qty, ch, src) {
     if (p.kit_choice && !ch) return choiceDialog(p, o => add(p, qty, o, src));
-    if (src !== 'mate') { mateFor = p.id; mateOff = false; }
     const c = getCart(), same = i => i.product_id === p.id && (i.choice || '') === (ch || ''); const ex = c.items.find(same); if (ex) { ex.qty = r2(+ex.qty + qty); refit(ex); } else c.items.push(Object.assign({ product_id: p.id, qty, discount: 0 }, ch ? { choice: ch } : {}));
     beep(true); const left = (ch ? choiceStock(p, ch) : stockOf(p.id)) - c.items.filter(i => i.product_id === p.id && (i.choice || '') === (ch || '')).reduce((a, i) => a + +i.qty, 0); if (left < 0) { const tt = toast('المتوفر من ' + p.name + ' أقل من الكمية المطلوبة', !st().settings.allow_negative_stock); if (API.live && tt) { const b = document.createElement('button'); b.className = 'btn sm'; b.style.cssText = 'margin-inline-start:12px;color:var(--ink)'; b.textContent = 'وين متوفر؟'; b.onclick = () => { tt.remove(); K.whereDialog(p, posBranch(), -left); }; tt.appendChild(b); } }
     const l0 = $('#lines'), top = l0 ? l0.scrollTop : 0; flash = { id: p.id, k: ex ? 'bump' : 'fresh' }; changed(); fly(); if ((ui.posQ || '').trim()) { ui.posQ = ''; const qi = $('#posQ'); if (qi) qi.value = ''; drawGrid(true); } const l = $('#lines'); if (l) { l.scrollTop = ex ? top : l.scrollHeight; const z = ex && $('.line.bump', l); if (z) z.scrollIntoView({ block: 'nearest' }); }
@@ -504,9 +503,9 @@
     K.bindZatca(m.el, sale, () => { m.close(); K.showReceipt(sale); });
   }
 
-  // ---------- مساعدات البيع: المفضلة، «يمشي معه»، البحث بالصوت، احتفال البائع ----------
+  // ---------- مساعدات البيع: المفضلة، البحث بالصوت، احتفال البائع ----------
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let mateFor = null, mateOff = false, ins = { key: '' };
+  let ins = { key: '' };
   const DAY = 864e5, invOk = s => s.kind === 'invoice';
   // من مبيعات آخر 30 يوم المحملة: أكثر أصناف الفرع، والأصناف اللي تنباع مع بعض في نفس الفاتورة
   function insights() {
@@ -530,21 +529,6 @@
     el.hidden = !show; if (!show) return;
     const html = '<span class="fvh">' + icon('star') + '<b>الأكثر طلبًا</b></span><div class="fvs">' + top.map(p => '<button class="fv" data-fv="' + p.id + '" title="' + esc(p.name) + '">' + swatch(p, '', 'width:34px;height:34px;border-radius:9px;flex:none') + '<span><b>' + esc(p.name) + '</b><small class="num">' + money(p.price) + '</small></span></button>').join('') + '</div>';
     if (el._h !== html) { el._h = html; el.innerHTML = html; $$('[data-fv]', el).forEach(b => b.onclick = () => { const p = prod(b.dataset.fv); if (p) { tap = { el: $('.sw, .pic, img', b) || b, at: Date.now() }; add(p, 1); } }); }
-  }
-  // «يمشي معه»: بعد إضافة صنف، اقتراح صنفين أو ثلاثة ينباعون معه عادة
-  function matesOf(pid) {
-    const p = prod(pid); if (!p) return []; const I = insights(), inCart = new Set(getCart().items.map(i => i.product_id)), out = [], seen = new Set([pid]);
-    const push = q => { if (out.length < 3 && q && !seen.has(q.id) && !inCart.has(q.id) && sellable(q)) { seen.add(q.id); out.push(q); } };
-    const m = I.pair.get(pid); if (m) [...m].filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1]).forEach(([id]) => push(prod(id)));
-    const want = NEXT[kindOf(p)]; if (want && out.length < 3) st().products.filter(q => kindOf(q) === want && sellable(q)).sort((a, b) => (I.cnt.get(b.id) || 0) - (I.cnt.get(a.id) || 0) || (a.sort_order || 0) - (b.sort_order || 0)).forEach(push);
-    return out;
-  }
-  function drawMates() {
-    const el = $('#mates'); if (!el) return; const c = getCart(); if (!mateFor || mateOff || !c.items.some(i => i.product_id === mateFor)) { el.innerHTML = ''; return; }
-    const L = matesOf(mateFor); if (!L.length) { el.innerHTML = ''; return; }
-    el.innerHTML = '<div class="mates"><div class="mth">' + icon('spark') + '<span>يمشي معه عادة</span><button class="mtx" id="mX" aria-label="إخفاء الاقتراح">×</button></div><div class="mtl">' + L.map(p => '<button class="mtb" data-mt="' + p.id + '">' + swatch(p, '', 'width:40px;height:40px;border-radius:10px;flex:none') + '<span><b>' + esc(p.name) + '</b><small><i class="num">' + money(p.price) + '</i> ر.س</small></span><i class="mp" aria-hidden="true">' + icon('plus') + '</i></button>').join('') + '</div></div>';
-    $('#mX', el).onclick = () => { mateOff = true; el.innerHTML = ''; };
-    $$('[data-mt]', el).forEach(b => b.onclick = () => { const p = prod(b.dataset.mt); if (p) { tap = { el: $('.sw, img', b) || b, at: Date.now() }; add(p, 1, undefined, 'mate'); } });
   }
   // البحث بالصوت: يسمع جملة وحدة ويكتبها في البحث
   let rec = null;
