@@ -774,7 +774,7 @@ html[dir=ltr] .hnav .hbtn[data-nav=back] svg{transform:scaleX(-1)}
 @media (max-width:640px){.tk{flex-direction:column;align-items:stretch}.tka{flex-direction:row}.tka .btn.pri{flex:1}}
 
 /* إدارة الفئات */
-.ccat.ccfg{border-style:dashed;color:var(--mute)}
+.ccat.ccfg{background:var(--card);color:var(--brand);border:1.5px solid var(--brand);font-weight:600}.ccat.ccfg svg{color:var(--brand)}
 .cfl{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:55vh;overflow:auto}
 .cfi{display:grid;grid-template-columns:28px 22px 1fr auto auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);transition:box-shadow .15s,border-color .15s}
 .cfi>svg{width:20px;height:20px;color:var(--mute)}
