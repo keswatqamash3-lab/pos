@@ -960,3 +960,15 @@ html[data-theme=night] .pk .pkr .chip.on,html[data-theme=night] .pk .pkq .chip.o
 .tmcr{background:color-mix(in srgb,var(--rc) 12%,transparent);color:var(--rc)}
 @media (max-width:600px){.tmk{grid-template-columns:repeat(2,minmax(0,1fr))}.tmstk{display:none}}
 @media (prefers-reduced-motion:reduce){.tmkb,.tmki,.tmc{transition:none}.tmkb:hover,.tmc.click:hover{transform:none}}
+/* إدارة الفئات: شريط علوي واحد صغير (الأرقام + توزيع الأصناف) */
+.fzs2{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:var(--card);border-radius:20px;padding:10px 16px;margin-bottom:16px;box-shadow:0 0 0 1px #32465a12,0 8px 24px -18px #1b263140}
+.fzst{display:flex;align-items:center;flex-wrap:wrap}
+.fzk2{display:flex;align-items:center;gap:8px;padding:4px 14px}.fzk2+.fzk2{border-inline-start:1px solid var(--line)}.fzk2:first-child{padding-inline-start:0}
+.fzk2i{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--sel);color:var(--brand);flex:none}.fzk2i svg{width:16px;height:16px}
+.fzk2 b{font-size:18px;font-weight:700}.fzk2 small{font-size:12.5px;color:var(--mute)}
+.fzk2.warn .fzk2i{background:var(--gold-soft);color:var(--gold)}
+.fzs2 .fzd{flex:1 1 320px;background:none;box-shadow:none;padding:2px 0;gap:7px;border-inline-start:1px solid var(--line);padding-inline-start:18px;border-radius:0}
+.fzs2 .fzdh small{display:none}.fzs2 .fzdh b{font-size:12.5px;color:var(--mute);font-weight:600}
+.fzs2 .fzdb{height:10px}
+@media (max-width:900px){.fzs2 .fzd{border:0;padding-inline-start:0;flex-basis:100%}.fzk2{padding:4px 10px}}
+.fzs2 .fzdl{gap:3px 10px;font-size:11.5px}

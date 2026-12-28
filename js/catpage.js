@@ -37,8 +37,8 @@
     const P = st().products, hid = P.filter(p => p.active === false).length;
 
     // فوق: لمحة سريعة + توزيع الأصناف على الفئات بالألوان
-    const tile = (ic, n, l, cls) => '<div class="fzk' + (cls || '') + '"><span class="fzki">' + icon(ic) + '</span><b class="num">' + n + '</b><small>' + l + '</small></div>';
-    const top = '<section class="fzs">' + tile('folder', L.length, 'فئة') + tile('stock', L.reduce((a, x) => a + x.n, 0), 'صنف') + tile('tag', P.length, 'لون ومقاس') + tile('eyeoff', hid, 'مخفي عن الكاشير', hid ? ' warn' : '') +
+    const tile = (ic, n, l, cls) => '<div class="fzk2' + (cls || '') + '"><span class="fzk2i">' + icon(ic) + '</span><b class="num">' + n + '</b><small>' + l + '</small></div>';
+    const top = '<section class="fzs2"><div class="fzst">' + tile('folder', L.length, 'فئة') + tile('stock', L.reduce((a, x) => a + x.n, 0), 'صنف') + tile('tag', P.length, 'لون ومقاس') + tile('eyeoff', hid, 'مخفي عن الكاشير', hid ? ' warn' : '') + '</div>' +
       '<div class="fzd"><div class="fzdh"><b>توزيع الأصناف</b><small>اضغط على أي لون يفتح فئته</small></div><div class="fzdb">' + L.filter(x => x.n).map(x => '<button data-pick="' + esc(x.c) + '" style="--t:' + T.get(x.c) + ';flex:' + x.n + '" title="' + esc(x.c) + ': ' + x.n + '"' + (x.c === cat ? ' class="on"' : '') + '></button>').join('') + '</div>' +
       '<div class="fzdl">' + L.filter(x => x.n).map(x => '<span style="--t:' + T.get(x.c) + '"><i></i>' + esc(x.c) + ' <b class="num">' + Math.round(x.n * 100 / tot) + '%</b></span>').join('') + '</div></div></section>';
 
