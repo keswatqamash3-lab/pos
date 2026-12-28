@@ -219,3 +219,38 @@ html[data-theme=night] :is(.wg.dk,.lvh,.ldc.r1,.stnv button.on){background:linea
 html[data-theme=night] .sy:not(.done,.off,.new){--b1:#4a525d;--b2:#1c2127}
 .posmode .sy.ok .syo{animation-duration:9s}
 @media (max-width:820px){.phead .sy{--sz:46px}.phead .sy.new .syb{inset:5px}}
+/* ===== السندات المخزنية: سجل فاخر ===== */
+.mvsrc{margin-top:14px}
+.mvbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+.mvs{flex:1 1 260px;max-width:420px;display:flex;align-items:center;gap:9px;min-height:48px;padding:0 14px;border-radius:16px;background:var(--card);box-shadow:var(--sh);transition:box-shadow .25s}
+.mvs svg{width:18px;height:18px;color:var(--mute);flex:none}.mvs input{flex:1;min-width:0;border:0;background:none;outline:0;box-shadow:none;min-height:44px;padding:0}
+.mvs:focus-within{box-shadow:var(--sh),0 0 0 3px color-mix(in srgb,var(--brand) 22%,transparent)}
+.mvf{display:flex;gap:6px;flex-wrap:wrap}
+.mvf button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border:0;border-radius:99px;background:var(--card);color:var(--ink);font:inherit;font-size:13.5px;font-weight:500;cursor:pointer;box-shadow:var(--sh);transition:transform .3s cubic-bezier(.22,1.3,.36,1),background .2s,color .2s}
+.mvf button .num{font-size:11.5px;min-width:22px;line-height:20px;border-radius:99px;background:var(--chip);color:var(--mute);text-align:center;padding:0 6px}
+.mvf button:hover{transform:translateY(-2px)}.mvf button:active{transform:scale(.96)}
+.mvf button.on{background:var(--pb,var(--brand));color:#fff}.mvf button.on .num{background:#ffffff2e;color:#fff}
+.mvday{display:flex;flex-direction:column;gap:18px;margin-top:18px}
+.mvd>header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:0 6px 10px}
+.mvd h3{margin:0;font-size:17px;font-weight:600}
+.mvds{display:flex;gap:14px;font-size:12.5px;color:var(--mute)}.mvds b{font-weight:600;color:var(--ink);margin-inline-start:3px}.mvds .in b{color:var(--ok)}.mvds .out b{color:var(--bad)}
+.mvlg{list-style:none;margin:0;padding:6px;border-radius:24px;background:var(--card);box-shadow:var(--sh);display:flex;flex-direction:column}
+.mvr{--k:#6b7c8a;--kb:color-mix(in srgb,var(--k) 13%,var(--card));display:grid;grid-template-columns:46px minmax(0,1fr) auto 104px;align-items:center;gap:14px;padding:10px 12px;border-radius:18px;transition:background .2s,transform .3s cubic-bezier(.22,1.3,.36,1)}
+.mvr+.mvr{box-shadow:0 -1px 0 color-mix(in srgb,var(--ink) 7%,transparent)}
+.mvr:hover{background:color-mix(in srgb,var(--k) 6%,transparent);transform:translateX(-3px)}
+.mvi{display:grid;place-items:center;width:46px;height:46px;border-radius:15px;background:var(--kb);color:var(--k)}
+.mvi svg{width:21px;height:21px}
+.mvb{display:flex;flex-direction:column;gap:3px;min-width:0}.mvb b{font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mvb small{display:flex;align-items:center;gap:8px;min-width:0;font-size:12.5px;color:var(--mute)}
+.mvt{font-style:normal;flex:none;color:var(--k);background:var(--kb);border-radius:99px;padding:1px 9px;font-weight:600;font-size:11.5px}
+.mvn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mvw{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--mute)}
+.mvu{display:inline-flex;align-items:center;gap:6px}.mvu .av{width:26px;height:26px;font-size:11.5px}
+.mvq{display:flex;align-items:baseline;justify-content:flex-end;gap:5px;direction:ltr}.mvq b{font-size:19px;font-weight:700;letter-spacing:-.2px}.mvq small{font-size:11.5px;color:var(--mute);direction:rtl}
+.mvq.in b{color:var(--ok)}.mvq.out b{color:var(--bad)}
+.mk-sale{--k:#b0603f}.mk-ret{--k:#2f8a83}.mk-buy{--k:#3f7d4f}.mk-tin{--k:#3d6fa3}.mk-tout{--k:#6d5aa8}.mk-adj{--k:#b68a1f}.mk-open{--k:#6b7c8a}
+.mvempty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:40px;margin-top:18px;color:var(--mute);border-radius:24px}.mvempty svg{width:34px;height:34px;opacity:.6}
+.wg.win .wn{color:var(--ok)}.wg.wout .wn{color:var(--bad)}
+@media (max-width:820px){.mvr{grid-template-columns:40px minmax(0,1fr) 84px;gap:10px}.mvw{grid-column:2;grid-row:2;margin-top:-4px}.mvq{grid-row:1/3;grid-column:3}.mvi{width:40px;height:40px;grid-row:1/3}}
+.wio2{display:flex;gap:18px;margin-top:6px}.wio2>span{display:flex;flex-direction:column}.wio2 b{font-size:clamp(22px,2.1vw,30px);font-weight:600;line-height:1.25}.wio2 small{font-size:12px;color:var(--mute)}.wio2 .in b{color:var(--ok)}.wio2 .out b{color:var(--bad)}
+.wio .wbt{margin-top:auto}

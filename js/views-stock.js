@@ -118,14 +118,36 @@
     } else if (tab === 'count') body = countBody();
     else {
       const wid = ui.stW === 'all' ? whs[0].id : ui.stW; const lz = API.live ? API.lazy('moves', [wid], render) : null; const mv = (lz ? lz.data || [] : st().stock_moves.filter(m => m.warehouse_id === wid).slice(-200).reverse()).filter(m => K.inGroup(prod(m.product_id))); const H = ['الوقت', 'الصنف', 'الحركة', 'الكمية', 'ملاحظة', 'بواسطة'];
-      body = ui.stLg === 'z' ? zidBody() : ui.stLg ? legacyBody(wid) : '<div class="card"><p class="mute small" style="margin-top:0">آخر الحركات في ' + esc(whName(wid)) + '</p>' + table(H, mv.map(m => moveRow(m, H, true)), { stack: true, empty: lz && lz.loading ? 'جاري التحميل…' : lz && lz.error ? esc(lz.error) : 'ما فيه حركة' }) + '</div>';
-      body = '<div class="lgsw" role="group" aria-label="مصدر الحركة"><button data-lg="" class="' + (ui.stLg ? '' : 'on') + '">حركة الكاشير</button><button data-lg="z" class="' + (ui.stLg === 'z' ? 'on' : '') + '">طلبات زد</button><button data-lg="1" class="' + (ui.stLg === '1' ? 'on' : '') + '">سجل برنامج المخزون القديم</button></div>' + body;
+      K.movesNow = { mv, wid }; body = ui.stLg === 'z' ? zidBody() : ui.stLg ? legacyBody(wid) : pg === 'moves' ? ledger(mv, wid, lz) : '<div class="card"><p class="mute small" style="margin-top:0">آخر الحركات في ' + esc(whName(wid)) + '</p>' + table(H, mv.map(m => moveRow(m, H, true)), { stack: true, empty: lz && lz.loading ? 'جاري التحميل…' : lz && lz.error ? esc(lz.error) : 'ما فيه حركة' }) + '</div>';
+      body = '<div class="lgsw mvsrc" role="group" aria-label="مصدر الحركة"><button data-lg="" class="' + (ui.stLg ? '' : 'on') + '">حركة المخزون</button><button data-lg="z" class="' + (ui.stLg === 'z' ? 'on' : '') + '">طلبات زد</button><button data-lg="1" class="' + (ui.stLg === '1' ? 'on' : '') + '">سجل برنامج المخزون القديم</button></div>' + body;
     }
     const TB = [['items', 'الأصناف']].concat(whs.length > 1 ? [['all', 'توزيع الفروع']] : []);
     if (pg !== 'stock') return K.head(pg === 'count' ? 'جرد مخزون' : 'السندات المخزنية', '', pg === 'moves' ? exportBtn('السندات المخزنية') : '') + '<div class="stnav">' + (pg === 'count' ? prayBtn() : '') + '<span class="sp"></span>' + whSel(whs, tab) + '</div>' + body;
     return K.head('المنتجات', '', (adm ? '<button class="btn pri" id="newPr">' + icon('plus') + 'صنف جديد</button><button class="btn" id="stIm">استيراد من إكسل</button><button class="btn" id="stBp">' + icon('percent') + 'تعديل الأسعار</button>' : '') + exportBtn('المخزون') + '<button class="btn" id="stLb">' + icon('scan') + 'طباعة باركود</button>' + (API.live && can('admin', 'accountant', 'branch_manager') ? '<button class="btn" id="stPl">' + icon('percent') + 'سجل الأسعار</button>' : '') + (buyWh().length ? '<button class="btn" id="stBuy">' + icon('purchases') + 'فاتورة شراء</button>' : '')) +
       '<div class="stnav">' + (TB.length > 1 ? '<div class="tabs">' + TB.map(([k, l]) => '<button data-t="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' : '') + '<span class="sp"></span>' + whSel(whs, tab) + '</div>' + body;
   };
+
+  // ===== السندات المخزنية: سجل فاخر مجمّع باليوم، بفلترة نوع الحركة وبحث =====
+  const MVK = { sale: ['بيع', 'mk-sale', 'cart'], sale_return: ['مرتجع بيع', 'mk-ret', 'ret'], purchase: ['مشتريات', 'mk-buy', 'purchases'], transfer_in: ['تحويل وارد', 'mk-tin', 'transfers'], transfer_out: ['تحويل صادر', 'mk-tout', 'transfers'], adjust: ['تعديل أو جرد', 'mk-adj', 'count'], opening: ['رصيد افتتاحي', 'mk-open', 'stock'] };
+  const MVF = [['', 'الكل'], ['sale', 'بيع'], ['sale_return', 'مرتجع'], ['purchase', 'مشتريات'], ['tr', 'تحويل'], ['adjust', 'جرد وتعديل'], ['opening', 'افتتاحي']];
+  const mvIn = (m, f) => !f || (f === 'tr' ? /^transfer/.test(m.move_type) : m.move_type === f);
+  const DAYN = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'], MONN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  const dayName = d => { const t = K.today(), y = new Date(Date.parse(t) - 864e5).toISOString().slice(0, 10), x = new Date(d + 'T12:00:00Z'); return (d === t ? 'اليوم' : d === y ? 'أمس' : DAYN[x.getUTCDay()]) + '، ' + x.getUTCDate() + ' ' + MONN[x.getUTCMonth()]; };
+  const hm = t => new Date(t).toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh' });
+  function ledger(mv, wid, lz) {
+    const q = (ui.mvQ || '').trim().toLowerCase(), f = ui.mvT || '';
+    const cnt = k => mv.filter(m => mvIn(m, k)).length;
+    const L = mv.filter(m => mvIn(m, f) && (!q || (prod(m.product_id).name || '').toLowerCase().includes(q) || (m.note || '').toLowerCase().includes(q)));
+    const G = new Map(); L.forEach(m => { const d = K.localDay(m.at); if (!G.has(d)) G.set(d, []); G.get(d).push(m); });
+    const unit = p => p.unit || 'قطعة';
+    const row = m => { const p = prod(m.product_id), k = MVK[m.move_type] || [m.move_type, 'mk-adj', 'stock'], u = m.created_by && st().staff.find(x => x.id === m.created_by);
+      return '<li class="mvr ' + k[1] + '"><span class="mvi">' + icon(k[2]) + '</span><span class="mvb"><b>' + esc(p.name || 'صنف محذوف') + '</b><small><em class="mvt">' + k[0] + '</em>' + (m.note ? '<span class="mvn">' + esc(m.note) + '</span>' : '') + '</small></span><span class="mvw"><span class="num">' + hm(m.at) + '</span>' + (u ? '<span class="mvu" title="' + esc(u.full_name) + '">' + K.avatar(u) + '<span>' + esc(K.shortName(u.full_name)) + '</span></span>' : '') + '</span><span class="mvq ' + (m.qty < 0 ? 'out' : 'in') + '"><b class="num">' + (m.qty > 0 ? '+' : '−') + qtyf(Math.abs(m.qty)) + '</b><small>' + unit(p) + '</small></span></li>'; };
+    const sumIn = l => l.filter(m => m.qty > 0).reduce((a, m) => a + +m.qty, 0), sumOut = l => l.filter(m => m.qty < 0).reduce((a, m) => a - m.qty, 0);
+    const bar = '<div class="mvbar"><label class="mvs">' + icon('search') + '<input id="mvQ" placeholder="ابحث باسم الصنف أو الملاحظة" value="' + esc(ui.mvQ || '') + '" autocomplete="off"></label><div class="mvf" role="group" aria-label="نوع الحركة">' + MVF.map(([k, l]) => { const c = cnt(k); return c || !k ? '<button data-mvt="' + k + '" class="' + (f === k ? 'on' : '') + '">' + l + '<span class="num">' + c + '</span></button>' : ''; }).join('') + '</div></div>';
+    const empty = lz && lz.loading ? 'جاري تحميل السندات…' : lz && lz.error ? esc(lz.error) : q || f ? 'ما فيه سندات بهالبحث' : 'ما فيه حركة في ' + esc(whName(wid));
+    const days = [...G].map(([d, l]) => '<section class="mvd"><header><h3>' + dayName(d) + '</h3><span class="mvds"><span class="in">وارد <b class="num">' + qtyf(sumIn(l)) + '</b></span><span class="out">صادر <b class="num">' + qtyf(sumOut(l)) + '</b></span><span class="mute"><b class="num">' + l.length + '</b> سند</span></span></header><ol class="mvlg">' + l.map(row).join('') + '</ol></section>').join('');
+    return bar + (days ? '<div class="mvday">' + days + '</div>' : '<div class="card mvempty">' + icon('moves') + '<p>' + empty + '</p></div>');
+  }
   // صفحات المخزون المنفصلة (مثل رواء): الجرد والسندات المخزنية لها صفحتها، وتستخدم نفس الأدوات
   Views.count = () => Views.stock(); Views.count_bind = m => Views.stock_bind(m);
   Views.moves = () => Views.stock(); Views.moves_bind = m => Views.stock_bind(m);
@@ -168,6 +190,8 @@
     { const ha = $('.hact', m), hm = $('#hMore', m); if (ha && hm) { ha.classList.add('fold'); hm.hidden = false; } }
     $$('[data-t]', m).forEach(b => b.onclick = () => { ui.stTab = b.dataset.t; render(); });
     $$('[data-lg]', m).forEach(b => b.onclick = () => { ui.stLg = b.dataset.lg; App.keepScroll = true; render(); });
+    $$('[data-mvt]', m).forEach(b => b.onclick = () => { ui.mvT = b.dataset.mvt; App.keepScroll = true; render(); });
+    { const q = $('#mvQ', m); if (q) q.oninput = () => { ui.mvQ = q.value; App.keepScroll = true; render(); setTimeout(() => { const e = $('#mvQ'); if (e) { e.focus(); e.setSelectionRange(e.value.length, e.value.length); } }); }; }
     const LA = $('#lgAll', m); if (LA) LA.onchange = () => { ui.lgAll = LA.checked; App.keepScroll = true; render(); };
     const LQ = $('#lgQ', m); if (LQ) LQ.oninput = () => { ui.lgQ = LQ.value; clearTimeout(ui.lgT); ui.lgT = setTimeout(() => { App.keepScroll = true; render(); const n = $('#lgQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); };
     $$('[data-g]', m).forEach(b => b.onclick = () => { if (b.dataset.g === 'prayer' && API.live) { invOpen(); return; } ui.stG = b.dataset.g; ui.stC = ''; try { localStorage.setItem('kiswa-pos-stG', ui.stG); } catch (e) { /* مساحة */ } render(); });
