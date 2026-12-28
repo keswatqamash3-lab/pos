@@ -1065,3 +1065,31 @@ html[data-theme=night] .pk .pkr .chip.on,html[data-theme=night] .pk .pkq .chip.o
 .lvx .lvc>.lvp:first-child,.lvx .lvc>.lvp:last-child{grid-row:auto}
 .lvx .lvd.up{color:#2e7d62}.lvx .lvd.dn{color:#b3433a}
 .lvx .lvb{align-content:start}.lvx .lvt .av{background:#efe4d0;color:#8a6326}
+/* اللوحة المباشرة: نفس هوية البرنامج (الأزرق) بدل البيج */
+.lv.lvx{--bei:#8fabc0;background:linear-gradient(150deg,#eef3f7,#e4ecf2 45%,#edf2f6)}
+.lvx>.lvbg{opacity:.5}
+.lvx>.lvbg:after{background:radial-gradient(circle at 85% 15%,#c9d8e588,transparent 40%),radial-gradient(circle at 10% 80%,#d3e0ea66,transparent 45%)}
+.lvx .lvh,.lvx .lvb,.lvx .lvp{--gl:rgba(255,255,255,.6);box-shadow:0 1px 0 #fff inset,0 18px 40px -26px #32465aa0,0 2px 6px -2px #32465a18}
+.lvx .lvb:hover,.lvx .lvp:hover{background:rgba(255,255,255,.8);box-shadow:0 1px 0 #fff inset,0 26px 46px -26px #32465ab8,0 0 0 1px #8fabc055}
+.lvx .lvh{background:linear-gradient(140deg,rgba(52,73,92,.92),rgba(69,101,128,.88));border-color:rgba(255,255,255,.18);color:#fff}
+.lvx .lvh:before{background:repeating-linear-gradient(60deg,transparent 0 22px,#ffffff14 22px 23px),repeating-linear-gradient(-60deg,transparent 0 22px,#ffffff14 22px 23px)}
+.lvx .lvh .num,.lvx .lvh b,.lvx .lvh .lvrc b,.lvx .lvh .lvbig{color:#fff!important}
+.lvx .lvh .lvl,.lvx .lvh .lvs,.lvx .lvh .lvsp,.lvx .lvh .lvrm,.lvx .lvh .lvrc span,.lvx .lvh .lvbig small{color:#ffffffc2!important}
+.lvx .lvh .lvr .t{stroke:#ffffff26}.lvx .lvh .lvr .v{stroke:var(--gold-l,#e7c98a)}
+.lvx .lvsb{background:var(--brand2)}.lvx .lvsb i{background:var(--gold-l,#e7c98a)}
+.lvx .lvh .lnk{color:#f1d9a4}
+.lvx .lvh:hover{transform:none}
+.lvhi{background:linear-gradient(140deg,#eef3f8,#dde7f0);color:var(--brand);box-shadow:0 1px 0 #fff inset,0 4px 10px -6px #4a6b8780}
+.lvx .lvbb{background:var(--chip)}.lvx .lvbb i{background:var(--brand2)}
+.lvx .lvtb{background:var(--chip)}.lvx .lvtb i{background:var(--gold)}
+.lvx .lvbt{border-top:1px dashed var(--line2)}
+.lvx .lvt,.lvx .lvf{border-bottom:1px dashed var(--line)}
+.lvx .lvt:hover,.lvx .lvf:hover{background:#ffffffb0}
+.lvx .lvt.first .lvn{color:var(--gold)}
+.lvx .lvt .av{background:var(--sel);color:var(--brand)}
+.lvx .seg{background:#dfe8efaa}.lvx .seg button.on{background:#fff;color:var(--brand)}
+.lvx select{background-color:#ffffffcc;border-color:var(--line)}
+.lvx .pkg i{background:color-mix(in srgb,var(--brand) calc(var(--k)*100%),#eef3f7)!important}
+.lvx .pkg i.hot{background:color-mix(in srgb,#2f4a62 calc(var(--k)*100%),var(--brand2))!important}
+.lvx .lvb:focus-visible{outline-color:var(--brand)}
+.lvx .lvh .mute,.lvx .lvh .mute b{color:#ffffffc2!important}
