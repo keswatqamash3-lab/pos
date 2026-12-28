@@ -267,8 +267,8 @@
     $('#cpU', d.el).onclick = async () => { try { await navigator.clipboard.writeText(url); toast('انتسخ الرابط'); } catch (e) { prompt('انسخ الرابط', url); } };
   }
   // زر اللغة: يطلع لفرع النرجس والمالك، ولأي جهاز لغته مو عربي
-  const langBtn = () => { const LG = window.KISWA_LANG; if (!LG) return ''; const u = me() || {}, br = (st().branches || []).find(b => b.id === u.branch_id); if (LG.lang === 'ar' && u.role !== 'admin' && !(br && br.code === 'NRJ')) return ''; return '<button type="button" class="ib lgb" data-lang-pick translate="no" title="اللغة · Language · ভাষা" aria-label="Language">' + icon('globe') + '<span>' + LG.label + '</span></button>'; };
-  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-lang-pick]') && window.KISWA_LANG) window.KISWA_LANG.pick(); });
+  const langBtn = () => { const LG = window.KISWA_LANG; if (!LG) return ''; const u = me() || {}, br = (st().branches || []).find(b => b.id === u.branch_id); if (LG.lang === 'ar' && u.role !== 'admin' && !(br && br.code === 'NRJ')) return ''; return LG.btn(); };
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-lang-pick]'); if (b && window.KISWA_LANG) window.KISWA_LANG.pick(b); });
   document.addEventListener('click', async e => { if (!(e.target.closest && e.target.closest('.inst'))) return; if (!askInstall) return installHelp(); const p = askInstall; askInstall = null; p.prompt(); await p.userChoice; });
   const LASTM = 'kiswa-pos-last-email', lastMail = v => { try { if (v) localStorage.setItem(LASTM, v); return localStorage.getItem(LASTM) || ''; } catch (e) { return ''; } };
   let bootErr = '';

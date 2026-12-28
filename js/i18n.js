@@ -1,7 +1,7 @@
 // لغة الواجهة: العربي (الأصل) والإنجليزي والبنغالي. الفواتير والتقارير المطبوعة تبقى بالعربي
 (function () {
   'use strict';
-  const LANGS = [['ar', 'العربية'], ['en', 'English'], ['bn', 'বাংলা']];
+  const LANGS = [['ar', 'العربية', 'sa', 'العربية', 'Arabic'], ['en', 'English', 'gb', 'الإنجليزية', 'English'], ['bn', 'বাংলা', 'bd', 'البنغالية', 'Bengali']];
   let L = 'ar'; try { L = localStorage.getItem('kiswa-lang') || 'ar'; } catch (e) { /* */ }
   if (!LANGS.some(x => x[0] === L)) L = 'ar';
   const D = window.KISWA_I18N;
@@ -9,14 +9,34 @@
   const setLang = l => { try { localStorage.setItem('kiswa-lang', l); localStorage.setItem('inv-lang', l); } catch (e) { /* */ } location.reload(); };
   const api = { lang: L, LANGS, setLang };
   window.KISWA_LANG = api;
-  // نافذة اختيار اللغة (تستخدمها أزرار اللغة في الكاشير والقائمة)
-  api.pick = () => {
-    const w = document.createElement('div'); w.className = 'langpick'; w.setAttribute('translate', 'no');
-    w.innerHTML = '<div class="lpbox" role="dialog" aria-label="Language"><b>اللغة · Language · ভাষা</b>' + LANGS.map(([k, n]) => '<button type="button" data-l="' + k + '" lang="' + k + '"' + (k === L ? ' class="on"' : '') + '>' + n + '</button>').join('') + '<button type="button" class="x" data-x>✕</button></div>';
-    w.addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) { if (b.dataset.l !== L) setLang(b.dataset.l); else w.remove(); } else if (e.target === w || e.target.closest('[data-x]')) w.remove(); });
+  // زر اللغة وقائمته المنسدلة: علم الدولة واسم اللغة (الأعلام صور لأن ويندوز ما يعرض أعلام الإيموجي)
+  const flag = c => '<img class="lgf" src="img/flags/' + c + '.svg" width="24" height="18" alt="">';
+  const cur = LANGS.find(x => x[0] === L);
+  api.btn = () => '<button type="button" class="lgb" data-lang-pick translate="no" aria-haspopup="menu" aria-expanded="false" title="اللغة · Language · ভাষা" aria-label="Language: ' + cur[1] + '">' + flag(cur[2]) + '<span lang="' + L + '">' + cur[1] + '</span><svg class="lgc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>';
+  let shut = null;
+  api.pick = b => {
+    if (shut) { const same = shut.b === b; shut(); if (same) return; }
+    const w = document.createElement('div'); w.className = 'lgm'; w.setAttribute('translate', 'no'); w.setAttribute('role', 'menu'); w.setAttribute('aria-label', 'Language');
+    w.innerHTML = LANGS.map(x => { const sub = x[L === 'ar' ? 3 : 4]; return '<button type="button" role="menuitemradio" aria-checked="' + (x[0] === L) + '" data-l="' + x[0] + '">' + flag(x[2]) + '<span><b lang="' + x[0] + '">' + x[1] + '</b>' + (sub !== x[1] ? '<small>' + sub + '</small>' : '') + '</span><svg class="lgk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button>'; }).join('');
     document.body.appendChild(w);
+    // تحت الزر، وإذا ما يكفي المكان تفتح فوقه، وما تطلع برا الشاشة
+    const r = b.getBoundingClientRect(), G = 8, W = Math.max(w.offsetWidth, Math.round(r.width)), up = r.bottom + G + w.offsetHeight > innerHeight - G && r.top > w.offsetHeight + G;
+    const x = document.documentElement.dir === 'rtl' ? r.right - W : r.left;
+    w.style.width = W + 'px'; w.style.left = Math.max(G, Math.min(x, innerWidth - W - G)) + 'px'; w.style.top = (up ? r.top - G - w.offsetHeight : r.bottom + G) + 'px'; w.classList.add(up ? 'up' : 'dn');
+    b.setAttribute('aria-expanded', 'true');
+    const items = [...w.querySelectorAll('[data-l]')], out = e => { if (!w.contains(e.target) && !b.contains(e.target)) shut(); }, gone = () => shut && shut();
+    const key = e => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); b.focus(); return; }
+      if (e.key === 'Tab') return shut();
+      const i = items.indexOf(document.activeElement), n = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[e.key];
+      if (n !== undefined) { e.preventDefault(); e.stopPropagation(); items[(n + items.length) % items.length].focus(); }
+    };
+    shut = () => { w.remove(); b.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', out, true); document.removeEventListener('keydown', key, true); window.removeEventListener('resize', gone); window.removeEventListener('hashchange', gone); shut = null; };
+    shut.b = b;
+    document.addEventListener('pointerdown', out, true); document.addEventListener('keydown', key, true); window.addEventListener('resize', gone); window.addEventListener('hashchange', gone);
+    w.addEventListener('click', e => { const t = e.target.closest('[data-l]'); if (!t) return; if (t.dataset.l !== L) setLang(t.dataset.l); else { shut(); b.focus(); } });
+    items.find(i => i.dataset.l === L).focus({ preventScroll: true });
   };
-  api.label = { ar: 'ع', en: 'EN', bn: 'বা' }[L];
   if (L === 'ar') return;
 
   const I = L === 'en' ? 0 : 1, AR = /[\u0600-\u06FF]/;
@@ -56,7 +76,7 @@
     if (cache.size > 5000) cache.clear(); cache.set(s, out); return out;
   }
   api.tr = tr;
-  const SKIP = 'script,style,[translate=no],[contenteditable],.rcp,#rcpt,[aria-hidden=true],.langpick';
+  const SKIP = 'script,style,[translate=no],[contenteditable],.rcp,#rcpt,[aria-hidden=true]';
   const ATTR = ['placeholder', 'title', 'aria-label', 'alt'];
   function run(root) {
     if (!root) return;
