@@ -166,6 +166,24 @@
   // ---------- رابط الفاتورة الأنيق ----------
   const invLink = s => s && s.share_token ? new URL('i.html?t=' + s.share_token, location.href.split(/[?#]/)[0]).href : '';
   K.invLink = invLink;
+  // ---------- باركود الفاتورة للزبون: يمسحه بكاميرا جواله وتنفتح فاتورته ----------
+  const qrOK = s => !!invLink(s) && s.kind !== 'credit_note' && !((K.zatcaState(s) || {}).hold);
+  K.custQRCard = s => qrOK(s) ? '<button type="button" class="cqr" data-cqr title="تكبير للزبون"><span class="cqb"><span class="cqp"></span><i class="cqk">' + icon('check') + '</i></span><span class="cqt"><b>الفاتورة على جوال الزبون</b><small>خلّه يمسح الباركود بالكاميرا. اضغط هنا وتكبر الشاشة له</small><em class="cqs">' + icon('qr') + 'تكبير للزبون</em></span></button>' : '';
+  K.bindCustQR = (root, s) => { const c = root.querySelector('[data-cqr]'); if (!c) return; K.makeQR(c.querySelector('.cqp'), invLink(s)); c.onclick = () => K.custQR(s); watch(s, root, () => { c.classList.add('ok'); const b = c.querySelector('.cqt b'); if (b) b.textContent = 'انفتحت عند الزبون'; }); };
+  // يسأل القاعدة كل 3 ثواني (3 دقايق كحد أقصى) هل الزبون فتحها
+  const opened = new Map();
+  function watch(s, el, ok) {
+    if (!API.live || !s.id) return; const t0 = Date.now(); let base = opened.get(s.id);
+    (async function f() { if (!el.isConnected || Date.now() - t0 > 180e3) return; if (!document.hidden) try { const v = await API.ask('invoice_opened', s.id); if (base === undefined) opened.set(s.id, base = v && Date.now() - Date.parse(v) > 6e4 ? v : null); if (v && v !== base && el.isConnected) { opened.set(s.id, v); return ok(); } } catch (e) { return; } setTimeout(f, 3000); })();
+  }
+  K.custQR = s => {
+    if (!qrOK(s)) return toast(invLink(s) ? 'انتظر اعتماد الهيئة للفاتورة أول' : 'الباركود يطلع مع الفواتير الحقيقية', true); if ($('.cqf')) return;
+    const w = document.createElement('div'); w.className = 'cqf'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'باركود الفاتورة للزبون');
+    w.innerHTML = '<div class="cqd"><span class="wordmark" role="img" aria-label="كسوة قماش"></span><h2>فاتورتك على جوالك</h2><p>افتح الكاميرا ووجّهها على الباركود</p><p class="cqe" lang="en" dir="ltr" translate="no">Scan with your camera to get your invoice</p><div class="cqw"><div class="cqp"></div><div class="cqy">' + icon('check') + '<b>وصلت فاتورتك</b></div></div><div class="cqm"><span>الفاتورة <b class="num">' + esc(s.no) + '</b></span><span><b class="num">' + money(s.total) + '</b> ر.س</span></div></div><button type="button" class="cqx" aria-label="إغلاق">' + 'إغلاق</button>';
+    document.body.appendChild(w); K.makeQR(w.querySelector('.cqp'), invLink(s)); const was = document.activeElement, close = () => { w.classList.add('out'); document.removeEventListener('keydown', key, true); setTimeout(() => w.remove(), 220); if (was && was.isConnected) was.focus({ preventScroll: true }); }, key = e => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); close(); } };
+    document.addEventListener('keydown', key, true); const x = w.querySelector('.cqx'); x.onclick = close; w.onclick = e => { if (e.target === w) close(); }; x.focus({ preventScroll: true });
+    watch(s, w, () => { w.classList.add('ok'); if (K.beep) K.beep(true); setTimeout(() => { if (w.isConnected) close(); }, 2600); });
+  };
 
   // ---------- كرت الإهداء وفاتورة الهدية بدون أسعار ----------
   const WISH = ['تقبّل الله منا ومنكم', 'رمضان كريم، وكل عام وأنت بخير', 'عيدكم مبارك', 'هدية من القلب لأغلى الناس', 'جعلها الله في ميزان حسناتك'];
@@ -191,6 +209,7 @@
   K.saleExtras = (root, sale) => {
     if (!sale || sale.kind === 'credit_note' || root.querySelector('[data-x=lnk]')) return; const host = (root.querySelector('[data-a=a4]') || {}).parentElement; if (!host) return;
     const mk = (k, ic, t) => { const b = document.createElement('button'); b.className = 'btn'; b.dataset.x = k; b.innerHTML = icon(ic) + t; host.appendChild(b); return b; };
+    if (qrOK(sale) && !root.querySelector('[data-cqr]')) mk('cq', 'qr', 'باركود للزبون').onclick = () => K.custQR(sale);
     if (invLink(sale)) mk('lnk', 'invoices', 'رابط الفاتورة').onclick = () => K.waMsg('link', sale);
     mk('gift', 'gift', sale.gift ? 'كرت الإهداء' : 'فاتورة هدية').onclick = () => printGift(sale, !!sale.gift);
   };
