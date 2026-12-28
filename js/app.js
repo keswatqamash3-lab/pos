@@ -388,17 +388,20 @@ let g = null;
     shell(); go(); setTimeout(() => notices(true), 400);
   }
   // المزامنة: التغيير من أي جهاز يوصل خلال ثواني. لو المستخدم يكتب، ينتظر لين يخلص أو يضغط زر التحديث فوق
-  let fresh = false, spinning = false, newVer = null;
-  const syncBtn = () => API.live ? '<button class="syncb" id="syncB"></button>' : '';
+  let fresh = false, spinning = false, newVer = null, doneAt = 0, beatAt = 0;
+  // زر التحديث: حلقة تعبّي والأسهم تدور، وبعدها علامة صح. وإذا وصل بيع جديد تلف الحلقة لفة وحدة
+  const SYH = '<svg class="syr" viewBox="0 0 48 48" aria-hidden="true"><circle class="t" cx="24" cy="24" r="21"/><circle class="v" cx="24" cy="24" r="21" pathLength="100"/></svg><svg class="syi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 10.500a7.800 7.800 0 0 1 13.600-3.700L20 8.800"/><path d="M20 4.200v4.600h-4.600"/><path d="M19.500 13.500a7.800 7.800 0 0 1-13.600 3.700L4 15.200"/><path d="M4 19.800v-4.600h4.600"/></svg><svg class="syc" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="m6 12.500 4.200 4.200L18.500 8"/></svg><i class="syd" aria-hidden="true"></i>';
+  const syncBtn = () => API.live ? '<button type="button" class="sy" id="syncB"></button>' : '';
   function paintSync() {
-    const b = $('#syncB'); if (!b) return; const l = API.link ? API.link() : {}; const off = !navigator.onLine; const k = spinning ? 'spin' : newVer || fresh ? 'new' : off ? 'off' : l.live ? 'ok' : 'slow';
-    const t = { spin: 'جاري التحديث', new: newVer ? 'تحديث جديد، اضغط' : 'بيانات جديدة، اضغط', off: 'بدون إنترنت', ok: 'متزامن', slow: 'تحديث' }[k];
-    if (b.dataset.k !== k + t) { b.dataset.k = k + t; b.className = 'syncb ' + k; b.innerHTML = icon('sync') + '<span>' + t + '</span>'; b.title = 'تحديث البيانات والبرنامج الآن'; } b.onclick = syncNow;
+    const b = $('#syncB'); if (!b) return; const l = API.link ? API.link() : {}; const off = !navigator.onLine; const k = spinning ? 'spin' : Date.now() - doneAt < 1700 ? 'done' : newVer || fresh ? 'new' : off ? 'off' : l.live ? 'ok' : 'slow';
+    const t = { spin: 'جاري التحديث', done: 'تم التحديث', new: newVer ? 'تحديث جديد، اضغط' : 'بيانات جديدة، اضغط', off: 'بدون إنترنت', ok: 'متزامن', slow: 'تحديث' }[k];
+    if (b.dataset.k !== k + t) { b.dataset.k = k + t; if (!b.firstChild) b.innerHTML = SYH + '<span class="syl"></span>'; b.className = 'sy ' + k; $('.syl', b).textContent = t; b.title = t + '. اضغط لتحديث البيانات والبرنامج'; b.setAttribute('aria-label', b.title); }
+    if (Date.now() - beatAt < 1200 && k === 'ok' && !b.classList.contains('beat')) { b.classList.add('beat'); setTimeout(() => b.classList.remove('beat'), 1300); } b.onclick = syncNow;
   }
   async function syncNow() {
     if (spinning) return; if (newVer) return applyVersion(); spinning = true; paintSync(); let ok = true;
     try { await API.refresh(true); } catch (e) { ok = false; }
-    spinning = false; fresh = false; if (!await settled()) return; if (ok && App.view !== 'settings' && !dirtyForm()) { App.keepScroll = true; render(); } paintSync(); toast(ok ? 'كل شيء محدّث' : 'ما فيه اتصال، حاول مرة ثانية', !ok); newVersion();
+    spinning = false; fresh = false; if (ok) { doneAt = Date.now(); setTimeout(paintSync, 1750); } if (!await settled()) return; if (ok && App.view !== 'settings' && !dirtyForm()) { App.keepScroll = true; render(); } paintSync(); toast(ok ? 'كل شيء محدّث' : 'ما فيه اتصال، حاول مرة ثانية', !ok); newVersion();
   }
   // الموقوف يطلع مباشرة من كل الأجهزة
   async function settled() { if (me() && me().active) return true; if (!me()) return false; await API.signOut(); loginView(); toast('تم إيقاف حسابك، راجع المالك', true); return false; }
@@ -406,7 +409,7 @@ let g = null;
     if (!me() || !$('#main')) return; if (App.view === 'pos') { fresh = false; K.posSync(); } else if (!inUse()) { fresh = false; App.keepScroll = true; render(); } else fresh = true; paintSync();
   }
   async function autoRefresh(p) {
-    if (!API.live || !me() || !$('#main') || (document.hidden && !p)) return; let ch = false; try { ch = await (p || API.refresh()); } catch (e) { return paintSync(); } if (!await settled()) return; if (ch) show(); else paintSync();
+    if (!API.live || !me() || !$('#main') || (document.hidden && !p)) return; let ch = false; try { ch = await (p || API.refresh()); } catch (e) { return paintSync(); } if (!await settled()) return; if (ch) { beatAt = Date.now(); show(); } else paintSync();
   }
   setInterval(() => { if (fresh && me() && !inUse()) show(); }, 1500);
   // المستخدم يكتب أو فاتح نافذة أو عنده إدخال ما انحفظ
