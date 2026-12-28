@@ -390,18 +390,29 @@ let g = null;
   // المزامنة: التغيير من أي جهاز يوصل خلال ثواني. لو المستخدم يكتب، ينتظر لين يخلص أو يضغط زر التحديث فوق
   let fresh = false, spinning = false, newVer = null, doneAt = 0, beatAt = 0;
   // زر التحديث: حلقة تعبّي والأسهم تدور، وبعدها علامة صح. وإذا وصل بيع جديد تلف الحلقة لفة وحدة
-  const SYH = '<svg class="syr" viewBox="0 0 48 48" aria-hidden="true"><circle class="t" cx="24" cy="24" r="21"/><circle class="v" cx="24" cy="24" r="21" pathLength="100"/></svg><svg class="syi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 10.500a7.800 7.800 0 0 1 13.600-3.700L20 8.800"/><path d="M20 4.200v4.600h-4.600"/><path d="M19.500 13.500a7.800 7.800 0 0 1-13.600 3.700L4 15.200"/><path d="M4 19.800v-4.600h4.600"/></svg><svg class="syc" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="m6 12.500 4.200 4.200L18.500 8"/></svg><i class="syd" aria-hidden="true"></i>';
+  const SYH = '<i class="syb" aria-hidden="true"></i><i class="syo" aria-hidden="true"></i><svg class="syr" viewBox="0 0 48 48" aria-hidden="true"><circle class="t" cx="24" cy="24" r="21"/><circle class="v" cx="24" cy="24" r="21" pathLength="100"/></svg><svg class="syi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 10.500a7.800 7.800 0 0 1 13.600-3.700L20 8.800"/><path d="M20 4.200v4.600h-4.600"/><path d="M19.500 13.500a7.800 7.800 0 0 1-13.600 3.700L4 15.200"/><path d="M4 19.800v-4.600h4.600"/></svg><svg class="syc" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="m6 12.500 4.200 4.200L18.500 8"/></svg><i class="syd" aria-hidden="true"></i>';
   const syncBtn = () => API.live ? '<button type="button" class="sy" id="syncB"></button>' : '';
+  // ملمس الضغطة: ينغرز أول ما يلمسه الإصبع، ويرجع بنابض مع موجة واهتزاز خفيف
+  const still = () => window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let hap = null;
+  function buzz(p) {
+    try { if (navigator.vibrate) return navigator.vibrate(p); if (!/iPhone|iPad/.test(navigator.userAgent)) return;
+      if (!hap) { hap = document.createElement('label'); hap.setAttribute('aria-hidden', 'true'); hap.style.cssText = 'position:fixed;left:-99px;top:0;opacity:0;pointer-events:none'; hap.innerHTML = '<input type="checkbox" switch tabindex="-1">'; document.body.appendChild(hap); } hap.click(); } catch (e) { /* الجهاز ما يدعم الاهتزاز */ }
+  }
+  const wave = (b, c, n) => { if (still()) return; for (let i = 0; i < n; i++) { const w = document.createElement('i'); w.className = 'syw'; w.style.borderColor = c; b.appendChild(w); w.animate([{ transform: 'scale(.86)', opacity: .75 }, { transform: 'scale(1.75)', opacity: 0 }], { duration: 700, delay: i * 130, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' }).onfinish = () => w.remove(); } };
+  const burst = b => { if (still()) return; for (let i = 0; i < 10; i++) { const d = document.createElement('i'), a = i / 10 * Math.PI * 2 - 1.57, R = i % 2 ? 40 : 33; d.className = 'syp' + (i % 2 ? ' g' : ''); b.appendChild(d); d.animate([{ transform: 'translate(' + Math.cos(a) * 17 + 'px,' + Math.sin(a) * 17 + 'px) scale(1)', opacity: 1 }, { transform: 'translate(' + Math.cos(a) * R + 'px,' + Math.sin(a) * R + 'px) scale(.2)', opacity: 0 }], { duration: 720, delay: 160, easing: 'cubic-bezier(.15,.75,.3,1)', fill: 'both' }).onfinish = () => d.remove(); } };
+  document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('#syncB'); if (!b) return; b.classList.add('dn'); buzz(10); const at = Date.now(), up = () => { ['pointerup', 'pointercancel'].forEach(x => window.removeEventListener(x, up)); setTimeout(() => b.classList.remove('dn'), Math.max(0, 120 - (Date.now() - at))); }; ['pointerup', 'pointercancel'].forEach(x => window.addEventListener(x, up)); }, { passive: true });
+  let burstAt = 0;
   function paintSync() {
     const b = $('#syncB'); if (!b) return; const l = API.link ? API.link() : {}; const off = !navigator.onLine; const k = spinning ? 'spin' : Date.now() - doneAt < 1700 ? 'done' : newVer || fresh ? 'new' : off ? 'off' : l.live ? 'ok' : 'slow';
     const t = { spin: 'جاري التحديث', done: 'تم التحديث', new: newVer ? 'تحديث جديد، اضغط' : 'بيانات جديدة، اضغط', off: 'بدون إنترنت', ok: 'متزامن', slow: 'تحديث' }[k];
-    if (b.dataset.k !== k + t) { b.dataset.k = k + t; if (!b.firstChild) b.innerHTML = SYH + '<span class="syl"></span>'; b.className = 'sy ' + k; $('.syl', b).textContent = t; b.title = t + '. اضغط لتحديث البيانات والبرنامج'; b.setAttribute('aria-label', b.title); }
+    if (b.dataset.k !== k + t) { b.dataset.k = k + t; if (!b.firstChild) b.innerHTML = SYH + '<span class="syl"></span>'; b.className = 'sy ' + k + (b.classList.contains('dn') ? ' dn' : ''); if (k === 'done' && burstAt !== doneAt) { burstAt = doneAt; setTimeout(() => { const z = $('#syncB'); if (z) { wave(z, 'var(--ok)', 1); burst(z); buzz([12, 60, 18]); } }, 60); } $('.syl', b).textContent = t; b.title = t + '. اضغط لتحديث البيانات والبرنامج'; b.setAttribute('aria-label', b.title); }
     if (Date.now() - beatAt < 1200 && k === 'ok' && !b.classList.contains('beat')) { b.classList.add('beat'); setTimeout(() => b.classList.remove('beat'), 1300); } b.onclick = syncNow;
   }
   async function syncNow() {
-    if (spinning) return; if (newVer) return applyVersion(); spinning = true; paintSync(); let ok = true;
+    if (spinning) return; const sb = $('#syncB'); if (sb) wave(sb, '#d9b76c', 2); if (newVer) return applyVersion(); const t0 = Date.now(); spinning = true; paintSync(); let ok = true;
     try { await API.refresh(true); } catch (e) { ok = false; }
-    spinning = false; fresh = false; if (ok) { doneAt = Date.now(); setTimeout(paintSync, 1750); } if (!await settled()) return; if (ok && App.view !== 'settings' && !dirtyForm()) { App.keepScroll = true; render(); } paintSync(); toast(ok ? 'كل شيء محدّث' : 'ما فيه اتصال، حاول مرة ثانية', !ok); newVersion();
+    await new Promise(r => setTimeout(r, Math.max(0, 750 - (Date.now() - t0)))); spinning = false; fresh = false; if (ok) { doneAt = Date.now(); setTimeout(paintSync, 1750); } if (!await settled()) return; if (ok && App.view !== 'settings' && !dirtyForm()) { App.keepScroll = true; render(); } paintSync(); toast(ok ? 'كل شيء محدّث' : 'ما فيه اتصال، حاول مرة ثانية', !ok); newVersion();
   }
   // الموقوف يطلع مباشرة من كل الأجهزة
   async function settled() { if (me() && me().active) return true; if (!me()) return false; await API.signOut(); loginView(); toast('تم إيقاف حسابك، راجع المالك', true); return false; }
