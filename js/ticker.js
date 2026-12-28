@@ -101,6 +101,40 @@
   const STAR = '<svg class="mqstar" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5.5" width="13" height="13" rx="1"/><rect x="5.5" y="5.5" width="13" height="13" rx="1" transform="rotate(45 12 12)"/><circle cx="12" cy="12" r="2.2"/></svg>';
   // يختفي بهدوء
   function hide(el) { if (el.hidden) return; el.classList.remove('in'); el.classList.add('out'); setTimeout(() => { if (el.classList.contains('out')) { el.hidden = true; el.innerHTML = ''; el.classList.remove('out'); } }, 750); }
+
+  // ===== خلفية ساتان تتموّج ببطء (WebGL) بلون الثيم، ولو الجهاز ما يدعم تبقى خلفية CSS =====
+  const SFS = `precision mediump float;uniform vec2 R;uniform float T;uniform vec3 CD,CM,CH,CG;
+float h(vec2 p){float t=T*.16;
+ float w=p.x*.9+.55*sin(p.y*1.7+p.x*.35+t*.9)+.18*sin(p.x*2.3-t*.7);
+ float a=sin(w*2.2-t*1.1);float b=sin(w*4.6+p.y*.8+t*.6);float c=sin(p.x*7.5+p.y*2.+t*.4);
+ float s=.5+.5*a;s=s*s*(3.-2.*s);return s*.30+b*.06+c*.012;}
+void main(){vec2 p=gl_FragCoord.xy/R.y;float e=.01;float a=h(p),x=h(p+vec2(e,0.))-a,y=h(p+vec2(0.,e))-a;
+ vec3 n=normalize(vec3(-x/e*.55,-y/e*.55,1.));vec3 l=normalize(vec3(-.45,.6,.75));
+ float df=max(dot(n,l),0.);float sp=max(dot(n,normalize(l+vec3(0.,0.,1.))),0.);
+ vec3 col=mix(CD,CM,smoothstep(.15,1.,df));col=mix(col,CH,pow(sp,16.)*.40);col+=CG*pow(sp,70.)*.30;col*=.92;
+ float u=gl_FragCoord.x/R.x;col*=.78+.22*smoothstep(0.,.18,u)*smoothstep(1.,.82,u);
+ col*=1.+.018*sin(gl_FragCoord.x*1.7+gl_FragCoord.y*.8)*sin(gl_FragCoord.y*2.3);
+ gl_FragColor=vec4(col,1.);}`;
+  const rgb = v => { const m = String(v).trim().match(/^#?([0-9a-f]{6})$/i); if (m) { const n = parseInt(m[1], 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; } const r = String(v).match(/rgba?\(([^)]+)\)/); return r ? r[1].split(',').slice(0, 3).map(x => +x / 255) : [.27, .4, .5]; };
+  const mixc = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k);
+  function satin(el) {
+    const c = $('.mqbg', el); if (!c || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    const g = c.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' }); if (!g) return;
+    const sh = (t, src) => { const o = g.createShader(t); g.shaderSource(o, src); g.compileShader(o); return o; };
+    const P = g.createProgram(); g.attachShader(P, sh(g.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}')); g.attachShader(P, sh(g.FRAGMENT_SHADER, SFS)); g.linkProgram(P);
+    if (!g.getProgramParameter(P, g.LINK_STATUS)) return;
+    g.useProgram(P); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+    const loc = g.getAttribLocation(P, 'p'); g.enableVertexAttribArray(loc); g.vertexAttribPointer(loc, 2, g.FLOAT, false, 0, 0);
+    const br = rgb(getComputedStyle(document.documentElement).getPropertyValue('--brand') || '#456580'), gold = [.90, .80, .57];
+    const set = (n, v) => g.uniform3f(g.getUniformLocation(P, n), v[0], v[1], v[2]);
+    set('CD', mixc(br, [0, 0, 0], .55)); set('CM', mixc(br, [1, 1, 1], .06)); set('CH', mixc(mixc(br, gold, .5), [1, 1, 1], .08)); set('CG', gold);
+    const uR = g.getUniformLocation(P, 'R'), uT = g.getUniformLocation(P, 'T');
+    let W = 0, H = 0, t = Math.random() * 40, last = 0, raf = 0;
+    const size = () => { const d = Math.min(devicePixelRatio || 1, 1) * .8; W = Math.max(1, Math.round(c.clientWidth * d)); H = Math.max(1, Math.round(c.clientHeight * d)); c.width = W; c.height = H; g.viewport(0, 0, W, H); };
+    const loop = now => { raf = 0; if (!document.body.contains(c)) return; if (!el.hidden && !document.hidden) { const dt = now - last; if (dt >= 33) { last = now; t += Math.min(dt, 80) / 1000; if (c.clientWidth && Math.abs(c.clientWidth * .8 - W) > 2) size(); g.uniform2f(uR, W, H); g.uniform1f(uT, t); g.drawArrays(g.TRIANGLES, 0, 3); } } raf = requestAnimationFrame(loop); };
+    size(); el.classList.add('gl'); raf = requestAnimationFrame(loop);
+  }
+
   const nm = n => String(n || '').trim().split(/\s+/).slice(0, 3).join(' ');
   const shuffle = l => l.slice().sort(() => Math.random() - 0.5);
   // عبارة من الموقف ما انقالت قريب
@@ -148,7 +182,8 @@
     if (!C.q.length) { const p = pulse(C.bid); C.q = p ? topics(p) : []; if (!C.q.length) return; }
     const t = C.q.shift()();
     if (el.hidden || el.classList.contains('out')) { el.classList.remove('out'); el.hidden = false; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
-    el.innerHTML = '<span class="mql">' + STAR + '<span>رسالة اليوم</span></span><div class="mqv"><div class="mqt"><span class="mqi">' + t + '</span></div></div>';
+    if (!$('.mqv', el)) { el.innerHTML = '<canvas class="mqbg" aria-hidden="true"></canvas><span class="mql">' + STAR + '<span>رسالة اليوم</span></span><div class="mqv"></div>'; satin(el); }
+    $('.mqv', el).innerHTML = '<div class="mqt"><span class="mqi">' + t + '</span></div>';
     el.setAttribute('aria-label', t.replace(/<[^>]+>/g, ''));
     // تبدأ الجملة من أولها (اليمين) وتظهر بهدوء، ثم تنساب لليسار ببطء لين يبان آخرها، وتختفي
     const v = $('.mqv', el), x = $('.mqt', el), Wd = v.clientWidth, w = x.scrollWidth, x0 = Wd - w - 22, x1 = w > Wd - 44 ? 22 : x0 - 70;
