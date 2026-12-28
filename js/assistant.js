@@ -46,6 +46,31 @@
 
   const plain = t => String(t || '').replace(/```[\s\S]*?```/g, '').replace(/[*_#>`|]/g, '').replace(/\n{2,}/g, '. ').replace(/\s+/g, ' ').trim();
 
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null;
+  // المايك: يكتب كلامك في الخانة ويكمل يسمع حتى لو سكتت، وما يرسل شي.
+  // اضغط المايك مرة ثانية عشان يوقف، وبعدها راجع الكلام واضغط إرسال.
+  let want = false;
+  const PH = 'اكتب سؤالك… مثلاً: كم بعنا من السجاد هالأسبوع في كل فرع؟';
+  function listen() {
+    if (want || rec) { want = false; if (rec) rec.stop(); return; }
+    want = true; hear();
+  }
+  function hear() {
+    const b = $('#aiM'), q = $('#aiQ'); if (!b || !q || !want) { want = false; return; }
+    const r = new SR(); r.lang = 'ar-SA'; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
+    const base = q.value.trim(); let fin = '';
+    r.onstart = () => { rec = r; b.classList.add('on'); b.title = 'اضغط عشان توقف التسجيل'; q.placeholder = 'أسمعك… تكلم وأنا أكتب، واضغط المايك لما تخلص'; };
+    r.onresult = e => { let mid = ''; fin = ''; for (let k = 0; k < e.results.length; k++) { const t = e.results[k][0].transcript; if (e.results[k].isFinal) fin += t + ' '; else mid += t; } q.value = ((base ? base + ' ' : '') + fin + mid).replace(/\s+/g, ' ').trimStart(); ui.aiDraft = q.value; q.dispatchEvent(new Event('input')); };
+    r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { want = false; toast('اسمح للبرنامج يستخدم المايك من إعدادات المتصفح'); } else if (e.error === 'audio-capture') { want = false; toast('ما لقيت مايك في الجهاز'); } };
+    r.onend = () => {
+      rec = null; q.value = q.value.trim(); ui.aiDraft = q.value;
+      if (want && q.isConnected) { setTimeout(hear, 150); return; } // المتصفح وقف بعد سكوت طويل: نكمل نسمع
+      want = false; b.classList.remove('on'); b.title = 'اضغط وتكلم'; q.placeholder = PH; if (q.value) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+    };
+    try { r.start(); } catch (e) { rec = null; want = false; b.classList.remove('on'); toast('تعذر تشغيل المايك'); }
+  }
+
   const ACI = { closing: '🧾', invoice: '🧾', report: '📄' };
   const actsHtml = (m, i) => (m.actions || []).length ? '<div class="aiac">' + m.actions.map((a, j) => '<button class="btn ' + (a.kind === 'report' ? 'pri' : '') + '" data-ac="' + i + ':' + j + '">' + (ACI[a.kind] || '') + ' ' + esc(a.label || 'افتح') + '</button>').join('') + '</div>' : '';
   function inner(m, i) {
@@ -67,7 +92,7 @@
     if (off) return head + off;
     const empty = '<div class="aie"><span class="aiav big">' + icon('ai') + '</span><h2>هلا ' + esc(K.shortName((me() || {}).full_name || '')) + '، وش تبي تعرف؟</h2><p class="mute">أقرأ كل الفواتير والمخزون والمصروفات في الفروع، وأرد بالأرقام والرسوم. ما أعدّل أي شيء.</p><div class="aisg">' + SUG.map(([t, qs]) => '<div><h4>' + t + '</h4>' + qs.map(q => '<button class="aisq" data-q="' + esc(q) + '">' + esc(q) + '</button>').join('') + '</div>').join('') + '</div></div>';
     return head + '<div class="aiw"><div class="ail2" id="aiLog">' + (L.length ? L.map(msgHtml).join('') : empty) + '' + '</div>' +
-      '<form class="aiin" id="aiF"><textarea id="aiQ" rows="1" placeholder="اكتب سؤالك… مثلاً: كم بعنا من السجاد هالأسبوع في كل فرع؟" maxlength="1500"' + (busy ? ' disabled' : '') + '>' + esc(ui.aiDraft || '') + '</textarea>' + '' + '<button class="btn pri" id="aiS"' + (busy ? ' disabled' : '') + ' aria-label="إرسال"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></form></div>';
+      '<form class="aiin" id="aiF"><textarea id="aiQ" rows="1" placeholder="اكتب سؤالك… مثلاً: كم بعنا من السجاد هالأسبوع في كل فرع؟" maxlength="1500"' + (busy ? ' disabled' : '') + '>' + esc(ui.aiDraft || '') + '</textarea>' + (SR ? '<button type="button" class="btn aimic' + (want ? ' on' : '') + '" id="aiM"' + (busy ? ' disabled' : '') + ' aria-label="تكلم بدل الكتابة" title="اضغط وتكلم"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>' : '') + '<button class="btn pri" id="aiS"' + (busy ? ' disabled' : '') + ' aria-label="إرسال"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></form></div>';
   };
   Views.ai_bind = m => {
     if (API.aiWarm && Date.now() - warmT > 180000) { warmT = Date.now(); API.aiWarm(); }
@@ -76,13 +101,14 @@
     const n = $('#aiN', m); if (n) n.onclick = () => { ui.aiL = []; save([]); K.render(); };
     $$('[data-q]', m).forEach(b => b.onclick = () => ask(b.dataset.q));
     bindActs(m);
+    const mic = $('#aiM', m); if (mic) mic.onclick = () => listen();
     $$('[data-rp]', m).forEach(b => b.onclick = () => report(+b.dataset.rp));
     const f = $('#aiF', m), q = $('#aiQ', m); if (!f) return;
     const fit = () => { q.style.height = 'auto'; q.style.height = Math.min(160, q.scrollHeight) + 'px'; }; fit();
     q.oninput = () => { ui.aiDraft = q.value; fit(); };
     q.onfocus = () => { if (API.aiWarm && Date.now() - warmT > 180000) { warmT = Date.now(); API.aiWarm(); } };
     q.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } };
-    f.onsubmit = e => { e.preventDefault(); const v = q.value.trim(); if (v) ask(v); };
+    f.onsubmit = e => { e.preventDefault(); want = false; if (rec) rec.abort(); const v = q.value.trim(); if (v) ask(v); };
     if (!busy && window.matchMedia('(pointer:fine)').matches) q.focus();
   };
   // يحدّث رسالة الجواب الحية فقط بدون إعادة رسم الصفحة
