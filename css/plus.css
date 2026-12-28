@@ -58,3 +58,12 @@
 .sgs{display:flex;gap:18px;margin-top:34px;width:100%}.sgs>div{flex:1;background:#4d6e88;border-radius:26px;padding:20px 12px;display:flex;flex-direction:column;align-items:center;gap:11px}.sgs i{font-style:normal;width:46px;height:46px;border-radius:23px;background:#ecdcb6;color:#33270f;font-size:24px;font-weight:700;line-height:46px;text-align:center}.sgs b{font-size:21px;font-weight:600;line-height:1.5;color:#fff}
 .sge{margin-top:24px;font-size:20px;color:#d7e2ec}.sgf{margin-top:12px;font-size:19px;color:#ecdcb6;font-weight:500}
 .sgv{height:420px;display:flex;justify-content:center;background:var(--sand,#eef2f5);border-radius:18px;padding:14px;overflow:hidden}.sgv>div{width:277px;height:392px;border-radius:10px;overflow:hidden;box-shadow:0 14px 30px -14px #0007}.sgv .sgn{zoom:.349}
+/* ورقة ولا على جواله؟ */
+.dask{display:flex;flex-direction:column;gap:9px;margin-top:4px}.dask h3{margin:0;font-size:17px;font-weight:600}.dtwo{display:grid;grid-template-columns:1fr 1fr;gap:11px}.dtwo>:only-child{grid-column:1/-1}
+.dtwo>button{min-height:92px;border-radius:22px;width:100%}.dtwo .dprint .sgx b{font-size:18px;color:inherit}
+.sgb{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:12px;font:inherit;border:0;cursor:pointer;background:linear-gradient(160deg,#f3e4be,#e3c98f);color:#33270f;box-shadow:inset 0 1px 0 #fff9,0 14px 26px -16px #7a5a1b;padding:10px 12px;transition:transform .32s cubic-bezier(.22,1.6,.36,1),background .3s}.sgb:active{transform:scale(.96)}
+.sgi{position:relative;display:grid;place-items:center}.sgi svg{width:31px;height:31px}.sgx{position:relative;display:flex;flex-direction:column;text-align:start;line-height:1.5;min-width:0}.sgx b{font-size:18px;font-weight:600}.sgx small{font-size:13px;opacity:.82}
+.sgw{display:none}.sgb.go .sgw{display:block;position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff8c 50%,transparent 70%);animation:sgw 1.9s linear infinite}@keyframes sgw{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
+.sgb.ok{background:linear-gradient(160deg,#3b9c76,#226b50);color:#fff}
+@media (max-width:420px){.sgx b,.dtwo .dprint .sgx b{font-size:16px}.dtwo>button{padding-inline:8px;gap:8px}}
+@media (prefers-reduced-motion:reduce){.sgb.go .sgw{animation:none;display:none}}

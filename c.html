@@ -20,8 +20,6 @@ body{font:400 16px/1.7 Readex,system-ui,sans-serif;color:#fff;background:#2f4a60
 main{width:100%;max-width:460px;margin:auto;padding:28px 20px 34px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
 .logo{width:172px;height:46px;background:#fff;-webkit-mask:url(img/logo.png) center/contain no-repeat;mask:url(img/logo.png) center/contain no-repeat}
 .br{font-size:14px;color:#c9d8e4}h1{font-size:27px;font-weight:600;margin:14px 0 0;line-height:1.4}p{margin:0;color:#dfe9f1}.en{font-size:13.5px;color:#b9cbd9;direction:ltr}
-.opts{display:grid;gap:12px;width:100%;margin:20px 0 6px}
-.opts button{font:inherit;font-size:29px;font-weight:600;color:#26303a;background:#fff;border:0;border-radius:24px;min-height:82px;cursor:pointer;box-shadow:0 16px 34px -18px #0009;transition:transform .32s cubic-bezier(.22,1.6,.36,1),opacity .2s;font-variant-numeric:tabular-nums;animation:up .5s cubic-bezier(.2,1.25,.36,1) both;animation-delay:calc(var(--n)*70ms)}.opts button small{font-size:15px;font-weight:500;color:#5c6a76;margin-inline-start:7px}.opts button:active{transform:scale(.95)}.opts.b button{opacity:.55;pointer-events:none}.opts.b button.on{opacity:1;background:#ecdcb6}
 .lk{font:inherit;font-size:15px;background:#ffffff1c;border:1px solid #ffffff42;color:#fff;border-radius:16px;min-height:50px;padding:0 24px;cursor:pointer;margin-top:6px;text-decoration:none;display:inline-flex;align-items:center}
 .wt{width:132px;height:132px;margin:26px 0 12px;position:relative;display:grid;place-items:center}.wt i{position:absolute;inset:0;border-radius:50%;border:2px solid #ecdcb6;opacity:0;animation:rp 2.4s ease-out infinite}.wt i+i{animation-delay:1.2s}.wt svg{width:62px;height:62px;fill:none;stroke:#ecdcb6;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .er{background:#8c322c;border-radius:14px;padding:9px 16px;font-size:14.5px;margin-top:10px}.er:empty{display:none}
@@ -34,36 +32,23 @@ main{width:100%;max-width:460px;margin:auto;padding:28px 20px 34px;text-align:ce
 <script src="js/config.js"></script>
 <script>
 (function () {
-  var C = window.KISWA_CONFIG, el = document.getElementById('app'), P = new URLSearchParams(location.search), code = P.get('r') || '', skip = [], view = '', timer = null, t0 = Date.now(), busy = false, branch = '';
+  var C = window.KISWA_CONFIG, el = document.getElementById('app'), P = new URLSearchParams(location.search), code = P.get('r') || '', view = '', timer = null, t0 = Date.now(), busy = false, branch = '';
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var m = function (n) { return (+n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\.00$/, ''); };
   var rpc = function (f, b) { return fetch(C.supabaseUrl + '/rest/v1/rpc/' + f, { method: 'POST', headers: { apikey: C.supabaseKey, 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); };
   var top = function () { return '<div class="logo" role="img" aria-label="كسوة قماش"></div>' + (branch ? '<div class="br">' + esc(branch) + '</div>' : ''); };
   // آخر فاتورة فتحها هذا الجوال، لو رجع يمسح الورقة وهو طالع
   var KEY = 'kiswa-last-inv', last = null; try { last = JSON.parse(localStorage.getItem(KEY) || 'null'); if (last && Date.now() - last.at > 30 * 864e5) last = null; } catch (e) { }
   var prev = function () { return last ? '<a class="lk" href="i.html?t=' + esc(last.t) + '">آخر فاتورة فتحتها</a>' : ''; };
   var show = function (k, h) { if (view === k) return; view = k; el.innerHTML = top() + h; };
-  function waiting() { show('wait', '<div class="wt"><i></i><i></i><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-2.500-1.600L13 21l-2-1.600L8.500 21 6 19.400z"/><path d="M9.500 8h5M9.500 12h5"/></svg></div><h1>ننتظر فاتورتك</h1><p>أول ما يصدرها البائع تطلع لك هنا لحالها، خلّ الصفحة مفتوحة</p><p class="en" lang="en">Your invoice will appear here as soon as it is issued</p>' + prev()); }
-  function pick(v) {
-    if (view === v.h) return; view = v.h;
-    el.innerHTML = top() + '<h1>كم مبلغ فاتورتك؟</h1><p>اضغط على المبلغ وتنفتح لك الفاتورة</p><p class="en" lang="en">Tap your invoice total to open it</p><div class="opts">' + v.opts.map(function (o, n) { return '<button style="--n:' + n + '" data-o="' + o + '">' + m(o) + '<small>ر.س</small></button>'; }).join('') + '</div><button class="lk" id="no">ولا واحد منها</button><div class="er" role="alert"></div>';
-    Array.prototype.forEach.call(el.querySelectorAll('[data-o]'), function (b) { b.onclick = function () { open(v.h, +b.dataset.o, b); }; });
-    document.getElementById('no').onclick = function () { skip.push(v.h); view = ''; tick(); };
-  }
-  function open(h, total, b) {
-    if (busy) return; busy = true; var box = el.querySelector('.opts'), er = el.querySelector('.er'); er.textContent = ''; box.classList.add('b'); b.classList.add('on');
-    rpc('sign_open', { p_code: code, p_h: h, p_total: total }).then(function (r) {
-      if (r && r.t) { try { localStorage.setItem(KEY, JSON.stringify({ t: r.t, at: Date.now() })); } catch (e) { } location.href = 'i.html?t=' + r.t; return; }
-      busy = false; if (r && r.gone) { skip.push(h); view = ''; return tick(); } box.classList.remove('b'); b.classList.remove('on'); er.textContent = 'المبلغ ما يطابق الفاتورة. شوف المبلغ عند البائع وجرّب مرة ثانية';
-    }).catch(function () { busy = false; box.classList.remove('b'); b.classList.remove('on'); er.textContent = 'ما فيه اتصال، جرّب مرة ثانية'; });
-  }
+  function waiting() { show('wait', '<div class="wt"><i></i><i></i><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-2.500-1.600L13 21l-2-1.600L8.500 21 6 19.400z"/><path d="M9.500 8h5M9.500 12h5"/></svg></div><h1>قل للكاشير: أبيها على جوالي</h1><p>أول ما يرسلها تطلع لك هنا لحالها، خلّ الصفحة مفتوحة</p><p class="en" lang="en">Ask the cashier to send it to your phone. It will open here.</p>' + prev()); }
   function tick() {
     clearTimeout(timer); if (busy || document.hidden) return void (timer = setTimeout(tick, 1500));
-    if (Date.now() - t0 > 15 * 60e3) { show('end', '<h1>انتهى وقت الانتظار</h1><p>امسح الورقة مرة ثانية إذا صدرت فاتورتك</p><button class="lk" onclick="location.reload()">تحديث</button>' + prev()); return; }
-    rpc('sign_peek', { p_code: code, p_skip: skip.slice(-20) }).then(function (r) {
-      if (!r) { show('bad', '<h1>هذا الباركود قديم</h1><p>اطلب فاتورتك من البائع</p>'); return; }
-      branch = String(r.branch || '').replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim(); if (busy) return; if (r.inv) { if (!/^[0-9a-f]{14}$/.test(view)) pick(r.inv); } else if (!/^[0-9a-f]{14}$/.test(view)) waiting(); timer = setTimeout(tick, 3000);
-    }).catch(function () { if (!view) show('off', '<h1>ما فيه اتصال</h1><p>تأكد من النت في جوالك، ونحاول لحالنا</p>'); if (view === 'off') view = ''; timer = setTimeout(tick, 4000); });
+    if (Date.now() - t0 > 15 * 60e3) { show('end', '<h1>انتهى وقت الانتظار</h1><p>امسح الورقة مرة ثانية</p><button class="lk" onclick="location.reload()">تحديث</button>' + prev()); return; }
+    busy = true; rpc('sign_take', { p_code: code }).then(function (r) {
+      if (r && r.t) { try { localStorage.setItem(KEY, JSON.stringify({ t: r.t, at: Date.now() })); } catch (e) { } location.replace('i.html?t=' + r.t); return; }
+      busy = false; if (!r) { show('bad', '<h1>هذا الباركود قديم</h1><p>اطلب فاتورتك من الكاشير</p>'); return; }
+      if (!branch) { branch = String(r.branch || '').replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim(); view = ''; } waiting(); timer = setTimeout(tick, 2000);
+    }).catch(function () { busy = false; if (!view) show('off', '<h1>ما فيه اتصال</h1><p>تأكد من النت في جوالك، ونحاول لحالنا</p>'); if (view === 'off') view = ''; timer = setTimeout(tick, 4000); });
   }
   if (!/^[0-9a-f]{16}$/.test(code)) return show('bad', '<h1>الباركود غير صحيح</h1><p>اطلب فاتورتك من البائع</p>');
   document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) { busy = false; view = ''; last = null; try { last = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (x) { } tick(); } }); tick();

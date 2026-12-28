@@ -176,6 +176,11 @@
     if (!API.live || !s.id) return; const t0 = Date.now(); let base = opened.get(s.id);
     (async function f() { if (!el.isConnected || Date.now() - t0 > 180e3) return; if (!document.hidden) try { const v = await API.ask('invoice_opened', s.id); if (base === undefined) opened.set(s.id, base = v && Date.now() - Date.parse(v) > 6e4 ? v : null); if (v && v !== base && el.isConnected) { opened.set(s.id, v); return ok(); } } catch (e) { return; } setTimeout(f, 3000); })();
   }
+  // «على جواله»: ترتبط الفاتورة بورقة الكاشير، والزبون يمسحها وتنفتح
+  K.signBtn = s => qrOK(s) ? '<button type="button" class="sgb" data-sgb><i class="sgw" aria-hidden="true"></i>' + '<span class="sgi">' + icon('qr') + '</span><span class="sgx"><b>على جواله</b><small>يمسح ورقة الباركود</small></span></button>' : '';
+  K.bindSign = (root, s) => { const b = root.querySelector('[data-sgb]'); if (!b) return; const say = (c, t, x, ic) => { b.className = 'sgb ' + c; b.querySelector('b').textContent = t; b.querySelector('small').textContent = x; b.querySelector('.sgi').innerHTML = icon(ic); };
+    b.onclick = async () => { if (b.classList.contains('go')) return; b.disabled = true; try { await K.signSend(s, b, () => say('ok', 'وصلت للزبون', 'اضغط لو يبيها مرة ثانية', 'check'), () => say('', 'على جواله', 'انتهى الوقت، اضغط مرة ثانية', 'qr')); say('go', 'خلّه يمسح الورقة', 'الفاتورة تنتظره، 5 دقايق', 'qr'); } catch (e) { /* الرسالة طلعت */ } b.disabled = false; }; };
+  K.signSend = async (s, el, ok, end) => { const r = K.regOf(s.branch_id), base = await K.run('sign_send', s.id, r && r.id); opened.set(s.id, base || null); const t0 = Date.now(), my = el._sg = {}; (async function f() { if (!el.isConnected || el._sg !== my) return; if (Date.now() - t0 > 300e3) return end && end(); try { const v = await API.ask('invoice_opened', s.id); if (v && v !== base) { opened.set(s.id, v); if (K.beep) K.beep(true); return ok && ok(); } } catch (e) { /* نحاول بعد شوي */ } setTimeout(f, 2000); })(); };
   K.custQR = s => {
     if (!qrOK(s)) return toast(invLink(s) ? 'انتظر اعتماد الهيئة للفاتورة أول' : 'الباركود يطلع مع الفواتير الحقيقية', true); if ($('.cqf')) return;
     const w = document.createElement('div'); w.className = 'cqf'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'باركود الفاتورة للزبون');
@@ -209,7 +214,7 @@
   K.saleExtras = (root, sale) => {
     if (!sale || sale.kind === 'credit_note' || root.querySelector('[data-x=lnk]')) return; const host = (root.querySelector('[data-a=a4]') || {}).parentElement; if (!host) return;
     const mk = (k, ic, t) => { const b = document.createElement('button'); b.className = 'btn'; b.dataset.x = k; b.innerHTML = icon(ic) + t; host.appendChild(b); return b; };
-    if (qrOK(sale) && !root.querySelector('[data-cqr]')) mk('cq', 'qr', 'باركود للزبون').onclick = () => K.custQR(sale);
+    if (qrOK(sale) && !root.querySelector('[data-cqr]')) { if (!root.querySelector('[data-sgb]')) { const b = mk('sg', 'qr', 'على جواله'); b.onclick = async () => { b.disabled = true; try { await K.signSend(sale, b, () => { b.innerHTML = icon('check') + 'وصلت للزبون'; }); b.innerHTML = icon('qr') + 'خلّه يمسح الورقة'; } catch (e) { /* */ } b.disabled = false; }; } mk('cq', 'eye', 'باركود على الشاشة').onclick = () => K.custQR(sale); }
     if (invLink(sale)) mk('lnk', 'invoices', 'رابط الفاتورة').onclick = () => K.waMsg('link', sale);
     mk('gift', 'gift', sale.gift ? 'كرت الإهداء' : 'فاتورة هدية').onclick = () => printGift(sale, !!sale.gift);
   };
