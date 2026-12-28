@@ -322,7 +322,7 @@ html[data-theme=night] .tray .key.gold svg{color:#16191d}
 .dctip::after{content:"";position:absolute;top:100%;inset-inline-start:16px;border:6px solid transparent;border-top-color:var(--brand)}
 .sx{flex-wrap:wrap}.cart .sum .tot{min-width:120px}
 /* شريط التحفيز تحت الأصناف */
-.mqr{flex:none;display:flex;align-items:stretch;gap:0;margin:10px 0 12px;min-height:44px;border-radius:14px;overflow:hidden;background:color-mix(in srgb,var(--brand) 7%,var(--card));box-shadow:0 0 0 1px color-mix(in srgb,var(--brand) 16%,transparent)}
+.mqr{flex:none;display:flex;align-items:stretch;gap:0;margin:10px 16px 8px;min-height:42px;border-radius:13px;overflow:hidden;background:color-mix(in srgb,var(--brand) 7%,var(--card));box-shadow:0 0 0 1px color-mix(in srgb,var(--brand) 16%,transparent)}
 .mqr[hidden]{display:none}
 .mql{flex:none;display:flex;flex-direction:row;white-space:nowrap;align-items:center;gap:6px;padding-inline:14px 12px;background:var(--brand);color:#fff;font-size:13px;font-weight:600}
 .mql svg{display:inline-block;flex:none;width:16px;height:16px;color:#ecdcb6}
@@ -335,4 +335,5 @@ html[data-theme=night] .tray .key.gold svg{color:#16191d}
 .mqs{font-style:normal;color:#c9a95c;font-size:12px;padding-inline:18px}
 @keyframes mqm{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){.mqt{animation-duration:calc(var(--mqd,40s) * 3)}}
-@media (max-width:820px){.mqr{margin-bottom:84px}}
+.posx:has(>.mqr:not([hidden])){grid-template-rows:auto auto minmax(0,1fr)}
+@media (max-width:820px){.mqr{margin:8px 10px 0}}

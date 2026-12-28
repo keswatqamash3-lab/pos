@@ -74,7 +74,7 @@
     el.hidden = false;
     el.innerHTML = '<span class="mql">' + icon('spark') + 'اليوم</span><div class="mqv"><div class="mqt">' + one + '<span aria-hidden="true" style="display:contents">' + one + '</span></div></div>';
     el.setAttribute('aria-label', ms.map(m => m.t.replace(/<[^>]+>/g, '')).join('. '));
-    requestAnimationFrame(() => { const t = $('.mqt', el); if (t) t.style.setProperty('--mqd', Math.max(25, Math.round(t.scrollWidth / 2 / 55)) + 's'); });
+    requestAnimationFrame(() => { const t = $('.mqt', el); if (t) t.style.setProperty('--mqd', Math.max(25, Math.round(t.scrollWidth / 2 / 32)) + 's'); });
   }
   K.ticker = () => { sig = ''; paint(); };
   setInterval(() => { try { if (me() && App.view === 'pos' && !document.hidden) paint(); } catch (e) { /* قبل الدخول */ } }, 60e3);
