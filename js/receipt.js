@@ -105,7 +105,11 @@
   function paint(root, sale) { makeQR(root.querySelector('[data-qr]'), sale.qr); }
 
   // الطباعة في إطار مستقل: ورقة بطول الفاتورة بالضبط، وما تنطبع أي قطعة من الشاشة
+  // الطباعة المباشرة: البرنامج مفتوح من اختصار Kiswa Cashier، والمتصفح يطبع على الطابعة الافتراضية بدون نافذة
+  let KP = false; try { if (new URLSearchParams(location.search).has('kp')) localStorage.setItem('kiswa-kp', '1'); KP = localStorage.getItem('kiswa-kp') === '1'; } catch (e) { /* */ }
+  const canKP = () => !KP && API.live && /Windows/.test(navigator.userAgent);
   async function printHTML(html, size, prep) {
+    if (KP && (size === 'a4' || Array.isArray(size))) return toast('هذا الجهاز يطبع على طابعة الفواتير بس. نزّله PDF واطبعه من هناك', true);
     const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;inset-inline-start:-9999px;top:0;width:820px;height:1200px;border:0'; f.setAttribute('aria-hidden', 'true'); f.id = 'printFrame';
     document.querySelectorAll('#printFrame').forEach(x => x.remove()); document.body.appendChild(f);
     const d = f.contentDocument; const base = document.baseURI.split(/[?#]/)[0];
@@ -116,7 +120,7 @@
     const el = d.querySelector('.rcp'); const st_ = d.createElement('style');
     st_.textContent = Array.isArray(size) ? '@page{size:' + size[0] + 'mm ' + size[1] + 'mm;margin:0}' : size === 'a4' ? '@page{size:A4;margin:0}' : '@page{size:' + size + 'mm ' + Math.ceil(el.getBoundingClientRect().height / 96 * 25.4 + 2) + 'mm;margin:0}'; d.head.appendChild(st_);
     await new Promise(r => setTimeout(r, 60));
-    const was = document.activeElement; try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast('تعذرت الطباعة من هذا المتصفح', true); }
+    const was = document.activeElement; try { f.contentWindow.focus(); f.contentWindow.print(); if (KP) toast('انرسلت للطابعة'); } catch (e) { toast('تعذرت الطباعة من هذا المتصفح', true); }
     f.blur(); window.focus(); if (was && was !== f && was.isConnected && was.focus) was.focus(); // حتى يصل المسح التالي للصفحة لا لإطار الطباعة
   }
   const printReceipt = (sale, size) => { if (held(sale)) return; size = size || opt().paper; return printHTML(receiptHTML(sale, size), size, b => paint(b, sale)); };
@@ -206,7 +210,7 @@
     draw(); $('#wp', d.el).oninput = () => { if (o.pdfOnly && file) draw(); }; o.make().then(f => { file = f; if (!d.el.isConnected) return; $('#wst', d.el).textContent = 'جاهز، ' + Math.max(1, Math.round(f.size / 1024)) + ' كيلوبايت'; draw(); }).catch(() => { if (d.el.isConnected) $('#wst', d.el).textContent = 'تعذر تجهيز الملف. أغلق النافذة وجرّب مرة ثانية'; });
   }
   const actions = () => '<button class="btn pri" data-a="print">' + K.icon('print') + 'طباعة</button><button class="btn" data-a="wa">' + K.icon('wa') + 'واتساب</button><button class="btn" data-a="pdf">' + K.icon('down') + 'PDF</button><button class="btn" data-a="a4">طباعة A4</button>';
-  function bindActions(root, sale) { root.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => { const a = b.dataset.a; if (a === 'wa') shareWhatsApp(sale); else if (a === 'pdf') { b.disabled = true; await downloadPDF(sale); b.disabled = false; } else printReceipt(sale, a === 'a4' ? 'a4' : null); }); if (K.saleExtras) K.saleExtras(root, sale); }
+  function bindActions(root, sale) { root.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => { const a = b.dataset.a; if (a === 'wa') shareWhatsApp(sale); else if (a === 'pdf') { b.disabled = true; await downloadPDF(sale); b.disabled = false; } else if (a === 'a4' && KP) { b.disabled = true; await downloadPDF(sale); b.disabled = false; } else printReceipt(sale, a === 'a4' ? 'a4' : null); }); if (K.saleExtras) K.saleExtras(root, sale); }
 
   function showReceipt(sale, extra) {
     const z = zatcaState(sale); const size = opt().paper === 'a4' ? '80' : opt().paper;
@@ -218,5 +222,5 @@
     if (z && z.rejected && sale.buyer && !sale.zatca_error) run('zatca_sign', sale.id).then(() => { Object.assign(sale, st().sales.find(x => x.id === sale.id)); const b = $('.zkbar', m.el); if (b && sale.zatca_error) b.firstChild.insertAdjacentHTML('afterend', '<span class="small" dir="auto">' + esc(sale.zatca_error) + '</span>'); }).catch(() => { }); // سبب الرفض من الخادم
     return m;
   }
-  Object.assign(K, { quoteHTML, printQuote, downloadQuote, shareQuote, makeQuotePDF, zatcaState, zatcaBar, bindZatca, receiptHTML, paint, makeQR, barcode, printHTML, printReceipt, showReceipt, shareWhatsApp, shareDoc, saveFile, snap, buildPDF, makePDF, receiptActions: actions, bindActions });
+  Object.assign(K, { canKP, quoteHTML, printQuote, downloadQuote, shareQuote, makeQuotePDF, zatcaState, zatcaBar, bindZatca, receiptHTML, paint, makeQR, barcode, printHTML, printReceipt, showReceipt, shareWhatsApp, shareDoc, saveFile, snap, buildPDF, makePDF, receiptActions: actions, bindActions });
 })();
