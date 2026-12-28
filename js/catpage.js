@@ -24,25 +24,47 @@
     return [...m.values()].sort((a, b) => so(a) - so(b) || title(a[0]).localeCompare(title(b[0]), 'ar'));
   }
 
+  // لون ثابت لكل فئة: حسب نوعها (قماش، أطقم، سجاد، هدايا، إكسسوار) وإذا تكرر النوع ناخذ لون ثاني
+  const KIND = { fabric: '#3f6f94', set: '#2e7d62', rug: '#a0522d', gift: '#b8862b', acc: '#7b55a8' }, MORE = ['#b0476b', '#2f7f8f', '#6b6f2a', '#8a5a3c', '#4c5fa8'];
+  function tones(L) { const used = new Set(), t = new Map(); L.forEach(x => { let c = KIND[K.catIcon(x.c)]; if (!c || used.has(c)) c = MORE.find(m => !used.has(m)) || '#5b6b78'; used.add(c); t.set(x.c, c); }); return t; }
+
   Views.cats = () => {
     if (!can('admin')) return K.head('إدارة الفئات', '') + '<div class="card"><p class="mute">هذي الصفحة للمالك.</p></div>';
     const L = catList(); if (!ui.cpC || !L.some(x => x.c === ui.cpC)) ui.cpC = (L[0] || {}).c;
+    const T = tones(L), tot = L.reduce((a, x) => a + x.n, 0) || 1, mx = Math.max(1, ...L.map(x => x.n));
     const q = (ui.cpQ || '').trim(), list = q ? L.filter(x => x.c.includes(q)) : L;
-    const cat = ui.cpC, G = cat ? groupsOf(cat) : [], s = (ui.cpS || '').trim().toLowerCase();
+    const cat = ui.cpC, G = cat ? groupsOf(cat) : [], s = (ui.cpS || '').trim().toLowerCase(), grid = ui.cpV !== 'l';
     const F = s ? G.filter(v => v.some(p => (p.name || '').toLowerCase().includes(s) || (p.sku || '').toLowerCase().includes(s) || (p.barcode || '').includes(s))) : G;
-    const pages = Math.max(1, Math.ceil(F.length / PER)), pg = Math.min(ui.cpN || 0, pages - 1), rows = F.slice(pg * PER, pg * PER + PER), sel = ui.cpSel || (ui.cpSel = new Set());
-    const left = '<aside class="card cpl"><label class="cpq">' + icon('search') + '<input id="cpQ" placeholder="ابحث عن الفئات" value="' + esc(ui.cpQ || '') + '" autocomplete="off"></label>' +
-      '<div class="cph"><h2>الفئات</h2><button class="lnk" id="cpAdd">' + icon('plus') + 'إضافة</button></div>' +
-      '<ol class="cpls" id="cpls">' + list.map((x, i) => '<li class="cpi' + (x.c === cat ? ' on' : '') + '" data-c="' + esc(x.c) + '" data-i="' + i + '">' + (q ? '' : '<span class="cfh" title="اسحب للترتيب" aria-hidden="true"><i></i><i></i><i></i></span>') + '<button class="cpn" data-pick="' + esc(x.c) + '">' + icon('folder') + '<span>' + esc(x.c) + '</span></button><span class="cpc num">' + x.n + '</span></li>').join('') + '</ol>' +
-      (list.length ? '' : '<p class="mute small">ما فيه فئة بهالاسم</p>') + '</aside>';
-    const tb = '<div class="cpt" role="table"><div class="cpr cphd" role="row"><span><input type="checkbox" id="cpAll" aria-label="تحديد الكل"' + (rows.length && rows.every(v => sel.has(gid(v[0]))) ? ' checked' : '') + '></span><span>المنتج</span><span>الرمز</span><span>السعر</span><span>الإجراء</span></div>' +
-      rows.map(v => { const p = v[0], img = v.find(x => x.image_url); return '<div class="cpr" role="row"><span><input type="checkbox" data-sel="' + esc(gid(p)) + '"' + (sel.has(gid(p)) ? ' checked' : '') + ' aria-label="تحديد"></span><span class="cpp">' + (img ? swatch(img, '', 'width:38px;height:38px;border-radius:9px;flex:none') : '<i class="cdot big' + (p.color_hex ? '' : ' none') + '"' + (p.color_hex ? ' style="background:' + esc(p.color_hex) + '"' : '') + '></i>') + '<b>' + esc(title(p)) + '</b>' + (v.length > 1 ? '<em class="cpv">' + v.length + ' ألوان</em>' : '') + (p.active === false ? '<em class="cpv off">مخفي</em>' : '') + '</span><span class="num mute">' + esc(p.barcode || p.sku || '—') + '</span><span class="num">' + money(p.price) + '</span><span><button class="lnk" data-mv="' + esc(gid(p)) + '">نقل</button></span></div>'; }).join('') +
-      (rows.length ? '' : '<p class="mute" style="padding:18px">' + (s ? 'ما فيه صنف بهالبحث' : 'الفئة فاضية. انقل لها أصناف من فئة ثانية.') + '</p>') + '</div>';
-    const pager = pages > 1 ? '<div class="cppg"><span class="mute small">عرض ' + (pg * PER + 1) + ' إلى ' + Math.min(F.length, pg * PER + PER) + ' من ' + F.length + '</span><span class="sp"></span><button class="btn sm" data-pg="' + (pg - 1) + '"' + (pg ? '' : ' disabled') + '>السابق</button><span class="num">' + (pg + 1) + ' / ' + pages + '</span><button class="btn sm" data-pg="' + (pg + 1) + '"' + (pg < pages - 1 ? '' : ' disabled') + '>التالي</button></div>' : '';
-    const n = (L.find(x => x.c === cat) || {}).n || 0;
-    const right = '<section class="card cpm"><div class="cpmh"><h2>' + esc(cat || '') + '</h2><span class="cpbd num">' + n + ' منتج</span><span class="sp"></span>' + (cat ? '<button class="btn sm" id="cpRen">' + icon('pen') + 'تغيير الاسم</button>' + (n ? '' : '<button class="btn sm red" id="cpDel">حذف الفئة</button>') : '') + '</div>' +
-      '<div class="cpbar"><label class="cpq">' + icon('search') + '<input id="cpS" placeholder="البحث عن المنتجات بالاسم أو الرمز" value="' + esc(ui.cpS || '') + '" autocomplete="off"></label>' + (sel.size ? '<span class="cpsel">' + sel.size + ' محدد</span><button class="btn pri sm" id="cpBulk">نقل المحدد إلى فئة</button><button class="btn sm ghost" id="cpClr">إلغاء التحديد</button>' : '') + '</div>' + tb + pager + '</section>';
-    return K.head('إدارة الفئات', 'رتّب الفئات بالسحب، والترتيب نفسه يطلع في الكاشير') + '<div class="cpg">' + left + right + '</div>';
+    const per = grid ? 24 : PER, pages = Math.max(1, Math.ceil(F.length / per)), pg = Math.min(ui.cpN || 0, pages - 1), rows = F.slice(pg * per, pg * per + per), sel = ui.cpSel || (ui.cpSel = new Set());
+    const P = st().products, hid = P.filter(p => p.active === false).length;
+
+    // فوق: لمحة سريعة + توزيع الأصناف على الفئات بالألوان
+    const tile = (ic, n, l, cls) => '<div class="fzk' + (cls || '') + '"><span class="fzki">' + icon(ic) + '</span><b class="num">' + n + '</b><small>' + l + '</small></div>';
+    const top = '<section class="fzs">' + tile('folder', L.length, 'فئة') + tile('stock', L.reduce((a, x) => a + x.n, 0), 'صنف') + tile('tag', P.length, 'لون ومقاس') + tile('eyeoff', hid, 'مخفي عن الكاشير', hid ? ' warn' : '') +
+      '<div class="fzd"><div class="fzdh"><b>توزيع الأصناف</b><small>اضغط على أي لون يفتح فئته</small></div><div class="fzdb">' + L.filter(x => x.n).map(x => '<button data-pick="' + esc(x.c) + '" style="--t:' + T.get(x.c) + ';flex:' + x.n + '" title="' + esc(x.c) + ': ' + x.n + '"' + (x.c === cat ? ' class="on"' : '') + '></button>').join('') + '</div>' +
+      '<div class="fzdl">' + L.filter(x => x.n).map(x => '<span style="--t:' + T.get(x.c) + '"><i></i>' + esc(x.c) + ' <b class="num">' + Math.round(x.n * 100 / tot) + '%</b></span>').join('') + '</div></div></section>';
+
+    const left = '<aside class="fzl"><div class="fzlh"><h2>الفئات</h2><button class="btn pri sm" id="cpAdd">' + icon('plus') + 'فئة جديدة</button></div>' +
+      '<label class="fzq">' + icon('search') + '<input id="cpQ" placeholder="ابحث عن فئة" value="' + esc(ui.cpQ || '') + '" autocomplete="off"></label>' +
+      '<ol class="fzls" id="cpls">' + list.map((x, i) => '<li class="cpi fzc' + (x.c === cat ? ' on' : '') + '" data-c="' + esc(x.c) + '" data-i="' + i + '" style="--t:' + T.get(x.c) + '">' + (q ? '' : '<span class="cfh" title="اسحب للترتيب" aria-hidden="true"><i></i><i></i><i></i></span>') +
+        '<button class="fzcb" data-pick="' + esc(x.c) + '"><span class="fzci">' + icon(K.catIcon(x.c)) + '</span><span class="fzct"><b>' + esc(x.c) + '</b><span class="fzcm"><i style="width:' + Math.max(4, x.n * 100 / mx) + '%"></i></span></span><span class="fzcn num">' + x.n + '</span></button></li>').join('') + '</ol>' +
+      (list.length ? '' : '<p class="mute small">ما فيه فئة بهالاسم</p>') + '<p class="fzhint">' + icon('sort') + 'اسحب من النقاط لترتيب الفئات، والترتيب نفسه يطلع في الكاشير</p></aside>';
+
+    const t = T.get(cat) || '#5b6b78', n = (L.find(x => x.c === cat) || {}).n || 0, vars = G.reduce((a, v) => a + v.length, 0), pr = G.flat().map(p => +p.price).filter(x => x > 0);
+    const hero = '<header class="fzh" style="--t:' + t + '"><span class="fzhi">' + icon(K.catIcon(cat || '')) + '</span><div class="fzht"><h2>' + esc(cat || '') + '</h2><div class="fzhc"><span><b class="num">' + n + '</b> صنف</span><span><b class="num">' + vars + '</b> لون ومقاس</span>' + (pr.length ? '<span>السعر <b class="num">' + money(Math.min(...pr)) + '</b>' + (Math.max(...pr) > Math.min(...pr) ? ' إلى <b class="num">' + money(Math.max(...pr)) + '</b>' : '') + '</span>' : '') + '</div></div>' +
+      (cat ? '<div class="fzha"><button class="btn sm" id="cpRen">' + icon('pen') + 'تغيير الاسم</button>' + (n ? '' : '<button class="btn sm red" id="cpDel">حذف الفئة</button>') + '</div>' : '') + '</header>';
+    const bar = '<div class="fzb"><label class="fzq">' + icon('search') + '<input id="cpS" placeholder="ابحث في أصناف الفئة بالاسم أو الباركود" value="' + esc(ui.cpS || '') + '" autocomplete="off"></label>' +
+      '<label class="fzall"><input type="checkbox" id="cpAll"' + (rows.length && rows.every(v => sel.has(gid(v[0]))) ? ' checked' : '') + '>تحديد الصفحة</label>' +
+      '<div class="fzv" role="group" aria-label="طريقة العرض"><button data-view="g"' + (grid ? ' class="on" aria-pressed="true"' : '') + '>' + icon('grid') + 'بطاقات</button><button data-view="l"' + (grid ? '' : ' class="on" aria-pressed="true"') + '>' + icon('list') + 'قائمة</button></div></div>' +
+      (sel.size ? '<div class="fzsel" style="--t:' + t + '"><b class="num">' + sel.size + '</b> صنف محدد<span class="sp"></span><button class="btn pri sm" id="cpBulk">' + icon('folder') + 'نقل إلى فئة</button><button class="btn sm ghost" id="cpClr">إلغاء التحديد</button></div>' : '');
+    const dots = v => v.length > 1 ? '<span class="fzdots">' + v.slice(0, 7).map(x => '<i style="background:' + esc(x.color_hex || (K.hue(x) || [])[1] || '#ccc') + '"></i>').join('') + (v.length > 7 ? '<em class="num">+' + (v.length - 7) + '</em>' : '') + '</span>' : '';
+    const card = v => { const p = v[0], img = v.find(x => x.image_url) || p, on = sel.has(gid(p)); return '<article class="fzp' + (on ? ' on' : '') + '"><label class="fzpk"><input type="checkbox" data-sel="' + esc(gid(p)) + '"' + (on ? ' checked' : '') + ' aria-label="تحديد ' + esc(title(p)) + '"></label>' + swatch(img, '', 'width:100%;height:auto;aspect-ratio:4/3;border-radius:14px') +
+      '<div class="fzpb"><b>' + esc(title(p)) + '</b>' + dots(v) + '<div class="fzpf"><span class="fzpp num">' + money(p.price) + '</span>' + (p.active === false ? '<em class="fzoff">مخفي</em>' : '') + (v.length > 1 ? '<em class="fzvn">' + v.length + ' ألوان</em>' : '') + '<span class="sp"></span><button class="fzmv" data-mv="' + esc(gid(p)) + '" title="نقل إلى فئة ثانية">' + icon('folder') + 'نقل</button></div></div></article>'; };
+    const line = v => { const p = v[0], img = v.find(x => x.image_url) || p, on = sel.has(gid(p)); return '<div class="fzr' + (on ? ' on' : '') + '"><input type="checkbox" data-sel="' + esc(gid(p)) + '"' + (on ? ' checked' : '') + ' aria-label="تحديد">' + swatch(img, '', 'width:44px;height:44px;border-radius:12px;flex:none') + '<span class="fzrn"><b>' + esc(title(p)) + '</b>' + dots(v) + '</span><span class="num mute fzrc">' + esc(p.barcode || p.sku || '—') + '</span>' + (p.active === false ? '<em class="fzoff">مخفي</em>' : '<span></span>') + '<span class="fzpp num">' + money(p.price) + '</span><button class="fzmv" data-mv="' + esc(gid(p)) + '">' + icon('folder') + 'نقل</button></div>'; };
+    const body = rows.length ? (grid ? '<div class="fzg">' + rows.map(card).join('') + '</div>' : '<div class="fzrl">' + rows.map(line).join('') + '</div>')
+      : '<div class="fzempty" style="--t:' + t + '"><span>' + icon(s ? 'search' : 'folder') + '</span><b>' + (s ? 'ما فيه صنف بهالبحث' : 'الفئة فاضية') + '</b><small>' + (s ? 'جرّب اسم ثاني أو الباركود' : 'افتح فئة ثانية وانقل منها أصناف لهنا') + '</small></div>';
+    const pager = pages > 1 ? '<div class="fzpg"><span class="mute small">' + (pg * per + 1) + ' إلى ' + Math.min(F.length, pg * per + per) + ' من ' + F.length + '</span><span class="sp"></span><button class="btn sm" data-pg="' + (pg - 1) + '"' + (pg ? '' : ' disabled') + '>السابق</button><span class="num">' + (pg + 1) + ' / ' + pages + '</span><button class="btn sm" data-pg="' + (pg + 1) + '"' + (pg < pages - 1 ? '' : ' disabled') + '>التالي</button></div>' : '';
+    return K.head('إدارة الفئات', 'رتّب الفئات بالسحب، والترتيب نفسه يطلع في الكاشير') + top + '<div class="fzw">' + left + '<section class="fzm" style="--t:' + t + '">' + hero + bar + body + pager + '</section></div>';
   };
 
   function moveDialog(ids) {
@@ -65,6 +87,7 @@
     const sI = $('#cpS', m); if (sI) sI.oninput = () => { ui.cpS = sI.value; ui.cpN = 0; keep(); setTimeout(() => { const e = $('#cpS'); if (e) { e.focus(); e.setSelectionRange(e.value.length, e.value.length); } }); };
     $$('[data-pick]', m).forEach(b => b.onclick = () => { ui.cpC = b.dataset.pick; ui.cpS = ''; ui.cpN = 0; ui.cpSel = null; keep(); });
     $$('[data-pg]', m).forEach(b => b.onclick = () => { ui.cpN = +b.dataset.pg; keep(); });
+    $$('[data-view]', m).forEach(b => b.onclick = () => { ui.cpV = b.dataset.view; ui.cpN = 0; keep(); });
     $('#cpAdd', m).onclick = () => nameDialog('فئة جديدة', '', async x => { await saveOrder(L().concat(x)); ui.cpC = x; toast('انضافت الفئة'); keep(); });
     const ren = $('#cpRen', m); if (ren) ren.onclick = () => { const o = ui.cpC; nameDialog('تغيير اسم الفئة', o, async x => { if (x === o) return; await run('rename_category', o, x); await saveOrder(L().map(c => c === o ? x : c).filter((c, i, a) => a.indexOf(c) === i)); ui.cpC = x; toast('تغير الاسم لكل أصنافها'); keep(); }); };
     const del = $('#cpDel', m); if (del) del.onclick = async () => { const o = ui.cpC; try { await saveOrder(L().filter(c => c !== o)); ui.cpC = null; toast('انحذفت الفئة'); keep(); } catch (e) { /* */ } };
