@@ -899,3 +899,34 @@ html[dir=ltr] .hnav .hbtn[data-nav=back] svg{transform:scaleX(-1)}
 .ccat.tn .num{background:color-mix(in srgb,var(--t) 11%,transparent);color:var(--t)}
 .ccat.tn:hover{background:color-mix(in srgb,var(--t) 7%,var(--card));border-color:color-mix(in srgb,var(--t) 35%,transparent)}
 .ccat.tn.on{background:var(--t);border-color:var(--t);color:#fff;box-shadow:0 8px 18px -10px var(--t)}.ccat.tn.on svg{color:#fff}.ccat.tn.on .num{background:#ffffff33;color:#fff}
+/* ===== شرائح الفترات (اليوم، أمس، آخر 7 أيام… والأرباع) ===== */
+.pk{display:flex;flex-direction:column;gap:10px;min-width:0}
+.pk .pkr{display:flex;flex-wrap:wrap;gap:6px;background:none;padding:0;width:auto;max-width:none;overflow:visible;margin:0;box-shadow:none}
+.pk .pkr .chip{display:inline-flex;align-items:center;gap:9px;min-height:46px;padding:6px 8px;padding-inline-end:15px;border:0;border-radius:15px;background:var(--card);box-shadow:0 0 0 1px var(--line),0 1px 2px #1b26310d;color:var(--ink);font-size:13.5px;font-weight:500;transition:transform .3s cubic-bezier(.22,1.4,.36,1),box-shadow .2s,background .2s}
+.pk .pkr .chip:hover{transform:translateY(-2px);box-shadow:0 0 0 1px var(--line2),0 8px 18px -12px #1b263166}
+.pk .pkr .chip:active{transform:scale(.97)}
+.pki{width:30px;height:30px;flex:none;border-radius:10px;display:grid;place-items:center;background:var(--sel);color:var(--brand);transition:background .2s,color .2s,transform .3s cubic-bezier(.22,1.4,.36,1)}
+.pki svg{width:17px;height:17px}
+.pk .pkr .chip:hover .pki{transform:rotate(-8deg) scale(1.06)}
+.pk .pkr .chip.on{background:var(--grad);color:#fff;font-weight:700;box-shadow:0 10px 22px -12px var(--brand),inset 0 1px 0 #ffffff26}
+.pk .pkr .chip.on .pki{background:#ffffff26;color:#fff}
+.pk .pkq{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;background:none;padding:0;margin:0;width:auto;max-width:none;overflow:visible;box-shadow:none}
+.pk .pkq .yr{display:inline-flex;align-items:center;gap:2px;background:var(--chip);border-radius:15px;padding:4px;align-self:center}
+.pk .pkq .yr b{font-size:15px;min-width:46px;text-align:center}
+.pk .pkq .yr button{width:34px;height:34px;border:0;border-radius:11px;background:none;display:grid;place-items:center;cursor:pointer;color:var(--brand)}
+.pk .pkq .yr button:hover:not(:disabled){background:var(--card)}.pk .pkq .yr button:disabled{opacity:.3;cursor:default}
+.pk .pkq .yr svg{width:16px;height:16px}.pk .pkq .yr i{display:inline-flex;transform:scaleX(-1)}
+.pk .pkq .chip{display:flex;flex-direction:column;align-items:stretch;gap:1px;min-width:132px;flex:1 1 132px;max-width:190px;padding:10px 14px 11px;border:0;border-radius:16px;background:var(--card);box-shadow:0 0 0 1px var(--line);text-align:start;color:var(--ink);line-height:1.35;transition:transform .3s cubic-bezier(.22,1.4,.36,1),box-shadow .2s}
+.pk .pkq .chip b{font-size:13.5px;font-weight:600}.pk .pkq .chip small{font-size:11px;color:var(--mute);font-weight:400;display:block}
+.pk .pkq .chip:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 0 0 1px var(--line2),0 8px 18px -12px #1b263166}
+.pk .pkq .chip:disabled{opacity:.45;cursor:default}
+.pkm{display:flex;gap:3px;margin-top:7px}.pkm i{flex:1;height:4px;border-radius:3px;background:var(--line)}.pkm i.f{background:var(--brand2)}.pkm i.h{background:linear-gradient(90deg,var(--line) 50%,var(--brand2) 50%)}
+.pkm.y i{background:linear-gradient(270deg,var(--brand2) var(--p),var(--line) var(--p))}
+.pk .pkq .chip.on{background:var(--grad);color:#fff;box-shadow:0 10px 22px -12px var(--brand)}
+.pk .pkq .chip.on small{color:#ffffffcc}.pk .pkq .chip.on .pkm i{background:#ffffff40}.pk .pkq .chip.on .pkm i.f{background:#fff}.pk .pkq .chip.on .pkm i.h{background:linear-gradient(90deg,#ffffff40 50%,#fff 50%)}.pk .pkq .chip.on .pkm.y i{background:linear-gradient(270deg,#fff var(--p),#ffffff40 var(--p))}
+html[data-theme=night] .pk .pkr .chip.on,html[data-theme=night] .pk .pkq .chip.on{background:#343c46!important;color:var(--gold)!important}
+@media (prefers-reduced-motion:reduce){.pk .chip,.pki{transition:none}.pk .chip:hover{transform:none}}
+.pk .pkq{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px;margin:-2px}.pk .pkq::-webkit-scrollbar{display:none}
+.pk .pkq .chip{flex:1 1 0;min-width:112px;max-width:none}
+.pk .pkr{padding:2px;margin:-2px}
+.rpbar:has(.pk){flex-direction:column;align-items:stretch}.rpbar:has(.pk) .rpper{flex:none}.rpbar:has(.pk) .rpbr{flex:none;width:260px}

@@ -35,6 +35,11 @@
     vw: '<rect x="3" y="4" width="6" height="6" rx="1.5"/><path d="M13 7h8"/><rect x="3" y="14" width="6" height="6" rx="1.5"/><path d="M13 17h8"/>',
     vs: '<path d="M4 5h4"/><path d="M4 12h4"/><path d="M4 19h4"/><path d="M12 5h8"/><path d="M12 12h8"/><path d="M12 19h8"/>',
     plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+    moon: '<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/>',
+    cal: '<rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M7.5 14h3v3h-3z"/>',
+    week: '<rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7 14h.01M10.5 14h.01M14 14h.01M17.5 14h.01M7 17.5h.01M10.5 17.5h.01M14 17.5h.01"/>',
+    hist: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7.5V12l3 2"/>',
+    calprev: '<rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="m13.5 13-2.5 2.5 2.5 2.5"/>',
     grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>',
     camera: '<path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/>',
@@ -203,16 +208,17 @@
   }
   const PERIODS = [['today', 'اليوم'], ['yesterday', 'أمس'], ['7d', 'آخر 7 أيام'], ['month', 'هذا الشهر'], ['30d', 'آخر 30 يوم'], ['last', 'الشهر الماضي']];
   async function usePeriod(p, onPick) { if (API.ensure) { try { if (await API.ensure(p.from, () => toast('جاري تحميل الفترة…'))) toast('اكتمل التحميل'); } catch (e) { return toast(e.userMessage || e.message, true); } } onPick(p); }
+  const PICON = { today: 'sun', yesterday: 'moon', '7d': 'week', month: 'cal', '30d': 'hist', last: 'calprev' };
   const QN = ['الأول', 'الثاني', 'الثالث', 'الرابع'], QM = ['يناير إلى مارس', 'أبريل إلى يونيو', 'يوليو إلى سبتمبر', 'أكتوبر إلى ديسمبر'];
   const periodName = p => { const m = /^(q[1-4]|y)-(\d{4})$/.exec(p.key); return m ? m[1] === 'y' ? 'سنة ' + m[2] : 'الربع ' + QN[m[1][1] - 1] + ' ' + m[2] : p.key === 'custom' ? 'فترة مخصصة' : (PERIODS.find(x => x[0] === p.key) || [0, ''])[1]; };
   // الأرباع: صف ثاني تحت الفترات، والسنة تتغير بالأسهم
   let qYear = 0;
   function quarterChips(cur, onPick) {
     const now = +today().slice(0, 4), id = 'q' + Math.random().toString(36).slice(2, 7), m = /-(\d{4})$/.exec(/^(q|y)/.test(cur.key) ? cur.key : ''); if (!qYear) qYear = m ? +m[1] : now;
-    const draw = () => { const b = $('#' + id); if (!b) return; b.innerHTML = '<span class="yr"><button data-y="-1" aria-label="السنة اللي قبل">' + icon('back') + '</button><b class="num">' + qYear + '</b><button data-y="1" aria-label="السنة اللي بعد"' + (qYear >= now ? ' disabled' : '') + '><i>' + icon('back') + '</i></button></span>' + QN.map((n, i) => { const k = 'q' + (i + 1) + '-' + qYear, off = qYear + '-' + String(i * 3 + 1).padStart(2, '0') + '-01' > today(); return '<button class="chip' + (cur.key === k ? ' on' : '') + '" data-k="' + k + '"' + (off ? ' disabled' : '') + ' title="' + QM[i] + '">الربع ' + n + '<small>' + QM[i] + '</small></button>'; }).join('') + '<button class="chip' + (cur.key === 'y-' + qYear ? ' on' : '') + '" data-k="y-' + qYear + '">السنة كاملة<small>' + qYear + '</small></button>';
+    const draw = () => { const b = $('#' + id); if (!b) return; b.innerHTML = '<span class="yr"><button data-y="-1" aria-label="السنة اللي قبل">' + icon('back') + '</button><b class="num">' + qYear + '</b><button data-y="1" aria-label="السنة اللي بعد"' + (qYear >= now ? ' disabled' : '') + '><i>' + icon('back') + '</i></button></span>' + QN.map((n, i) => { const k = 'q' + (i + 1) + '-' + qYear, off = qYear + '-' + String(i * 3 + 1).padStart(2, '0') + '-01' > today(); return '<button class="chip' + (cur.key === k ? ' on' : '') + '" data-k="' + k + '"' + (off ? ' disabled' : '') + ' title="' + QM[i] + '"><b>الربع ' + n + '</b><small>' + QM[i] + '</small><span class="pkm">' + [0, 1, 2].map(j => { const ym = qYear + '-' + String(i * 3 + j + 1).padStart(2, '0'); return '<i class="' + (ym < today().slice(0, 7) ? 'f' : ym === today().slice(0, 7) ? 'h' : '') + '"></i>'; }).join('') + '</span></button>'; }).join('') + '<button class="chip' + (cur.key === 'y-' + qYear ? ' on' : '') + '" data-k="y-' + qYear + '"><b>السنة كاملة</b><small class="num">' + qYear + '</small><span class="pkm y"><i style="--p:' + (qYear < +today().slice(0, 4) ? 100 : Math.round(+today().slice(5, 7) / 12 * 100)) + '%"></i></span></button>';
       const on = $('.chip.on', b); if (on) { const r = on.getBoundingClientRect(), z = b.getBoundingClientRect(); if (r.left < z.left) b.scrollLeft += r.left - z.left - 12; }
       $$('[data-y]', b).forEach(x => x.onclick = () => { qYear += +x.dataset.y; draw(); }); $$('.chip', b).forEach(x => x.onclick = () => usePeriod(periodOf(x.dataset.k), onPick)); };
-    setTimeout(draw); return '<div class="chips qchips" id="' + id + '"></div>';
+    setTimeout(draw); return '<div class="chips qchips pkq" id="' + id + '"></div>';
   }
   function periodChips(cur, onPick, q) {
     const id = 'p' + Math.random().toString(36).slice(2, 7);
@@ -224,7 +230,7 @@
     // الجوال: قائمة وحدة بدل صفين أزرار
     const yr = +today().slice(0, 4), opts = PERIODS.map(([k, l]) => [k, l]).concat(q ? QN.map((n, i) => ['q' + (i + 1) + '-' + yr, 'الربع ' + n + ' ' + yr]).filter((x, i) => yr + '-' + String(i * 3 + 1).padStart(2, '0') + '-01' <= today()).concat([['y-' + yr, 'السنة كاملة ' + yr]]) : []), has = opts.some(o => o[0] === cur.key);
     setTimeout(() => { const s = $('#' + id + 's'); if (s) s.onchange = () => { if (s.value === 'custom') { const c = $('#' + id + ' [data-k=custom]'); if (c) c.click(); } else usePeriod(periodOf(s.value), onPick); }; });
-    return '<select class="psel" id="' + id + 's" aria-label="الفترة">' + opts.map(([k, l]) => '<option value="' + k + '"' + (cur.key === k ? ' selected' : '') + '>' + l + '</option>').join('') + (has ? '' : '<option selected value="' + esc(cur.key) + '">' + (cur.key === 'custom' ? cur.from + ' إلى ' + cur.to : esc(periodName(cur))) + '</option>') + '<option value="custom">فترة مخصصة…</option></select><div class="chips" id="' + id + '">' + PERIODS.map(([k, l]) => '<button class="chip' + (cur.key === k ? ' on' : '') + '" data-k="' + k + '">' + l + '</button>').join('') + '<button class="chip' + (cur.key === 'custom' ? ' on' : '') + '" data-k="custom">' + (cur.key === 'custom' ? '<span class="num">' + cur.from + '</span> إلى <span class="num">' + cur.to + '</span>' : 'فترة مخصصة') + '</button></div>' + (q ? quarterChips(cur, onPick) : '');
+    return '<div class="pk">' + '<select class="psel" id="' + id + 's" aria-label="الفترة">' + opts.map(([k, l]) => '<option value="' + k + '"' + (cur.key === k ? ' selected' : '') + '>' + l + '</option>').join('') + (has ? '' : '<option selected value="' + esc(cur.key) + '">' + (cur.key === 'custom' ? cur.from + ' إلى ' + cur.to : esc(periodName(cur))) + '</option>') + '<option value="custom">فترة مخصصة…</option></select><div class="chips pkr" id="' + id + '">' + PERIODS.map(([k, l]) => '<button class="chip' + (cur.key === k ? ' on' : '') + '" data-k="' + k + '"><i class="pki">' + icon(PICON[k]) + '</i><span>' + l + '</span></button>').join('') + '<button class="chip' + (cur.key === 'custom' ? ' on' : '') + '" data-k="custom"><i class="pki">' + icon('filter') + '</i>' + (cur.key === 'custom' ? '<span class="num">' + cur.from + '</span> إلى <span class="num">' + cur.to + '</span>' : 'فترة مخصصة') + '</button></div>' + (q ? quarterChips(cur, onPick) : '') + '</div>';
   }
   function branchSelect(id, cur, withAll) {
     const bs = visibleBranches();
