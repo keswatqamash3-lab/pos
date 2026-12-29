@@ -788,6 +788,8 @@
   }
   // ملخص الأونلاين (الواتساب) لأي فترة: تستخدمه اللوحة المباشرة ونظرة عامة
   const OLC = {};
+  const olSum = L => { const ok = L.filter(o => !off(o)), by = new Map(); ok.forEach(o => { const id = o.seller_id || 'n:' + (o.seller_name || ''), x = by.get(id) || { id: o.seller_id, name: who(o), total: 0, n: 0 }; x.total += +o.amount; x.n++; by.set(id, x); }); return { total: ok.reduce((a, o) => a + +o.amount, 0), n: ok.length, sellers: [...by.values()].sort((a, b) => b.total - a.total) }; };
+  K.onlineFetch = (from, to) => can('admin', 'accountant') ? ask('wa_list', from, to).then(olSum).catch(() => null) : Promise.resolve(null);
   K.online = (from, to) => {
     if (!can('admin', 'accountant', 'branch_manager')) return null;
     const k = from + '|' + to, c = OLC[k]; if (c && c.at > Date.now() - 60000) return c.v;
