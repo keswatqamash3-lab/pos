@@ -2195,7 +2195,7 @@ html{touch-action:manipulation}
 .zcsum{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}.zcsum>div{flex:1 1 130px;background:var(--soft,#f3f5f7);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}.zcsum small{color:var(--mute);font-size:12px}.zcsum b{font-size:17px}.zcsum em{font-style:normal;font-size:11.5px;color:var(--mute)}.zcsum .hero{background:var(--brand);color:#fff}.zcsum .hero small,.zcsum .hero em{color:rgba(255,255,255,.8)}
 /* لوحة الشركاء: ترتيب جديد + حلقات فخمة + بطاقة الإقفال */
 .bx-wasec{margin:0 0 18px}.bx-wasec .bx-wa{grid-column:auto}
-.bx-grid{grid-template-columns:1.2fr 1fr 1fr}
+@media (min-width:1101px){.bx-grid{grid-template-columns:1.2fr 1fr 1fr}}
 @media (min-width:1101px){.bx-wasec .bx-watop{display:grid;grid-template-columns:auto 1fr 1.1fr;gap:28px}.bx-wasec .bx-chips{grid-template-columns:repeat(4,1fr)}}
 .bx-br{--g0:#5b7da3;--g1:#2f4a68;--gl:rgba(70,110,160,.35)}
 .bx-br:nth-child(6n+2){--g0:#2bb39a;--g1:#137a6a;--gl:rgba(30,150,130,.35)}
