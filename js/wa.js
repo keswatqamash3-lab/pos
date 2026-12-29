@@ -80,7 +80,6 @@
   };
 
   Views.wa_bind = m => {
-    if (solo()) sideDecor();
     const a = $('#waAdd', m); if (a) a.onclick = () => edit(null);
     $$('[data-wtab]', m).forEach(b => b.onclick = () => { ui.waTab = b.dataset.wtab; if (ui.waTab === 'today') M.key = ''; if (ui.waTab === 'cust') loadCU(true); if (ui.waTab === 'com') loadCO(true); K.render(); });
     ['#waCfg', '#waCfg2'].forEach(id => { const c = $(id, m); if (c) c.onclick = () => { if (!CO.data) loadCO(); cfgDialog(); }; });

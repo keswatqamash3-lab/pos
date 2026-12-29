@@ -1234,18 +1234,6 @@ html[data-theme=night] .pk .pkr .chip.on,html[data-theme=night] .pk .pkq .chip.o
 .wxtb tr.wxme td{background:#2f7d6212}
 @media print{.side,.wxnav,.wxrt,.pk,.rpbar,.top,#waAdd,#waImp,#waCfg,.btn{display:none!important}.wxs{grid-template-columns:repeat(2,1fr)!important}.card,.wxk{box-shadow:0 0 0 1px #ddd!important;break-inside:avoid}}
 .wxtb td.num{text-align:right}
-/* موظف «واتساب فقط»: برنامج بهوية خضراء خاصة فيه */
-.waonly .side{background:linear-gradient(180deg,#1f5c47 0%,#184c3c 60%,#123a2e 100%)!important}
-.waonly .nav .gt{color:#a9d8c1}
-.waonly .nav a{color:#e6f5ee}
-.waonly .nav a.on{background:#ffffff;color:#1f5c47!important}
-.waonly .nav a.on svg{color:#2f7d62}
-.waonly .glide{background:#ffffff1f!important}
-
-.waonly .side .nav a.on,.waonly .side .nav a.on span,.waonly .side .nav a.on svg{color:#1f5c47!important;opacity:1!important}
-.waonly .side .nav a.on{background:#fff!important;box-shadow:0 6px 18px -8px #00000060}
-.waonly .nav .gt{font-size:13px;font-weight:700}
-.waonly #waAdd{background:linear-gradient(140deg,#2f7d62,#1f5c47);border-color:#1f5c47}
 /* تقرير الإدارة لمبيعات الواتساب (ورقة A4) */
 .wrc .mrcb{background:linear-gradient(135deg,#1f5c47,#2f7d62)}
 .wrs{display:flex;flex-direction:column;gap:2px;padding:18px 0 0}.wrs span{font-size:13px;color:#6b7985}.wrs b{font-size:17px;color:#1f3a2f}
@@ -1337,32 +1325,6 @@ body.waonly #main,body.waonly .main{background:radial-gradient(1200px 600px at 1
 .wrc .mrh>b{color:#2a1f1b!important}.wrc .mrk .a{background:linear-gradient(135deg,#efe0d9,#e0c8bd)!important;color:#2a1f1b!important}.wrc .mrk .a span,.wrc .mrk .a small{color:#7a675e!important}.wrs b{color:#2a1f1b}
 .wrp .bn{background:#f6ece7}.wrp .st{background:#f3e6e0;border-color:#e3cfc5}
 .wrt thead th{background:#efe2dc!important;color:#6e5a51!important}
-/* القائمة الجانبية لموظف الواتساب: لوحة فاتحة بنفس البرنامج القديم */
-.waonly .side{background:linear-gradient(180deg,#fdf9f7,#f6ece7)!important;color:#2a1f1b!important;border-inline-end:1px solid #ecdcd4!important;gap:12px!important}
-.waonly .side .wordmark{color:#2a1f1b!important}
-.waonly .wsb{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;margin-top:-6px}.waonly .wsb b{font-size:14px}.waonly .wsb span{font-size:11.5px;color:#8a776e}
-.wsbme{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:#fff;border:1px solid #ecdcd4}.wsbme .av{width:38px;height:38px;flex:none}.wsbme div{display:flex;flex-direction:column;min-width:0}.wsbme strong{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wsbme small{font-size:11.5px;color:#8a776e}
-.wsbadd{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:14px;border:1px solid #d2b5a8;background:linear-gradient(180deg,#ead8cf,#d9bfb3);color:#3a2a24;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 8px 18px -12px #7a5647;transition:transform .15s}.wsbadd:active{transform:scale(.97)}.wsbadd svg{width:18px;height:18px}
-.wsbgt{font-size:12px;color:#8a776e;padding:2px 6px 0}
-.waonly .nav.nvt{display:flex!important;flex-direction:column;gap:4px}.waonly .nav .gt{display:none}
-.waonly .nvt a,.waonly .nvt a.w{flex-direction:row!important;align-items:center!important;justify-content:flex-start;min-height:46px!important;padding:0 14px!important;border-radius:14px;background:transparent!important;color:#4a3a33!important;font-size:14px;gap:12px}
-.waonly .nvt a svg{color:#8c6d60!important;opacity:1}.waonly .nvt a:hover{background:#f3e6e0!important}
-.waonly .nvt a.on{background:#efe0d9!important;color:#2a1f1b!important;font-weight:700;box-shadow:inset -3px 0 0 #8c6d60}.waonly .nvt a.on::after{content:none}
-.waonly .glide{display:none}
-.wsbn{margin-inline-start:auto;font-style:normal;font-size:11.5px;font-weight:700;min-width:22px;height:22px;padding:0 7px;border-radius:8px;background:#efe2dc;color:#6e5348;display:grid;place-items:center}.wsbn.hot{background:#c9826b;color:#fff}
-.wsbq{padding:14px;border-radius:18px;background:linear-gradient(135deg,#f4e8e2,#e6cfc5);display:flex;flex-direction:column;gap:4px;position:relative;overflow:hidden}
-.wsbq p{margin:0;font-weight:700;font-size:13.5px}.wsbq>span{font-size:11.5px;color:#7a675e}
-.wsbqs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.wsbqs div{background:#ffffffa6;border-radius:10px;padding:6px 8px;display:flex;flex-direction:column}.wsbqs small{font-size:10.5px;color:#7a675e}.wsbqs b{font-size:13px}
-.wsbg{display:grid;grid-template-columns:1fr auto;gap:4px;margin-top:8px;font-size:11.5px}.wsbg i{grid-column:1/-1;height:6px;border-radius:6px;background:#ffffffa6;overflow:hidden}.wsbg u{display:block;height:100%;background:linear-gradient(90deg,#d9bfb3,#8c6d60)}
-.waonly .who{color:#2a1f1b}.waonly .who *{color:inherit}.waonly .side .inst,.waonly .side [id=inst]{background:#fff!important;color:#4a3a33!important;border:1px solid #ecdcd4!important}
-.wxth .num:not([dir]){direction:rtl}
-@media (max-height:860px){.waonly .wsbq .wsbqs{display:none}.waonly .wsb span{display:none}}
-.waonly .side .nav a.on,.waonly .side .nav a.on span,.waonly .side .nav a.on svg{color:#2a1f1b!important}.waonly .side .nav a.on svg{color:#8c6d60!important}
-.wxth .pk .on,.wxth .pkr.on,.wxth .pkq.on{background:linear-gradient(180deg,#ead8cf,#d9bfb3)!important;color:#3a2a24!important;border-color:#d2b5a8!important;box-shadow:0 8px 18px -14px #7a5647!important}
-.wxth .pk .on .pki,.wxth .pkr.on .pki{background:#ffffff8c!important;color:#5e463c!important}
-.wxth .pkm i,.wxth .pkq .pkm>*{background:#d9bfb3}
-.wxth .pkr,.wxth .pkq{border-color:#ecdcd4!important;background:#fffaf7}.wxth .pki{background:#f3e6e0;color:#8c6d60}
-.wxth .tbl{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}.wxth,.wxth>*{min-width:0;max-width:100%}.wxth .wbc{overflow:hidden}
 /* ================= مبيعات الواتساب: لوحة بلون واحد دافئ (بدون أزرق) ================= */
 body.wxpage,body.waonly{--w-bg:#f6efeb;--w-sf:#fffbf9;--w-s2:#f3e8e2;--w-ln:#ebdcd4;--w-ink:#2b201c;--w-ink2:#5f4c44;--w-mu:#9a877e;--w-ac:#8a6556;--w-ac2:#6a4b3f;--w-acs:#ecdcd3}
 body.wxpage .main,body.wxpage #main,body.waonly .main,body.waonly #main{background:var(--w-bg)!important}
@@ -1372,12 +1334,12 @@ body.wxpage .top .btn,body.waonly .top .btn{background:var(--w-sf)!important;bor
 body.wxpage .top .btn.pri,body.waonly .top .btn.pri,body.waonly #waAdd,body.wxpage #waAdd,.wdpri{background:var(--w-ac)!important;border-color:var(--w-ac)!important;color:#fff!important;box-shadow:0 8px 18px -12px var(--w-ac2)!important}
 body.wxpage .top .btn.pri svg,.wdpri svg{color:#fff!important}
 /* القائمة الجانبية للمالك داخل صفحات الواتساب: نفس اللون الدافئ */
-body.wxpage:not(.waonly) .side{background:linear-gradient(180deg,#fbf6f3,#f2e7e1)!important;color:var(--w-ink)!important;border-inline-end:1px solid var(--w-ln)!important}
-body.wxpage:not(.waonly) .side .wordmark{color:var(--w-ink)!important}
-body.wxpage:not(.waonly) .nvt a{background:#ffffffb3!important;color:var(--w-ink2)!important}body.wxpage:not(.waonly) .nvt a svg{color:var(--w-ac)!important}
-body.wxpage:not(.waonly) .nvt a.on{background:var(--w-acs)!important;color:var(--w-ink)!important}body.wxpage:not(.waonly) .nvt a.sell{background:#efe0d0!important;color:#3a2a24!important}
-body.wxpage:not(.waonly) .nav .gt{color:var(--w-mu)!important}body.wxpage:not(.waonly) .glide{background:#fff6!important}
-body.wxpage:not(.waonly) .who,body.wxpage:not(.waonly) .who *{color:var(--w-ink)!important}body.wxpage:not(.waonly) .side .btn,body.wxpage:not(.waonly) .side select{background:#fff!important;color:var(--w-ink2)!important;border-color:var(--w-ln)!important}
+body.wxpage .side{background:linear-gradient(180deg,#fbf6f3,#f2e7e1)!important;color:var(--w-ink)!important;border-inline-end:1px solid var(--w-ln)!important}
+body.wxpage .side .wordmark{color:var(--w-ink)!important}
+body.wxpage .nvt a{background:#ffffffb3!important;color:var(--w-ink2)!important}body.wxpage .nvt a svg{color:var(--w-ac)!important}
+body.wxpage .nvt a.on{background:var(--w-acs)!important;color:var(--w-ink)!important}body.wxpage .nvt a.sell{background:#efe0d0!important;color:#3a2a24!important}
+body.wxpage .nav .gt{color:var(--w-mu)!important}body.wxpage .glide{background:#fff6!important}
+body.wxpage .who,body.wxpage .who *{color:var(--w-ink)!important}body.wxpage .side .btn,body.wxpage .side select{background:#fff!important;color:var(--w-ink2)!important;border-color:var(--w-ln)!important}
 /* الأفاتار والروابط والصفوف بنفس اللون */
 .wxth .av,body.waonly .side .av,body.wxpage .side .av{background:var(--w-acs)!important;color:var(--w-ac2)!important}
 .wxth .lnk{color:var(--w-ac2)!important}.wxth tr:hover td{background:#f8efea!important}
@@ -1499,3 +1461,4 @@ body.wxpage:not(.waonly) .who,body.wxpage:not(.waonly) .who *{color:var(--w-ink)
 .wdno,.wdtb td:first-child{white-space:nowrap}.wdtb td:nth-child(5){white-space:nowrap}
 .wdhr24{direction:ltr}
 .wdteam .wdtm>div{grid-template-columns:24px 34px minmax(0,1fr) auto}.wdtm strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.wxpage .side .inst{background:#ffffffb3!important;color:var(--w-ink2)!important;border:1px solid var(--w-ln)!important}body.wxpage .side .inst svg{color:var(--w-ac)!important}
