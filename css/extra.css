@@ -2168,3 +2168,9 @@ html{touch-action:manipulation}
 .wdtl .wdlt em{font-style:normal;font-weight:700;font-size:10px;color:#fff;background:#6a48d0;border-radius:5px;padding:0 5px;line-height:16px}
 .wdtl li.wdzs{cursor:default}.wdtl li.wdzs>i{background:#6a48d0!important;border-color:#6a48d0!important}
 .wdtl .wdlt svg.i{width:12px!important;height:12px!important;flex:none}
+.wdtb .wdtime{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--w-mu,var(--mute));margin-top:2px;white-space:nowrap}.wdtb .wdtime svg.i{width:12px!important;height:12px!important}
+.wdzi{display:inline-grid;place-items:center;width:34px;height:34px;flex:none;border-radius:50%;background:#6a48d0;color:#fff;font-weight:800;font-size:12px}
+.wdtb tr.wdzr{background:color-mix(in srgb,#6a48d0 5%,transparent)}.wdtb tr.wdzr .wdno{color:#5b3cc4}
+.wdzb{display:inline-block;padding:2px 8px;border-radius:7px;background:color-mix(in srgb,#6a48d0 12%,transparent);color:#5b3cc4;font-size:12px;font-weight:700}
+.wdpm .wdpz{border-color:color-mix(in srgb,#6a48d0 35%,var(--line))!important}.wdpm .wdpz .wdzi{width:28px;height:28px;font-size:11px}
+.wdoc.wdzc{border-inline-start:3px solid #6a48d0}.wdochip svg.i{width:12px!important;height:12px!important}
