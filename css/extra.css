@@ -1234,3 +1234,15 @@ html[data-theme=night] .pk .pkr .chip.on,html[data-theme=night] .pk .pkq .chip.o
 .wxtb tr.wxme td{background:#2f7d6212}
 @media print{.side,.wxnav,.wxrt,.pk,.rpbar,.top,#waAdd,#waImp,#waCfg,.btn{display:none!important}.wxs{grid-template-columns:repeat(2,1fr)!important}.card,.wxk{box-shadow:0 0 0 1px #ddd!important;break-inside:avoid}}
 .wxtb td.num{text-align:right}
+/* موظف «واتساب فقط»: برنامج بهوية خضراء خاصة فيه */
+.waonly .side{background:linear-gradient(180deg,#1f5c47 0%,#184c3c 60%,#123a2e 100%)!important}
+.waonly .nav .gt{color:#a9d8c1}
+.waonly .nav a{color:#e6f5ee}
+.waonly .nav a.on{background:#ffffff;color:#1f5c47!important}
+.waonly .nav a.on svg{color:#2f7d62}
+.waonly .glide{background:#ffffff1f!important}
+
+.waonly .side .nav a.on,.waonly .side .nav a.on span,.waonly .side .nav a.on svg{color:#1f5c47!important;opacity:1!important}
+.waonly .side .nav a.on{background:#fff!important;box-shadow:0 6px 18px -8px #00000060}
+.waonly .nav .gt{font-size:13px;font-weight:700}
+.waonly #waAdd{background:linear-gradient(140deg,#2f7d62,#1f5c47);border-color:#1f5c47}

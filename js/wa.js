@@ -4,6 +4,7 @@
   'use strict';
   const { $, $$, esc, r2, money, digits, st, me, can, toast, modal, run, icon, App, Views } = K, ui = App.ui;
   const ask = (name, ...a) => API.live ? API.ask(name, ...a) : Promise.resolve().then(() => DemoEngine.call(name, ...a)).catch(e => { throw { userMessage: e.userMessage || e.message }; });
+  const onWa = () => App.view === 'wa' || /^wa_/.test(App.view || '');
   const redraw = () => { if (!$('.modal')) { App.keepScroll = true; K.render(); } };
   const num = v => +digits(String(v == null ? '' : v)).replace(/[^\d.]/g, '') || 0, n = v => '<span class="num">' + v + '</span>', big = v => Math.round(+v || 0).toLocaleString('en-US');
   const ST = { new: 'جديد', processing: 'جاري التنفيذ', shipped: 'تم الشحن', done: 'مكتمل', returned: 'مرتجع', cancelled: 'ملغي', unknown: 'غير موضح' };
@@ -25,17 +26,22 @@
     try { const [l, t] = await Promise.all([ask('wa_list', p.from, p.to), ask('wa_team', p.from, p.to)]); C.list = Array.isArray(l) ? l : []; C.team = Array.isArray(t) ? t : []; C.key = key; C.err = ''; }
     catch (e) { C.err = e.userMessage || e.message || 'تعذر التحميل'; }
     finally { C.busy = false; }
-    if (App.view === 'wa') redraw();
+    if (onWa()) redraw();
   }
 
   // ---------- الصفحة ----------
   const TABS = () => [['orders', 'الطلبات', 'invoices'], ['today', 'متابعتي اليوم', 'bell'], ['cust', 'ملفات العملاء', 'customers'], ['com', boss() ? 'صرف العمولات' : 'عمولتي', 'percent'], ['rep', 'التقارير', 'reports']].concat(boss() ? [['store', 'المتجر يومياً', 'globe']] : []);
   const tab = () => { const t = ui.waTab || 'orders'; return TABS().some(x => x[0] === t) ? t : 'orders'; };
+  const SOLO = { wa_today: 'today', wa_cust: 'cust', wa_rep: 'rep', wa_com: 'com' };
+  Object.keys(SOLO).forEach(k => { Views[k] = () => { ui.waTab = SOLO[k]; return Views.wa(); }; Views[k + '_bind'] = m => Views.wa_bind(m); });
+  const solo = () => !!(me() || {}).wa_only;
   Views.wa = () => {
+    if (solo() && App.view === 'wa') ui.waTab = 'orders';
     const t = tab(), nav = '<nav class="wxnav">' + TABS().map(([k, l, ic]) => '<button class="wxnb' + (t === k ? ' on' : '') + '" data-wtab="' + k + '">' + icon(ic) + '<span>' + l + '</span></button>').join('') + '</nav>';
-    const head = K.head('مبيعات الواتساب', boss() ? 'طلبات فريق الواتساب وعمولاتهم' : 'طلباتك وترتيبك بين الفريق',
+    const TT = { orders: ['طلباتي', 'كل طلبات الواتساب اللي سجلتها'], today: ['هلا ' + esc(String(me().full_name || '').split(' ')[0]) + ' 👋', 'يومك في مبيعات الواتساب'], cust: ['عملائي', 'كل عميل طلب منك، وكم طلب ومتى آخر مرة'], rep: ['تقاريري', 'مبيعاتك وعملاؤك ومنتجاتك في أي فترة'], com: ['عمولتي', 'كم لك، وكم انصرف، وكم باقي'] }[t] || [];
+    const head = K.head(solo() ? TT[0] : 'مبيعات الواتساب', solo() ? TT[1] : boss() ? 'طلبات فريق الواتساب وعمولاتهم' : 'طلباتك وترتيبك بين الفريق',
       (can('admin') ? '<button class="btn" id="waImp">' + icon('up') + 'استيراد من البرنامج القديم</button>' : '') + (t === 'orders' ? '<button class="btn" id="waX">' + icon('down') + 'تصدير إكسل</button>' : '') + (can('admin') ? '<button class="btn" id="waCfg" title="النسبة والهدف">' + icon('settings') + 'النسبة والهدف</button>' : '') + '<button class="btn pri" id="waAdd">' + icon('plus') + 'طلب جديد</button>');
-    return head + nav + (t === 'today' ? todayView() : t === 'cust' ? custView() : t === 'com' ? comView() : t === 'store' ? storeView() : t === 'rep' ? repView() : ordersView());
+    return head + (solo() ? '' : nav) + (t === 'today' ? todayView() : t === 'cust' ? custView() : t === 'com' ? comView() : t === 'store' ? storeView() : t === 'rep' ? repView() : ordersView());
   };
   function ordersView() {
     const p = per(), key = p.from + '|' + p.to + '|' + ((me() || {}).id || '');
@@ -123,7 +129,7 @@
     const k = mStart() + '|' + K.today() + '|' + me().id; if (M.busy || M.key === k && M.list) return; M.busy = true;
     const from = new Date(); from.setDate(from.getDate() - 45); const f = K.localDay ? K.localDay(from) : from.toISOString().slice(0, 10);
     try { M.list = await ask('wa_list', f < mStart() ? f : mStart(), K.today()); M.key = k; M.err = ''; } catch (e) { M.err = e.userMessage || e.message; } finally { M.busy = false; }
-    if (App.view === 'wa') redraw();
+    if (onWa()) redraw();
   }
   const needs = o => !off(o) && (['new', 'processing', 'unknown'].includes(o.status) || ['unpaid', 'partial'].includes(o.pay_status) || (o.pay_method === 'transfer' && !o.has_receipt));
   const why = o => [['new', 'processing'].includes(o.status) ? ST[o.status] : o.status === 'unknown' ? 'الحالة غير موضحة' : '', o.pay_status === 'unpaid' ? 'ما انْدفع' : o.pay_status === 'partial' ? 'دفع جزئي' : '', o.pay_method === 'transfer' && !o.has_receipt ? 'بدون إيصال' : ''].filter(Boolean);
@@ -146,7 +152,7 @@
 
   // ---------- ملفات العملاء ----------
   const CU = { list: null, err: '' };
-  async function loadCU(force) { if (CU.busy || (CU.list && !force)) return; CU.busy = true; try { CU.list = await ask('wa_customers'); CU.err = ''; } catch (e) { CU.err = e.userMessage || e.message; } finally { CU.busy = false; } if (App.view === 'wa') redraw(); }
+  async function loadCU(force) { if (CU.busy || (CU.list && !force)) return; CU.busy = true; try { CU.list = await ask('wa_customers'); CU.err = ''; } catch (e) { CU.err = e.userMessage || e.message; } finally { CU.busy = false; } if (onWa()) redraw(); }
   function custView() {
     if (!CU.list) { loadCU(); return CU.err ? '<div class="card bad">' + esc(CU.err) + '</div>' : '<div class="card"><div class="empty">جاري التحميل…</div></div>'; }
     const q = (ui.waCQ || '').trim().toLowerCase(), so = ui.waCS || 'total', old = d => d && (Date.now() - new Date(d)) / 864e5 > 60;
@@ -181,7 +187,7 @@
 
   // ---------- العمولات وصرفها ----------
   const CO = { data: null, err: '' };
-  async function loadCO(force) { if (CO.busy || (CO.data && !force)) return; CO.busy = true; try { CO.data = await ask('wa_commissions'); CO.err = ''; } catch (e) { CO.err = e.userMessage || e.message; } finally { CO.busy = false; } if (App.view === 'wa') redraw(); }
+  async function loadCO(force) { if (CO.busy || (CO.data && !force)) return; CO.busy = true; try { CO.data = await ask('wa_commissions'); CO.err = ''; } catch (e) { CO.err = e.userMessage || e.message; } finally { CO.busy = false; } if (onWa()) redraw(); }
   const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'], mname = m => MN[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4);
   function comView() {
     if (!CO.data) { loadCO(); return CO.err ? '<div class="card bad">' + esc(CO.err) + '</div>' : '<div class="card"><div class="empty">جاري التحميل…</div></div>'; }
@@ -214,7 +220,7 @@
   // ---------- المتجر الإلكتروني يومياً ----------
   const SD = { key: '', list: null, err: '' };
   const perS = () => ui.waSP || (ui.waSP = K.periodOf('30d'));
-  async function loadSD() { const p = perS(), k = p.from + '|' + p.to; if (SD.busy || SD.key === k && SD.list) return; SD.busy = true; try { SD.list = await ask('wa_store_daily', p.from, p.to); SD.key = k; SD.err = ''; } catch (e) { SD.err = e.userMessage || e.message; } finally { SD.busy = false; } if (App.view === 'wa') redraw(); }
+  async function loadSD() { const p = perS(), k = p.from + '|' + p.to; if (SD.busy || SD.key === k && SD.list) return; SD.busy = true; try { SD.list = await ask('wa_store_daily', p.from, p.to); SD.key = k; SD.err = ''; } catch (e) { SD.err = e.userMessage || e.message; } finally { SD.busy = false; } if (onWa()) redraw(); }
   function storeView() {
     const p = perS(), pc = K.periodChips(p, np => { ui.waSP = np; K.render(); }, 1);
     if (SD.key !== p.from + '|' + p.to) SD.list = null;
@@ -238,7 +244,7 @@
   const prevOf = p => { const f = new Date(p.from + 'T12:00'), t = new Date(p.to + 'T12:00'), d = Math.round((t - f) / 864e5) + 1, pt = new Date(f); pt.setDate(pt.getDate() - 1); const pf = new Date(pt); pf.setDate(pf.getDate() - d + 1); return { from: K.localDay(pf), to: K.localDay(pt), days: d }; };
   async function loadRP() { const p = perR(), k = p.from + '|' + p.to + '|' + me().id; if (RP.busy || RP.key === k && RP.cur) return; RP.busy = true; const q = prevOf(p);
     try { const [a, b, t] = await Promise.all([ask('wa_list', p.from, p.to), ask('wa_list', q.from, q.to), ask('wa_team', p.from, p.to)]); RP.cur = a; RP.prev = b; RP.team = t; RP.key = k; RP.err = ''; if (!CU.list) loadCU(); } catch (e) { RP.err = e.userMessage || e.message; } finally { RP.busy = false; }
-    if (App.view === 'wa') redraw(); }
+    if (onWa()) redraw(); }
   const delta = (a, b) => { if (!b) return a ? '<span class="wxdl up">جديد</span>' : ''; const d = Math.round((a - b) * 100 / b); return '<span class="wxdl ' + (d >= 0 ? 'up' : 'dn') + '">' + (d >= 0 ? '▲ ' : '▼ ') + n(Math.abs(d)) + '%</span>'; };
   const hbars = (rows, money_) => { const mx = Math.max(1, ...rows.map(r => r[1])), tt = rows.reduce((a, r) => a + r[1], 0) || 1; return '<ul class="wxhb">' + rows.map(r => '<li><span class="wxhl">' + r[0] + '</span><span class="wxhv"><i style="width:' + Math.max(2, r[1] * 100 / mx) + '%"></i></span><b class="num">' + (money_ ? big(r[1]) : r[1]) + '</b><small class="num">' + Math.round(r[1] * 100 / tt) + '%' + (r[2] != null ? ' · ' + r[2] + ' طلب' : '') + '</small></li>').join('') + '</ul>'; };
   const normItem = t => String(t || '').replace(/[0-9٠-٩]+(\.[0-9]+)?\s*(متر|م|حبه|حبة|طقم|قطعة|قطعه|x|×)?/g, ' ').replace(/[-–،,+/()]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -314,7 +320,7 @@
       const p = { id: o ? o.id : '', customer_name: v('wc'), phone: digits(v('wph')).replace(/\s/g, ''), items: v('wi'), amount: num(v('wa')), day: v('wd'), pay_method: v('wm'), status: v('ws'), pay_status: v('wps'), branch_id: v('wb'), note: v('wn'), has_receipt: $('#wr', d.el).checked, seller_id: boss() ? v('wsl') || (o ? o.seller_id || '' : '') : '' };
       if (!p.amount) return toast('اكتب مبلغ الطلب', true); if (boss() && !p.seller_id && !(o && o.seller_name)) return toast('اختر البائع', true);
       if (!p.customer_name && !p.phone) return toast('اكتب اسم العميل أو جواله', true);
-      ok.disabled = true; try { const id = await run('wa_save', p); if (pend && id) { try { await run('wa_receipt', id, await upReceipt(pend)); } catch (e) { toast('انضاف الطلب، بس الإيصال ما انرفع: ' + (e.userMessage || e.message || ''), true); } } d.close(); toast(o ? 'انحفظ التعديل' : 'انضاف الطلب'); load(true); M.key = ''; CU.list = null; CO.data = null; if (App.view === 'wa') redraw(); } catch (e) { ok.disabled = false; }
+      ok.disabled = true; try { const id = await run('wa_save', p); if (pend && id) { try { await run('wa_receipt', id, await upReceipt(pend)); } catch (e) { toast('انضاف الطلب، بس الإيصال ما انرفع: ' + (e.userMessage || e.message || ''), true); } } d.close(); toast(o ? 'انحفظ التعديل' : 'انضاف الطلب'); load(true); M.key = ''; CU.list = null; CO.data = null; if (onWa()) redraw(); } catch (e) { ok.disabled = false; }
     };
     $$('[data-st]', d.el).forEach(b => b.onclick = async () => {
       const s = b.dataset.st; if (s === 'deleted' && !confirm('حذف الطلب ' + o.no + ' نهائياً من القائمة؟')) return;

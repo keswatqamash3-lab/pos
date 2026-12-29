@@ -106,7 +106,8 @@
     loyal: '<path d="M12 20.500S3.500 15.700 3.500 9.700A4.700 4.700 0 0 1 12 7a4.700 4.700 0 0 1 8.500 2.700c0 6-8.500 10.800-8.500 10.800z"/>',
     acc: '<path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/>',
   };
-  const icon = k => '<svg class="i i-' + k + '" aria-hidden="true" viewBox="0 0 24 24">' + (I[k] || '') + '</svg>';
+  const IA = { wa_today: 'bell', wa_cust: 'customers', wa_com: 'percent', wa_rep: 'reports', wa_store: 'globe' };
+  const icon = k => '<svg class="i i-' + k + '" aria-hidden="true" viewBox="0 0 24 24">' + (I[k] || I[IA[k]] || '') + '</svg>';
   // [الشاشة، الاسم، الصلاحيات، المجموعة]
   const NAV = [
     ['pos', 'نقطة البيع', ['admin', 'branch_manager', 'cashier'], ''],
@@ -119,6 +120,7 @@
     ['leaders', 'ترتيب البائعين', ['admin', 'accountant', 'branch_manager', 'cashier', 'salesperson', 'warehouse'], 'المبيعات'],
     ['customers', 'العملاء', ['admin', 'accountant', 'branch_manager', 'cashier'], 'المبيعات'],
     ['wa', 'مبيعات الواتساب', ['admin', 'accountant', 'branch_manager', 'salesperson'], 'المبيعات'],
+    ['wa_today', 'متابعتي اليوم', ['admin', 'accountant', 'branch_manager', 'salesperson'], 'المبيعات'], ['wa_cust', 'العملاء', ['admin', 'accountant', 'branch_manager', 'salesperson'], 'المبيعات'], ['wa_rep', 'التقارير', ['admin', 'accountant', 'branch_manager', 'salesperson'], 'المبيعات'], ['wa_com', 'عمولتي', ['admin', 'accountant', 'branch_manager', 'salesperson'], 'المبيعات'],
     ['wait', 'قائمة الانتظار', ['admin', 'accountant', 'branch_manager', 'cashier', 'salesperson'], 'المبيعات'],
     ['loyal', 'الولاء والرصيد', ['admin', 'accountant'], 'المبيعات'],
     ['shifts', 'الكاشيرات', ['admin', 'accountant', 'branch_manager', 'cashier'], 'المبيعات'],
@@ -347,10 +349,16 @@ document.body.className = ''; const art = artHTML();
   }
 
   // ---------- الإطار والتنقل ----------
-  function allowed() { const m = me(); return NAV.filter(n => n[2].includes(m.role) && (!m.wa_only || n[0] === 'wa')); }
+  function allowed() {
+    const m = me(), wa = k => k === 'wa' || k.startsWith('wa_');
+    // موظف «واتساب فقط»: برنامج خاص فيه، صفحاته في القائمة: متابعتي اليوم، الطلبات، العملاء، التقارير، عمولتي
+    if (m.wa_only) return ['wa_today', 'wa', 'wa_cust', 'wa_rep', 'wa_com'].map(k => NAV.find(n => n[0] === k)).filter(Boolean).map(n => [n[0], n[0] === 'wa' ? 'الطلبات' : n[1], n[2], 'مبيعات الواتساب']);
+    return NAV.filter(n => n[2].includes(m.role) && (n[0] === 'wa' || !wa(n[0])));
+  }
   function shell() {
     const root = $('#root');
 let g = null;
+    document.body.classList.toggle('waonly', !!me().wa_only);
     root.innerHTML = '<div class="app"><aside class="side" id="side"><a href="#' + allowed()[0][0] + '" aria-label="الرئيسية"><span class="wordmark"></span></a><nav class="nav" id="nav" aria-label="القائمة الرئيسية"><i class="glide" aria-hidden="true"></i>' +
       allowed().map(n => { const t = n[3] && n[3] !== g ? '<span class="gt">' + n[3] + '</span>' : ''; g = n[3]; return t + '<a href="#' + n[0] + '" data-v="' + n[0] + '"' + (n[0] === 'pos' ? ' class="sell"' : '') + '>' + icon(n[0]) + '<span>' + n[1] + '</span></a>'; }).join('') + '</nav>' + instBtn() + '<div class="who">' + (me().photo_url && K.avatar ? K.avatar(me()) : '<span class="av">' + icon('mine') + '</span>') + '<div class="wn"><b>' + esc(me().full_name) + '</b>' + ROLE[me().role] + '، ' + esc(me().branch_id ? branchName(me().branch_id) : 'كل الفروع') + '</div>' + langBtn() + (API.live ? '<button class="ib" id="chp" title="تغيير كلمة المرور" aria-label="تغيير كلمة المرور">' + icon('key') + '</button>' : '') + '<button class="ib" id="out" title="' + (API.live ? 'تسجيل الخروج' : 'تبديل المستخدم') + '" aria-label="' + (API.live ? 'تسجيل الخروج' : 'تبديل المستخدم') + '">' + icon('out') + '</button></div></aside><main class="main" id="main"></main></div>';
     if (K.navTiles) K.navTiles($('#nav')); const nv = $('#nav'); nv.onpointerover = e => { const a = e.target.closest('a'); if (a && e.pointerType === 'mouse') glide(a); }; nv.onpointerleave = () => glide();
