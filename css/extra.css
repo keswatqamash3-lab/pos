@@ -2462,3 +2462,4 @@ html{touch-action:manipulation}
 .bx-mis{margin-top:18px}
 .mis-rb h4{color:#c2401a}.mis-rbp{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.mis-rbp>div{display:flex;flex-direction:column;gap:2px;padding:8px 12px;border-radius:10px;background:#fff4ec;border:1px solid #ffd8bf;min-width:120px}.mis-rbp b{font-size:13px}.mis-rbp .n{font-size:18px;font-weight:800;color:#c2401a}.mis-rbp small{font-size:10.5px;color:#7a5a48}
 .mis-cr>:first-child{flex:0 0 36px!important;width:36px!important;height:36px!important;border-radius:50%}
+.wdrepb{margin-inline-end:8px;background:linear-gradient(135deg,#34506f,#1d2f44)!important;color:#fff!important;border:0!important;box-shadow:0 8px 18px -10px rgba(29,47,68,.7)}.wdrepb svg{color:#fff}

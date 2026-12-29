@@ -122,6 +122,7 @@
     const pm = $('#waM', m); if (pm) pm.onchange = () => { ui.waM = pm.value; ui.waN = 0; redraw(); };
     $$('[data-wt]', m).forEach(b => b.onclick = () => { ui.waT = b.dataset.wt; ui.waN = 0; redraw(); });
     $$('[data-wp]', m).forEach(b => b.onclick = () => { ui.waN = +b.dataset.wp; redraw(); });
+    { const orb = $('#waOR', m); if (orb) orb.onclick = async () => { orb.disabled = true; try { await ordersReport(per()); } catch (e) { console.error(e); toast(e.userMessage || 'تعذر تجهيز التقرير', true); } orb.disabled = false; }; }
     $$('[data-wo]', m).forEach(r => r.onclick = e => { if (e.target.closest('a')) return; edit((C.list || []).concat(M.list || []).find(o => o.id === r.dataset.wo)); });
   };
 
@@ -577,7 +578,7 @@
     let lastD = '', gi = 0; const DT = {}; rowsA.forEach(x => { const d = DT[x.o.day] || (DT[x.o.day] = [0, 0]); d[0]++; if (x.z) d[1] += +x.z.total; else if (!off(x.o)) d[1] += +x.o.amount; });
     const cards = rowsA.length ? '<div class="wdol">' + rowsA.map(x => { const o = x.o, h = o.day !== lastD ? '<h4 class="wdodh"><span>' + relDay(o.day) + '</span><small>' + DT[o.day][0] + ' طلب · ' + big(DT[o.day][1]) + ' ر.س</small></h4>' : ''; lastD = o.day; return h + (x.z ? cardZ(x.z, gi++) : card_(o, gi++)); }).join('') + '</div>' : '';
     const pager = pages > 1 ? '<div class="wdpg"><span>' + (pg * PER + 1) + ' إلى ' + Math.min(ALL.length, pg * PER + PER) + ' من ' + ALL.length + '</span><span><button class="btn sm" data-wp="' + (pg - 1) + '"' + (pg ? '' : ' disabled') + '>السابق</button><b class="num">' + (pg + 1) + ' / ' + pages + '</b><button class="btn sm" data-wp="' + (pg + 1) + '"' + (pg < pages - 1 ? '' : ' disabled') + '>التالي</button></span></div>' : '';
-    return bar + kp + goalCard(L, p) + '<div class="wdg wdg-o"><div>' + pm + cardH('الطلبات', 'invoices', '<span class="wdtag">' + ALL.length + ' طلب · ' + big((tf === 'store' ? 0 : F.filter(o => !off(o)).reduce((a, o) => a + +o.amount, 0)) + ZF.reduce((a, z) => a + +z.total, 0)) + ' ر.س</span>', filters + cards + table + pager, 'wdorders') + '</div>' + team + '</div>';
+    return bar + kp + goalCard(L, p) + '<div class="wdg wdg-o"><div>' + pm + cardH('الطلبات', 'invoices', '<button class="btn sm wdrepb" id="waOR">' + icon('print') + 'تقرير الطلبات</button><span class="wdtag">' + ALL.length + ' طلب · ' + big((tf === 'store' ? 0 : F.filter(o => !off(o)).reduce((a, o) => a + +o.amount, 0)) + ZF.reduce((a, z) => a + +z.total, 0)) + ' ر.س</span>', filters + cards + table + pager, 'wdorders') + '</div>' + team + '</div>';
   }
   const hm = t => new Date(t).toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh' });
   const fmtPh = p => { let d = digits(String(p || '')).replace(/\D/g, ''); if (!d) return ''; d = d.replace(/^00/, ''); if (/^9660?5\d{8}$/.test(d)) d = '0' + d.slice(-9); else if (/^5\d{8}$/.test(d)) d = '0' + d; return /^05\d{8}$/.test(d) ? d.slice(0, 3) + ' ' + d.slice(3, 6) + ' ' + d.slice(6) : '+' + d; };
@@ -934,6 +935,36 @@
       const s = b.dataset.st; if (s === 'deleted' && !confirm('حذف الطلب ' + o.no + ' نهائياً من القائمة؟')) return;
       try { await run('wa_set', o.id, s); d.close(); toast(s === 'deleted' ? 'انحذف الطلب' : s === 'returned' ? 'تسجل مرتجع' : s === 'cancelled' ? 'انلغى الطلب' : 'رجع طلب عادي'); load(true); } catch (e) { /* */ }
     });
+  }
+
+  // ---------- تقرير الطلبات اليومي: الواتساب والمتجر الإلكتروني طلب طلب ----------
+  async function ordersReport(p) {
+    toast('جاري تجهيز تقرير الطلبات…');
+    const team = boss() || !!me().wa_only;
+    const [L0, Z0, ML] = await Promise.all([ask(team ? 'wa_team_list' : 'wa_list', p.from, p.to).catch(() => ask('wa_list', p.from, p.to)), ask('zid_split', p.from, p.to).catch(() => []), K.mistFetch ? K.mistFetch(p.from, p.to) : Promise.resolve([])]);
+    const W = (L0 || []).filter(o => !off(o)), Wx = (L0 || []).filter(off), Z = (Z0 || []).filter(z => z.channel === 'store' && !z.cancelled && z.total != null);
+    if (!W.length && !Z.length) return toast('ما فيه طلبات في هالفترة', true);
+    const wT = W.reduce((a, o) => a + +o.amount, 0), zT = Z.reduce((a, z) => a + +z.total, 0), tot = wT + zT, sn = o => K.staffName(o.seller_id) || o.seller_name || 'بدون بائع';
+    const tmx = t => t ? new Date(t).toLocaleTimeString('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit' }) : '';
+    const one = p.from === p.to, when = one ? longDay(p.from) : 'من ' + longDay(p.from) + ' إلى ' + longDay(p.to), title = 'تقرير الطلبات · ' + perTitle(p);
+    const byS = new Map(); W.forEach(o => { const k = sn(o), g = byS.get(k) || [0, 0]; g[0]++; g[1] += +o.amount; byS.set(k, g); });
+    const byM = new Map(); W.forEach(o => { const k = PM[o.pay_method] || 'غير محددة', g = byM.get(k) || [0, 0]; g[0]++; g[1] += +o.amount; byM.set(k, g); }); Z.forEach(z => { const k = (z.method || 'المتجر') + ' (متجر)', g = byM.get(k) || [0, 0]; g[0]++; g[1] += +z.total; byM.set(k, g); });
+    const zi = z => String(z.items || '').replace(/[،\s]+$/, '').replace(/ (\d+)،\s*/g, ' ×$1، ').replace(/ (\d+)$/, ' ×$1');
+    const rows = W.map(o => ({ t: o.created_at || o.day + 'T12:00:00', r: [NN(esc(String(o.day).slice(5))) + ' ' + NN(tmx(o.created_at)), '<b>' + esc(o.no || '') + '</b>', esc(o.customer_name || o.phone || '—'), esc(o.items || '—'), 'واتساب · ' + esc(sn(o)), esc(PM[o.pay_method] || '—'), NN(money(o.amount)) + (+o.returned_amount ? '<br><small>مرتجع ' + money(o.returned_amount) + '</small>' : '')] }))
+      .concat(Z.map(z => ({ t: z.at || z.day + 'T12:00:00', r: [NN(esc(String(z.day).slice(5))) + ' ' + NN(tmx(z.at)), '<b>#' + esc(z.code) + '</b>', esc(z.customer || '—'), esc(zi(z) || '—'), '<b>المتجر الإلكتروني</b>', esc(z.method || '—'), NN(money(z.total))] }))).sort((a, b) => Date.parse(a.t) - Date.parse(b.t)).map(x => x.r);
+    const kc = (l, v, sub, cls) => '<div class="wrk ' + (cls || '') + '"><span>' + l + '</span><b>' + v + '<small>ر.س</small></b>' + (sub ? '<em>' + sub + '</em>' : '') + '</div>';
+    const B = [{ h: '<div class="wrc2"><div class="wrh"><img src="img/logo-white.png" alt=""><div class="wrht"><span class="wrhk">' + esc(perTitle(p)) + '</span><h1>تقرير الطلبات</h1><p>' + NN(when) + '</p></div></div>' +
+        '<div class="wrks">' + kc('إجمالي الطلبات', NN(big(tot)), NN(W.length + Z.length) + ' طلب', 'hero') + kc('الواتساب', NN(big(wT)), NN(W.length) + ' طلب') + kc('المتجر الإلكتروني', NN(big(zT)), NN(Z.length) + ' طلب') + '</div>' +
+        '<div class="wrmini"><span>ملغاة ومرتجعة <b>' + NN(Wx.length) + '</b></span><span>متوسط الطلب <b>' + NN(big(tot / Math.max(1, W.length + Z.length))) + '</b></span>' + (ML.length ? '<span>أخطاء التجهيز <b>' + NN(ML.length) + '</b></span>' : '') + '</div></div>' },
+      { t: 'حسب البائع', c: 'wrt', head: ['البائع', 'الطلبات', 'المبيعات (ر.س)'], rows: [...byS.entries()].sort((a, b) => b[1][1] - a[1][1]).map(([k, g]) => ['<b>' + esc(k) + '</b>', NN(g[0]), NN(money(g[1]))]).concat(Z.length ? [['<b>المتجر الإلكتروني</b>', NN(Z.length), NN(money(zT))]] : []) },
+      { t: 'حسب طريقة الدفع', c: 'wrt', head: ['الطريقة', 'الطلبات', 'المبلغ (ر.س)'], rows: [...byM.entries()].sort((a, b) => b[1][1] - a[1][1]).map(([k, g]) => [esc(k), NN(g[0]), NN(money(g[1]))]) },
+      { nl: 1, t: 'الطلبات طلب طلب', c: 'wrt', head: ['الوقت', 'الطلب', 'العميل', 'المنتجات', 'المصدر', 'الدفع', 'المبلغ'], rows }]
+      .concat(Wx.length ? [{ t: 'ملغاة ومرتجعة (ما تنحسب)', c: 'wrt', head: ['الطلب', 'العميل', 'البائع', 'الحالة', 'المبلغ'], rows: Wx.map(o => ['<b>' + esc(o.no || '') + '</b>', esc(o.customer_name || '—'), esc(sn(o)), esc(ST[o.status] || o.status), NN(money(o.amount))]) }] : [])
+      .concat(K.mistBlocks ? K.mistBlocks(ML) : []);
+    const nm = ('تقرير الطلبات - ' + (one ? p.from : p.from + ' إلى ' + p.to)).replace(/[\/:*?"<>|]/g, ' ');
+    K.paper({ title: esc(title), sub: NN(W.length + Z.length) + ' طلب · ' + money(tot) + ' ر.س', html: () => K.layout(B, ['تقرير الطلبات', esc(perTitle(p))]), name: nm, wa: 'إرسال التقرير بالواتساب',
+      note: title + '\n' + when + '\n\nإجمالي الطلبات: ' + money(tot) + ' ر.س (' + (W.length + Z.length) + ' طلب)\nالواتساب: ' + money(wT) + ' (' + W.length + ' طلب)\nالمتجر الإلكتروني: ' + money(zT) + ' (' + Z.length + ' طلب)\n' + [...byS.entries()].map(([k, g]) => '• ' + k + ': ' + money(g[1]) + ' (' + g[0] + ')').join('\n') + (K.mistText ? K.mistText(ML) : ''),
+      side: '<div class="zl"><span>الواتساب</span>' + NN(money(wT)) + '<span>المتجر الإلكتروني</span>' + NN(money(zT)) + [...byS.entries()].slice(0, 5).map(([k, g]) => '<span>' + esc(k) + '</span>' + NN(money(g[1]))).join('') + '<b>الإجمالي</b><b class="n">' + money(tot) + '</b></div>' });
   }
 
   // ---------- مرتجع جزئي ----------
