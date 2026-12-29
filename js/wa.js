@@ -794,7 +794,7 @@
     if (!can('admin', 'accountant', 'branch_manager')) return null;
     const k = from + '|' + to, c = OLC[k]; if (c && c.at > Date.now() - 60000) return c.v;
     if (!c || !c.busy) { OLC[k] = Object.assign(c || {}, { busy: true }); ask('wa_list', from, to).then(L => { const ok = L.filter(o => !off(o)), by = new Map(); ok.forEach(o => { const id = o.seller_id || 'n:' + (o.seller_name || ''), x = by.get(id) || { id: o.seller_id, name: who(o), total: 0, n: 0, last: null }; x.total += +o.amount; x.n++; if (!x.last || (o.created_at || o.day) > x.last) x.last = o.created_at || o.day; by.set(id, x); });
-      OLC[k] = { at: Date.now(), v: { total: ok.reduce((a, o) => a + +o.amount, 0), n: ok.length, last: ok.reduce((a, o) => !a || (o.created_at || '') > a ? o.created_at : a, null), sellers: [...by.values()].sort((a, b) => b.total - a.total), list: ok } }; if (['live', 'dash'].includes(App.view) && !$('.modal')) { App.keepScroll = true; K.render(); } }).catch(() => { OLC[k] = { at: Date.now(), v: null }; }); }
+      OLC[k] = { at: Date.now(), v: { total: ok.reduce((a, o) => a + +o.amount, 0), n: ok.length, last: ok.reduce((a, o) => !a || (o.created_at || '') > a ? o.created_at : a, null), sellers: [...by.values()].sort((a, b) => b.total - a.total), list: ok } }; if (['live', 'dash', 'reports'].includes(App.view) && !$('.modal')) { App.keepScroll = true; K.render(); } }).catch(() => { OLC[k] = { at: Date.now(), v: null }; }); }
     return c ? c.v : null;
   };
   // ---------- إضافة وتعديل ----------

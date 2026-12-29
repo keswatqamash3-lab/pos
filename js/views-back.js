@@ -217,7 +217,7 @@
   };
 
   // ================= التقارير =================
-  const repTabs = t => can('cashier') ? '' : '<div class="tabs" style="margin-bottom:12px"><button data-rt="sales" class="' + (t === 'sales' ? 'on' : '') + '">المبيعات</button><button data-rt="z" class="' + (t === 'z' ? 'on' : '') + '">إقفالات الكاشير</button></div>';
+  const repTabs = t => can('cashier') ? '' : '<div class="tabs" style="margin-bottom:12px"><button data-rt="sales" class="' + (t === 'sales' ? 'on' : '') + '">المبيعات</button><button data-rt="z" class="' + (t === 'z' ? 'on' : '') + '">إقفالات الكاشير</button>' + (can('admin', 'accountant', 'branch_manager') ? '<button data-rt="wa">' + icon('wa') + 'طلبات الواتساب</button>' : '') + '</div>';
   Views.reports = () => {
     if (can('cashier') || ui.rpT === 'z') return K.head(can('cashier') ? 'إقفالات الكاشير' : 'التقارير') + repTabs('z') + K.closings();
     const p = ui.rpP || (ui.rpP = periodOf('7d')); const bid = ui.rpB || '';
@@ -250,11 +250,12 @@
       (R.nocost > 0 ? '<div class="rpnote">' + icon('note') + '<span>' + K.costNote(R) + '</span></div>' : '') +
       '<div class="rpgrid">' + card(days.length > 1 ? 'المبيعات حسب اليوم' : 'المبيعات', days.length ? '<span class="num">' + days.length + '</span> ' + (days.length === 1 ? 'يوم' : 'أيام') : '', dayChart, 'wide') +
         card('طرق الدفع', '', bars(R.ways.map(w => [w.name, w.net]), 'g')) + card('الفروع', '', bars(visibleBranches().filter(b => !bid || b.id === bid).map(b => [b.name, K.netSales(list.filter(s => s.branch_id === b.id))]).sort((a, b) => b[1] - a[1]))) +
-        card('مبيعات الموظفين', '', bars(R.team.map(t => [t.name, t.net]))) + card('حسب الفئة', '', bars(Object.entries(byCat).sort((a, b) => b[1] - a[1]), 'g')) +
+        card('مبيعات الموظفين', '', bars(R.team.map(t => [t.name, t.net]))) +
+        (() => { const O = !bid && K.isGlobal() && K.online ? K.online(p.from, p.to) : null; return O ? card('طلبات أونلاين (الواتساب)', '<span class="num">' + money(O.total) + '</span> ر.س · <span class="num">' + O.n + '</span> طلب', bars(O.sellers.map(x => [x.name, r2(x.total)])) + '<div class="row" style="margin-top:10px;justify-content:space-between;align-items:center"><small class="mute">المجموع مع الفروع <b class="num">' + money(r2(R.net + O.total)) + '</b> ر.س</small><button class="btn sm" id="rpWa">' + icon('reports') + 'تقرير الواتساب الكامل</button></div>') : ''; })() + card('حسب الفئة', '', bars(Object.entries(byCat).sort((a, b) => b[1] - a[1]), 'g')) +
         card('أوقات الذروة', 'عدد الفواتير بالساعة', bars(Object.entries(hours).sort((a, b) => a[0] - b[0]).map(([h, c]) => [h + ':00', c, c]), 'g'), 'wide') + '</div>' +
       card('الأصناف', '<span class="num">' + pRows.length + '</span> صنف', table(['الصنف', 'الكمية', 'المبيعات', 'التكلفة', 'الربح'], pRows.map(([k, v]) => tr(['<b>' + esc(k) + '</b>', '<span class="num">' + qtyf(v.q) + '</span>', '<span class="num">' + money(v.v) + '</span>', '<span class="num">' + money(v.c) + '</span>', '<span class="num">' + money(v.v / 1.15 - v.c) + '</span>'], '', ['الصنف', 'الكمية', 'المبيعات', 'التكلفة', 'الربح'])), { stack: true }), 'rpitems') + '</div>';
   };
-  Views.reports_bind = m => { $$('[data-rt]', m).forEach(b => b.onclick = () => { ui.rpT = b.dataset.rt; render(); }); if (can('cashier') || ui.rpT === 'z') return K.closingsBind(m); $('#rpDoc', m).onclick = () => K.salesReport(ui.rpP, ui.rpB || ''); const mo = $('#rpMon', m); if (mo) mo.onclick = K.monthlyPick; const b = $('#rpB', m); if (b) b.onchange = () => { ui.rpB = b.value; render(); }; };
+  Views.reports_bind = m => { $$('[data-rt]', m).forEach(b => b.onclick = () => { if (b.dataset.rt === 'wa') { ui.waTab = 'rep'; location.hash = 'wa'; return; } ui.rpT = b.dataset.rt; render(); }); const wr = $('#rpWa', m); if (wr) wr.onclick = () => { ui.waTab = 'rep'; location.hash = 'wa'; }; if (can('cashier') || ui.rpT === 'z') return K.closingsBind(m); $('#rpDoc', m).onclick = () => K.salesReport(ui.rpP, ui.rpB || ''); const mo = $('#rpMon', m); if (mo) mo.onclick = K.monthlyPick; const b = $('#rpB', m); if (b) b.onchange = () => { ui.rpB = b.value; render(); }; };
 
   // ================= المحاسبة =================
   Views.accounting = () => {
