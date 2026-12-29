@@ -509,10 +509,11 @@ let g = null;
     paintSync(); if ($('#upd')) return;
     const b = document.createElement('div'); b.id = 'upd'; b.className = 'upd'; b.setAttribute('role', 'status'); b.innerHTML = '<span>نزل تحديث جديد للبرنامج</span><button class="btn sm pri">تحديث الآن</button>'; document.body.appendChild(b); $('button', b).onclick = applyVersion;
   }
-  async function applyVersion() { try { sessionStorage.setItem('kiswa-upd', newVer); } catch (e) { /* */ } try { await fetch(location.pathname, { cache: 'reload' }); } catch (e) { /* */ } location.reload(); }
+  async function applyVersion() { try { sessionStorage.setItem('kiswa-upd', newVer); } catch (e) { /* */ } // رابط جديد برقم النسخة: يتجاوز كاش المتصفح وكاش GitHub، فتنزل النسخة الجديدة على طول
+    location.replace(location.pathname + '?v=' + encodeURIComponent(newVer) + location.hash); }
   // الاتصال الفوري شغال: فحص احتياطي كل دقيقة. مقطوع: كل 10 ثواني
   let lastPoll = Date.now(); setInterval(() => { if (Date.now() - lastPoll < (API.live && API.link().live ? 300000 : 10000)) return; lastPoll = Date.now(); autoRefresh(); }, 2000);
-  setInterval(newVersion, 20000); setTimeout(newVersion, 3000);
+  setInterval(newVersion, 15000); setTimeout(newVersion, 2000);
   API.onRemote = p => autoRefresh(p); API.onLink = paintSync; window.addEventListener('online', () => { paintSync(); autoRefresh(); }); window.addEventListener('offline', paintSync);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { autoRefresh(); newVersion(); notices(); } });
   setInterval(() => { if (!document.hidden) notices(); }, 300000);
