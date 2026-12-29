@@ -2164,3 +2164,7 @@ html{touch-action:manipulation}
 .wzo .wzx{position:absolute;top:6px;left:6px;width:26px;height:26px;border-radius:8px;border:0;background:transparent;color:var(--mute);opacity:.45;cursor:pointer;display:grid;place-items:center}.wzo .wzx:hover{opacity:1;background:color-mix(in srgb,#d33 12%,transparent);color:#c22}.wzo .wzx svg{width:14px;height:14px}
 .wzo.cx{opacity:.6}.wzo.cx .wzt b,.wzo.cx .wzr>b{text-decoration:line-through}
 .wzo{flex-wrap:wrap}.wzo .wzd{flex:1 0 100%;order:9}.wzo .wzx{opacity:.6;top:8px;left:auto;right:auto;inset-inline-end:2px}.wzo .wzr{margin-inline-end:24px}
+.wdtl .wdlt{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--mute);margin-top:2px}.wdtl .wdlt svg{width:12px;height:12px;color:#1fa855}
+.wdtl .wdlt em{font-style:normal;font-weight:700;font-size:10px;color:#fff;background:#6a48d0;border-radius:5px;padding:0 5px;line-height:16px}
+.wdtl li.wdzs{cursor:default}.wdtl li.wdzs>i{background:#6a48d0!important;border-color:#6a48d0!important}
+.wdtl .wdlt svg.i{width:12px!important;height:12px!important;flex:none}

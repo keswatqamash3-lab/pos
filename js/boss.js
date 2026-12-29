@@ -24,9 +24,10 @@
   const minOf = t => { const d = new Date(t); return hourOf(d) * 60 + +new Intl.DateTimeFormat('en-US', Object.assign({ minute: 'numeric' }, TZ)).format(d); };
 
   // طلبات المتجر الإلكتروني من زد (رابط الدفع والتحويل = واتساب، الباقي = متجر)
-  const ZC = {}, zid = (f, t) => { const k = f + '|' + t, c = ZC[k]; if (c && c.at > Date.now() - 60000) return c.v; if (!c || !c.busy) { ZC[k] = Object.assign(c || {}, { busy: true }); const q = API.live ? API.ask('zid_split', f, t) : Promise.resolve(DemoEngine.call('zid_split', f, t)); Promise.resolve(q).then(L => { ZC[k] = { at: Date.now(), v: Array.isArray(L) ? L : [] }; if (['boss', 'live'].includes(App.view) && !$('.modal')) { App.keepScroll = true; K.render(); } }).catch(() => { ZC[k] = { at: Date.now(), v: [] }; }); } return c ? c.v : null; };
-  document.addEventListener('kiswa:zid', () => { Object.keys(ZC).forEach(k => { ZC[k].at = 0; }); if (['boss', 'live'].includes(App.view) && !$('.modal')) { App.keepScroll = true; K.render(); } });
+  const ZC = {}, zid = (f, t) => { const k = f + '|' + t, c = ZC[k]; if (c && c.at > Date.now() - 60000) return c.v; if (!c || !c.busy) { ZC[k] = Object.assign(c || {}, { busy: true }); const q = API.live ? API.ask('zid_split', f, t) : Promise.resolve(DemoEngine.call('zid_split', f, t)); Promise.resolve(q).then(L => { ZC[k] = { at: Date.now(), v: Array.isArray(L) ? L : [] }; if (['boss', 'live', 'wa'].includes(App.view) && !$('.modal')) { App.keepScroll = true; K.render(); } }).catch(() => { ZC[k] = { at: Date.now(), v: [] }; }); } return c ? c.v : null; };
+  document.addEventListener('kiswa:zid', () => { Object.keys(ZC).forEach(k => { ZC[k].at = 0; }); if (['boss', 'live', 'wa'].includes(App.view) && !$('.modal')) { App.keepScroll = true; K.render(); } });
   const zAt = z => z.at || z.day + 'T12:00:00';
+  K.zidList = (f, t) => zid(f, t);
   K.zidStore = (f, t) => { const L = zid(f, t); if (!L) return null; const s = L.filter(z => z.channel === 'store' && !z.cancelled && z.total != null); return { total: s.reduce((a, z) => a + +z.total, 0), n: s.length }; };
   const D_ZP = (pf, pt, live, nowMin) => { const L = zid(pf, pt); return (L || []).filter(z => z.channel === 'store' && !z.cancelled && z.total != null && (!live || minOf(zAt(z)) <= nowMin)).reduce((a, z) => a + +z.total, 0); };
   function data() {
