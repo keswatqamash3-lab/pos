@@ -443,12 +443,13 @@
   async function openReport(p, scope, stf) {
     toast('جاري تجهيز التقرير…'); let R; try { R = await reportData(p, scope, stf); } catch (e) { return toast(e.userMessage || e.message, true); }
     if (!R.O.length && !R.store) return toast('ما فيه طلبات في هالفترة', true);
+    let ML = K.mistFetch ? await K.mistFetch(p.from, p.to) : []; if (!R.all) ML = ML.filter(x => x.staff_id === (boss() ? scope : me().id) || x.seller_name === R.name);
     const foot = '<div class="zs wrn"><p>الإجمالي يستبعد الملغي والمرتجع.' + (R.all ? ' أعداد الطلبات والعملاء ما تشمل إجماليات المتجر اليومية.' : '') + ' أُعدّ ' + NN(new Date().toLocaleString('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })) + ' بواسطة ' + esc(me().full_name) + '</p></div>';
     const title = 'تقرير مبيعات الواتساب · ' + perTitle(p) + (R.all ? '' : ' · ' + R.name);
     K.paper({ title: esc(title), sub: esc(R.name) + '، ' + R.ok.length + ' طلب', kinds: ['الملخص', 'مع تفاصيل العملاء'],
-      html: detail => K.layout(reportBlocks(R).concat(detail ? [detailBlock(R)] : []).concat([{ h: foot }]), ['تقارير مبيعات الواتساب', esc(R.name)]),
+      html: detail => K.layout(reportBlocks(R).concat(K.mistBlocks ? K.mistBlocks(ML) : []).concat(detail ? [detailBlock(R)] : []).concat([{ h: foot }]), ['تقارير مبيعات الواتساب', esc(R.name)]),
       name: ('تقارير مبيعات الواتساب ' + perTitle(p) + ' ' + R.name + ' ' + p.to).replace(/[^\p{L}\p{N} _-]/gu, '').normalize('NFC'), wa: 'إرسال التقرير بالواتساب',
-      note: 'تقرير مبيعات الواتساب · ' + perTitle(p) + '\n' + R.name + '\nإجمالي المبيعات: ' + money(R.wa + R.store) + ' ر.س' + (R.all ? '\nالواتساب: ' + money(R.wa) + ' · المتجر: ' + money(R.store) : '') + '\nالطلبات: ' + R.ok.length + Object.entries(R.by).filter(([k]) => k === 'tamara' || k === 'tabby').map(([k, v]) => '\n' + PM[k] + ': ' + money(v[0]) + ' ر.س').join(''),
+      note: 'تقرير مبيعات الواتساب · ' + perTitle(p) + '\n' + R.name + '\nإجمالي المبيعات: ' + money(R.wa + R.store) + ' ر.س' + (R.all ? '\nالواتساب: ' + money(R.wa) + ' · المتجر: ' + money(R.store) : '') + '\nالطلبات: ' + R.ok.length + Object.entries(R.by).filter(([k]) => k === 'tamara' || k === 'tabby').map(([k, v]) => '\n' + PM[k] + ': ' + money(v[0]) + ' ر.س').join('') + (K.mistText ? K.mistText(ML) : ''),
       side: '<div class="zl"><span>إجمالي المبيعات</span>' + NN(money(R.wa + R.store)) + '<span>الطلبات</span>' + NN(R.ok.length) + (R.all ? R.people.slice(0, 6).map(x => '<span>' + esc(x.name) + '</span>' + NN(money(x.s))).join('') : '') + '</div>' });
   }
   function reportCard() {

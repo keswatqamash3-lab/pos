@@ -53,7 +53,7 @@
     const a = $('#misAdd', m); if (a) a.onclick = () => addDialog();
     const r = $('#misRep', m); if (r) r.onclick = () => report(ui.misP);
     $$('[data-proof]', m).forEach(b => b.onclick = () => openProof(b.dataset.proof));
-    $$('[data-mdel]', m).forEach(b => b.onclick = async () => { if (!confirm('حذف هذا الخطأ من السجل؟')) return; try { await ask('mistake_del', b.dataset.mdel); toast('انحذف'); load(ui.misP, true); } catch (e) { toast(e.userMessage || e.message, true); } });
+    $$('[data-mdel]', m).forEach(b => b.onclick = async () => { if (!confirm('حذف هذا الخطأ من السجل؟')) return; try { await ask('mistake_del', b.dataset.mdel); toast('انحذف'); K.mistClear && K.mistClear(); load(ui.misP, true); } catch (e) { toast(e.userMessage || e.message, true); } });
   };
 
   const shrink = (file, max, q) => new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(file); i.onload = () => { const k = Math.min(1, max / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? ok(b) : no(), 'image/jpeg', q); }; i.onerror = () => { URL.revokeObjectURL(u); no(); }; i.src = u; });
@@ -114,7 +114,7 @@
       try {
         let path = null; if (proof) { const pdf = proof.type === 'application/pdf'; const blob = pdf ? proof : await shrink(proof, 1800, 0.85); path = await API.uploadMistake(blob, pdf ? 'application/pdf' : 'image/jpeg'); }
         await ask('mistake_add', { staff_id: v('msS'), kind: v('msK'), channel: v('msC'), ref: (K.digits ? K.digits(v('msR')) : v('msR')).trim(), customer: v('msCu'), ordered: v('msO'), sent: v('msT'), action: v('msA'), cost: +v('msCo') || 0, day: v('msD'), note: v('msN'), seller_name: v('msSe'), order_total: v('msTot'), items: v('msIt'), proof: path });
-        d.close(); toast('انسجل الخطأ'); const dd = v('msD'); if (ui.misP && (dd < ui.misP.from || dd > ui.misP.to)) ui.misP = K.periodOf('today'); load(ui.misP, true);
+        d.close(); toast('انسجل الخطأ'); K.mistClear && K.mistClear(); const dd = v('msD'); if (ui.misP && (dd < ui.misP.from || dd > ui.misP.to)) ui.misP = K.periodOf('today'); load(ui.misP, true);
       } catch (e) { toast(e.userMessage || e.message, true); b.disabled = false; b.classList.remove('busy'); }
     };
   }
@@ -135,4 +135,18 @@
       note: title + ' · ' + per + '\nعدد الأخطاء: ' + S.L.length + (S.cost ? '\nالتكلفة: ' + money(S.cost) + ' ر.س' : '') + '\n' + S.people.map(x => '• ' + x.name + ': ' + x.n + ' (' + Object.keys(x.kinds).join('، ') + ')').join('\n') });
   }
   K.mistakesReport = report;
+  // ---------- مشتركة: الأخطاء تظهر في كل التقارير واللوحات ----------
+  const mayM = () => { try { return can('admin', 'accountant', 'branch_manager') || !!me().wa_only; } catch (e) { return false; } };
+  const MC = {}; K.mistClear = () => Object.keys(MC).forEach(k => delete MC[k]);
+  K.mistFetch = (f, t) => mayM() ? ask('mistake_list', f, t).then(l => l || []).catch(() => []) : Promise.resolve([]);
+  K.mistCache = (f, t, view) => { if (!mayM()) return []; const k = f + '|' + t, c = MC[k]; if (c && (c.l || c.busy) && Date.now() - c.at < 60e3) return c.l; MC[k] = { busy: true, at: Date.now(), l: c && c.l };
+    K.mistFetch(f, t).then(l => { MC[k] = { l, at: Date.now() }; if (!view || App.view === view) { App.keepScroll = true; K.render(); } }); return c && c.l; };
+  const byP = L => { const m = new Map(); L.forEach(x => { const k = who(x), g = m.get(k) || { name: k, n: 0, cost: 0, kinds: {} }; g.n++; g.cost += +x.cost || 0; g.kinds[x.kind] = (g.kinds[x.kind] || 0) + 1; m.set(k, g); }); return [...m.values()].sort((a, b) => b.n - a.n); };
+  K.mistBlocks = L => { if (!L || !L.length) return []; const P = byP(L), cost = L.reduce((a, x) => a + (+x.cost || 0), 0);
+    return [{ h: '<div class="zs mis-rb"><h4>⚠ أخطاء تجهيز الطلبات · ' + L.length + ' خطأ' + (cost ? ' · تكلفتها ' + money(cost) + ' ر.س' : '') + '</h4><div class="mis-rbp">' + P.map(x => '<div><b>' + esc(x.name) + '</b><span class="n">' + x.n + '</span><small>' + esc(Object.entries(x.kinds).map(([k, n]) => k + (n > 1 ? ' ×' + n : '')).join('، ')) + '</small></div>').join('') + '</div></div>' },
+      { t: 'تفاصيل الأخطاء', c: 'inv', head: ['اليوم', 'جهّزه', 'الخطأ', 'الطلب', 'طلب ← وصله', 'التكلفة'], rows: L.slice().reverse().map(m => ['<span class="n">' + esc(String(m.day).slice(5)) + '</span>', '<b>' + esc(who(m)) + '</b>', esc(m.kind), esc((CH[m.channel] || '') + (m.ref ? ' #' + m.ref : '')), esc((m.ordered || '—') + ' ← ' + (m.sent || '—')), '<span class="n">' + money(m.cost) + '</span>']) }]; };
+  K.mistText = L => !L || !L.length ? '' : '\n\n⚠ الأخطاء: ' + L.length + '\n' + byP(L).map(x => '• ' + x.name + ': ' + x.n + ' (' + Object.keys(x.kinds).join('، ') + ')').join('\n');
+  K.mistCard = (L, opt) => { opt = opt || {}; if (!L) return ''; const P = byP(L), cost = L.reduce((a, x) => a + (+x.cost || 0), 0);
+    return '<div class="' + (opt.cls || 'card') + ' mis-card' + (L.length ? ' has' : ' ok') + '"><div class="mis-ch2"><h2>' + icon('odd') + 'أخطاء التجهيز<span class="mis-cn">' + L.length + '</span></h2><a class="btn sm" href="#mist">السجل</a></div>' +
+      (L.length ? '<div class="mis-cp">' + P.map((x, i) => '<div class="mis-cr" style="--i:' + i + '">' + K.avatar({ full_name: x.name }) + '<span><b>' + esc(x.name) + '</b><small>' + Object.entries(x.kinds).map(([k, n]) => '<i style="--c:' + KC(k) + '">' + esc(k) + (n > 1 ? ' ×' + n : '') + '</i>').join('') + '</small></span><b class="num mis-cv">' + x.n + '</b></div>').join('') + '</div>' + (cost ? '<p class="mis-cc">تكلفة الأخطاء <b class="num">' + money(cost) + '</b> ر.س</p>' : '') : '<p class="mis-ok">' + icon('check') + 'ما فيه أخطاء مسجلة ' + (opt.when || 'في هالفترة') + '</p>') + '</div>'; };
 })();
