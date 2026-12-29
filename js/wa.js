@@ -957,10 +957,8 @@
         '<div class="wrks">' + kc('إجمالي الطلبات', NN(big(tot)), NN(W.length + Z.length) + ' طلب', 'hero') + kc('الواتساب', NN(big(wT)), NN(W.length) + ' طلب') + kc('المتجر الإلكتروني', NN(big(zT)), NN(Z.length) + ' طلب') + '</div>' +
         '<div class="wrmini"><span>ملغاة ومرتجعة <b>' + NN(Wx.length) + '</b></span><span>متوسط الطلب <b>' + NN(big(tot / Math.max(1, W.length + Z.length))) + '</b></span>' + (ML.length ? '<span>أخطاء التجهيز <b>' + NN(ML.length) + '</b></span>' : '') + '</div></div>' },
       { t: 'حسب البائع', c: 'wrt', head: ['البائع', 'الطلبات', 'المبيعات (ر.س)'], rows: [...byS.entries()].sort((a, b) => b[1][1] - a[1][1]).map(([k, g]) => ['<b>' + esc(k) + '</b>', NN(g[0]), NN(money(g[1]))]).concat(Z.length ? [['<b>المتجر الإلكتروني</b>', NN(Z.length), NN(money(zT))]] : []) },
-      { t: 'حسب طريقة الدفع', c: 'wrt', head: ['الطريقة', 'الطلبات', 'المبلغ (ر.س)'], rows: [...byM.entries()].sort((a, b) => b[1][1] - a[1][1]).map(([k, g]) => [esc(k), NN(g[0]), NN(money(g[1]))]) },
-      { nl: 1, t: 'الطلبات طلب طلب', c: 'wrt', head: ['الوقت', 'الطلب', 'العميل', 'المنتجات', 'المصدر', 'الدفع', 'المبلغ'], rows }]
-      .concat(Wx.length ? [{ t: 'ملغاة ومرتجعة (ما تنحسب)', c: 'wrt', head: ['الطلب', 'العميل', 'البائع', 'الحالة', 'المبلغ'], rows: Wx.map(o => ['<b>' + esc(o.no || '') + '</b>', esc(o.customer_name || '—'), esc(sn(o)), esc(ST[o.status] || o.status), NN(money(o.amount))]) }] : [])
-      .concat(K.mistBlocks ? K.mistBlocks(ML) : []);
+      { t: 'حسب طريقة الدفع', c: 'wrt', head: ['الطريقة', 'الطلبات', 'المبلغ (ر.س)'], rows: [...byM.entries()].sort((a, b) => b[1][1] - a[1][1]).map(([k, g]) => [esc(k), NN(g[0]), NN(money(g[1]))]) }]
+      .concat(K.mistBlocks ? K.mistBlocks(ML, { compact: true }) : []);
     const nm = ('تقرير الطلبات - ' + (one ? p.from : p.from + ' إلى ' + p.to)).replace(/[\/:*?"<>|]/g, ' ');
     K.paper({ title: esc(title), sub: NN(W.length + Z.length) + ' طلب · ' + money(tot) + ' ر.س', html: () => K.layout(B, ['تقرير الطلبات', esc(perTitle(p))]), name: nm, wa: 'إرسال التقرير بالواتساب',
       note: title + '\n' + when + '\n\nإجمالي الطلبات: ' + money(tot) + ' ر.س (' + (W.length + Z.length) + ' طلب)\nالواتساب: ' + money(wT) + ' (' + W.length + ' طلب)\nالمتجر الإلكتروني: ' + money(zT) + ' (' + Z.length + ' طلب)\n' + [...byS.entries()].map(([k, g]) => '• ' + k + ': ' + money(g[1]) + ' (' + g[0] + ')').join('\n') + (K.mistText ? K.mistText(ML) : ''),
