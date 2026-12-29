@@ -252,6 +252,44 @@
     $('#rgOk', d.el).onclick = () => { d.close(); done(a, b); };
     paint();
   }
+
+  // اختيار يوم واحد بتقويم عربي واضح بدل حقل التاريخ حق المتصفح
+  function datePicker(cur, done, o) {
+    o = o || {}; const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'], WD = ['سبت', 'أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة'], DN = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    const T = today(), add = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return localDay(x); }, ym = d => d.slice(0, 7);
+    let v = cur || T, view = ym(v);
+    const nice = d => { const x = new Date(d + 'T12:00'); return DN[x.getDay()] + ' ' + x.getDate() + ' ' + MN[x.getMonth()] + ' ' + d.slice(0, 4); };
+    const sat = (() => { let d = add(T, 1); while (new Date(d + 'T12:00').getDay() !== 6) d = add(d, 1); return d; })();
+    const Q = (o.quick || [['today', 'اليوم', T], ['y', 'أمس', add(T, -1)], ['sat', 'السبت الجاي', sat], ['m1', 'أول الشهر', T.slice(0, 8) + '01']]);
+    const mv = (m, n) => { let [y, mo] = m.split('-').map(Number); mo += n; if (mo < 1) { mo = 12; y--; } if (mo > 12) { mo = 1; y++; } return y + '-' + String(mo).padStart(2, '0'); };
+    const month = m => { const [y, mo] = m.split('-').map(Number), pad = (new Date(y, mo - 1, 1).getDay() + 1) % 7, n = new Date(y, mo, 0).getDate();
+      let h = '<div class="rgm"><div class="rgmt">' + MN[mo - 1] + ' <span class="num">' + y + '</span></div><div class="rgw">' + WD.map(w => '<span>' + w + '</span>').join('') + '</div><div class="rgd">' + '<i></i>'.repeat(pad);
+      for (let i = 1; i <= n; i++) { const d = m + '-' + String(i).padStart(2, '0'), off = (o.max && d > o.max) || (o.min && d < o.min);
+        h += '<button type="button" data-d="' + d + '" class="' + [d === v ? 's e' : '', d === T ? 'tdy' : '', off ? 'fut' : ''].filter(Boolean).join(' ') + '"' + (off ? ' disabled' : '') + '><span class="num">' + i + '</span></button>'; }
+      return h + '</div></div>'; };
+    const d = modal('<div class="rg dp"><header><div><h2>' + icon('cal') + esc(o.title || 'اختر التاريخ') + '</h2><small>اضغط على اليوم</small></div><button type="button" class="rgx" data-close aria-label="إغلاق">' + icon('close') + '</button></header>' +
+      '<div class="rgq">' + Q.map(([k, l, dd]) => '<button type="button" data-q="' + dd + '"' + (dd === v ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>' +
+      '<div class="rgnav"><button type="button" class="rgn" data-n="-1" aria-label="الشهر اللي قبل">' + icon('back') + '</button><div class="rgms" id="dpM"></div><button type="button" class="rgn" data-n="1" aria-label="الشهر اللي بعد">' + icon('back') + '</button></div>' +
+      '<footer><div class="rgsum" id="dpS"></div><div class="rgact">' + (o.clear ? '<button type="button" class="btn ghost" id="dpC">بدون تاريخ</button>' : '') + '<button type="button" class="btn pri" id="dpOk">' + icon('check') + 'اعتماد</button></div></footer></div>', { noFocus: true });
+    d.el.classList.add('rgmod', 'dpmod');
+    const paint = anim => { const M = $('#dpM', d.el); M.innerHTML = month(view); if (anim) { M.classList.remove('sl', 'sr'); void M.offsetWidth; M.classList.add(anim); }
+      $('#dpS', d.el).innerHTML = '<span>' + icon('cal') + '<b>' + nice(v) + '</b></span>';
+      $$('[data-q]', d.el).forEach(q => q.classList.toggle('on', q.dataset.q === v));
+      $$('[data-d]', d.el).forEach(x => { x.onclick = () => { v = x.dataset.d; paint(); }; x.ondblclick = () => { d.close(); done(v); }; }); };
+    $$('[data-n]', d.el).forEach(x => x.onclick = () => { const n = +x.dataset.n; view = mv(view, n); paint(n > 0 ? 'sr' : 'sl'); });
+    $$('[data-q]', d.el).forEach(x => x.onclick = () => { v = x.dataset.q; view = ym(v); paint('sr'); });
+    $('#dpOk', d.el).onclick = () => { d.close(); done(v); };
+    const c = $('#dpC', d.el); if (c) c.onclick = () => { d.close(); done(''); };
+    paint();
+  }
+  // خانة تاريخ: زر يعرض التاريخ مكتوب بالعربي ويفتح التقويم، وقيمته في حقل مخفي بنفس الـ id
+  function dateField(id, val, o) {
+    o = o || {}; const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'], DN = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    const txt = d => { if (!d) return '<span class="dfe">' + esc(o.empty || 'اختر التاريخ') + '</span>'; const x = new Date(d + 'T12:00'); return '<b>' + x.getDate() + ' ' + MN[x.getMonth()] + ' <span class="num">' + d.slice(0, 4) + '</span></b><small>' + DN[x.getDay()] + (d === today() ? '، اليوم' : '') + '</small>'; };
+    setTimeout(() => { const b = document.getElementById(id + 'B'), h = document.getElementById(id); if (!b || !h) return;
+      b.onclick = () => datePicker(h.value, nv => { h.value = nv; b.querySelector('.dft').innerHTML = txt(nv); b.classList.toggle('on', !!nv); h.dispatchEvent(new Event('change')); }, o); });
+    return '<input type="hidden" id="' + id + '" value="' + esc(val || '') + '"><button type="button" class="dfb' + (val ? ' on' : '') + '" id="' + id + 'B"><span class="dfi">' + icon('cal') + '</span><span class="dft">' + txt(val) + '</span><span class="dfc">' + '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>' + '</span></button>';
+  }
   function periodChips(cur, onPick, q) {
     const id = 'p' + Math.random().toString(36).slice(2, 7);
     setTimeout(() => $$('#' + id + ' .chip').forEach(b => b.onclick = () => {
@@ -531,7 +569,7 @@ let g = null;
   const normNo = raw => { const v = String(raw || '').trim().toUpperCase(), m = v.match(/^([A-Z][A-Z0-9]*)-0*(\d+)$/); if (!m) return v; const b = (st().branches || []).find(x => x.code === m[1]); return b && b.num ? String(b.num) + String(m[2]).padStart(4, '0') : v; };
   // ترتيب الفئات اللي يحدده المالك (الإعدادات)، والباقي بعدها
   const catRank = c => { const l = (opt().cats || []), i = l.indexOf(c); return i < 0 ? 1e6 : i; };
-  window.K = { rangePicker, payLogo, catTone, catRank, normNo, applyTheme, navBtns, $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, viewOnly, inPeriod, periodOf, periodName, periodChips, branchSelect, toast, modal, run, head, syncBtn, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, hue, catIcon, PAL, beep, csv, exportBtn, drawer, render, Views, langBtn };
+  window.K = { rangePicker, datePicker, dateField, payLogo, catTone, catRank, normNo, applyTheme, navBtns, $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, viewOnly, inPeriod, periodOf, periodName, periodChips, branchSelect, toast, modal, run, head, syncBtn, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, hue, catIcon, PAL, beep, csv, exportBtn, drawer, render, Views, langBtn };
 
   document.addEventListener('DOMContentLoaded', async () => {
     API.onSignedOut = () => { $$('.modal').forEach(m => m.remove()); loginView(); };

@@ -1793,3 +1793,27 @@ html{touch-action:manipulation}
 @media (max-width:760px){.wxt{flex:0 0 176px}}
 .tmdur{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:8px;font-size:11px;font-weight:700;background:color-mix(in srgb,var(--brand) 12%,var(--card));color:var(--brand)}
 .tmjob{font-weight:700;color:var(--ink)}
+
+/* نافذة الموظف: أقسام واضحة + خانة تاريخ عربية */
+.sfmod .dlg{width:min(640px,100%);gap:14px;padding:22px 22px 0;border-radius:24px;animation:wxup .25s cubic-bezier(.22,1,.36,1)}
+.sfmod .sfttl{margin:0;font-size:21px}
+.sfmod .sph{border-radius:18px}
+.sfs{display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.sfs h3{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:700;color:var(--mute)}
+.sfs h3 svg{width:17px;height:17px;color:var(--brand)}
+.sfs .grid{gap:12px}
+.sfs .sw-row{padding:10px 0;border-top:1px dashed var(--line)}.sfs h3+.sw-row{border-top:0;padding-top:0}
+.sfs .sw-row[hidden],.sfs label[hidden]{display:none!important}
+.sfact{position:sticky;bottom:0;margin:0 -22px;padding:14px 22px 18px;background:linear-gradient(to top,var(--card) 75%,transparent);z-index:2}
+.sfact .btn.pri{min-width:110px}
+.dfb{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg);font:inherit;color:var(--ink);cursor:pointer;text-align:start;transition:border-color .15s,box-shadow .15s,transform .1s}
+.dfb:hover{border-color:color-mix(in srgb,var(--brand) 45%,var(--line))}.dfb:active{transform:scale(.99)}
+.dfb:focus-visible{outline:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 25%,transparent)}
+.dfi{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--chip);color:var(--mute);flex-shrink:0}
+.dfb.on .dfi{background:color-mix(in srgb,var(--brand) 14%,var(--card));color:var(--brand)}
+.dfi svg{width:18px;height:18px}
+.dft{flex:1;display:flex;flex-direction:column;gap:1px;line-height:1.3}.dft b{font-size:15px}.dft small{font-size:12px;color:var(--mute)}.dfe{color:var(--mute)}
+.dfc{color:var(--mute);display:grid}
+.dpmod .dlg{width:min(420px,100%)}.dp .rgms{grid-template-columns:1fr}
+.dp .rgd button.s span{background:var(--brand)!important;color:var(--on-brand,#fff)}
+@media (max-width:760px){.sfmod .dlg{padding:18px 16px 0}.sfact{margin:0 -16px;padding:12px 16px 16px}.sfs{padding:14px}}
