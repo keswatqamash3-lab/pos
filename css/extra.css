@@ -2244,3 +2244,9 @@ html{touch-action:manipulation}
 @keyframes bxSheen{0%{left:-60%}22%,100%{left:130%}}
 @media (prefers-reduced-motion:reduce){.bx-thumb::after{animation:none}.bx-thumb{transition:none!important}}
 @media (max-width:760px){.bx-seg button{padding:11px 6px;font-size:14.5px}}
+/* مبدّل الفترة: النص بالوسط وحركة ثابتة بدون اهتزاز */
+.bx-seg button{display:flex;align-items:center;justify-content:center;text-align:center;flex:1 1 0;min-width:0;white-space:nowrap;transition:color .35s ease,letter-spacing .35s ease}
+.bx-seg button:hover:not(.on){transform:none}
+.bx-seg button:active{transform:none;opacity:.85}
+.bx-seg button.on{letter-spacing:0}
+.bx-thumb{transition:transform .55s cubic-bezier(.22,1,.36,1),width .55s cubic-bezier(.22,1,.36,1)!important;will-change:transform,width}
