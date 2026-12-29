@@ -152,8 +152,35 @@
   const jobOf = s => s.job_title || (s.wa_only ? 'مبيعات الواتساب والرد على العملاء' : { branch_manager: 'مدير فرع', salesperson: 'بائع في الفرع', cashier: 'كاشير', warehouse: 'تجهيز طلبات المتجر الإلكتروني', accountant: 'محاسب' }[s.role] || ROLE[s.role]);
   K.jobOf = jobOf;
   // تقرير الموظفين للإدارة: الاسم، الصلاحية، الفرع، تاريخ البداية ومدة العمل
-  function staffReport() {
-    const L = st().staff.filter(s => s.active && (isGlobal() || K.worksIn(s, me().branch_id))).sort((a, b) => (a.branch_id || '').localeCompare(b.branch_id || '') || String(a.start_date || '9').localeCompare(String(b.start_date || '9')));
+  // قبل التقرير: يختار المالك الموظفين اللي يبيهم فيه (فلتر سريع + تحديد يدوي)
+  function staffReportPick() {
+    const all = st().staff.filter(s => s.active && (isGlobal() || K.worksIn(s, me().branch_id)));
+    const grpOf = s => s.wa_only ? 'مبيعات الواتساب' : s.role === 'warehouse' ? 'تجهيز الطلبات' : branchName(s.branch_id) || 'الإدارة';
+    const groups = []; all.forEach(s => { const g = grpOf(s); if (!groups.includes(g)) groups.push(g); });
+    let sel = new Set((ui.srSel || all.map(s => s.id)).filter(id => all.some(s => s.id === id)));
+    if (!sel.size) sel = new Set(all.map(s => s.id));
+    const Q = [['all', 'الكل', () => all], ['mgr', 'مدراء الفروع', () => all.filter(s => s.role === 'branch_manager')], ['sp', 'البائعون', () => all.filter(s => s.role === 'salesperson' && !s.wa_only)], ['wa', 'الواتساب', () => all.filter(s => s.wa_only)], ['wh', 'تجهيز الطلبات', () => all.filter(s => s.role === 'warehouse')], ['new', 'بدأوا آخر 3 شهور', () => { const c = new Date(); c.setMonth(c.getMonth() - 3); const t = K.localDay(c); return all.filter(s => s.start_date && s.start_date >= t); }], ['nod', 'بدون تاريخ بداية', () => all.filter(s => !s.start_date)]].filter(q => q[0] === 'all' || q[2]().length);
+    const row = x => '<label class="srp-r' + (sel.has(x.id) ? ' on' : '') + '"><input type="checkbox" data-id="' + x.id + '"' + (sel.has(x.id) ? ' checked' : '') + '><span class="srp-av">' + K.avatar(x) + '</span><span class="srp-n"><b>' + esc(x.full_name) + '</b><small>' + esc(jobOf(x)) + (x.start_date ? ' · من ' + esc(sdTxt(x.start_date)) : ' · بدون تاريخ بداية') + '</small></span><i class="srp-ck">' + icon('check') + '</i></label>';
+    const d = modal('<div class="srp"><header><h2>' + icon('print') + 'تقرير الموظفين</h2><p class="mute">اختر الموظفين اللي تبيهم في التقرير</p></header>' +
+      '<div class="srp-q">' + Q.map(([k, l, f]) => '<button type="button" class="chip" data-q="' + k + '">' + l + ' <span class="num">' + f().length + '</span></button>').join('') + '</div>' +
+      '<div class="find srp-f">' + icon('scan') + '<input id="srpQ" placeholder="ابحث باسم الموظف" autocomplete="off"></div>' +
+      '<div class="srp-l" id="srpL">' + groups.map(g => { const l = all.filter(s => grpOf(s) === g); return '<section data-g="' + esc(g) + '"><header><b>' + esc(g) + '</b><span class="num mute">' + l.length + '</span><span class="sp"></span><button type="button" class="srp-ga" data-g="' + esc(g) + '">تحديد الكل</button></header>' + l.map(row).join('') + '</section>'; }).join('') + '</div>' +
+      '<footer class="srp-ft"><button type="button" class="btn ghost" id="srpN">إلغاء التحديد</button><span class="sp"></span><button type="button" class="btn" data-close>إلغاء</button><button type="button" class="btn pri" id="srpOk">' + icon('print') + 'عرض التقرير <span class="num" id="srpC"></span></button></footer></div>', { noFocus: true });
+    d.el.classList.add('srpmod');
+    const sync = () => { $$('[data-id]', d.el).forEach(c => { c.checked = sel.has(c.dataset.id); c.closest('.srp-r').classList.toggle('on', c.checked); });
+      $('#srpC', d.el).textContent = '(' + sel.size + ')'; $('#srpOk', d.el).disabled = !sel.size;
+      $$('.srp-ga', d.el).forEach(b => { const ids = all.filter(s => grpOf(s) === b.dataset.g).map(s => s.id), full = ids.every(i => sel.has(i)); b.textContent = full ? 'شيل الكل' : 'تحديد الكل'; });
+      $$('[data-q]', d.el).forEach(b => { const ids = Q.find(q => q[0] === b.dataset.q)[2]().map(s => s.id); b.classList.toggle('on', ids.length === sel.size && ids.every(i => sel.has(i))); }); };
+    $$('[data-id]', d.el).forEach(c => c.onchange = () => { c.checked ? sel.add(c.dataset.id) : sel.delete(c.dataset.id); sync(); });
+    $$('[data-q]', d.el).forEach(b => b.onclick = () => { sel = new Set(Q.find(q => q[0] === b.dataset.q)[2]().map(s => s.id)); sync(); });
+    $$('.srp-ga', d.el).forEach(b => b.onclick = () => { const ids = all.filter(s => grpOf(s) === b.dataset.g).map(s => s.id), full = ids.every(i => sel.has(i)); ids.forEach(i => full ? sel.delete(i) : sel.add(i)); sync(); });
+    $('#srpN', d.el).onclick = () => { sel.clear(); sync(); };
+    $('#srpQ', d.el).oninput = e => { const q = e.target.value.trim(); $$('.srp-r', d.el).forEach(r => r.hidden = !!q && !r.textContent.includes(q)); $$('#srpL section', d.el).forEach(sc => sc.hidden = !$$('.srp-r', sc).some(r => !r.hidden)); };
+    $('#srpOk', d.el).onclick = () => { ui.srSel = [...sel]; d.close(); staffReport([...sel]); };
+    sync();
+  }
+  function staffReport(ids) {
+    const L = st().staff.filter(s => s.active && (isGlobal() || K.worksIn(s, me().branch_id)) && (!ids || ids.includes(s.id))).sort((a, b) => (a.branch_id || '').localeCompare(b.branch_id || '') || String(a.start_date || '9').localeCompare(String(b.start_date || '9')));
     const by = {}; L.forEach(s => { const k = s.wa_only ? 'مبيعات الواتساب' : s.role === 'warehouse' ? branchesTxt(s) : branchName(s.branch_id) || 'الإدارة'; (by[k] = by[k] || []).push(s); });
     const B = [{ h: '<div class="zs"><p class="mute" style="margin:0">' + L.length + ' موظف نشط · ' + L.filter(s => !s.start_date).length + ' بدون تاريخ بداية</p></div>' }];
     Object.entries(by).forEach(([k, a]) => B.push({ t: k + ' (' + a.length + ')', head: ['الموظف', 'المهمة', 'بداية العمل', 'المدة', 'الجوال'], rows: a.map(s => ['<b>' + esc(s.full_name) + '</b><br><small class="mute">' + esc(s.wa_only ? 'مبيعات الواتساب' : ROLE[s.role]) + '</small>', esc(jobOf(s)), s.start_date ? esc(sdTxt(s.start_date)) : '<span class="mute">غير محدد</span>', esc(sdDur(s.start_date) || '—'), '<span dir="ltr">' + esc(s.phone || '—') + '</span>']) }));
@@ -225,7 +252,7 @@
     };
   }
   K.staffDialog = staffDialog;
-  Views.staff_bind = m => { const srp = $('#stRep', m); if (srp) srp.onclick = staffReport; const tq = $('#tmQ', m); if (tq) tq.oninput = () => { ui.tmQ = tq.value; clearTimeout(ui.tmT); ui.tmT = setTimeout(() => { App.keepScroll = true; render(); const x = $('#tmQ'); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } }, 220); }; $$('#tmF [data-v]', m).forEach(b => b.onclick = () => { ui.tmR = b.dataset.v; App.keepScroll = true; render(); }); $$('.tmph', m).forEach(a => a.onclick = e => e.stopPropagation()); $$('.tmc[data-st]', m).forEach(c => c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } }); $$('[data-t]', m).forEach(b => b.onclick = () => { ui.sfTab = b.dataset.t; render(); }); $$('[data-st]', m).forEach(r => r.onclick = () => staffDialog(st().staff.find(s => s.id === r.dataset.st))); const n = $('#newSt', m); if (n) n.onclick = () => staffDialog(); const rt = $('#rates', m); if (rt) rt.onclick = ratesDialog; const lg = $('#logins', m); if (lg) lg.onclick = loginsDialog;  const r2_ = $('#rates2', m); if (r2_) r2_.onclick = () => $('#rates', m).click(); };
+  Views.staff_bind = m => { const srp = $('#stRep', m); if (srp) srp.onclick = staffReportPick; const tq = $('#tmQ', m); if (tq) tq.oninput = () => { ui.tmQ = tq.value; clearTimeout(ui.tmT); ui.tmT = setTimeout(() => { App.keepScroll = true; render(); const x = $('#tmQ'); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } }, 220); }; $$('#tmF [data-v]', m).forEach(b => b.onclick = () => { ui.tmR = b.dataset.v; App.keepScroll = true; render(); }); $$('.tmph', m).forEach(a => a.onclick = e => e.stopPropagation()); $$('.tmc[data-st]', m).forEach(c => c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } }); $$('[data-t]', m).forEach(b => b.onclick = () => { ui.sfTab = b.dataset.t; render(); }); $$('[data-st]', m).forEach(r => r.onclick = () => staffDialog(st().staff.find(s => s.id === r.dataset.st))); const n = $('#newSt', m); if (n) n.onclick = () => staffDialog(); const rt = $('#rates', m); if (rt) rt.onclick = ratesDialog; const lg = $('#logins', m); if (lg) lg.onclick = loginsDialog;  const r2_ = $('#rates2', m); if (r2_) r2_.onclick = () => $('#rates', m).click(); };
   Views.mine = () => {
     const p = ui.mineP || (ui.mineP = periodOf('month'));
     const own = st().sales.filter(s => s.salesperson_id === me().id && K.inPeriod(s.at, p)), net = netOf(own), r = { count: own.filter(x => x.kind === 'invoice').length, net, com: r2(net * (+me().commission_rate || 0) / 100) };
