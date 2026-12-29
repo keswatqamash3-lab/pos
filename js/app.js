@@ -347,7 +347,7 @@ document.body.className = ''; const art = artHTML();
   }
 
   // ---------- الإطار والتنقل ----------
-  function allowed() { return NAV.filter(n => n[2].includes(me().role)); }
+  function allowed() { const m = me(); return NAV.filter(n => n[2].includes(m.role) && (!m.wa_only || n[0] === 'wa')); }
   function shell() {
     const root = $('#root');
 let g = null;

@@ -301,6 +301,7 @@
   const nz = s => String(s || '').replace(/\s+/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
   function sellerOf(name) {
     const S = st().staff.filter(s => s.active !== false), k = nz(name);
+    if (nz(name) === 'عمر') return S.find(s => s.full_name.trim() === 'عمرو') || null; // عمر في البرنامج القديم هو عمرو مدير فرع القصيم
     if (/^keswat/i.test(name)) return null; // حساب المتجر في البرنامج القديم، مو موظف
     return S.find(s => nz(s.full_name) === k) || S.find(s => String(s.full_name).trim().startsWith(String(name).trim() + ' ')) || null;
   }
