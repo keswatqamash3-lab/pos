@@ -223,10 +223,15 @@
     const l0 = $('#lines'), top = l0 ? l0.scrollTop : 0; flash = { id: p.id, k: ex ? 'bump' : 'fresh' }; changed(); fly(); if ((ui.posQ || '').trim()) { ui.posQ = ''; const qi = $('#posQ'); if (qi) qi.value = ''; drawGrid(true); } const l = $('#lines'); if (l) { l.scrollTop = ex ? top : l.scrollHeight; const z = ex && $('.line.bump', l); if (z) z.scrollIntoView({ block: 'nearest' }); }
   }
   // نافذة اختيار النقش: إجبارية، وكل نقش جنبه كم طقم يطلع منه في الفرع
+  // بطاقة التشكيل اليدوي: مروحة من ثلاث سجادات، وكل وحدة تتبدل بنعومة على نقش ثاني
+  function mixCard(p, opts) {
+    const l = opts.filter(o => !isPack(o)), n = l.length, at = k => swatch(l[k % n], '', ''), f = [0, 1, 2].map(k => '<i class="mf" style="--k:' + k + '">' + at(k) + (n > 3 ? at(k + 3) : '') + '</i>').join('');
+    return '<button class="mcm" id="mcm"><i class="mcm-bg" aria-hidden="true"></i><span class="mcm-t"><b>تشكيل يدوي</b><small>اختر كل سجادة وكل شرشف لحاله</small><span class="mcm-p"><em>' + (+p.kit_choice.qty === 3 ? '3 سجادات' : 'السجاد') + '</em><em>' + (flatKit(p.kit).length === 3 ? '3 شراشف' : 'الشراشف') + '</em></span></span><span class="mcm-f" aria-hidden="true">' + f + '</span></button>';
+  }
   function choiceDialog(p, done, cur) {
     if (isMulti(p) && /[,|]/.test(cur || '')) return multiChoice(p, done, cur);
     const ch = p.kit_choice, opts = (ch.options || []).map(prod).filter(o => o && (o.active !== false || (Array.isArray(o.kit) && o.kit.length)));
-    const d = modal('<div class="row between"><div><h2>' + esc(ch.label || 'اختر النوع') + '</h2><span class="mute small">' + esc(p.name) + '</span></div><button class="btn sm ghost" data-close>إغلاق</button></div>' + (isMulti(p) ? '<button class="mcm" id="mcm">' + icon('grid') + '<span><b>تشكيل يدوي</b><small>اختر كل سجادة وكل شرشف لحاله</small></span></button>' : '') + '<div class="chg">' + opts.map(o => { const n = choiceStock(p, o.id); return '<button class="chc' + (o.id === cur ? ' on' : '') + (n ? '' : ' out') + '" data-o="' + o.id + '">' + swatch(o, '', 'width:100%;height:120px;border-radius:12px') + '<b>' + esc(o.name) + '</b><span class="small ' + (n ? 'mute' : 'bad') + '">' + (n ? 'متوفر ' + n : 'غير متوفر') + '</span></button>'; }).join('') + '</div>', { wide: true, noFocus: true });
+    const d = modal('<div class="row between"><div><h2>' + esc(ch.label || 'اختر النوع') + '</h2><span class="mute small">' + esc(p.name) + '</span></div><button class="btn sm ghost" data-close>إغلاق</button></div>' + (isMulti(p) ? mixCard(p, opts) : '') + '<div class="chg">' + opts.map(o => { const n = choiceStock(p, o.id); return '<button class="chc' + (o.id === cur ? ' on' : '') + (n ? '' : ' out') + '" data-o="' + o.id + '">' + swatch(o, '', 'width:100%;height:120px;border-radius:12px') + '<b>' + esc(o.name) + '</b><span class="small ' + (n ? 'mute' : 'bad') + '">' + (n ? 'متوفر ' + n : 'غير متوفر') + '</span></button>'; }).join('') + '</div>', { wide: true, noFocus: true });
     $$('[data-o]', d.el).forEach(b => b.onclick = () => { d.close(); done(b.dataset.o); });
     const mm = $('#mcm', d.el); if (mm) mm.onclick = () => { d.close(); multiChoice(p, done, cur); };
   }
@@ -238,12 +243,12 @@
       { k: 'r', t: 'نقشات السجاد', N: +ch.qty, opts: on(ch.options), nm: id => shortRug(prod(id).name), pick: l0.length > 1 ? l0 : [] }].filter(g => g.opts.length > 1);
     const left = id => Math.max(0, Math.floor(+s[id] || 0));
     const d = modal('<div class="row between"><div><h2>تشكيل يدوي</h2><span class="mute small">' + esc(p.name) + '</span></div><button class="btn sm ghost" data-close>إغلاق</button></div>' +
-      G.map(g => '<section class="mcg" data-g="' + g.k + '"><div class="mch"><h3>' + g.t + '</h3><span class="mcc num"></span></div><div class="mcl">' + g.opts.map(o => { const n = left(o.id); return '<div class="mcx' + (n ? '' : ' out') + '" data-c="' + o.id + '"><button class="mca" data-o="' + o.id + '" aria-label="زيادة ' + esc(o.name) + '">' + swatch(o, '', 'width:100%;height:84px;border-radius:10px') + '<b>' + esc(g.nm(o.id)) + '</b><span class="small ' + (n ? 'mute' : 'bad') + '">' + (n ? 'متوفر ' + n : 'غير متوفر') + '</span></button><div class="mcq"><button data-m="' + o.id + '" aria-label="إنقاص ' + esc(o.name) + '">−</button><span class="num"></span><button data-o="' + o.id + '" aria-label="زيادة ' + esc(o.name) + '">+</button></div></div>'; }).join('') + '</div></section>').join('') +
+      G.map(g => '<section class="mcg" data-g="' + g.k + '"><div class="mch"><h3>' + g.t + '</h3><span class="mcc num"></span></div><div class="mcl">' + g.opts.map(o => { const n = left(o.id); return '<div class="mcx' + (n ? '' : ' out') + '" style="--i:' + g.opts.indexOf(o) + '" data-c="' + o.id + '"><button class="mca" data-o="' + o.id + '" aria-label="زيادة ' + esc(o.name) + '">' + swatch(o, '', 'width:100%;height:84px;border-radius:10px') + '<b>' + esc(g.nm(o.id)) + '</b><span class="small ' + (n ? 'mute' : 'bad') + '">' + (n ? 'متوفر ' + n : 'غير متوفر') + '</span></button><div class="mcq"><button data-m="' + o.id + '" aria-label="إنقاص ' + esc(o.name) + '">−</button><span class="num"></span><button data-o="' + o.id + '" aria-label="زيادة ' + esc(o.name) + '">+</button></div></div>'; }).join('') + '</div></section>').join('') +
       '<div class="mcf"><button class="btn pri" id="mcok">تأكيد</button></div>', { wide: true, noFocus: true });
     const ok = $('#mcok', d.el);
     const draw = () => {
       G.forEach(g => { const e = $('[data-g=' + g.k + ']', d.el), c = $('.mcc', e); c.textContent = g.pick.length + '/' + g.N; c.classList.toggle('ok', g.pick.length === g.N);
-        $$('[data-c]', e).forEach(x => { const n = g.pick.filter(i => i === x.dataset.c).length; x.classList.toggle('on', n > 0); $('.mcq span', x).textContent = n; $('[data-m]', x).disabled = !n; $('.mcq [data-o]', x).disabled = g.pick.length >= g.N; }); });
+        $$('[data-c]', e).forEach(x => { const n = g.pick.filter(i => i === x.dataset.c).length; x.classList.toggle('on', n > 0); const q = $('.mcq span', x); if (q.textContent !== '' && q.textContent !== String(n)) pop(q); q.textContent = n; $('[data-m]', x).disabled = !n; $('.mcq [data-o]', x).disabled = g.pick.length >= g.N; }); });
       ok.disabled = G.some(g => g.pick.length !== g.N);
     };
     G.forEach(g => { const e = $('[data-g=' + g.k + ']', d.el);
