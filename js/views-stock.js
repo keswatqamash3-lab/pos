@@ -54,12 +54,6 @@
   // ================= المخزون =================
   // شريط الفروع: تشوف مخزون أي فرع بضغطة
   const short = n => String(n || '').replace(/^مستودع\s+/, '').replace(/^فرع\s+/, 'فرع ');
-  function whBar(whs, tab) {
-    if (whs.length < 2) return '';
-    const ps = st().products.filter(p => p.active && K.inGroup(p)), tot = id => ps.reduce((a, p) => a + Math.max(0, +((st().stock[id] || {})[p.id] || 0)), 0);
-    const l = (tab === 'items' ? [['all', 'كل الفروع', ps.reduce((a, p) => a + whs.reduce((b, w) => b + Math.max(0, +((st().stock[w.id] || {})[p.id] || 0)), 0), 0), 'all']] : []).concat(whs.map(w => [w.id, short(w.name), tot(w.id), w.branch_id ? 'pos' : 'stock']));
-    return '<div class="whbar" role="group" aria-label="مخزون الفرع">' + l.map(([id, n, q, ic]) => (on => '<button class="whb' + (on ? ' on' : '') + '" data-wh="' + id + '" aria-pressed="' + on + '">')(ui.stW === id || (tab === 'mv' && ui.stW === 'all' && id === whs[0].id)) + icon(ic) + '<span class="whn">' + esc(n) + '</span><span class="whq num">' + K.qtyf(Math.round(q)) + '</span></button>').join('') + '</div>';
-  }
   // أرقام كبيرة مختصرة: 569 ألف، 2.06 م
   const kfmt = n => { const a = Math.abs(n); return a >= 1e6 ? (+(n / 1e6).toFixed(a >= 1e8 ? 0 : a >= 1e7 ? 1 : 2)).toLocaleString('en') + ' م' : a >= 1e4 ? Math.round(n / 1e3).toLocaleString('en') + ' ألف' : K.qtyf(Math.round(n)); };
   K.kfmt = kfmt;

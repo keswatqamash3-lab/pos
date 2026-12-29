@@ -406,15 +406,6 @@ document.body.className = ''; const art = artHTML();
     $$('.ubtn').forEach(b => b.onclick = async () => { await API.signIn(b.dataset.u); start(); });
   }
 
-  function ownerDialog() {
-    const d = modal('<h2>تفعيل حساب المالك</h2><p class="mute small">يشتغل مرة وحدة برمز التفعيل، وأنت تختار كلمة المرور.</p><label class="f">الإيميل<input id="oe" type="email" autocomplete="username"></label><label class="f">رمز التفعيل<input id="ok1" autocomplete="off" dir="ltr"></label><label class="f">اسمك<input id="on"></label><label class="f">كلمة المرور الجديدة (8 خانات أو أكثر)<span class="pwf"><input id="op" type="password" dir="ltr" autocomplete="new-password">' + EYE() + '</span></label><label class="f">أعد كتابة كلمة المرور<span class="pwf"><input id="op2" type="password" dir="ltr" autocomplete="new-password">' + EYE() + '</span></label><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">تفعيل</button></div>');
-    $('#ok', d.el).onclick = async () => {
-      const v = id => $('#' + id, d.el).value; if (v('op') !== v('op2')) return toast('كلمتا المرور غير متطابقتين', true);
-      $('#ok', d.el).disabled = true;
-      try { await API.setupOwner({ email: v('oe').trim(), code: v('ok1').trim(), full_name: v('on').trim(), password: v('op') }); await API.signIn(v('oe').trim(), v('op')); d.close(); start(); toast('تفعّل حساب المالك'); }
-      catch (x) { toast(x.userMessage || x.message, true); $('#ok', d.el).disabled = false; }
-    };
-  }
   function passwordDialog() {
     const d = modal('<h2>تغيير كلمة المرور</h2><label class="f">كلمة المرور الجديدة (8 خانات أو أكثر)<span class="pwf"><input id="np" type="password" dir="ltr" autocomplete="new-password">' + EYE() + '</span></label><label class="f">أعد كتابتها<span class="pwf"><input id="np2" type="password" dir="ltr" autocomplete="new-password">' + EYE() + '</span></label><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">حفظ</button></div>');
     $('#ok', d.el).onclick = async () => {
