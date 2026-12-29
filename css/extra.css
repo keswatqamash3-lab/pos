@@ -1457,3 +1457,58 @@ html[data-theme=night] .pk .pkr .chip.on,html[data-theme=night] .pk .pkq .chip.o
 .wdc .vseg{display:inline-flex;margin-inline-start:6px}.wdc label .row{flex-wrap:nowrap}
 @media (max-width:760px){.wdrp,.wdg-c{grid-template-columns:1fr}.wdrl{grid-template-columns:1fr}.wdch,.wdcr{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 56px 36px;gap:6px}}
 .wdg-c .wdfa{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wdg-c .wdfa .btn{justify-content:center}
+
+/* ===== جوال: لمسات فخمة ===== */
+@keyframes wdin{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes wdshine{0%,72%{transform:translateX(130%)}100%{transform:translateX(-130%)}}
+@keyframes wdpulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--brand) 45%,transparent)}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.wdanim .wdk,.wdanim .wdc,.wdanim .wdhero,.wdanim .wdrh,.wdanim .wdoc,.wdanim .wdtop{animation:wdin .55s cubic-bezier(.22,1,.36,1) both}
+.wdanim .wdks>.wdk:nth-child(2){animation-delay:.06s}.wdanim .wdks>.wdk:nth-child(3){animation-delay:.12s}.wdanim .wdks>.wdk:nth-child(4){animation-delay:.18s}
+.wdanim .wdc{animation-delay:.16s}.wdanim .wdoc{animation-delay:calc(.2s + min(var(--i,0),12) * 40ms)}
+/* البطاقة الرئيسية بلون الثيم */
+.wdk.hero{background:linear-gradient(145deg,color-mix(in srgb,var(--brand) 82%,#fff),var(--brand) 62%,color-mix(in srgb,var(--brand) 85%,#000));border-color:transparent;color:var(--on-brand,#fff);box-shadow:0 18px 34px -22px var(--brand)}
+.wdk.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#ffffff2e 50%,transparent 65%);animation:wdshine 6s ease-in-out infinite;pointer-events:none}
+.wdk.hero .wdkh,.wdk.hero .wdkf,.wdk.hero .wdkv em{color:color-mix(in srgb,var(--on-brand,#fff) 78%,transparent)}.wdk.hero .wdkv b{color:var(--on-brand,#fff)}
+.wdk.hero .wdkh i{background:#ffffff26!important;color:var(--on-brand,#fff)}
+.wdk.hero .wddl{background:#ffffff2b!important;color:var(--on-brand,#fff)!important}
+.wdk.hero .wdsp .a{fill:#fff;opacity:.16}.wdk.hero .wdsp .l{stroke:#fff;opacity:.85}
+@media (prefers-reduced-motion:reduce){.wdk.hero::before,.wdanim *{animation:none!important}}
+/* بطاقات الطلبات (جوال) */
+.wdol{display:none}
+@media (max-width:760px){
+ .wdorders .tbl{display:none!important}.wdol{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+ .wdodh{display:flex;justify-content:space-between;align-items:baseline;margin:12px 2px 0;font-size:14px;font-weight:700;color:var(--ink);position:sticky;top:0;z-index:2;padding:6px 2px;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(8px)}.wdodh small{font-weight:500;color:var(--mute);font-size:12px}
+ .wdoc{position:relative;padding:14px 14px 12px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 1px 2px #0000000a,0 10px 22px -20px var(--brand);transition:transform .18s cubic-bezier(.22,1,.36,1),box-shadow .2s;-webkit-tap-highlight-color:transparent;overflow:hidden}
+ .wdoc::after{content:"";position:absolute;inset-block:14px;inset-inline-start:0;width:3px;border-radius:0 3px 3px 0;background:var(--rc)}
+ .wdoc:active{transform:scale(.975);box-shadow:0 1px 2px #0000000a}
+ .wdoc.r-ok{--rc:var(--ok)}.wdoc.r-go{--rc:var(--brand)}.wdoc.r-mu{--rc:var(--line2)}.wdoc.r-off{--rc:var(--bad);opacity:.6}
+ .wdo1{display:flex;align-items:center;gap:11px}
+ .wdoav{position:relative;flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--rc) 0 100%);padding:2px}.wdoav .av{width:100%!important;height:100%!important;border-radius:50%;border:2px solid var(--card);font-size:16px!important;background:color-mix(in srgb,var(--brand) 12%,var(--card))!important;color:var(--brand)!important;font-weight:700}
+ .wdoav i{position:absolute;bottom:1px;inset-inline-end:1px;width:11px;height:11px;border-radius:50%;background:var(--rc);border:2px solid var(--card)}.wdoc.r-go .wdoav i{animation:wdpulse 1.8s infinite}
+ .wdon{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.wdon b{font-size:15.5px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .wdon span{display:inline-flex;align-items:center;gap:5px;align-self:flex-end;font-size:13px;letter-spacing:.4px;color:var(--mute);font-variant-numeric:tabular-nums}.wdon span svg{width:13px;height:13px;color:var(--ok)}
+ .wdoam{text-align:end;flex:none}.wdoam b{display:block;font-size:18px;font-weight:800;color:var(--ink);letter-spacing:-.3px}.wdoam em{font-style:normal;font-size:11px;color:var(--mute)}
+ .wdoit{margin:9px 0 0;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline-start:57px}
+ .wdo2{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px;padding-inline-start:57px}
+ .wdochip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:3px 9px;border-radius:8px;background:var(--chip);color:var(--ink)}.wdochip svg{width:12px;height:12px;color:var(--ok)}
+ .wdono{font-size:11.5px;color:var(--mute);letter-spacing:.3px}
+ .wdowa{margin-inline-start:auto;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--brand);color:var(--on-brand,#fff);box-shadow:0 8px 16px -10px var(--brand);transition:transform .18s}.wdowa:active{transform:scale(.88)}.wdowa svg{width:18px;height:18px}
+ /* التقارير */
+ .wdtop .wdtr{display:grid;grid-template-columns:1fr auto auto;gap:8px;width:100%}.wdtop .wdtr>select{min-width:0}.wdtop .wdtr #waRF{grid-column:1/-1}.wdtop .wdtr #wrS{grid-column:1/-1}
+ .wdrh{flex-direction:column;align-items:stretch;gap:10px}
+ .wdins{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-14px;padding:2px 14px 6px;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}.wdins::-webkit-scrollbar{display:none}
+ .wdins span{flex:none;scroll-snap-align:start;white-space:nowrap;padding:8px 13px;border-radius:12px;background:var(--card);box-shadow:0 6px 14px -12px var(--brand);font-weight:500}
+ .wdins span:first-child{background:color-mix(in srgb,var(--brand) 12%,var(--card));border-color:transparent;color:var(--brand);font-weight:700}
+ .wdk.hero .wdkv b{font-size:40px}
+}
+/* القائمة الجانبية: دخول متتابع وبطاقة يومك */
+.side.open #nav a,.side.open .gt{animation:wdin .42s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(.05s + var(--n,0) * 32ms)}
+.wsc{margin:10px 2px 12px;padding:14px;border-radius:18px;background:linear-gradient(150deg,#ffffff24,#ffffff0d);border:1px solid #ffffff26;color:#fff;box-shadow:inset 0 1px 0 #ffffff26}
+.side.open .wsc{animation:wdin .5s .35s cubic-bezier(.22,1,.36,1) both}
+.wsch{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.wsch span{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px}.wsch svg{width:16px;height:16px;color:#f0dfb6}.wsch small{font-size:11.5px;opacity:.75}
+.wscb{display:flex;align-items:center;gap:12px}.wscb>div:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}.wscb small{font-size:11.5px;opacity:.75}.wscb>div>b{font-size:22px;font-weight:800;letter-spacing:-.3px}.wscb em{font-style:normal;font-size:12px;opacity:.75;font-weight:500}
+.wscr{position:relative;width:58px;height:58px;flex:none;display:grid;place-items:center}.wscr svg{position:absolute;inset:0;transform:rotate(-90deg)}.wscr circle{fill:none;stroke-width:4.5;stroke:#ffffff2b}.wscr circle+circle{stroke:#f0dfb6;stroke-linecap:round;stroke-dasharray:var(--p) 100;transition:stroke-dasharray 1s cubic-bezier(.22,1,.36,1)}.wscr b{font-size:13px;font-weight:800}
+.side.open .wscr circle+circle{animation:wscfill 1.1s .45s cubic-bezier(.22,1,.36,1) both}@keyframes wscfill{from{stroke-dasharray:0 100}}
+.wscadd{margin-top:12px;width:100%;min-height:42px;border:0;border-radius:12px;background:#f0dfb6;color:#3b2e12;font:inherit;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:transform .15s}.wscadd:active{transform:scale(.97)}.wscadd svg{width:17px;height:17px}
+.wsc{padding:11px 12px;margin:8px 2px 10px}.wsch{margin-bottom:6px}.wscr{width:48px;height:48px}.wscb>div>b{font-size:19px}.wscadd{min-height:38px;margin-top:9px}
+@media (max-height:860px){.wsch small{display:none}}
