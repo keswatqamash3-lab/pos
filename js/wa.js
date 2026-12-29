@@ -40,7 +40,7 @@
     const t = tab(), nav = '<nav class="wxnav">' + TABS().map(([k, l, ic]) => '<button class="wxnb' + (t === k ? ' on' : '') + '" data-wtab="' + k + '">' + icon(ic) + '<span>' + l + '</span></button>').join('') + '</nav>';
     const TT = { orders: ['طلباتي', 'كل طلبات الواتساب اللي سجلتها'], today: ['هلا ' + esc(String(me().full_name || '').split(' ')[0]) + ' 👋', 'يومك في مبيعات الواتساب'], cust: ['عملائي', 'كل عميل طلب منك، وكم طلب ومتى آخر مرة'], rep: ['تقاريري', 'مبيعاتك وعملاؤك ومنتجاتك في أي فترة'], com: ['عمولتي', 'كم لك، وكم انصرف، وكم باقي'], follow: ['المتابعة', 'الطلبات اللي تحتاج دفع أو إيصال أو تجهيز'], reply: ['الردود الجاهزة', 'رسائل جاهزة للعملاء، بضغطة تنسخها أو ترسلها واتساب'], goal: ['أهدافي', 'وين وصلت من هدف الشهر وكم باقي لك'], calc: ['حاسبة الطلب', 'احسب الطلب والخصم والشحن والتقسيط وأرسله للعميل'] }[t] || [];
     const head = K.head(solo() ? TT[0] : 'مبيعات الواتساب', solo() ? TT[1] : boss() ? 'طلبات فريق الواتساب وعمولاتهم' : 'طلباتك وترتيبك بين الفريق',
-      (can('admin') ? '<button class="btn" id="waImp">' + icon('up') + 'استيراد من البرنامج القديم</button>' : '') + (t === 'orders' ? '<button class="btn" id="waX">' + icon('down') + 'تصدير إكسل</button>' : '') + (can('admin') ? '<button class="btn" id="waCfg" title="النسبة والهدف">' + icon('settings') + 'النسبة والهدف</button>' : '') + '<button class="btn pri" id="waAdd">' + icon('plus') + 'طلب جديد</button>');
+      (can('admin') ? '<button class="btn" id="waImp">' + icon('up') + 'استيراد من البرنامج القديم</button><button class="btn" id="waImpR">' + icon('camera') + 'إيصالات البرنامج القديم</button>' : '') + (t === 'orders' ? '<button class="btn" id="waX">' + icon('down') + 'تصدير إكسل</button>' : '') + (can('admin') ? '<button class="btn" id="waCfg" title="النسبة والهدف">' + icon('settings') + 'النسبة والهدف</button>' : '') + '<button class="btn pri" id="waAdd">' + icon('plus') + 'طلب جديد</button>');
     const ak = App.view + '|' + t, an = ak !== lastAK; lastAK = ak;
     return head + '<div class="wxth' + (an ? ' wdanim' : '') + '">' + (solo() ? '' : nav) + (t === 'today' ? todayV() : t === 'cust' ? custView() : t === 'com' ? comView() : t === 'store' ? storeView() : t === 'rep' ? repV() : t === 'follow' ? followV() : t === 'reply' ? replyV() : t === 'goal' ? goalV() : t === 'calc' ? calcV() : ordersV()) + '</div>';
   };
@@ -94,6 +94,7 @@
     $$('[data-wpay]', m).forEach(b => b.onclick = () => payDialog(b.dataset.wpay));
     $$('[data-wpd]', m).forEach(b => b.onclick = async () => { if (!confirm('إلغاء هذا الصرف؟ المبلغ يرجع مستحق للبائع')) return; try { await run('wa_payout_del', b.dataset.wpd); toast('انلغى الصرف'); loadCO(true); } catch (e) { /* */ } });
     const im = $('#waImp', m); if (im) im.onclick = importDialog;
+    const imr = $('#waImpR', m); if (imr) imr.onclick = receiptsDialog;
     const rx = $('#waRX', m); if (rx) rx.onclick = () => exportCsv(RP.cur, perR());
     const tb_ = tab();
     if (tb_ === 'rep') repB(m);
@@ -882,6 +883,28 @@
   function branchOf(name) {
     const B = st().branches.filter(b => b.active !== false), k = nz(name).replace(/^فرع/, '');
     if (!k) return null; const hits = B.filter(b => nz(b.name).includes(k)); return hits.length === 1 ? hits[0] : null;
+  }
+  // إيصالات البرنامج القديم: من ملف «النسخة الشاملة» (ZIP) فيه data.json ومجلد receipts
+  const loadZip = () => window.JSZip ? Promise.resolve(window.JSZip) : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; sc.onload = () => ok(window.JSZip); sc.onerror = () => no(new Error('تعذر تحميل أداة فك الملف')); document.head.appendChild(sc); });
+  function receiptsDialog() {
+    const d = modal('<div class="row between"><h2>إيصالات البرنامج القديم</h2><button class="btn sm ghost" data-close>إغلاق</button></div><p class="mute">اختر ملف «النسخة الشاملة» اللي نزّلته من إعدادات البرنامج القديم (wasl-backup….zip). كل إيصال ينربط بطلبه برقم الطلب.</p><label class="btn pri" style="align-self:flex-start">' + icon('up') + 'اختيار ملف النسخة<input type="file" id="rzf" accept=".zip,application/zip" hidden></label><div id="rzp"></div>', { sticky: true });
+    $('#rzf', d.el).onchange = async e => {
+      const f = e.target.files[0]; if (!f) return; const out = $('#rzp', d.el); out.innerHTML = '<p>جاري فتح الملف…</p>';
+      try {
+        const JZ = await loadZip(), z = await JZ.loadAsync(f), dj = z.file('data.json'); if (!dj) throw new Error('هذا مو ملف النسخة الشاملة');
+        const data = JSON.parse(await dj.async('string')), src = (data.orders || []).filter(x => x.backup_receipt_path && z.file(x.backup_receipt_path));
+        const mine = await ask('wa_list', '2000-01-01', K.today()), byNo = new Map(mine.map(o => [o.no, o]));
+        const todo = [], miss = []; let had = 0; src.forEach(x => { const o = byNo.get(x.number); if (!o) miss.push(x.number); else if (o.receipt) had++; else todo.push([o, x]); });
+        out.innerHTML = '<div class="wxim"><div><b class="num">' + src.length + '</b><small>إيصال في الملف</small></div><div><b class="num">' + todo.length + '</b><small>جاهز للرفع</small></div><div><b class="num">' + had + '</b><small>مرفوع من قبل</small></div><div><b class="num">' + miss.length + '</b><small>ما لقيت طلبه</small></div></div>' + (miss.length ? '<p class="small mute">طلبات ما لقيتها: ' + miss.slice(0, 20).map(esc).join('، ') + '</p>' : '') + (todo.length ? '<button class="btn pri" id="rzgo">' + icon('up') + 'رفع ' + todo.length + ' إيصال</button>' : '<p>كل الإيصالات مرفوعة ✓</p>') + '<p id="rzs" class="small"></p>';
+        const go = $('#rzgo', d.el); if (!go) return;
+        go.onclick = async () => {
+          go.disabled = true; let done = 0, bad = []; const q = todo.slice(), rs = $('#rzs', d.el);
+          const one = async () => { while (q.length) { const [o, x] = q.shift(); try { const blob = await z.file(x.backup_receipt_path).async('blob'), file = new File([blob], x.receipt_name || x.backup_receipt_path.split('/').pop(), { type: x.receipt_type || 'image/jpeg' }); const path = await upReceipt(file); await ask('wa_receipt', o.id, path); } catch (er) { bad.push(o.no); } done++; go.innerHTML = 'جاري الرفع ' + done + ' / ' + todo.length; } };
+          await Promise.all([one(), one(), one()]);
+          rs.textContent = 'خلص: انرفع ' + (todo.length - bad.length) + ' إيصال' + (bad.length ? '، وتعذر ' + bad.length + ': ' + bad.slice(0, 15).join('، ') : '') + '.'; go.textContent = 'تم'; toast('انرفعت الإيصالات'); load(true); M.key = '';
+        };
+      } catch (er) { out.innerHTML = '<p class="bad">' + esc(er.message || 'تعذر قراءة الملف') + '</p>'; }
+    };
   }
   function importDialog() {
     const d = modal('<div class="row between"><h2>استيراد من البرنامج القديم</h2><button class="btn sm ghost" data-close>إغلاق</button></div><p class="mute">من البرنامج القديم «تقارير مبيعات الواتساب» افتح الطلبات واضغط «تصدير الطلبات»، وبعدها اختر الملف هنا. الطلب اللي رقمه موجود يتحدث، وما يتكرر.</p><label class="btn pri" style="align-self:flex-start">' + icon('up') + 'اختيار الملف<input type="file" id="wf" accept=".csv,text/csv" hidden></label><div id="wpv"></div>', { wide: true });
