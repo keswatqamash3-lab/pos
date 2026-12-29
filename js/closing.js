@@ -278,7 +278,7 @@
       { t: 'حسب الفرع', c: 'mv', head: ['الفرع', 'المبلغ'], rows: [...bb.entries()].map(([k, v]) => ['<b>' + esc(k) + '</b>', N(money(v))]) },
       { t: 'السندات', c: 'inv', head: ['الوقت', 'الفرع', 'النوع', 'المستلم', 'سجّله', 'المبلغ'], rows: L.slice().reverse().map(x => [N(dt(x.m.at)), esc(branchName(x.sh.branch_id)) + ' <small>' + esc(x.sh.register_name || '') + '</small>', esc(kindName(x.m)), '<b>' + esc(x.m.receiver || (x.m.kind === 'bank' ? 'البنك' : '—')) + '</b>', esc(staffName(x.m.created_by) || '—'), N(money(x.m.amount))]) }];
     const side = '<div class="zl">' + [...by.entries()].map(([k, v]) => '<span>' + esc(k) + '</span>' + N(money(v))).join('') + '<b>المجموع</b><b class="n">' + money(tot) + '</b></div>';
-    paper({ title, sub: esc(sub), side, html: () => layout(B, [title, esc(sub)]), name: (title + ' ' + sub).replace(/[^\p{L}\p{N} _-]/gu, ' ').replace(/\s+/g, ' ').trim(), wa: 'إرسال الكشف بالواتساب', note: title + '\n' + sub + '\nالمجموع: ' + money(tot) + ' ر.س · ' + L.length + ' سند' });
+    paper({ title, sub: esc(sub), side, html: () => layout(B, [title, esc(sub)]), name: ('كشف استلام نقد الدرج - ' + (b ? branchName(b).replace(/[()\[\]]/g, ' ') : 'كل الفروع') + ' - ' + (p.from === p.to ? p.from : p.from + ' إلى ' + p.to)).replace(/[\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim(), wa: 'إرسال الكشف بالواتساب', note: title + '\n' + sub + '\nالمجموع: ' + money(tot) + ' ر.س · ' + L.length + ' سند' });
   }
   function closingsBind(m) {
     $$('[data-zv]', m).forEach(b => b.onclick = () => { const mv = st().cash_moves.find(x => x.id === b.dataset.zv), sh = mv && st().shifts.find(s => s.id === mv.shift_id); if (mv && sh && K.printVoucher) K.printVoucher(sh, mv); });
