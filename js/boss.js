@@ -147,8 +147,11 @@
       '<div class="bx-card"><h3>الموظفين<span class="bx-h3s">' + pl + '</span></h3>' + (D.top.length ? D.top.map((x, i) => person(x, i, mxT)).join('') : '<p class="bx-empty">ما فيه مبيعات باسم بائع</p>') +
         (D.low.length ? '<div class="bx-sep">الأقل مبيعاً</div>' + D.low.map((x, i) => person(x, i, mxT, 1)).join('') : '') + '</div>' +
       '<div class="bx-card"><h3>الأكثر مبيعاً<span class="bx-h3s">بالقطعة</span></h3>' + (D.prod.length ? D.prod.map((x, i) => '<div class="bx-pr" style="--i:' + i + '"><span class="bx-th" style="--g:linear-gradient(145deg,' + tone(x.name) + ')">' + (x.img ? '<img src="' + esc(x.img) + '" alt="" loading="lazy">' : '') + '</span><span class="bx-pt"><b>' + esc(x.name) + '</b><span class="bx-track"><i style="--w:' + (x.q / mxP * 100).toFixed(1) + '%"></i></span></span><span class="bx-prq"><b class="num">' + big(x.q) + '</b><small>قطعة</small></span></div>').join('') : '<p class="bx-empty">ما فيه أصناف مباعة في هالفترة</p>') + '</div>' +
-      '</section></div>';
+      '</section></div>' + dock();
   };
+  // شريط تنقل عائم للجوال: رجوع، الرئيسية، القائمة
+  const dock = () => { const home = K.navBtns && K.navBtns(false) !== '';
+    return '<nav class="bx-dock" id="bxDock" aria-label="التنقل">' + (home ? '<button class="bx-db" data-nav="back" aria-label="رجوع"><span>' + icon('goback') + '</span><small>رجوع</small></button><button class="bx-db" data-nav="home" aria-label="الرئيسية"><span>' + icon('home') + '</span><small>الرئيسية</small></button>' : '') + '<button class="bx-db pri" id="menuBtn" aria-label="القائمة"><span>' + icon('menu') + '</span><small>القائمة</small></button></nav>'; };
 
   // ---------- الحركة: عدّ الأرقام، الحلقات، مؤشر الفترة ----------
   const last = ui.bxLast || (ui.bxLast = {}), ease = t => 1 - Math.pow(1 - t, 4), RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -188,6 +191,8 @@
   }
   Views.boss_bind = m => {
     const animate = !!ui.bxSegMove; ui.bxSegMove = false;
+    { const dk = $('#bxDock', m); if (dk) { let y0 = 0, hid = false; const sc = () => { const y = Math.max(window.scrollY || 0, ($('#main') || {}).scrollTop || 0); if (Math.abs(y - y0) < 8) return; const h = y > y0 && y > 120; if (h !== hid) { hid = h; dk.classList.toggle('away', h); } y0 = y; };
+      if (ui.bxDockSc) { removeEventListener('scroll', ui.bxDockSc, true); } ui.bxDockSc = sc; addEventListener('scroll', sc, { capture: true, passive: true }); $$('.bx-db', dk).forEach(b => b.addEventListener('pointerdown', () => { b.classList.remove('tap'); void b.offsetWidth; b.classList.add('tap'); })); } }
     requestAnimationFrame(() => { thumb(m, animate); countUp(m); });
     if (!ui.bxIn) setTimeout(() => { ui.bxIn = true; const r = $('#bx'); if (r) r.classList.remove('bx-in'); }, 1100);
     $$('[data-bp]', m).forEach(b => b.onclick = () => { if ((ui.bsP || 'today') === b.dataset.bp) return; ui.bsP = b.dataset.bp; ui.bxSegMove = true; App.keepScroll = true; K.render(); });
