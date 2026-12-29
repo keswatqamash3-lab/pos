@@ -218,13 +218,32 @@
 
   // ================= التقارير =================
   const repTabs = t => can('cashier') ? '' : '<div class="tabs" style="margin-bottom:12px"><button data-rt="sales" class="' + (t === 'sales' ? 'on' : '') + '">المبيعات</button><button data-rt="z" class="' + (t === 'z' ? 'on' : '') + '">إقفالات الكاشير</button>' + (can('admin', 'accountant', 'branch_manager') ? '<button data-rt="wa">' + icon('wa') + 'طلبات الواتساب</button>' : '') + '</div>';
+  // الأصناف: بطاقات مرتبة بترتيب، مع حصة كل صنف وربحه وهامشه، وترتيب وبحث وعرض شبكة أو قائمة
+  function itemsCard(pRows) {
+    const so = ui.rpIS || 'v', vw = ui.rpIV || 'grid', lim = ui.rpIN || 24, prof = v => r2(v.v / 1.15 - v.c);
+    const rows = pRows.slice().sort((a, b) => so === 'q' ? b[1].q - a[1].q : so === 'p' ? prof(b[1]) - prof(a[1]) : so === 'm' ? (prof(b[1]) / (b[1].v || 1)) - (prof(a[1]) / (a[1].v || 1)) : b[1].v - a[1].v);
+    const tot = r2(pRows.reduce((a, r) => a + r[1].v, 0)), mx = Math.max(1, ...pRows.map(r => r[1].v)), totP = r2(pRows.reduce((a, r) => a + prof(r[1]), 0));
+    if (!pRows.length) return '<section class="rpc rpitems"><header><h2>الأصناف</h2></header><div class="empty">ما فيه أصناف مباعة في هذي الفترة</div></section>';
+    const best = (f, l, ic) => { const r = pRows.slice().sort((a, b) => f(b[1]) - f(a[1]))[0]; return '<div class="rpib"><span class="rpibi">' + icon(ic) + '</span><div><small>' + l + '</small><b>' + esc(r[0]) + '</b></div></div>'; };
+    const SO = [['v', 'الأكثر مبيعاً'], ['q', 'الأكثر كمية'], ['p', 'الأعلى ربحاً'], ['m', 'أعلى هامش']];
+    const card = ([k, v], i) => { const p = prod(v.pid) || { name: k }, pr = prof(v), mg = v.v > 0 ? pr / (v.v / 1.15) * 100 : 0, sh = tot > 0 ? v.v / tot * 100 : 0, unit = p.unit || '';
+      return '<article class="rpi' + (i < 3 ? ' tp t' + (i + 1) : '') + '" style="--i:' + Math.min(i, 14) + ';--w:' + (v.v / mx * 100).toFixed(1) + '%" data-q="' + esc((k + ' ' + (p.category || '')).toLowerCase()) + '" tabindex="0"><span class="rpirk num">' + (i + 1) + '</span>' +
+        '<div class="rpih">' + swatch(p, '', '') + '<div class="rpin"><b>' + esc(k) + '</b><small>' + esc(p.category || 'بدون فئة') + '</small></div></div>' +
+        '<div class="rpiv"><b class="num">' + money(v.v) + '</b><em>ر.س</em><span class="rpish num">' + sh.toFixed(1) + '%</span></div><div class="rpibar"><i></i></div>' +
+        '<div class="rpif"><span>' + icon('stock') + '<b class="num">' + qtyf(v.q) + '</b> ' + esc(unit) + '</span><span class="' + (pr >= 0 ? 'ok' : 'bad') + '">' + icon('percent') + 'ربح <b class="num">' + money(pr) + '</b></span>' + (v.c > 0 ? '<span class="mg ' + (mg >= 40 ? 'hi' : mg >= 20 ? 'md' : 'lo') + ' num">' + mg.toFixed(0) + '%</span>' : '<span class="nc" title="ما له رأس مال مسجل">بدون رأس مال</span>') + '</div></article>'; };
+    return '<section class="rpc rpitems rpi2"><header><h2>الأصناف</h2><span><span class="num">' + pRows.length + '</span> صنف · <span class="num">' + money(tot) + '</span> ر.س · ربح <span class="num">' + money(totP) + '</span></span></header>' +
+      '<div class="rpibs">' + best(v => v.v, 'الأكثر مبيعاً', 'star') + best(v => v.q, 'الأكثر كمية', 'stock') + best(prof, 'الأعلى ربحاً', 'percent') + '</div>' +
+      '<div class="rpit"><label class="rpiq">' + icon('search') + '<input id="rpIQ" placeholder="ابحث عن صنف أو فئة" autocomplete="off"></label><div class="rpiso">' + SO.map(([k, l]) => '<button data-is="' + k + '" class="' + (so === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div><div class="rpivw"><button data-iv="grid" class="' + (vw === 'grid' ? 'on' : '') + '" aria-label="شبكة">' + icon('grid') + '</button><button data-iv="list" class="' + (vw === 'list' ? 'on' : '') + '" aria-label="قائمة">' + icon('list') + '</button></div></div>' +
+      '<div class="rpig ' + vw + '" id="rpIG">' + rows.slice(0, lim).map(card).join('') + '</div><p class="rpie" id="rpIE" hidden>ما فيه صنف بهالاسم</p>' +
+      (rows.length > lim ? '<button class="btn rpimore" id="rpIM">' + icon('down') + 'عرض الباقي (' + (rows.length - lim) + ' صنف)</button>' : '') + '</section>';
+  }
   Views.reports = () => {
     if (can('cashier') || ui.rpT === 'z') return K.head(can('cashier') ? 'إقفالات الكاشير' : 'التقارير') + repTabs('z') + K.closings();
     const p = ui.rpP || (ui.rpP = periodOf('7d')); const bid = ui.rpB || '';
     const list = K.salesIn(p, bid); const inv = list.filter(s => s.kind === 'invoice');
     const ids = new Set(list.map(s => s.id)); const items = st().sale_items.filter(i => ids.has(i.sale_id));
     const sign = i => (st().sales.find(s => s.id === i.sale_id) || {}).kind === 'credit_note' ? -1 : 1;
-    const byP = {}; items.forEach(i => { const k = i.name; byP[k] = byP[k] || { q: 0, v: 0, c: 0 }; byP[k].q += sign(i) * i.qty; byP[k].v += sign(i) * i.line_total; byP[k].c += sign(i) * i.qty * i.unit_cost; });
+    const byP = {}; items.forEach(i => { const k = i.name; byP[k] = byP[k] || { q: 0, v: 0, c: 0, pid: i.product_id, n: 0 }; byP[k].n++; byP[k].q += sign(i) * i.qty; byP[k].v += sign(i) * i.line_total; byP[k].c += sign(i) * i.qty * i.unit_cost; });
     const byCat = {}; items.forEach(i => { const c = prod(i.product_id).category || 'أخرى'; byCat[c] = r2((byCat[c] || 0) + sign(i) * i.line_total); });
     const byDay = {}; list.forEach(s => { const k = localDay(s.at); byDay[k] = r2((byDay[k] || 0) + (s.kind === 'invoice' ? +s.total : -s.total)); });
     const hours = {}; inv.forEach(s => { const h = new Date(s.at).getHours(); hours[h] = (hours[h] || 0) + 1; });
@@ -253,9 +272,13 @@
         card('مبيعات الموظفين', '', bars(R.team.map(t => [t.name, t.net]))) +
         (() => { const O = !bid && K.isGlobal() && K.online ? K.online(p.from, p.to) : null; return O ? card('طلبات أونلاين (الواتساب)', '<span class="num">' + money(O.total) + '</span> ر.س · <span class="num">' + O.n + '</span> طلب', bars(O.sellers.map(x => [x.name, r2(x.total)])) + '<div class="row" style="margin-top:10px;justify-content:space-between;align-items:center"><small class="mute">المجموع مع الفروع <b class="num">' + money(r2(R.net + O.total)) + '</b> ر.س</small><button class="btn sm" id="rpWa">' + icon('reports') + 'تقرير الواتساب الكامل</button></div>') : ''; })() + card('حسب الفئة', '', bars(Object.entries(byCat).sort((a, b) => b[1] - a[1]), 'g')) +
         card('أوقات الذروة', 'عدد الفواتير بالساعة', bars(Object.entries(hours).sort((a, b) => a[0] - b[0]).map(([h, c]) => [h + ':00', c, c]), 'g'), 'wide') + '</div>' +
-      card('الأصناف', '<span class="num">' + pRows.length + '</span> صنف', table(['الصنف', 'الكمية', 'المبيعات', 'التكلفة', 'الربح'], pRows.map(([k, v]) => tr(['<b>' + esc(k) + '</b>', '<span class="num">' + qtyf(v.q) + '</span>', '<span class="num">' + money(v.v) + '</span>', '<span class="num">' + money(v.c) + '</span>', '<span class="num">' + money(v.v / 1.15 - v.c) + '</span>'], '', ['الصنف', 'الكمية', 'المبيعات', 'التكلفة', 'الربح'])), { stack: true }), 'rpitems') + '</div>';
+      itemsCard(pRows) + '</div>';
   };
-  Views.reports_bind = m => { $$('[data-rt]', m).forEach(b => b.onclick = () => { if (b.dataset.rt === 'wa') { ui.waTab = 'rep'; location.hash = 'wa'; return; } ui.rpT = b.dataset.rt; render(); }); const wr = $('#rpWa', m); if (wr) wr.onclick = () => { ui.waTab = 'rep'; location.hash = 'wa'; }; if (can('cashier') || ui.rpT === 'z') return K.closingsBind(m); $('#rpDoc', m).onclick = () => K.salesReport(ui.rpP, ui.rpB || ''); const mo = $('#rpMon', m); if (mo) mo.onclick = K.monthlyPick; const b = $('#rpB', m); if (b) b.onchange = () => { ui.rpB = b.value; render(); }; };
+  Views.reports_bind = m => {
+    $$('[data-is]', m).forEach(b => b.onclick = () => { ui.rpIS = b.dataset.is; App.keepScroll = true; render(); });
+    $$('[data-iv]', m).forEach(b => b.onclick = () => { ui.rpIV = b.dataset.iv; App.keepScroll = true; render(); });
+    { const im = $('#rpIM', m); if (im) im.onclick = () => { ui.rpIN = 9999; App.keepScroll = true; render(); }; }
+    { const q = $('#rpIQ', m), g = $('#rpIG', m); if (q && g) q.oninput = () => { const t = q.value.trim().toLowerCase(); let n = 0; $$('.rpi', g).forEach(c => { const on = !t || c.dataset.q.includes(t); c.hidden = !on; if (on) n++; }); $('#rpIE', m).hidden = !!n; }; } $$('[data-rt]', m).forEach(b => b.onclick = () => { if (b.dataset.rt === 'wa') { ui.waTab = 'rep'; location.hash = 'wa'; return; } ui.rpT = b.dataset.rt; render(); }); const wr = $('#rpWa', m); if (wr) wr.onclick = () => { ui.waTab = 'rep'; location.hash = 'wa'; }; if (can('cashier') || ui.rpT === 'z') return K.closingsBind(m); $('#rpDoc', m).onclick = () => K.salesReport(ui.rpP, ui.rpB || ''); const mo = $('#rpMon', m); if (mo) mo.onclick = K.monthlyPick; const b = $('#rpB', m); if (b) b.onchange = () => { ui.rpB = b.value; render(); }; };
 
   // ================= المحاسبة =================
   Views.accounting = () => {
