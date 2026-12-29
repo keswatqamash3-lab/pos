@@ -84,7 +84,8 @@
     const pays = {}; inv.forEach(s => st().sale_payments.filter(x => x.sale_id === s.id).forEach(x => { pays[x.method] = (pays[x.method] || 0) + +x.amount - (x.method === 'cash' ? +s.change_due : 0); }));
     const span = Math.round((Date.parse(p.to) - Date.parse(p.from)) / 864e5) + 1; const sh_ = d => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() - span); return localDay(x); };
     const prev = p.key === 'today' || p.key === 'yesterday' || p.key === '7d' ? netSales(salesIn({ from: sh_(p.from), to: sh_(p.to) })) : 0; const dl = prev ? Math.round((net - prev) / prev * 100) : null;
-    const byB = visibleBranches().map(b => [b.name, netSales(list.filter(s => s.branch_id === b.id))]).sort((a, b) => b[1] - a[1]);
+    const OL = isGlobal() && K.online ? K.online(p.from, p.to) : null;
+    const byB = visibleBranches().map(b => [b.name, netSales(list.filter(s => s.branch_id === b.id))]).concat(OL ? [['أونلاين (واتساب)', r2(OL.total)]] : []).sort((a, b) => b[1] - a[1]);
     const days = []; for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = localDay(d); days.push([k, netSales(st().sales.filter(s => seesBranch(s.branch_id) && localDay(s.at) === k))]); }
     const dmax = Math.max(1, ...days.map(d => d[1]));
     const recent = inv.slice().sort((a, b) => b.at < a.at ? -1 : 1).slice(0, 6);

@@ -786,6 +786,15 @@
     const cr = $('#waCR', m); if (cr) cr.onclick = () => { ui.waCalc = null; redraw(); };
     const co = $('#waCO', m); if (co) co.onclick = () => { const T = calcTot(); if (!T.tot) return toast('اكتب سعر صنف أول', true); edit(null, { amount: T.tot, items: c.rows.filter(r => num(r.p)).map(r => (r.n || 'صنف') + (num(r.q) > 1 ? ' × ' + num(r.q) : '')).join('، ') }); };
   }
+  // ملخص الأونلاين (الواتساب) لأي فترة: تستخدمه اللوحة المباشرة ونظرة عامة
+  const OLC = {};
+  K.online = (from, to) => {
+    if (!can('admin', 'accountant', 'branch_manager')) return null;
+    const k = from + '|' + to, c = OLC[k]; if (c && c.at > Date.now() - 60000) return c.v;
+    if (!c || !c.busy) { OLC[k] = Object.assign(c || {}, { busy: true }); ask('wa_list', from, to).then(L => { const ok = L.filter(o => !off(o)), by = new Map(); ok.forEach(o => { const id = o.seller_id || 'n:' + (o.seller_name || ''), x = by.get(id) || { id: o.seller_id, name: who(o), total: 0, n: 0, last: null }; x.total += +o.amount; x.n++; if (!x.last || (o.created_at || o.day) > x.last) x.last = o.created_at || o.day; by.set(id, x); });
+      OLC[k] = { at: Date.now(), v: { total: ok.reduce((a, o) => a + +o.amount, 0), n: ok.length, last: ok.reduce((a, o) => !a || (o.created_at || '') > a ? o.created_at : a, null), sellers: [...by.values()].sort((a, b) => b.total - a.total), list: ok } }; if (['live', 'dash'].includes(App.view) && !$('.modal')) { App.keepScroll = true; K.render(); } }).catch(() => { OLC[k] = { at: Date.now(), v: null }; }); }
+    return c ? c.v : null;
+  };
   // ---------- إضافة وتعديل ----------
   const shrink = (file, max, q) => new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(file); i.onload = () => { const k = Math.min(1, max / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? ok(b) : no(new Error('img')), 'image/jpeg', q); }; i.onerror = () => { URL.revokeObjectURL(u); no(new Error('img')); }; i.src = u; });
   async function upReceipt(f) { const pdf = f.type === 'application/pdf'; if (pdf && f.size > 8e6) throw { userMessage: 'الملف أكبر من 8 ميجا' }; const b = pdf ? f : await shrink(f, 1800, 0.85).catch(() => { throw { userMessage: 'تعذر فتح الصورة. جرّب صورة JPG' }; }); return API.uploadWa(b, pdf ? 'application/pdf' : 'image/jpeg'); }
