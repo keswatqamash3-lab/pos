@@ -90,16 +90,25 @@
     const dmax = Math.max(1, ...days.map(d => d[1]));
     const recent = inv.slice().sort((a, b) => b.at < a.at ? -1 : 1).slice(0, 6);
     const att = attention();
-    return K.head(isGlobal() ? 'نظرة عامة' : branchName(me().branch_id), '', can('admin', 'branch_manager') ? '<button class="btn" id="mornB">' + icon('sun') + 'ملخص الصباح</button><a class="btn pri" href="#pos">' + icon('pos') + (can('admin') ? 'شاشة البيع' : 'فتح الكاشير') + '</a>' : '') + periodChips(p, np => { ui.dashP = np; render(); }) + att +
+    const hr = +new Date().toLocaleString('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', hour12: false }) % 24, greet = hr < 12 ? 'صباح الخير' : 'مساء الخير', fn = String(me().full_name || '').split(' ')[0];
+    const QA = [['#pos', 'pos', can('admin') ? 'شاشة البيع' : 'الكاشير', 'pri']].concat(can('admin', 'branch_manager') ? [['morn', 'sun', 'ملخص الصباح']] : []).concat([['#invoices', 'invoices', 'الفواتير'], ['#reports', 'reports', 'التقارير']]).slice(0, 4);
+    const dm = '<section class="dm"><div class="dmh"><button class="dmmenu" id="dmMenu" aria-label="القائمة">' + icon('menu') + '</button><div class="dmt"><small>' + greet + (fn ? '، ' + esc(fn) : '') + '</small><b>' + (isGlobal() ? 'نظرة عامة' : esc(branchName(me().branch_id))) + '</b></div><span class="dmlive"><i></i><span class="num" id="dmClk">' + new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit' }) + '</span></span></div>' +
+      '<div class="dmq">' + QA.map(([h, ic, l, c], i) => '<button class="dmqb ' + (c || '') + '" ' + (h[0] === '#' ? 'data-go="' + h.slice(1) + '"' : 'data-dm="' + h + '"') + ' style="--i:' + i + '"><span>' + icon(ic) + '</span><small>' + l + '</small></button>').join('') + '</div>' +
+      '<div class="dmseg" role="tablist">' + [['today', 'اليوم'], ['yesterday', 'أمس'], ['7d', '7 أيام'], ['month', 'الشهر']].map(([k, l]) => '<button role="tab" data-dp="' + k + '" class="' + (p.key === k ? 'on' : '') + '">' + l + '</button>').join('') + '<button data-dp="more" class="' + (['today', 'yesterday', '7d', 'month'].includes(p.key) ? '' : 'on') + '" aria-label="فترة ثانية">' + icon('cal') + '</button></div></section>';
+    return '<div class="dsh">' + dm + K.head(isGlobal() ? 'نظرة عامة' : branchName(me().branch_id), '', can('admin', 'branch_manager') ? '<button class="btn" id="mornB">' + icon('sun') + 'ملخص الصباح</button><a class="btn pri" href="#pos">' + icon('pos') + (can('admin') ? 'شاشة البيع' : 'فتح الكاشير') + '</a>' : '') + periodChips(p, np => { ui.dashP = np; render(); }) + att +
       widgets(p, list, inv, net, vat, dl, span) +
       '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>المبيعات حسب الفرع</h2><div style="margin-top:12px">' + bars(byB) + '</div></div>' +
       '<div class="card"><h2>آخر 7 أيام</h2><div class="cols">' + days.map(d => '<div class="' + (d[0] === today() ? 'today' : '') + '" title="' + money(d[1]) + '"><span class="cv">' + (d[1] >= 1000 ? (d[1] / 1000).toFixed(1) + ' ألف' : Math.round(d[1])) + '</span><i style="height:' + (d[1] / dmax * 100) + '%"></i><span>' + dshort(d[0] + 'T12:00') + '</span></div>').join('') + '</div></div>' +
       '<div class="card"><h2>طرق الدفع</h2><div style="margin-top:12px">' + bars(Object.entries(pays).map(([k, v]) => [payName(k), r2(v)]).sort((a, b) => b[1] - a[1]), 'g') + '</div></div>' +
       '<div class="card"><h2>آخر الفواتير</h2>' + table(['الفاتورة', 'الفرع', 'الوقت', 'الإجمالي'], recent.map(s => tr(['<b class="num">' + esc(s.no) + '</b>', esc(branchName(s.branch_id)), '<span class="num">' + new Date(s.at).toLocaleTimeString('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit' }) + '</span>', sar(s.total)], 'class="click" data-sale="' + s.id + '"'))) + '</div></div>' +
-      '';
+      '</div>';
   };
   Views.dash_bind = m => {
     const mb = $('#mornB', m); if (mb) mb.onclick = () => morning(true); setTimeout(() => morning(), 700);
+    const dmM = $('#dmMenu', m); if (dmM) dmM.onclick = e => { e.stopPropagation(); const b = $('#menuBtn', m); if (b) b.click(); };
+    $$('[data-dm="morn"]', m).forEach(b => b.onclick = () => morning(true));
+    $$('[data-dp]', m).forEach(b => b.onclick = () => { const k = b.dataset.dp; if (k === 'more') { const s = $('.pk .psel', m); if (s) { s.focus(); if (s.showPicker) try { s.showPicker(); } catch (e) { s.click(); } else s.click(); } return; } ui.dashP = periodOf(k); render(); });
+    clearInterval(ui.dmClk); ui.dmClk = setInterval(() => { const c = $('#dmClk'); if (!c) return clearInterval(ui.dmClk); c.textContent = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit' }); }, 15000);
     $$('[data-sale]', m).forEach(r => r.onclick = () => showReceipt(st().sales.find(s => s.id === r.dataset.sale)));
     $$('[data-go]', m).forEach(b => b.onclick = () => { location.hash = b.dataset.go; });
     const G = ui._att || [];
