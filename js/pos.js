@@ -230,12 +230,12 @@
     $$('[data-o]', d.el).forEach(b => b.onclick = () => { d.close(); done(b.dataset.o); });
     const mm = $('#mcm', d.el); if (mm) mm.onclick = () => { d.close(); multiChoice(p, done, cur); };
   }
-  // التشكيل اليدوي لبوكس الثلاث: كل ضغطة تزيد حبة، وإذا اكتمل العدد تحل محل أقدم حبة، عشان «2 زيتي و1 بيج» تصير بضغطتين
+  // التشكيل اليدوي لبوكس الثلاث: يبدأ فاضي، وكل ضغطة تزيد حبة، وإذا اكتملت الثلاث ما تنضاف رابعة إلا بعد إنقاص وحدة
   function multiChoice(p, done, cur) {
     const ch = p.kit_choice, w = whOf(posBranch()), s = w ? K.avail(w.id) : {}, [rg, rb] = String(cur || '').split('|'), base = flatKit(p.kit);
-    const on = l => (l || []).map(prod).filter(o => o && o.id && !isPack(o) && o.active !== false), l0 = rg ? rg.split(',') : [], c0 = prod(l0[0]);
-    const G = [{ k: 'b', t: 'ألوان الشراشف', N: base.length, opts: on(ch.robes), nm: robeName, pick: rb ? rb.split(',') : base.slice() },
-      { k: 'r', t: 'نقشات السجاد', N: +ch.qty, opts: on(ch.options), nm: id => shortRug(prod(id).name), pick: l0.length > 1 ? l0 : !l0.length ? [] : isPack(c0) ? flatKit(c0.kit) : Array(+ch.qty).fill(l0[0]) }].filter(g => g.opts.length > 1);
+    const on = l => (l || []).map(prod).filter(o => o && o.id && !isPack(o) && o.active !== false), l0 = rg ? rg.split(',') : [];
+    const G = [{ k: 'b', t: 'ألوان الشراشف', N: base.length, opts: on(ch.robes), nm: robeName, pick: rb ? rb.split(',') : l0.length > 1 ? base.slice() : [] },
+      { k: 'r', t: 'نقشات السجاد', N: +ch.qty, opts: on(ch.options), nm: id => shortRug(prod(id).name), pick: l0.length > 1 ? l0 : [] }].filter(g => g.opts.length > 1);
     const left = id => Math.max(0, Math.floor(+s[id] || 0));
     const d = modal('<div class="row between"><div><h2>تشكيل يدوي</h2><span class="mute small">' + esc(p.name) + '</span></div><button class="btn sm ghost" data-close>إغلاق</button></div>' +
       G.map(g => '<section class="mcg" data-g="' + g.k + '"><div class="mch"><h3>' + g.t + '</h3><span class="mcc num"></span></div><div class="mcl">' + g.opts.map(o => { const n = left(o.id); return '<div class="mcx' + (n ? '' : ' out') + '" data-c="' + o.id + '"><button class="mca" data-o="' + o.id + '" aria-label="زيادة ' + esc(o.name) + '">' + swatch(o, '', 'width:100%;height:84px;border-radius:10px') + '<b>' + esc(g.nm(o.id)) + '</b><span class="small ' + (n ? 'mute' : 'bad') + '">' + (n ? 'متوفر ' + n : 'غير متوفر') + '</span></button><div class="mcq"><button data-m="' + o.id + '" aria-label="إنقاص ' + esc(o.name) + '">−</button><span class="num"></span><button data-o="' + o.id + '" aria-label="زيادة ' + esc(o.name) + '">+</button></div></div>'; }).join('') + '</div></section>').join('') +
@@ -243,11 +243,11 @@
     const ok = $('#mcok', d.el);
     const draw = () => {
       G.forEach(g => { const e = $('[data-g=' + g.k + ']', d.el), c = $('.mcc', e); c.textContent = g.pick.length + '/' + g.N; c.classList.toggle('ok', g.pick.length === g.N);
-        $$('[data-c]', e).forEach(x => { const n = g.pick.filter(i => i === x.dataset.c).length; x.classList.toggle('on', n > 0); $('.mcq span', x).textContent = n; $('[data-m]', x).disabled = !n; }); });
+        $$('[data-c]', e).forEach(x => { const n = g.pick.filter(i => i === x.dataset.c).length; x.classList.toggle('on', n > 0); $('.mcq span', x).textContent = n; $('[data-m]', x).disabled = !n; $('.mcq [data-o]', x).disabled = g.pick.length >= g.N; }); });
       ok.disabled = G.some(g => g.pick.length !== g.N);
     };
     G.forEach(g => { const e = $('[data-g=' + g.k + ']', d.el);
-      $$('[data-o]', e).forEach(b => b.onclick = () => { if (g.pick.length >= g.N) { const k = g.pick.findIndex(x => x !== b.dataset.o); if (k < 0) return; g.pick.splice(k, 1); } g.pick.push(b.dataset.o); draw(); });
+      $$('[data-o]', e).forEach(b => b.onclick = () => { if (g.pick.length >= g.N) return toast(g.k === 'r' ? 'اكتمل السجاد، نقّص وحدة عشان تغيّر' : 'اكتملت الشراشف، نقّص وحدة عشان تغيّر', true); g.pick.push(b.dataset.o); draw(); });
       $$('[data-m]', e).forEach(b => b.onclick = () => { const k = g.pick.lastIndexOf(b.dataset.m); if (k >= 0) g.pick.splice(k, 1); draw(); }); });
     ok.onclick = () => { if (ok.disabled) return; const by = k => (G.find(g => g.k === k) || {}).pick; d.close(); done(chKey(p, by('r'), by('b'))); };
     draw();
