@@ -1224,8 +1224,9 @@ const MVI={out:'<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4
 MVI.bin=MVI.in;MVI.badj=MVI.adj;
 const mvSvg=t=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${MVI[t]||MVI.adj}</svg>`;
 const isZidMv=m=>/^ZID-/.test(m.v||'');
-const mvDay=at=>{const d=new Date(at),k=d.toDateString(),t=new Date(),y=new Date(t-864e5),lbl=new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{day:'numeric',month:'long'}).format(d);return{k,l:k===t.toDateString()?'اليوم، '+lbl:k===y.toDateString()?'أمس، '+lbl:new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{weekday:'long'}).format(d)+'، '+lbl}};
-const mvTime=at=>new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{hour:'numeric',minute:'2-digit'}).format(at);
+const mvAt=at=>{const n=typeof at==='number'?at:Date.parse(at);return isFinite(n)?n:Date.now()};
+const mvDay=at=>{const d=new Date(mvAt(at)),k=d.toDateString(),t=new Date(),y=new Date(t-864e5),lbl=new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{day:'numeric',month:'long'}).format(d);return{k,l:k===t.toDateString()?'اليوم، '+lbl:k===y.toDateString()?'أمس، '+lbl:new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{weekday:'long'}).format(d)+'، '+lbl}};
+const mvTime=at=>new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{hour:'numeric',minute:'2-digit'}).format(mvAt(at));
 const mvQ=v=>`<span class="mvq ${v>0?'up':v<0?'dn':''}"><b dir="ltr">${v>0?'+':v<0?'−':''}${fmt(Math.abs(v))}</b><small>قطعة</small></span>`;
 const mvWho=m=>{const n=m.by?(names[m.by]||String(m.by).split('@')[0]):'';return isZidMv(m)?'<span class="mvauto"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>تلقائي</span>':n?`<span class="mvwho"><i>${esc(n.charAt(0))}</i>${esc(n)}</span>`:''};
 const mvActs=m=>`<span class="mvacts"><button class="vpdf" data-vrow="${esc(m.id)}" title="سند العملية PDF" aria-label="سند العملية PDF"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 12v6m-3-3 3 3 3-3"/></svg>PDF</button><button class="del mvdel" data-delm="${esc(m.id)}" title="حذف الحركة" aria-label="حذف الحركة">×</button></span>`;
@@ -1245,7 +1246,7 @@ function renderMoves(){
  const sel=$('#mb'),cur=sel.value;sel.innerHTML='<option value="">كل الفروع</option>'+brList().map(b=>`<option value="${esc(b.id)}">${esc(locName(b))}</option>`).join('');sel.value=cur;
  const ms=filteredMoves(),out=ms.filter(m=>m.t==='out').reduce((a,m)=>a+m.q,0),inn=ms.filter(m=>m.t==='in').reduce((a,m)=>a+m.q,0);
  $('#mSum').textContent=`${fmt(ms.length)} حركة · صرف ${fmt(out)} · وارد ${fmt(inn)}`;
- $('#mCards').innerHTML=mvCards(ms.slice(0,mLimit));
+ try{$('#mCards').innerHTML=mvCards(ms.slice(0,mLimit))}catch(e){console.error(e);window.__mvErr=String(e&&e.stack||e);$('#mCards').innerHTML='<p class="sm mut" dir="ltr" style="margin:0 4px 8px">'+esc(String(e&&e.message||e))+'</p>'+ms.slice(0,mLimit).map(m=>`<div class="mvk"><div class="mvm"><b>${esc(pName(m.pid))}</b><div class="mvsub"><span class="mvtag">${esc(TYPES[m.t]||m.t)}</span><span dir="ltr">${esc(m.v||'')}</span></div></div>${mvQ(delta(m))}${mvActs(m)}</div>`).join('')}
  $('#mMore').innerHTML=ms.length>mLimit?`<button class="btn" style="margin-top:12px" id="moreBtn">عرض المزيد (${fmt(ms.length-mLimit)})</button>`:'';
  resolveNames();
 }
