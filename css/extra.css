@@ -1791,3 +1791,4 @@ html{touch-action:manipulation}
 @media (max-width:1100px){.wxtl{grid-template-columns:1fr 1fr}.wxtg:last-child{grid-column:1/-1}}
 @media (max-width:760px){.wxtl{grid-template-columns:1fr;gap:10px}.wxtr{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-14px;padding:2px 14px 6px;scrollbar-width:none}.wxtr::-webkit-scrollbar{display:none}.wxt{flex:0 0 150px;scroll-snap-align:start}}
 @media (max-width:760px){.wxt{flex:0 0 176px}}
+.tmdur{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:8px;font-size:11px;font-weight:700;background:color-mix(in srgb,var(--brand) 12%,var(--card));color:var(--brand)}
