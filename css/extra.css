@@ -2375,3 +2375,14 @@ html{touch-action:manipulation}
 .mis-ch button.on{background:var(--c,var(--brand));border-color:var(--c,var(--brand));color:#fff;transform:translateY(-1px);box-shadow:0 6px 14px -8px var(--c,var(--brand))}
 .mis-dlg h2{display:flex;align-items:center;gap:8px}.mis-dlg h2 svg{width:22px;height:22px;color:#d9480f}
 @media (max-width:900px){.mis-g{grid-template-columns:1fr}.mis-k{grid-template-columns:1fr 1fr}}
+.mis-ref{display:flex;gap:8px}.mis-ref input{flex:1;font-size:17px;font-weight:700;letter-spacing:.5px}
+.req{color:#e03131}
+.mis-ord{border-radius:16px;padding:12px 14px;margin:2px 0 10px;display:flex;flex-direction:column;gap:8px;animation:misIn .45s cubic-bezier(.16,1,.3,1)}
+.mis-ord.busy{background:var(--soft,#f3f5f7)}.mis-ord.bad{background:color-mix(in srgb,#e03131 8%,transparent);color:#c92a2a;flex-direction:row;align-items:center;gap:8px}.mis-ord.bad svg{width:18px;height:18px}
+.mis-ord.ok{background:linear-gradient(135deg,color-mix(in srgb,var(--brand) 9%,var(--card,#fff)),var(--card,#fff));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--brand) 22%,transparent)}
+.mis-oh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mis-oh .sp{flex:1}.mis-oh small{font-size:11px;color:var(--mute)}
+.mis-src{font-size:11px;font-weight:800;color:#fff;border-radius:7px;padding:2px 8px}.mis-src.zid{background:#6a48d0}.mis-src.wa{background:#1fa855}
+.mis-om{display:flex;flex-wrap:wrap;gap:6px}.mis-om span{font-size:12px;background:color-mix(in srgb,var(--ink) 5%,transparent);border-radius:8px;padding:3px 9px}.mis-om .bad{background:#ffe3e3;color:#c92a2a;font-weight:700}
+.mis-oq{font-size:12px;color:var(--mute);font-weight:700}
+.mis-its{display:flex;flex-wrap:wrap;gap:6px}.mis-its button{border:1px dashed color-mix(in srgb,var(--brand) 40%,var(--line));background:var(--card,#fff);border-radius:11px;padding:7px 11px;font-size:13px;cursor:pointer;transition:all .2s}
+.mis-its button.on{border-style:solid;border-color:#e8590c;background:color-mix(in srgb,#e8590c 10%,var(--card,#fff));color:#c2410c;font-weight:700}
