@@ -30,7 +30,7 @@
   }
 
   // ---------- الصفحة ----------
-  const TABS = () => [['orders', 'الطلبات', 'invoices'], ['today', 'متابعتي اليوم', 'bell'], ['cust', 'ملفات العملاء', 'customers'], ['com', boss() ? 'صرف العمولات' : 'عمولتي', 'percent'], ['rep', 'التقارير', 'reports'], ['follow', 'المتابعة', 'clip'], ['reply', 'الردود الجاهزة', 'quote'], ['goal', 'أهدافي', 'star'], ['calc', 'حاسبة الطلب', 'price']].concat(boss() ? [['store', 'المتجر يومياً', 'globe']] : []);
+  const TABS = () => [['orders', 'الطلبات', 'invoices'], ['today', 'متابعتي اليوم', 'bell'], ['cust', 'ملفات العملاء', 'customers'], ['com', boss() ? 'صرف العمولات' : 'عمولتي', 'percent'], ['rep', 'التقارير', 'reports'], ['follow', 'المتابعة', 'clip'], ['reply', 'الردود الجاهزة', 'quote'], ['goal', 'أهدافي', 'star'], ['calc', 'حاسبة الطلب', 'price']].concat(boss() ? [['store', 'المتجر الإلكتروني', 'globe']] : []);
   // شريط الأقسام: بطاقات مرتبة بمجموعات، كل بطاقة فيها رقم حي صغير
   function navTiles(t) {
     const L = M.list || [], ok = L.filter(o => !off(o)), td = ok.filter(o => o.day === K.today()), mo = ok.filter(o => o.day >= mStart()), sm = a => a.reduce((x, o) => x + +o.amount, 0), fl = L.filter(needs).length, g = boss() ? goalOf() : goalOf(me().id);
@@ -113,7 +113,7 @@
     if (tb_ === 'follow' || tb_ === 'goal') bindDash(m, tb_ + M.key);
     if (tb_ === 'reply') replyB(m);
     if (tb_ === 'calc') calcB(m);
-    if (tb_ === 'store') bindPeriod(m, 's', np => { ui.waSP = np; redraw(); });
+    if (tb_ === 'store') { bindPeriod(m, 's', np => { ui.waSP = np; redraw(); }); $$('[data-sf]', m).forEach(b => b.onclick = () => { ui.waSF = b.dataset.sf; redraw(); }); }
     const rp = $('#waRP', m); if (rp) rp.onclick = () => window.print();
     $$('[data-sdm]', m).forEach(b => b.onclick = () => storeDayDialog(b.dataset.sdm));
     const x = $('#waX', m); if (x) x.onclick = () => exportCsv();
@@ -241,24 +241,36 @@
   }
 
   // ---------- المتجر الإلكتروني يومياً ----------
+  // ---------- المتجر الإلكتروني: طلبات زد مصنفة ----------
+  // القاعدة: «رابط دفع» أو «تحويل بنكي» = موظف الواتساب سجّل الطلب في زد (مسجل في الواتساب أصلاً، ما ينحسب)
+  // وتمارا، تابي، أبل باي، مدى، فيزا... = العميل طلب من المتجر بنفسه (مبيعات متجر إلكتروني)
   const SD = { key: '', list: null, err: '' };
-  const perS = () => ui.waSP || (ui.waSP = K.periodOf('30d'));
-  async function loadSD() { const p = perS(), k = p.from + '|' + p.to; if (SD.busy || SD.key === k && SD.list) return; SD.busy = true; try { const [l, m] = await Promise.all([ask('wa_store_daily', p.from, p.to), ask('wa_store_days_list', p.from, p.to)]); SD.list = l; SD.man = new Map(m.map(x => [x.day, x])); SD.key = k; SD.err = ''; } catch (e) { SD.err = e.userMessage || e.message; } finally { SD.busy = false; } if (onWa()) redraw(); }
+  const perS = () => ui.waSP || (ui.waSP = K.periodOf('today'));
+  async function loadSD(force) { const p = perS(), k = p.from + '|' + p.to; if (SD.busy || (!force && SD.key === k && SD.list)) return; SD.busy = true; try { SD.list = await ask('zid_split', p.from, p.to); SD.key = k; SD.err = ''; } catch (e) { SD.err = e.userMessage || e.message; } finally { SD.busy = false; } if (onWa()) redraw(); }
+  document.addEventListener('kiswa:zid', () => K.storeReload());
+  K.storeReload = () => { SD.key = ''; if (onWa() && tab() === 'store') loadSD(true); };
   function storeView() {
     const p = perS(), pc = '<div class="wdtop">' + periodBar('s', p) + '</div>';
     if (SD.key !== p.from + '|' + p.to) SD.list = null;
     if (!SD.list) { loadSD(); return pc + (SD.err ? '<div class="card bad">' + esc(SD.err) + '</div>' : '<div class="card"><div class="empty">جاري التحميل…</div></div>'); }
-    const L = SD.list, s = k => L.reduce((a, r) => a + +r[k], 0), st0 = s('store_total'), wt = s('wa_total'), unk = s('store_unknown');
-    const tiles = '<section class="wxs"><div class="wxk hero"><span class="wxki">' + icon('globe') + '</span><small>المتجر الإلكتروني</small><b class="num">' + big(st0) + ' <i>ر.س</i></b><em>' + n(s('store_orders')) + ' طلب' + (s('store_cancelled') ? ' · ' + n(s('store_cancelled')) + ' ملغي' : '') + '</em></div>' +
-      '<div class="wxk"><span class="wxki">' + icon('wa') + '</span><small>الواتساب</small><b class="num">' + big(wt) + ' <i>ر.س</i></b><em>' + n(s('wa_orders')) + ' طلب</em></div>' +
-      '<div class="wxk"><span class="wxki">' + icon('reports') + '</span><small>الاثنين مع بعض</small><b class="num">' + big(st0 + wt) + ' <i>ر.س</i></b><em>متوسط ' + n(big((st0 + wt) / Math.max(1, L.length))) + ' ر.س يومياً</em></div>' +
-      '<div class="wxk"><span class="wxki">' + icon('star') + '</span><small>أفضل يوم</small><b class="num">' + (L.length ? big(Math.max(...L.map(r => +r.store_total + +r.wa_total))) : 0) + ' <i>ر.س</i></b><em>' + (L.length ? n(L.slice().sort((a, b) => (+b.store_total + +b.wa_total) - (+a.store_total + +a.wa_total))[0].day) : '') + '</em></div></section>';
-    const R = L.slice().reverse(), mx = Math.max(1, ...R.map(r => +r.store_total + +r.wa_total)), W = 720, H = 150, bw = W / Math.max(1, R.length);
-    const chart = '<section class="card wxsc"><div class="wxlg"><span><i class="a"></i>المتجر</span><span><i class="b"></i>الواتساب</span></div><svg viewBox="0 0 ' + W + ' ' + (H + 4) + '" preserveAspectRatio="none" class="wxsv">' + R.map((r, i) => { const h1 = r.store_total / mx * H, h2 = r.wa_total / mx * H, x = i * bw + bw * .15, w = bw * .7; return '<g><title>' + r.day + ': المتجر ' + big(r.store_total) + ' · الواتساب ' + big(r.wa_total) + '</title><rect class="a" x="' + x + '" y="' + (H - h1) + '" width="' + w + '" height="' + h1 + '" rx="2"/><rect class="b" x="' + x + '" y="' + (H - h1 - h2) + '" width="' + w + '" height="' + h2 + '" rx="2"/></g>'; }).join('') + '</svg></section>';
-    const DN = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-    const table = '<section class="card wxo"><div class="tbl"><table class="wxtb"><thead><tr><th>اليوم</th><th>طلبات المتجر</th><th>مبيعات المتجر</th><th>طلبات الواتساب</th><th>مبيعات الواتساب</th><th>المجموع</th><th>المتجر المسجل للتقرير</th></tr></thead><tbody>' + L.map(r => '<tr><td><b>' + DN[new Date(r.day + 'T12:00').getDay()] + '</b> <span class="num mute">' + esc(r.day) + '</span></td><td class="num">' + r.store_orders + (r.store_cancelled ? '<small class="mute"> +' + r.store_cancelled + ' ملغي</small>' : '') + '</td><td class="num">' + money(r.store_total) + (r.store_unknown ? ' <small class="mute" title="طلبات وصلت قبل ما نقرأ مبالغها">+' + r.store_unknown + ' بدون مبلغ</small>' : '') + '</td><td class="num">' + r.wa_orders + '</td><td class="num">' + money(r.wa_total) + '</td><td class="num"><b>' + money(+r.store_total + +r.wa_total) + '</b></td><td>' + (SD.man && SD.man.get(r.day) ? '<button class="btn sm" data-sdm="' + r.day + '"><span class="num">' + money(SD.man.get(r.day).amount) + '</span></button>' : '<button class="btn sm ghost" data-sdm="' + r.day + '">' + icon('plus') + 'تسجيل</button>') + '</td></tr>').join('') + '</tbody></table></div>' +
-      '<p class="small mute">«المتجر المسجل للتقرير» هو الرقم اليومي اللي يدخل في تقرير الإدارة (مثل البرنامج القديم). مبيعات المتجر تنقرى من إيميلات طلبات زد (المجموع الكلي شامل الضريبة)، والملغي ما ينحسب.' + (unk ? ' فيه ' + n(unk) + ' طلب قديم وصل بدون تفاصيل فمبلغه ما انحسب.' : '') + '</p></section>';
-    return pc + tiles + chart + table;
+    const L = SD.list, act = L.filter(z => !z.cancelled), st = act.filter(z => z.channel === 'store'), wa = act.filter(z => z.channel === 'wa'), unk = act.filter(z => z.channel === 'unknown'), can = L.filter(z => z.cancelled);
+    const sum = a => a.reduce((x, z) => x + (+z.total || 0), 0), stT = sum(st), waT = sum(wa);
+    const by = {}; act.forEach(z => { const m = z.method || 'غير معروف', x = by[m] = by[m] || { m, ch: z.channel, n: 0, v: 0 }; x.n++; x.v += +z.total || 0; });
+    const rows = Object.values(by).sort((a, b) => (a.ch === 'store' ? 0 : 1) - (b.ch === 'store' ? 0 : 1) || b.v - a.v);
+    const tiles = '<section class="wxs"><div class="wxk hero"><span class="wxki">' + icon('globe') + '</span><small>مبيعات المتجر الإلكتروني</small><b class="num">' + big(stT) + ' <i>ر.س</i></b><em>' + n(st.length) + ' طلب طلبه العميل بنفسه</em></div>' +
+      '<div class="wxk"><span class="wxki">' + icon('reports') + '</span><small>متوسط طلب المتجر</small><b class="num">' + big(st.length ? stT / st.length : 0) + ' <i>ر.س</i></b><em>' + n(st.filter(z => !z.paid).length) + ' غير مدفوع</em></div>' +
+      '<div class="wxk"><span class="wxki">' + icon('wa') + '</span><small>طلبات زد من الواتساب</small><b class="num">' + big(waT) + ' <i>ر.س</i></b><em>' + n(wa.length) + ' طلب · رابط دفع وتحويل، ما تنحسب هنا</em></div>' +
+      '<div class="wxk"><span class="wxki">' + icon('invoices') + '</span><small>كل طلبات زد</small><b class="num">' + n(L.length) + '</b><em>' + (can.length ? n(can.length) + ' ملغي · ' : '') + (unk.length ? n(unk.length) + ' ما انقرى' : 'كلها مقروءة ✓') + '</em></div></section>';
+    const methods = '<section class="card wxo"><h3 class="wxst">طرق الدفع</h3><div class="tbl"><table class="wxtb"><thead><tr><th>طريقة الدفع</th><th>التصنيف</th><th>الطلبات</th><th>المبلغ (ر.س)</th></tr></thead><tbody>' +
+      (rows.length ? rows.map(r => '<tr><td><b>' + esc(r.m) + '</b></td><td>' + (r.ch === 'store' ? '<span class="wzc st">المتجر · ينحسب</span>' : r.ch === 'wa' ? '<span class="wzc wa">واتساب · ما ينحسب</span>' : '<span class="wzc uk">ما انقرى</span>') + '</td><td>' + n(r.n) + '</td><td><b>' + n(money(r.v)) + '</b></td></tr>').join('') : '<tr><td colspan="4" class="mute">ما فيه طلبات زد في هالفترة</td></tr>') + '</tbody></table></div></section>';
+    const tm = t => new Date(t).toLocaleString('ar-SA-u-nu-latn-ca-gregory', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh' });
+    const ord = z => '<article class="wzo ' + (z.cancelled ? 'cx' : z.channel) + '"><span class="wzi">' + (z.channel === 'store' ? 'زد' : z.channel === 'wa' ? icon('wa') : '؟') + '</span><div class="wzt"><b>' + esc(z.customer || 'بدون اسم') + ' <span class="num mute">#' + esc(z.code) + '</span></b><small>' + esc(String(z.items || '').replace(/[،\s]+$/, '').replace(/ (\d+)،\s*/g, ' ×$1، ').replace(/ (\d+)$/, ' ×$1')) + '</small><small class="mute">' + tm(z.at) + '</small></div>' +
+      '<div class="wzr"><b class="num">' + (z.total != null ? money(z.total) : '—') + '</b><span class="wzm">' + esc(z.method || '') + (z.paid === false ? ' · غير مدفوع' : '') + '</span>' + (z.cancelled ? '<span class="wzc uk">ملغي</span>' : z.channel === 'store' ? '<span class="wzc st">المتجر · ينحسب</span>' : z.channel === 'wa' ? '<span class="wzc wa">واتساب · ما ينحسب</span>' : '<span class="wzc uk">ما انقرى</span>') + '</div></article>';
+    const f = ui.waSF || 'store', FL = [['store', 'طلبات المتجر', st.length], ['wa', 'من الواتساب', wa.length], ['all', 'الكل', L.length]];
+    const list = (f === 'store' ? st : f === 'wa' ? wa : L);
+    const orders = '<section class="card wxo"><div class="wzf">' + FL.map(([k, l, c]) => '<button data-sf="' + k + '"' + (f === k ? ' class="on"' : '') + '>' + l + ' <span class="num">' + c + '</span></button>').join('') + '</div>' + (list.length ? list.map(ord).join('') : '<div class="empty">ما فيه طلبات</div>') + '</section>' +
+      '<p class="small mute">القاعدة: «رابط دفع» و«تحويل بنكي» يعني موظف الواتساب سجّل الطلب في زد، وهو مسجل أصلاً في طلبات الواتساب فما ينحسب مرتين. تمارا، تابي، أبل باي، مدى، فيزا وغيرها يعني العميل طلب من المتجر بنفسه، وتنحسب مبيعات متجر إلكتروني. المبلغ هو «المجموع الكلي» شامل الضريبة من إيميل زد، والملغي ما ينحسب.</p>';
+    return pc + tiles + methods + orders;
   }
 
   // ---------- التقارير ----------

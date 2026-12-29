@@ -24,9 +24,10 @@
   const minOf = t => { const d = new Date(t); return hourOf(d) * 60 + +new Intl.DateTimeFormat('en-US', Object.assign({ minute: 'numeric' }, TZ)).format(d); };
 
   // طلبات المتجر الإلكتروني من زد (رابط الدفع والتحويل = واتساب، الباقي = متجر)
-  const ZC = {}, zid = (f, t) => { const k = f + '|' + t, c = ZC[k]; if (c && c.at > Date.now() - 60000) return c.v; if (!c || !c.busy) { ZC[k] = Object.assign(c || {}, { busy: true }); const q = API.live ? API.ask('zid_split', f, t) : Promise.resolve(DemoEngine.call('zid_split', f, t)); Promise.resolve(q).then(L => { ZC[k] = { at: Date.now(), v: Array.isArray(L) ? L : [] }; if (App.view === 'boss' && !$('.modal')) { App.keepScroll = true; K.render(); } }).catch(() => { ZC[k] = { at: Date.now(), v: [] }; }); } return c ? c.v : null; };
-  if (!K.bxZidHook) { K.bxZidHook = 1; const prev = API.onZid; API.onZid = (...a) => { Object.keys(ZC).forEach(k => { ZC[k].at = 0; }); if (prev) prev(...a); if (App.view === 'boss' && !$('.modal')) { App.keepScroll = true; K.render(); } }; }
+  const ZC = {}, zid = (f, t) => { const k = f + '|' + t, c = ZC[k]; if (c && c.at > Date.now() - 60000) return c.v; if (!c || !c.busy) { ZC[k] = Object.assign(c || {}, { busy: true }); const q = API.live ? API.ask('zid_split', f, t) : Promise.resolve(DemoEngine.call('zid_split', f, t)); Promise.resolve(q).then(L => { ZC[k] = { at: Date.now(), v: Array.isArray(L) ? L : [] }; if (['boss', 'live'].includes(App.view) && !$('.modal')) { App.keepScroll = true; K.render(); } }).catch(() => { ZC[k] = { at: Date.now(), v: [] }; }); } return c ? c.v : null; };
+  document.addEventListener('kiswa:zid', () => { Object.keys(ZC).forEach(k => { ZC[k].at = 0; }); if (['boss', 'live'].includes(App.view) && !$('.modal')) { App.keepScroll = true; K.render(); } });
   const zAt = z => z.at || z.day + 'T12:00:00';
+  K.zidStore = (f, t) => { const L = zid(f, t); if (!L) return null; const s = L.filter(z => z.channel === 'store' && !z.cancelled && z.total != null); return { total: s.reduce((a, z) => a + +z.total, 0), n: s.length }; };
   const D_ZP = (pf, pt, live, nowMin) => { const L = zid(pf, pt); return (L || []).filter(z => z.channel === 'store' && !z.cancelled && z.total != null && (!live || minOf(zAt(z)) <= nowMin)).reduce((a, z) => a + +z.total, 0); };
   function data() {
     const k = ui.bsP || 'today', [f, t] = range(k), [pf, pt] = prevRange(k), live = k === 'today', nowMin = minOf(Date.now());
@@ -60,7 +61,7 @@
     const items = id => (st().sale_items || []).filter(i => i.sale_id === id).map(i => i.name).filter(Boolean);
     const feed = inv.map(s => ({ id: 's' + s.id, at: s.at, kind: 'shop', title: branchName(s.branch_id), sub: [s.salesperson_id ? K.shortName(staffName(s.salesperson_id)) : '', items(s.id).slice(0, 2).join('، ')].filter(Boolean).join(' · '), v: +s.total, pm: pays(s.id) }))
       .concat(ol.map(o => ({ id: 'w' + o.id, at: oAt(o), kind: 'wa', title: 'واتساب · ' + (o.customer_name || 'طلب #' + o.no), sub: [o.seller_name || '', String(o.items || '').slice(0, 40)].filter(Boolean).join(' · '), v: +o.amount, pm: o.pay_method ? [o.pay_method] : [] })))
-      .concat(zs.map(z => ({ id: 'z' + z.code, at: zAt(z), kind: 'zid', title: 'المتجر · ' + (z.customer || 'طلب #' + z.code), sub: ['#' + z.code, String(z.items || '').slice(0, 40)].filter(Boolean).join(' · '), v: +z.total, pmt: z.method || '' })))
+      .concat(zs.map(z => ({ id: 'z' + z.code, at: zAt(z), kind: 'zid', title: 'المتجر · ' + (z.customer || 'طلب #' + z.code), sub: ['#' + z.code, String(z.items || '').replace(/[،\s]+$/, '').replace(/ (\d+)،\s*/g, ' ×$1، ').replace(/ (\d+)$/, ' ×$1').slice(0, 40)].filter(Boolean).join(' · '), v: +z.total, pmt: z.method || '' })))
       .sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 12);
     // الشهر اللي قبل ما يكون محمّل كامل، فالمقارنة تطلع لليوم وأمس و7 أيام بس
     const cmp = k !== 'month', pct = (a, b) => { if (!cmp || !b) return null; const d = (a - b) / Math.abs(b) * 100; return Math.abs(d) > 999 ? null : d; };
