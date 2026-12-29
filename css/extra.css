@@ -1890,3 +1890,12 @@ html{touch-action:manipulation}
 .srx-t td:first-child,.srx-t td:nth-child(2),.srx-t td:nth-child(3){width:auto}
 .srx-t tbody tr:not(.srx-g):nth-child(odd) td{background:#fafbfc}
 .srx-t td{padding:5px 8px!important}
+/* تقرير الموظفين: قائمة واحدة مريحة */
+.srx-t2 td{padding:9px 10px!important;font-size:12px!important;line-height:1.4!important;border-bottom:1px solid #edf0f3}
+.srx-t2 th{padding:8px 10px!important;font-size:11px!important}
+.srx-t2 td.srx-nm{font-size:12.5px!important}
+.srx-t2 tbody tr:nth-child(odd) td{background:#f8fafc}
+.srx-t2 tbody tr:nth-child(even) td{background:#fff}
+.srx-tag{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700;background:color-mix(in srgb,var(--brand) 10%,#fff);color:var(--brand);white-space:nowrap}
+.srx-t2 td.srx-d b{font-weight:700;color:#111827}
+.srx-t2 td.srx-i{font-size:11px!important}
