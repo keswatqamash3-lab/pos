@@ -48,6 +48,7 @@
     async refresh() { },
     async reset() { DemoEngine.reset(); },
     files: {}, async uploadInvoice(b, type) { const k = 'demo-' + Math.random().toString(36).slice(2) + (type === 'application/pdf' ? '.pdf' : '.jpg'); Demo.files[k] = URL.createObjectURL(b); return k; },
+    uploadWa: (b, type) => Demo.uploadInvoice(b, type), waUrl: p => Demo.fileUrl(p),
     async fileUrl(p) { if (!Demo.files[p]) throw { userMessage: 'صور نسخة التجربة ما تنحفظ بعد تحديث الصفحة' }; return Demo.files[p]; },
     uploadImage: b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); }),
   };
@@ -259,7 +260,7 @@
     customer_profile: id => ({ p_customer_id: id }),
     report_share_new: (n, p) => ({ p_name: n, p_pages: p }), report_share_seen: t => ({ p_token: t }),
     invoice_opened: id => ({ p_sale: id }), register_qr_reset: id => ({ p_register: id }), sign_send: (id, r) => ({ p_sale: id, p_register: r || null }),
-    wa_list: (f, t) => ({ p_from: f, p_to: t }), wa_team: (f, t) => ({ p_from: f, p_to: t }), wa_save: p => ({ p }), wa_set: (id, s) => ({ p_id: id, p_status: s }), wa_import: p => ({ p }),
+    wa_list: (f, t) => ({ p_from: f, p_to: t }), wa_team: (f, t) => ({ p_from: f, p_to: t }), wa_save: p => ({ p }), wa_set: (id, s) => ({ p_id: id, p_status: s }), wa_import: p => ({ p }), wa_receipt: (id, path) => ({ p_id: id, p_path: path || null }), wa_customers: () => ({}), wa_customer_orders: k => ({ p_key: k }), wa_commissions: () => ({}), wa_payout: p => ({ p }), wa_payout_del: id => ({ p_id: id }), wa_store_daily: (f, t) => ({ p_from: f, p_to: t }),
     my_waitlist: () => ({}), waitlist_add: p => ({ p }), waitlist_set: (id, s) => ({ p_id: id, p_status: s }),
     my_remnants: () => ({}), remnant_add: p => ({ p }), remnant_remove: id => ({ p_id: id }), post_sale_remnants: p => ({ p_payload: p }),
     odd_ops: d => ({ p_days: d }), odd_ack: k => ({ p_keys: k }), odd_set: p => ({ p }),
@@ -431,6 +432,11 @@
       const name = meRow.id + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + (type === 'application/pdf' ? '.pdf' : '.jpg'); const { error } = await sb.storage.from('invoices').upload(name, blob, { contentType: type });
       if (error) throw fail(/policy|denied|unauthor/i.test(error.message) ? 'رفع فواتير الشراء غير متاح لصلاحيتك' : /size/i.test(error.message) ? 'الملف كبير جداً' : error); return name;
     },
+    async uploadWa(blob, type) {
+      const name = meRow.id + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + (type === 'application/pdf' ? '.pdf' : '.jpg'); const { error } = await sb.storage.from('wa-receipts').upload(name, blob, { contentType: type });
+      if (error) throw fail(/size/i.test(error.message) ? 'الملف كبير جداً' : error); return name;
+    },
+    async waUrl(p) { const { data, error } = await sb.storage.from('wa-receipts').createSignedUrl(p, 3600); if (error) throw fail(/not found|denied|policy/i.test(error.message) ? 'ما تقدر تفتح هالإيصال' : error); return data.signedUrl; },
     async fileUrl(p) { const { data, error } = await sb.storage.from('invoices').createSignedUrl(p, 3600); if (error) throw fail(/not found|denied|policy/i.test(error.message) ? 'ليس لديك صلاحية لهذه العملية' : error); return data.signedUrl; },
     refresh: all => { if (!meRow) return Promise.resolve(false); if (all) fullAt = 0; return sync(); },
     link: () => ({ live: joined, at: syncedAt }),

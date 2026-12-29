@@ -29,11 +29,18 @@
   }
 
   // ---------- الصفحة ----------
+  const TABS = () => [['orders', 'الطلبات', 'invoices'], ['today', 'متابعتي اليوم', 'bell'], ['cust', 'ملفات العملاء', 'customers'], ['com', boss() ? 'صرف العمولات' : 'عمولتي', 'percent']].concat(boss() ? [['store', 'المتجر يومياً', 'globe']] : []);
+  const tab = () => { const t = ui.waTab || 'orders'; return TABS().some(x => x[0] === t) ? t : 'orders'; };
   Views.wa = () => {
+    const t = tab(), nav = '<nav class="wxnav">' + TABS().map(([k, l, ic]) => '<button class="wxnb' + (t === k ? ' on' : '') + '" data-wtab="' + k + '">' + icon(ic) + '<span>' + l + '</span></button>').join('') + '</nav>';
+    const head = K.head('مبيعات الواتساب', boss() ? 'طلبات فريق الواتساب وعمولاتهم' : 'طلباتك وترتيبك بين الفريق',
+      (can('admin') ? '<button class="btn" id="waImp">' + icon('up') + 'استيراد من البرنامج القديم</button>' : '') + (t === 'orders' ? '<button class="btn" id="waX">' + icon('down') + 'تصدير إكسل</button>' : '') + (can('admin') ? '<button class="btn" id="waCfg" title="النسبة والهدف">' + icon('settings') + 'النسبة والهدف</button>' : '') + '<button class="btn pri" id="waAdd">' + icon('plus') + 'طلب جديد</button>');
+    return head + nav + (t === 'today' ? todayView() : t === 'cust' ? custView() : t === 'com' ? comView() : t === 'store' ? storeView() : ordersView());
+  };
+  function ordersView() {
     const p = per(), key = p.from + '|' + p.to + '|' + ((me() || {}).id || '');
     if (C.key !== key) { C.list = null; load(); }
-    const head = K.head('مبيعات الواتساب', boss() ? 'طلبات فريق الواتساب وعمولاتهم' : 'طلباتك وترتيبك بين الفريق',
-      (can('admin') ? '<button class="btn" id="waImp">' + icon('up') + 'استيراد من البرنامج القديم</button>' : '') + '<button class="btn" id="waX">' + icon('down') + 'تصدير إكسل</button><button class="btn pri" id="waAdd">' + icon('plus') + 'طلب جديد</button>');
+    const head = '';
     const pc = K.periodChips(p, np => { ui.waP = np; ui.waN = 0; K.render(); }, 1);
     if (!C.list) return head + pc + (C.err ? '<div class="card bad">' + esc(C.err) + '</div>' : '<div class="card"><div class="empty">جاري التحميل…</div></div>');
     const L = C.list, ok = L.filter(o => !off(o)), tot = ok.reduce((a, o) => a + +o.amount, 0), cnt = ok.length;
@@ -60,14 +67,24 @@
       '<select id="waM"><option value="">كل طرق الدفع</option>' + Object.entries(PM).concat([['none', 'غير محددة']]).map(([k, l]) => '<option value="' + k + '"' + (mf === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div>' +
       '<div class="chips wxtabs">' + tabs.map(([k, l, c]) => '<button class="chip' + (tf === k ? ' on' : '') + '" data-wt="' + k + '">' + l + ' ' + n(c) + '</button>').join('') + '</div>';
     const row = o => { const w = waLink(o.phone); return '<tr class="' + (off(o) ? 'wxoff' : '') + '" data-wo="' + o.id + '"><td><button class="lnk num" data-ed="' + o.id + '">' + esc(o.no) + '</button></td><td><b>' + esc(o.customer_name || '—') + '</b>' + (o.country && o.country !== 'السعودية' ? '<small class="mute"> ' + esc(o.country) + '</small>' : '') + '</td><td class="num" dir="ltr">' + esc(o.phone || '') + (w ? ' <a class="wxwa" href="' + w + '" target="_blank" rel="noopener" title="واتساب">' + icon('wa') + '</a>' : '') + '</td><td>' + esc(o.items || '') + '</td><td class="num">' + esc(o.day) + '</td><td class="num"><b>' + money(o.amount) + '</b></td><td>' + esc(who(o)) + '</td><td><span class="wxst s-' + o.status + '">' + ST[o.status] + '</span></td><td>' + (o.pay_method ? PM[o.pay_method] : '<span class="mute">—</span>') + (o.has_receipt ? ' <span title="فيه إيصال">🧾</span>' : '') + '</td></tr>'; };
-    const table = rows.length ? '<div class="tbl"><table class="wxtb"><thead><tr><th>رقم الطلب</th><th>العميل</th><th>الجوال</th><th>المنتج</th><th>التاريخ</th><th>المبلغ</th><th>البائع</th><th>الحالة</th><th>الدفع</th></tr></thead><tbody>' + rows.map(row).join('') + '</tbody></table></div>'
+    const table = rows.length ? '<div class="tbl"><table class="wxtb wxot"><thead><tr><th>رقم الطلب</th><th>العميل</th><th>الجوال</th><th>المنتج</th><th>التاريخ</th><th>المبلغ</th><th>البائع</th><th>الحالة</th><th>الدفع</th></tr></thead><tbody>' + rows.map(row).join('') + '</tbody></table></div>'
       : '<div class="empty">' + (L.length ? 'ما فيه طلب يطابق البحث' : 'ما فيه طلبات في هالفترة') + '</div>';
     const pager = pages > 1 ? '<div class="row between wxpg"><span class="mute small">' + n(pg * PER + 1) + ' إلى ' + n(Math.min(F.length, pg * PER + PER)) + ' من ' + n(F.length) + '</span><span class="row"><button class="btn sm" data-wp="' + (pg - 1) + '"' + (pg ? '' : ' disabled') + '>السابق</button><span class="num">' + (pg + 1) + ' / ' + pages + '</span><button class="btn sm" data-wp="' + (pg + 1) + '"' + (pg < pages - 1 ? '' : ' disabled') + '>التالي</button></span></div>' : '';
-    return head + pc + tiles + '<div class="wxg">' + team + '<section class="card wxo"><h3>' + icon('invoices') + 'الطلبات <small class="mute">' + n(F.length) + ' طلب · ' + n(big(F.filter(o => !off(o)).reduce((a, o) => a + +o.amount, 0))) + ' ر.س</small></h3>' + filters + table + pager + '</section></div>';
+    return head + pc + tiles + goalCard(L, p) + '<div class="wxg">' + team + '<section class="card wxo"><h3>' + icon('invoices') + 'الطلبات <small class="mute">' + n(F.length) + ' طلب · ' + n(big(F.filter(o => !off(o)).reduce((a, o) => a + +o.amount, 0))) + ' ر.س</small></h3>' + filters + table + pager + '</section></div>';
   };
 
   Views.wa_bind = m => {
     const a = $('#waAdd', m); if (a) a.onclick = () => edit(null);
+    $$('[data-wtab]', m).forEach(b => b.onclick = () => { ui.waTab = b.dataset.wtab; if (ui.waTab === 'today') M.key = ''; if (ui.waTab === 'cust') loadCU(true); if (ui.waTab === 'com') loadCO(true); K.render(); });
+    ['#waCfg', '#waCfg2'].forEach(id => { const c = $(id, m); if (c) c.onclick = () => { if (!CO.data) loadCO(); cfgDialog(); }; });
+    const cq = $('#waCQ', m); if (cq) cq.oninput = () => { ui.waCQ = cq.value; ui.waCN = 0; clearTimeout(cq._t); cq._t = setTimeout(() => { redraw(); const z = $('#waCQ'); if (z) { z.focus(); z.setSelectionRange(z.value.length, z.value.length); } }, 250); };
+    const cs = $('#waCS', m); if (cs) cs.onchange = () => { ui.waCS = cs.value; redraw(); };
+    $$('[data-wcf]', m).forEach(b => b.onclick = () => { ui.waCF = b.dataset.wcf; ui.waCN = 0; redraw(); });
+    $$('[data-wcn]', m).forEach(b => b.onclick = () => { ui.waCN = +b.dataset.wcn; redraw(); });
+    $$('[data-wc]', m).forEach(r => r.onclick = e => { if (e.target.closest('a')) return; custOpen(r.dataset.wc); });
+    $$('[data-wcm]', m).forEach(b => b.onclick = () => { ui.waCO = ui.waCO === b.dataset.wcm ? '' : b.dataset.wcm; redraw(); });
+    $$('[data-wpay]', m).forEach(b => b.onclick = () => payDialog(b.dataset.wpay));
+    $$('[data-wpd]', m).forEach(b => b.onclick = async () => { if (!confirm('إلغاء هذا الصرف؟ المبلغ يرجع مستحق للبائع')) return; try { await run('wa_payout_del', b.dataset.wpd); toast('انلغى الصرف'); loadCO(true); } catch (e) { /* */ } });
     const im = $('#waImp', m); if (im) im.onclick = importDialog;
     const x = $('#waX', m); if (x) x.onclick = exportCsv;
     const q = $('#waQ', m); if (q) q.oninput = () => { ui.waQ = q.value; ui.waN = 0; clearTimeout(q._t); q._t = setTimeout(() => { redraw(); const z = $('#waQ'); if (z) { z.focus(); z.setSelectionRange(z.value.length, z.value.length); } }, 250); };
@@ -75,29 +92,184 @@
     const pm = $('#waM', m); if (pm) pm.onchange = () => { ui.waM = pm.value; ui.waN = 0; redraw(); };
     $$('[data-wt]', m).forEach(b => b.onclick = () => { ui.waT = b.dataset.wt; ui.waN = 0; redraw(); });
     $$('[data-wp]', m).forEach(b => b.onclick = () => { ui.waN = +b.dataset.wp; redraw(); });
-    $$('[data-wo]', m).forEach(r => r.onclick = e => { if (e.target.closest('a')) return; edit((C.list || []).find(o => o.id === r.dataset.wo)); });
+    $$('[data-wo]', m).forEach(r => r.onclick = e => { if (e.target.closest('a')) return; edit((C.list || []).concat(M.list || []).find(o => o.id === r.dataset.wo)); });
   };
 
+  // ---------- الهدف الشهري ----------
+  const opt = () => ((st().settings || {}).options || {});
+  const goalOf = id => { const o = opt(); if (!id) return +o.wa_target || 0; return +((o.wa_goals || {})[id]) || 0; };
+  const mStart = () => K.today().slice(0, 8) + '01';
+  const daysLeft = () => { const t = new Date(), e = new Date(t.getFullYear(), t.getMonth() + 1, 0); return e.getDate() - t.getDate() + 1; };
+  function goalBar(done, goal, label) {
+    const pc = goal ? Math.min(100, done * 100 / goal) : 0, left = Math.max(0, goal - done), dl = daysLeft();
+    return '<div class="wxgo"><div class="wxgoh"><b>' + label + '</b><span class="num">' + big(done) + ' / ' + big(goal) + ' ر.س</span></div><div class="wxgob"><i style="width:' + pc + '%"></i></div>' +
+      '<div class="wxgof"><span class="num">' + Math.floor(pc) + '%</span><span>' + (left ? 'باقي ' + n(big(left)) + ' ر.س · تحتاج ' + n(big(left / dl)) + ' ر.س يومياً لآخر الشهر' : 'تحقق الهدف 🎉') + '</span></div></div>';
+  }
+  function goalCard(L, p) {
+    if (p.key !== 'month') return '';
+    const ok = L.filter(o => !off(o)), sum = a => a.reduce((x, o) => x + +o.amount, 0);
+    if (boss()) {
+      const g = goalOf(); if (!g) return can('admin') ? '<button class="wxgo0" id="waCfg2">' + icon('star') + 'حدد هدف الشهر لفريق الواتساب عشان يطلع لك وين وصلتوا</button>' : '';
+      return '<section class="card wxgc">' + goalBar(sum(ok), g, 'هدف الفريق هالشهر') + '</section>';
+    }
+    const g = goalOf(me().id) ; return g ? '<section class="card wxgc">' + goalBar(sum(ok), g, 'هدفك هالشهر') + '</section>' : '';
+  }
+
+  // ---------- متابعتي اليوم ----------
+  const M = { key: '', list: null, err: '' };
+  async function loadM() {
+    const k = mStart() + '|' + K.today() + '|' + me().id; if (M.busy || M.key === k && M.list) return; M.busy = true;
+    const from = new Date(); from.setDate(from.getDate() - 45); const f = K.localDay ? K.localDay(from) : from.toISOString().slice(0, 10);
+    try { M.list = await ask('wa_list', f < mStart() ? f : mStart(), K.today()); M.key = k; M.err = ''; } catch (e) { M.err = e.userMessage || e.message; } finally { M.busy = false; }
+    if (App.view === 'wa') redraw();
+  }
+  const needs = o => !off(o) && (['new', 'processing', 'unknown'].includes(o.status) || ['unpaid', 'partial'].includes(o.pay_status) || (o.pay_method === 'transfer' && !o.has_receipt));
+  const why = o => [['new', 'processing'].includes(o.status) ? ST[o.status] : o.status === 'unknown' ? 'الحالة غير موضحة' : '', o.pay_status === 'unpaid' ? 'ما انْدفع' : o.pay_status === 'partial' ? 'دفع جزئي' : '', o.pay_method === 'transfer' && !o.has_receipt ? 'بدون إيصال' : ''].filter(Boolean);
+  function todayView() {
+    if (!M.list) { loadM(); return M.err ? '<div class="card bad">' + esc(M.err) + '</div>' : '<div class="card"><div class="empty">جاري التحميل…</div></div>'; }
+    const d0 = K.today(), y = new Date(); y.setDate(y.getDate() - 1); const d1 = K.localDay ? K.localDay(y) : y.toISOString().slice(0, 10);
+    const ok = M.list.filter(o => !off(o)), on = d => ok.filter(o => o.day === d), sum = a => a.reduce((x, o) => x + +o.amount, 0);
+    const T = on(d0), Y = on(d1), mon = ok.filter(o => o.day >= mStart()), st0 = sum(T), sy = sum(Y), dlt = sy ? Math.round((st0 - sy) * 100 / sy) : null;
+    const g = boss() ? goalOf() : goalOf(me().id);
+    const hero = '<section class="wxtd"><div class="wxtdh"><small>' + (boss() ? 'مبيعات الفريق اليوم' : 'مبيعاتك اليوم') + '</small><b class="num">' + big(st0) + ' <i>ر.س</i></b>' +
+      '<em>' + n(T.length) + ' طلب · عمولة ' + n(money(st0 * rate() / 100)) + ' ر.س' + (dlt != null ? ' · <span class="' + (dlt >= 0 ? 'up' : 'dn') + '">' + (dlt >= 0 ? '▲ ' : '▼ ') + n(Math.abs(dlt)) + '% عن أمس</span>' : '') + '</em></div>' +
+      '<div class="wxtdm"><small>هالشهر</small><b class="num">' + big(sum(mon)) + ' <i>ر.س</i></b><em>' + n(mon.length) + ' طلب · عمولة ' + n(money(sum(mon) * rate() / 100)) + '</em></div>' +
+      (g ? '<div class="wxtdg">' + goalBar(sum(mon), g, boss() ? 'هدف الفريق' : 'هدفك') + '</div>' : '') + '</section>';
+    const F = M.list.filter(needs);
+    const item = o => '<li data-wo="' + o.id + '"><span class="wxfn"><b>' + esc(o.customer_name || o.phone || o.no) + '</b><small class="num">' + esc(o.no) + ' · ' + esc(o.day) + (boss() ? ' · ' + esc(who(o)) : '') + '</small></span><span class="wxft">' + why(o).map(w => '<i>' + w + '</i>').join('') + '</span><b class="num">' + money(o.amount) + '</b>' + (waLink(o.phone) ? '<a class="wxwa" href="' + waLink(o.phone) + '" target="_blank" rel="noopener" title="واتساب">' + icon('wa') + '</a>' : '') + '</li>';
+    const follow = '<section class="card wxfl"><h3>' + icon('bell') + 'يحتاج متابعة <small class="mute">' + n(F.length) + ' طلب من آخر 45 يوم</small></h3>' + (F.length ? '<ul>' + F.slice(0, 40).map(item).join('') + '</ul>' : '<div class="empty">كل الطلبات مكتملة ومدفوعة وفيها إيصال 👌</div>') + '</section>';
+    const list = '<section class="card wxfl"><h3>' + icon('invoices') + 'طلبات اليوم <small class="mute">' + n(T.length) + '</small></h3>' + (T.length ? '<ul>' + T.map(o => item(o).replace('<span class="wxft">' + why(o).map(w => '<i>' + w + '</i>').join('') + '</span>', '<span class="wxft"><i class="g">' + (o.items ? esc(o.items).slice(0, 40) : PM[o.pay_method] || '') + '</i></span>')).join('') + '</ul>' : '<div class="empty">ما سجلت طلب اليوم للحين. اضغط «طلب جديد» أول ما يتأكد طلب</div>') + '</section>';
+    return hero + '<div class="wxg2">' + follow + list + '</div>';
+  }
+
+  // ---------- ملفات العملاء ----------
+  const CU = { list: null, err: '' };
+  async function loadCU(force) { if (CU.busy || (CU.list && !force)) return; CU.busy = true; try { CU.list = await ask('wa_customers'); CU.err = ''; } catch (e) { CU.err = e.userMessage || e.message; } finally { CU.busy = false; } if (App.view === 'wa') redraw(); }
+  function custView() {
+    if (!CU.list) { loadCU(); return CU.err ? '<div class="card bad">' + esc(CU.err) + '</div>' : '<div class="card"><div class="empty">جاري التحميل…</div></div>'; }
+    const q = (ui.waCQ || '').trim().toLowerCase(), so = ui.waCS || 'total', old = d => d && (Date.now() - new Date(d)) / 864e5 > 60;
+    let L = CU.list.filter(c => !q || [c.name, c.phone].some(v => String(v || '').toLowerCase().includes(q)));
+    const tf = ui.waCF || ''; if (tf === 'rep') L = L.filter(c => c.orders >= 2); else if (tf === 'gone') L = L.filter(c => c.orders >= 2 && old(c.last)); else if (tf === 'one') L = L.filter(c => c.orders === 1);
+    L = L.slice().sort((a, b) => so === 'last' ? (b.last > a.last ? 1 : -1) : so === 'orders' ? b.orders - a.orders : b.total - a.total);
+    const all = CU.list, rep = all.filter(c => c.orders >= 2).length, tot = all.reduce((a, c) => a + +c.total, 0);
+    const PER = 30, pages = Math.max(1, Math.ceil(L.length / PER)), pg = Math.min(ui.waCN || 0, pages - 1), rows = L.slice(pg * PER, pg * PER + PER);
+    const tiles = '<section class="wxs wxs3"><div class="wxk"><span class="wxki">' + icon('customers') + '</span><small>العملاء</small><b class="num">' + big(all.length) + '</b><em>من كل الطلبات المسجلة</em></div>' +
+      '<div class="wxk"><span class="wxki">' + icon('star') + '</span><small>رجعوا وطلبوا مرة ثانية</small><b class="num">' + big(rep) + '</b><em>' + n(all.length ? Math.round(rep * 100 / all.length) : 0) + '% من العملاء</em></div>' +
+      '<div class="wxk"><span class="wxki">' + icon('cash') + '</span><small>متوسط مشتريات العميل</small><b class="num">' + big(all.length ? tot / all.length : 0) + ' <i>ر.س</i></b><em>' + n(big(tot)) + ' ر.س الإجمالي</em></div></section>';
+    const chips = [['', 'الكل'], ['rep', 'متكررين'], ['gone', 'متكررين وغابوا 60 يوم'], ['one', 'طلب واحد']];
+    const bar = '<div class="wxf"><label class="wxq">' + icon('search') + '<input id="waCQ" placeholder="ابحث باسم العميل أو جواله" value="' + esc(ui.waCQ || '') + '" autocomplete="off"></label><select id="waCS">' + [['total', 'الأعلى شراء'], ['orders', 'الأكثر طلبات'], ['last', 'آخر طلب']].map(([k, l]) => '<option value="' + k + '"' + (so === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div>' +
+      '<div class="chips wxtabs">' + chips.map(([k, l]) => '<button class="chip' + (tf === k ? ' on' : '') + '" data-wcf="' + k + '">' + l + '</button>').join('') + '</div>';
+    const row = c => '<tr data-wc="' + esc(c.k) + '"><td><span class="wxcn">' + K.avatar({ full_name: c.name || '؟' }) + '<b>' + esc(c.name || 'بدون اسم') + '</b>' + (c.orders >= 3 ? '<i class="wxvip">مميز</i>' : '') + '</span></td><td class="num" dir="ltr">' + esc(c.phone || '') + (waLink(c.phone) ? ' <a class="wxwa" href="' + waLink(c.phone) + '" target="_blank" rel="noopener" title="واتساب">' + icon('wa') + '</a>' : '') + '</td><td class="num">' + c.orders + (c.off ? '<small class="mute"> +' + c.off + ' ملغي</small>' : '') + '</td><td class="num"><b>' + money(c.total) + '</b></td><td class="num' + (old(c.last) ? ' mute' : '') + '">' + esc(c.last || '') + '</td>' + (boss() ? '<td>' + esc((c.sellers || []).join('، ')) + '</td>' : '') + '</tr>';
+    const table = rows.length ? '<div class="tbl"><table class="wxtb wxct"><thead><tr><th>العميل</th><th>الجوال</th><th>الطلبات</th><th>المجموع</th><th>آخر طلب</th>' + (boss() ? '<th>البائع</th>' : '') + '</tr></thead><tbody>' + rows.map(row).join('') + '</tbody></table></div>' : '<div class="empty">' + (all.length ? 'ما فيه عميل يطابق البحث' : 'لسا ما فيه عملاء. أول ما تسجل طلبات يطلعون هنا') + '</div>';
+    const pager = pages > 1 ? '<div class="row between wxpg"><span class="mute small">' + n(L.length) + ' عميل</span><span class="row"><button class="btn sm" data-wcn="' + (pg - 1) + '"' + (pg ? '' : ' disabled') + '>السابق</button><span class="num">' + (pg + 1) + ' / ' + pages + '</span><button class="btn sm" data-wcn="' + (pg + 1) + '"' + (pg < pages - 1 ? '' : ' disabled') + '>التالي</button></span></div>' : '';
+    return tiles + '<section class="card wxo">' + bar + table + pager + '</section>';
+  }
+  async function custOpen(k) {
+    const c = (CU.list || []).find(x => x.k === k) || {}; const d = modal('<div class="row between"><h2>' + esc(c.name || 'العميل') + '</h2><button class="btn sm ghost" data-close>إغلاق</button></div><div id="wcb"><div class="empty">جاري التحميل…</div></div>', { wide: true });
+    let L = []; try { L = await ask('wa_customer_orders', k); } catch (e) { $('#wcb', d.el).innerHTML = '<div class="bad">' + esc(e.userMessage || e.message) + '</div>'; return; }
+    const ok = L.filter(o => !off(o)), tot = ok.reduce((a, o) => a + +o.amount, 0), w = waLink(c.phone), items = {}; ok.forEach(o => { const t = String(o.items || '').trim(); if (t) items[t] = (items[t] || 0) + 1; });
+    const fav = Object.entries(items).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    $('#wcb', d.el).innerHTML = '<div class="wxcp"><div><small>الطلبات</small><b class="num">' + ok.length + '</b></div><div><small>المجموع</small><b class="num">' + money(tot) + '</b></div><div><small>متوسط الطلب</small><b class="num">' + money(ok.length ? tot / ok.length : 0) + '</b></div><div><small>أول طلب</small><b class="num">' + esc(c.first || '') + '</b></div></div>' +
+      '<div class="row"><span class="num" dir="ltr">' + esc(c.phone || '') + '</span>' + (c.country && c.country !== 'السعودية' ? '<span class="chip">' + esc(c.country) + '</span>' : '') + (w ? '<a class="btn sm" href="' + w + '" target="_blank" rel="noopener">' + icon('wa') + 'كلّمه واتساب</a>' : '') + '<button class="btn sm pri" id="wcN">' + icon('plus') + 'طلب جديد له</button></div>' +
+      (fav.length ? '<p class="small"><b>يطلب عادة:</b> ' + fav.map(([t, c2]) => esc(t) + (c2 > 1 ? ' <span class="mute num">×' + c2 + '</span>' : '')).join('، ') + '</p>' : '') +
+      '<div class="tbl"><table class="wxtb"><thead><tr><th>رقم الطلب</th><th>التاريخ</th><th>المنتج</th><th>المبلغ</th><th>البائع</th><th>الحالة</th></tr></thead><tbody>' + L.map(o => '<tr class="' + (off(o) ? 'wxoff' : '') + '" data-wo2="' + o.id + '"><td class="num">' + esc(o.no) + '</td><td class="num">' + esc(o.day) + '</td><td>' + esc(o.items || '') + '</td><td class="num"><b>' + money(o.amount) + '</b></td><td>' + esc(who(o)) + '</td><td><span class="wxst s-' + o.status + '">' + ST[o.status] + '</span></td></tr>').join('') + '</tbody></table></div>';
+    $('#wcN', d.el).onclick = () => { d.close(); edit(null, { customer_name: c.name, phone: c.phone, country: c.country }); };
+    $$('[data-wo2]', d.el).forEach(r => r.onclick = () => { const o = L.find(x => x.id === r.dataset.wo2); d.close(); edit(o); });
+  }
+
+  // ---------- العمولات وصرفها ----------
+  const CO = { data: null, err: '' };
+  async function loadCO(force) { if (CO.busy || (CO.data && !force)) return; CO.busy = true; try { CO.data = await ask('wa_commissions'); CO.err = ''; } catch (e) { CO.err = e.userMessage || e.message; } finally { CO.busy = false; } if (App.view === 'wa') redraw(); }
+  const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'], mname = m => MN[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4);
+  function comView() {
+    if (!CO.data) { loadCO(); return CO.err ? '<div class="card bad">' + esc(CO.err) + '</div>' : '<div class="card"><div class="empty">جاري التحميل…</div></div>'; }
+    const D = CO.data, R = rate(), S = (D.sellers || []).map(s => Object.assign({}, s, { earned: Math.round(s.sales * R) / 100 })).map(s => Object.assign(s, { due: Math.round((s.earned - s.paid) * 100) / 100 }));
+    const due = S.reduce((a, s) => a + Math.max(0, s.due), 0), paid = S.reduce((a, s) => a + +s.paid, 0), earned = S.reduce((a, s) => a + s.earned, 0);
+    const tiles = '<section class="wxs wxs3"><div class="wxk hero"><span class="wxki">' + icon('percent') + '</span><small>' + (boss() ? 'مستحق للفريق ولا انصرف' : 'عمولتك المستحقة') + '</small><b class="num">' + money(due) + ' <i>ر.س</i></b><em>النسبة ' + n(R) + '% من المبيعات بعد المرتجع</em></div>' +
+      '<div class="wxk"><span class="wxki">' + icon('cash') + '</span><small>انصرف</small><b class="num">' + money(paid) + ' <i>ر.س</i></b><em>' + n((D.payouts || []).length) + ' صرفية</em></div>' +
+      '<div class="wxk"><span class="wxki">' + icon('reports') + '</span><small>العمولة من البداية</small><b class="num">' + money(earned) + ' <i>ر.س</i></b><em>من ' + n(big(S.reduce((a, s) => a + +s.sales, 0))) + ' ر.س مبيعات</em></div></section>';
+    const card = s => { const open = ui.waCO === s.seller_id, P = s.paid, months = (s.months || []); let left = P;
+      const mrows = months.slice().reverse().map(m => { const c = Math.round(m.sales * R) / 100, p2 = Math.min(c, Math.max(0, left)); left -= p2; return { mon: m.mon, sales: m.sales, c, p: p2 }; }).reverse();
+      return '<article class="wxcm' + (s.due > 0.009 ? ' due' : '') + '"><div class="wxcmh">' + K.avatar(st().staff.find(x => x.id === s.seller_id) || { full_name: s.seller }) + '<span><b>' + esc(s.seller) + '</b><small>' + n(s.orders) + ' طلب · ' + n(big(s.sales)) + ' ر.س' + (s.last_paid ? ' · آخر صرف ' + n(s.last_paid) : '') + '</small></span></div>' +
+        '<div class="wxcmn"><div><small>العمولة</small><b class="num">' + money(s.earned) + '</b></div><div><small>انصرف</small><b class="num">' + money(s.paid) + '</b></div><div class="d"><small>' + (s.due < 0 ? 'مصروف زيادة' : 'باقي له') + '</small><b class="num">' + money(Math.abs(s.due)) + '</b></div></div>' +
+        '<div class="row between"><button class="btn sm ghost" data-wcm="' + s.seller_id + '">' + (open ? 'إخفاء الأشهر' : 'تفاصيل كل شهر') + '</button>' + (boss() ? '<button class="btn sm pri" data-wpay="' + s.seller_id + '">' + icon('cash') + 'صرف' + '</button>' : '') + '</div>' +
+        (open ? '<table class="wxmt"><thead><tr><th>الشهر</th><th>المبيعات</th><th>العمولة</th><th>الحالة</th></tr></thead><tbody>' + mrows.map(m => '<tr><td>' + mname(m.mon) + '</td><td class="num">' + big(m.sales) + '</td><td class="num">' + money(m.c) + '</td><td>' + (m.p >= m.c - 0.009 ? '<span class="wxst s-done">انصرفت</span>' : m.p > 0 ? '<span class="wxst s-processing">انصرف ' + money(m.p) + '</span>' : '<span class="wxst">ما انصرفت</span>') + '</td></tr>').join('') + '</tbody></table>' : '') + '</article>'; };
+    const P = D.payouts || [], hist = '<section class="card wxo"><h3>' + icon('cash') + 'سجل الصرف <small class="mute">' + n(P.length) + '</small></h3>' + (P.length ? '<div class="tbl"><table class="wxtb"><thead><tr><th>التاريخ</th><th>البائع</th><th>المبلغ</th><th>عن فترة</th><th>الطريقة</th><th>ملاحظة</th><th>سجلها</th>' + (can('admin') ? '<th></th>' : '') + '</tr></thead><tbody>' + P.map(p => '<tr><td class="num">' + esc(p.day) + '</td><td>' + esc(p.seller) + '</td><td class="num"><b>' + money(p.amount) + '</b></td><td class="num small">' + (p.period_from ? esc(p.period_from) + ' ← ' + esc(p.period_to || '') : '—') + '</td><td>' + esc(p.method || '') + '</td><td>' + esc(p.note || '') + '</td><td class="small mute">' + esc(p.by || '') + '</td>' + (can('admin') ? '<td><button class="btn sm ghost danger" data-wpd="' + p.id + '">إلغاء</button></td>' : '') + '</tr>').join('') + '</tbody></table></div>' : '<div class="empty">ما فيه صرف مسجل للحين</div>') + '</section>';
+    const un = D.unassigned && +D.unassigned.orders ? '<div class="card wxwarn">' + icon('bell') + '<span>فيه ' + n(D.unassigned.orders) + ' طلب (' + n(big(D.unassigned.sales)) + ' ر.س) ما لها بائع، فما تدخل في العمولات. افتح الطلب واختر البائع.</span></div>' : '';
+    return tiles + un + (S.length ? '<div class="wxcms">' + S.map(card).join('') + '</div>' : '<div class="card"><div class="empty">ما فيه مبيعات واتساب مسجلة للحين</div></div>') + hist;
+  }
+  function payDialog(sid) {
+    const s = (CO.data.sellers || []).find(x => x.seller_id === sid); if (!s) return; const due = Math.max(0, Math.round((s.sales * rate() / 100 - s.paid) * 100) / 100);
+    const d = modal('<div class="row between"><h2>صرف عمولة ' + esc(s.seller) + '</h2><button class="btn sm ghost" data-close>إغلاق</button></div><p class="mute">الباقي له ' + n(money(due)) + ' ر.س. سجّل اللي صرفته فعلاً.</p>' +
+      '<div class="grid g2"><label class="f">المبلغ (ر.س)<input id="pa" inputmode="decimal" dir="ltr" value="' + (due || '') + '"></label><label class="f">تاريخ الصرف<input id="pd" type="date" value="' + K.today() + '" max="' + K.today() + '"></label></div>' +
+      '<div class="grid g2"><label class="f">عن فترة من<input id="pf" type="date"></label><label class="f">إلى<input id="pt" type="date"></label></div>' +
+      '<div class="grid g2"><label class="f">الطريقة<select id="pm"><option>تحويل</option><option>نقد</option><option>مع الراتب</option></select></label><label class="f">ملاحظة<input id="pn"></label></div><div class="row end"><button class="btn pri" id="pok">' + icon('check') + 'تسجيل الصرف</button></div>');
+    const v = id => $('#' + id, d.el).value;
+    $('#pok', d.el).onclick = async () => { const a = num(v('pa')); if (!a) return toast('اكتب المبلغ', true); const b = $('#pok', d.el); b.disabled = true;
+      try { await run('wa_payout', { seller_id: sid, amount: a, day: v('pd'), period_from: v('pf'), period_to: v('pt'), method: v('pm'), note: v('pn') }); d.close(); toast('انسجل صرف ' + money(a) + ' ر.س لـ' + s.seller); loadCO(true); } catch (e) { b.disabled = false; } };
+  }
+
+  // ---------- المتجر الإلكتروني يومياً ----------
+  const SD = { key: '', list: null, err: '' };
+  const perS = () => ui.waSP || (ui.waSP = K.periodOf('30d'));
+  async function loadSD() { const p = perS(), k = p.from + '|' + p.to; if (SD.busy || SD.key === k && SD.list) return; SD.busy = true; try { SD.list = await ask('wa_store_daily', p.from, p.to); SD.key = k; SD.err = ''; } catch (e) { SD.err = e.userMessage || e.message; } finally { SD.busy = false; } if (App.view === 'wa') redraw(); }
+  function storeView() {
+    const p = perS(), pc = K.periodChips(p, np => { ui.waSP = np; K.render(); }, 1);
+    if (SD.key !== p.from + '|' + p.to) SD.list = null;
+    if (!SD.list) { loadSD(); return pc + (SD.err ? '<div class="card bad">' + esc(SD.err) + '</div>' : '<div class="card"><div class="empty">جاري التحميل…</div></div>'); }
+    const L = SD.list, s = k => L.reduce((a, r) => a + +r[k], 0), st0 = s('store_total'), wt = s('wa_total'), unk = s('store_unknown');
+    const tiles = '<section class="wxs"><div class="wxk hero"><span class="wxki">' + icon('globe') + '</span><small>المتجر الإلكتروني</small><b class="num">' + big(st0) + ' <i>ر.س</i></b><em>' + n(s('store_orders')) + ' طلب' + (s('store_cancelled') ? ' · ' + n(s('store_cancelled')) + ' ملغي' : '') + '</em></div>' +
+      '<div class="wxk"><span class="wxki">' + icon('wa') + '</span><small>الواتساب</small><b class="num">' + big(wt) + ' <i>ر.س</i></b><em>' + n(s('wa_orders')) + ' طلب</em></div>' +
+      '<div class="wxk"><span class="wxki">' + icon('reports') + '</span><small>الاثنين مع بعض</small><b class="num">' + big(st0 + wt) + ' <i>ر.س</i></b><em>متوسط ' + n(big((st0 + wt) / Math.max(1, L.length))) + ' ر.س يومياً</em></div>' +
+      '<div class="wxk"><span class="wxki">' + icon('star') + '</span><small>أفضل يوم</small><b class="num">' + (L.length ? big(Math.max(...L.map(r => +r.store_total + +r.wa_total))) : 0) + ' <i>ر.س</i></b><em>' + (L.length ? n(L.slice().sort((a, b) => (+b.store_total + +b.wa_total) - (+a.store_total + +a.wa_total))[0].day) : '') + '</em></div></section>';
+    const R = L.slice().reverse(), mx = Math.max(1, ...R.map(r => +r.store_total + +r.wa_total)), W = 720, H = 150, bw = W / Math.max(1, R.length);
+    const chart = '<section class="card wxsc"><div class="wxlg"><span><i class="a"></i>المتجر</span><span><i class="b"></i>الواتساب</span></div><svg viewBox="0 0 ' + W + ' ' + (H + 4) + '" preserveAspectRatio="none" class="wxsv">' + R.map((r, i) => { const h1 = r.store_total / mx * H, h2 = r.wa_total / mx * H, x = i * bw + bw * .15, w = bw * .7; return '<g><title>' + r.day + ': المتجر ' + big(r.store_total) + ' · الواتساب ' + big(r.wa_total) + '</title><rect class="a" x="' + x + '" y="' + (H - h1) + '" width="' + w + '" height="' + h1 + '" rx="2"/><rect class="b" x="' + x + '" y="' + (H - h1 - h2) + '" width="' + w + '" height="' + h2 + '" rx="2"/></g>'; }).join('') + '</svg></section>';
+    const DN = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    const table = '<section class="card wxo"><div class="tbl"><table class="wxtb"><thead><tr><th>اليوم</th><th>طلبات المتجر</th><th>مبيعات المتجر</th><th>طلبات الواتساب</th><th>مبيعات الواتساب</th><th>المجموع</th></tr></thead><tbody>' + L.map(r => '<tr><td><b>' + DN[new Date(r.day + 'T12:00').getDay()] + '</b> <span class="num mute">' + esc(r.day) + '</span></td><td class="num">' + r.store_orders + (r.store_cancelled ? '<small class="mute"> +' + r.store_cancelled + ' ملغي</small>' : '') + '</td><td class="num">' + money(r.store_total) + (r.store_unknown ? ' <small class="mute" title="طلبات وصلت قبل ما نقرأ مبالغها">+' + r.store_unknown + ' بدون مبلغ</small>' : '') + '</td><td class="num">' + r.wa_orders + '</td><td class="num">' + money(r.wa_total) + '</td><td class="num"><b>' + money(+r.store_total + +r.wa_total) + '</b></td></tr>').join('') + '</tbody></table></div>' +
+      '<p class="small mute">مبيعات المتجر تنقرى من إيميلات طلبات زد (المجموع الكلي شامل الضريبة)، والملغي ما ينحسب.' + (unk ? ' فيه ' + n(unk) + ' طلب قديم وصل بدون تفاصيل فمبلغه ما انحسب.' : '') + '</p></section>';
+    return pc + tiles + chart + table;
+  }
+
+  // ---------- النسبة والهدف ----------
+  function cfgDialog() {
+    const o = opt(), sp = [...new Map(((CO.data || {}).sellers || []).map(s => [s.seller_id, s.seller]).concat((C.team || []).filter(t => t.seller_id).map(t => [t.seller_id, t.seller])))], G = o.wa_goals || {};
+    const d = modal('<div class="row between"><h2>نسبة العمولة والهدف الشهري</h2><button class="btn sm ghost" data-close>إغلاق</button></div>' +
+      '<div class="grid g2"><label class="f">نسبة العمولة من المبيعات %<input id="cr" inputmode="decimal" dir="ltr" value="' + rate() + '"></label><label class="f">هدف الفريق كل شهر (ر.س)<input id="ct" inputmode="decimal" dir="ltr" value="' + (+o.wa_target || '') + '" placeholder="مثلاً 150000"></label></div>' +
+      (sp.length ? '<h3 class="small">هدف كل بائع (اختياري، يشوفه في متابعتي اليوم)</h3><div class="grid g2">' + sp.map(([id, nm]) => '<label class="f">' + esc(nm) + '<input data-cg="' + id + '" inputmode="decimal" dir="ltr" value="' + (+G[id] || '') + '"></label>').join('') + '</div>' : '') +
+      '<p class="small mute">تغيير النسبة يغيّر حساب العمولة للكل من البداية. اللي انصرف يظل مثل ما هو.</p><div class="row end"><button class="btn pri" id="cok">حفظ</button></div>');
+    $('#cok', d.el).onclick = async () => { const r = num($('#cr', d.el).value); if (!(r >= 0 && r <= 50)) return toast('النسبة لازم بين 0 و 50', true); const g = {}; $$('[data-cg]', d.el).forEach(i => { const v = num(i.value); if (v) g[i.dataset.cg] = v; });
+      try { await run('save_settings', { options: Object.assign({}, opt(), { wa_rate: r, wa_target: num($('#ct', d.el).value) || null, wa_goals: g }) }); d.close(); toast('انحفظت النسبة والهدف'); redraw(); } catch (e) { /* */ } };
+  }
+
   // ---------- إضافة وتعديل ----------
-  function edit(o) {
+  const shrink = (file, max, q) => new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(file); i.onload = () => { const k = Math.min(1, max / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? ok(b) : no(new Error('img')), 'image/jpeg', q); }; i.onerror = () => { URL.revokeObjectURL(u); no(new Error('img')); }; i.src = u; });
+  async function upReceipt(f) { const pdf = f.type === 'application/pdf'; if (pdf && f.size > 8e6) throw { userMessage: 'الملف أكبر من 8 ميجا' }; const b = pdf ? f : await shrink(f, 1800, 0.85).catch(() => { throw { userMessage: 'تعذر فتح الصورة. جرّب صورة JPG' }; }); return API.uploadWa(b, pdf ? 'application/pdf' : 'image/jpeg'); }
+  async function openReceipt(path) { const w = window.open('', '_blank'); try { const u = await API.waUrl(path); if (w) w.location = u; else location.href = u; } catch (e) { if (w) w.close(); toast(e.userMessage || 'تعذر فتح الإيصال', true); } }
+  function edit(o, pre) {
+    pre = pre || {};
     const mine = !o || o.seller_id === me().id || boss();
     const sel = (id, map, cur, none) => '<select id="' + id + '"' + (mine ? '' : ' disabled') + '>' + (none ? '<option value="">' + none + '</option>' : '') + Object.entries(map).map(([k, l]) => '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>';
     const staff = st().staff.filter(s => s.active !== false && ['salesperson', 'branch_manager', 'cashier', 'admin'].includes(s.role));
     const bs = st().branches.filter(b => b.active !== false), legacyB = o && o.legacy && o.legacy.branch;
     const d = modal('<div class="row between"><h2>' + (o ? 'طلب ' + esc(o.no) : 'طلب واتساب جديد') + '</h2><button class="btn sm ghost" data-close>إغلاق</button></div>' +
-      '<div class="grid g2"><label class="f">اسم العميل<input id="wc" value="' + esc(o ? o.customer_name || '' : '') + '"></label><label class="f">الجوال<input id="wph" dir="ltr" inputmode="tel" value="' + esc(o ? o.phone || '' : '') + '" placeholder="05xxxxxxxx"></label></div>' +
+      '<div class="grid g2"><label class="f">اسم العميل<input id="wc" value="' + esc(o ? o.customer_name || '' : pre.customer_name || '') + '"></label><label class="f">الجوال<input id="wph" dir="ltr" inputmode="tel" value="' + esc(o ? o.phone || '' : pre.phone || '') + '" placeholder="05xxxxxxxx"></label></div>' +
       '<label class="f">المنتج أو تفاصيل الطلب<input id="wi" value="' + esc(o ? o.items || '' : '') + '" placeholder="مثلاً: مخمل استرتش 3 متر"></label>' +
       '<div class="grid g3"><label class="f">المبلغ (ر.س)<input id="wa" inputmode="decimal" dir="ltr" value="' + (o ? o.amount : '') + '"></label><label class="f">التاريخ<input id="wd" type="date" value="' + (o ? o.day : K.today()) + '" max="' + K.today() + '"></label><label class="f">طريقة الدفع' + sel('wm', PM, o ? o.pay_method || '' : 'transfer', 'غير محددة') + '</label></div>' +
       '<div class="grid g3"><label class="f">حالة الطلب' + sel('ws', ST, o ? o.status : 'shipped') + '</label><label class="f">حالة الدفع' + sel('wps', PS, o ? o.pay_status : 'paid') + '</label><label class="f">فرع التجهيز<select id="wb"' + (mine ? '' : ' disabled') + '><option value="">' + (legacyB ? esc(legacyB) : 'بدون') + '</option>' + bs.map(b => '<option value="' + b.id + '"' + (o && o.branch_id === b.id ? ' selected' : '') + '>' + esc(b.name) + '</option>').join('') + '</select></label></div>' +
       (boss() ? '<label class="f">البائع<select id="wsl"><option value="">' + esc(o && !o.seller_id ? who(o) : 'أنا') + '</option>' + staff.map(s => '<option value="' + s.id + '"' + (o && o.seller_id === s.id ? ' selected' : '') + '>' + esc(s.full_name) + '</option>').join('') + '</select></label>' : '') +
-      '<label class="f">ملاحظة<input id="wn" value="' + esc(o ? o.note || '' : '') + '"></label><label class="sw"><input type="checkbox" id="wr"' + (o && o.has_receipt ? ' checked' : '') + '><span></span>استلمت إيصال الدفع</label>' +
+      '<label class="f">ملاحظة<input id="wn" value="' + esc(o ? o.note || '' : '') + '"></label>' +
+      '<div class="wxrc"><label class="sw"><input type="checkbox" id="wr"' + (o && o.has_receipt ? ' checked' : '') + (mine ? '' : ' disabled') + '><span></span>استلمت إيصال الدفع</label><span class="row" id="wrb">' + (o && o.receipt ? '<button class="btn sm" id="wrv">' + icon('invoices') + 'عرض الإيصال</button>' : '') + (mine ? '<label class="btn sm">' + icon('up') + (o && o.receipt ? 'تغيير الصورة' : 'رفع صورة الإيصال') + '<input type="file" id="wrf" accept="image/*,application/pdf" hidden></label>' : '') + '</span></div>' +
       '<div class="row between">' + (o && mine ? '<span class="row">' + (off(o) ? '<button class="btn" data-st="shipped">إرجاعه طلب عادي</button>' : '<button class="btn" data-st="returned">تسجيل مرتجع</button><button class="btn" data-st="cancelled">إلغاء الطلب</button>') + (can('admin') ? '<button class="btn red" data-st="deleted">حذف</button>' : '') + '</span>' : '<span></span>') + (mine ? '<button class="btn pri" id="wok" style="min-width:150px">حفظ</button>' : '') + '</div>', { wide: true });
     const v = id => ($('#' + id, d.el) || {}).value || '';
+    let pend = null; const rv = () => { const b = $('#wrv', d.el); if (b) b.onclick = () => openReceipt(o.receipt); }; rv();
+    const rf = $('#wrf', d.el); if (rf) rf.onchange = async () => { const f = rf.files[0]; if (!f) return; $('#wr', d.el).checked = true;
+      if (!o) { pend = f; rf.parentNode.lastChild.textContent = ''; rf.parentNode.childNodes[1].textContent = '✓ ' + f.name.slice(0, 24); return; }
+      const lb = rf.parentNode; lb.classList.add('dis'); try { const path = await upReceipt(f); await run('wa_receipt', o.id, path); o.receipt = path; o.has_receipt = true; toast('انحفظ الإيصال'); $('#wrb', d.el).insertAdjacentHTML('afterbegin', $('#wrv', d.el) ? '' : '<button class="btn sm" id="wrv">' + icon('invoices') + 'عرض الإيصال</button>'); rv(); load(true); } catch (e) { toast(e.userMessage || e.message || 'تعذر رفع الإيصال', true); } finally { lb.classList.remove('dis'); rf.value = ''; } };
     const ok = $('#wok', d.el); if (ok) ok.onclick = async () => {
       const p = { id: o ? o.id : '', customer_name: v('wc'), phone: digits(v('wph')).replace(/\s/g, ''), items: v('wi'), amount: num(v('wa')), day: v('wd'), pay_method: v('wm'), status: v('ws'), pay_status: v('wps'), branch_id: v('wb'), note: v('wn'), has_receipt: $('#wr', d.el).checked, seller_id: boss() ? v('wsl') || (o ? o.seller_id || '' : '') : '' };
       if (!p.amount) return toast('اكتب مبلغ الطلب', true);
       if (!p.customer_name && !p.phone) return toast('اكتب اسم العميل أو جواله', true);
-      ok.disabled = true; try { await run('wa_save', p); d.close(); toast(o ? 'انحفظ التعديل' : 'انضاف الطلب'); load(true); } catch (e) { ok.disabled = false; }
+      ok.disabled = true; try { const id = await run('wa_save', p); if (pend && id) { try { await run('wa_receipt', id, await upReceipt(pend)); } catch (e) { toast('انضاف الطلب، بس الإيصال ما انرفع: ' + (e.userMessage || e.message || ''), true); } } d.close(); toast(o ? 'انحفظ التعديل' : 'انضاف الطلب'); load(true); M.key = ''; CU.list = null; CO.data = null; if (App.view === 'wa') redraw(); } catch (e) { ok.disabled = false; }
     };
     $$('[data-st]', d.el).forEach(b => b.onclick = async () => {
       const s = b.dataset.st; if (s === 'deleted' && !confirm('حذف الطلب ' + o.no + ' نهائياً من القائمة؟')) return;
