@@ -1638,3 +1638,13 @@ html{touch-action:manipulation}
 .wxrvc iframe{width:100%;height:100%;border:0;background:#fff}
 .wxrvl{display:flex;flex-direction:column;align-items:center;gap:12px;opacity:.8;font-size:13px}.wxrvl i{width:30px;height:30px;border-radius:50%;border:3px solid #ffffff33;border-top-color:#fff;animation:wxspin .8s linear infinite}
 .wxrvh{text-align:center;padding:8px 12px calc(10px + env(safe-area-inset-bottom));opacity:.55;font-size:12px}.wxrvh:empty{display:none}
+
+/* طلب محفوظ: يبين المختار بس، وزر «تعديل» يفتح كل الخيارات */
+.wxes h3 .wxunl{margin-inline-start:auto;display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:12.5px;color:var(--brand);cursor:pointer}.wxes h3 .wxunl svg{width:14px!important;height:14px!important;padding:0!important;background:none!important}
+.wxes.lock .wxch button:not(.on),.wxes.lock .wxl{display:none}
+.wxes.lock .wxch,.wxes.lock .wxch.k-pm{display:flex;flex-wrap:wrap;gap:8px}
+.wxes.lock .wxch button.on{pointer-events:none;animation:none;box-shadow:none}
+.wxes.lock .wxch.k-pm button.on{min-height:56px;min-width:120px;background:var(--card);border-color:var(--line);color:var(--ink)}
+.wxes.lock .wxdd .wxddb{pointer-events:none}.wxes.lock .wxdd .wxddc{display:none}
+.wxes.unl .wxch button{animation:wxup .25s both}
+.wxes.lock .wxch button{flex:0 0 auto!important;padding:0 16px}
