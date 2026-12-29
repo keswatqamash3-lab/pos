@@ -196,7 +196,10 @@
     if (!f) { f = document.createElement('iframe'); f.id = 'invFrame'; f.title = 'مخزون منتجات الصلاة'; f.src = 'inv/?v=' + invV; document.body.appendChild(f); }
     return f;
   }
-  function invOpen() { const f = invFrame(); f.classList.add('on'); document.documentElement.classList.add('invon'); try { f.focus(); } catch (e) { /* */ } }
+  // لو نزل تحديث للبرنامج والمخزون كان مفتوح من قبل: يتحمل من جديد عشان يطلع التصميم الجديد
+  let invVer = null; const invCheck = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { const f = document.getElementById('invFrame'); if (!j || !j.v) return; if (invVer && invVer !== j.v && f && !f.classList.contains('on')) { invV = Date.now(); f.src = 'inv/?v=' + invV; } invVer = j.v; }).catch(() => { });
+  invCheck(); setInterval(invCheck, 30000);
+  function invOpen() { invCheck(); const f = invFrame(); f.classList.add('on'); document.documentElement.classList.add('invon'); try { f.focus(); } catch (e) { /* */ } }
   function invClose() { const f = document.getElementById('invFrame'); if (f) f.classList.remove('on'); document.documentElement.classList.remove('invon'); }
   window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.kiswa === 'inv-close') invClose(); });
   K.invClose = invClose;
