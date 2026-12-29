@@ -259,6 +259,7 @@
     customer_profile: id => ({ p_customer_id: id }),
     report_share_new: (n, p) => ({ p_name: n, p_pages: p }), report_share_seen: t => ({ p_token: t }),
     invoice_opened: id => ({ p_sale: id }), register_qr_reset: id => ({ p_register: id }), sign_send: (id, r) => ({ p_sale: id, p_register: r || null }),
+    wa_list: (f, t) => ({ p_from: f, p_to: t }), wa_team: (f, t) => ({ p_from: f, p_to: t }), wa_save: p => ({ p }), wa_set: (id, s) => ({ p_id: id, p_status: s }), wa_import: p => ({ p }),
     my_waitlist: () => ({}), waitlist_add: p => ({ p }), waitlist_set: (id, s) => ({ p_id: id, p_status: s }),
     my_remnants: () => ({}), remnant_add: p => ({ p }), remnant_remove: id => ({ p_id: id }), post_sale_remnants: p => ({ p_payload: p }),
     odd_ops: d => ({ p_days: d }), odd_ack: k => ({ p_keys: k }), odd_set: p => ({ p }),
