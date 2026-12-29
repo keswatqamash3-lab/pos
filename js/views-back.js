@@ -148,8 +148,8 @@
   const sdDur = d => { if (!d) return ''; const a = new Date(d + 'T12:00'), b = new Date(K.today() + 'T12:00'); let m = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth(); if (b.getDate() < a.getDate()) m--; if (m < 0) return 'يبدأ قريب'; if (m === 0) { const dd = Math.round((b - a) / 864e5); return dd <= 1 ? 'بدأ اليوم' : dd + ' يوم'; } const y = Math.floor(m / 12), r = m % 12, Y = y === 1 ? 'سنة' : y === 2 ? 'سنتين' : y + ' سنوات', Mo = r === 1 ? 'شهر' : r === 2 ? 'شهرين' : r + ' أشهر'; return y ? Y + (r ? ' و' + Mo : '') : Mo; };
   K.sdTxt = sdTxt; K.sdDur = sdDur;
   // مهمة الموظف: وش يشتغل بالضبط (تطلع في بطاقته وفي تقرير الإدارة)
-  const JOBS = ['مدير فرع', 'بائع في الفرع', 'كاشير', 'مبيعات الواتساب والرد على العملاء', 'تجهيز طلبات المستودع والمتجر', 'أمين مستودع', 'محاسب', 'تصوير ونشر المحتوى', 'توصيل'];
-  const jobOf = s => s.job_title || (s.wa_only ? 'مبيعات الواتساب والرد على العملاء' : { branch_manager: 'مدير فرع', salesperson: 'بائع في الفرع', cashier: 'كاشير', warehouse: 'أمين مستودع', accountant: 'محاسب' }[s.role] || ROLE[s.role]);
+  const JOBS = ['مدير فرع', 'بائع في الفرع', 'كاشير', 'مبيعات الواتساب والرد على العملاء', 'تجهيز طلبات المتجر الإلكتروني', 'محاسب', 'تصوير ونشر المحتوى', 'توصيل'];
+  const jobOf = s => s.job_title || (s.wa_only ? 'مبيعات الواتساب والرد على العملاء' : { branch_manager: 'مدير فرع', salesperson: 'بائع في الفرع', cashier: 'كاشير', warehouse: 'تجهيز طلبات المتجر الإلكتروني', accountant: 'محاسب' }[s.role] || ROLE[s.role]);
   K.jobOf = jobOf;
   // تقرير الموظفين للإدارة: الاسم، الصلاحية، الفرع، تاريخ البداية ومدة العمل
   function staffReport() {
