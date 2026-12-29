@@ -242,7 +242,7 @@
     const draw = async () => { const my = ++turn, h = await o.html(detail); if (my !== turn || !d.el.isConnected) return; V.innerHTML = h; $$('.zp', V).forEach(p => { const w = document.createElement('div'); w.className = 'zw'; p.replaceWith(w); w.appendChild(p); }); fit(); }; draw();
     $$('#zk button', d.el).forEach(b => b.onclick = () => { detail = b.dataset.k === '1'; $$('#zk button', d.el).forEach(x => x.classList.toggle('on', x === b)); draw(); });
     const pdf = async k => K.buildPDF(await K.snap(await o.html(k), 2.5), o.name);
-    const A = { wa: () => { const k = detail; share(o.wa, o.name, o.note, () => pdf(k)); }, pdf: async () => { K.saveFile(await pdf(detail)); toast('نزل ملف التقرير'); }, a4: async () => K.printHTML(await o.html(detail), 'a4'), roll: () => o.roll(), qr: () => { const k = detail; toPhone(o, () => o.html(k)); } };
+    const A = { wa: () => { const k = detail; share(o.wa, o.name, o.note, () => pdf(k)); }, pdf: async () => { K.saveFile(await pdf(detail)); toast('نزل ملف التقرير'); }, a4: async () => K.printHTML(await o.html(detail), 'a4', null, o.name), roll: () => o.roll(), qr: () => { const k = detail; toPhone(o, () => o.html(k)); } };
     $$('[data-a]', d.el).forEach(b => b.onclick = async () => { b.disabled = true; try { await A[b.dataset.a](); } catch (e) { console.error(e); toast('تعذر تجهيز التقرير، جرّب مرة ثانية', true); } b.disabled = false; });
   }
 

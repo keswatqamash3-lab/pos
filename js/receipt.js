@@ -108,7 +108,7 @@
   // الطباعة المباشرة: البرنامج مفتوح من اختصار Kiswa Cashier، والمتصفح يطبع على الطابعة الافتراضية بدون نافذة
   let KP = false; try { if (new URLSearchParams(location.search).has('kp')) localStorage.setItem('kiswa-kp', '1'); KP = localStorage.getItem('kiswa-kp') === '1'; } catch (e) { /* */ }
   const canKP = () => !KP && API.live && /Windows/.test(navigator.userAgent);
-  async function printHTML(html, size, prep) {
+  async function printHTML(html, size, prep, title) {
     if (KP && (size === 'a4' || Array.isArray(size))) return toast('هذا الجهاز يطبع على طابعة الفواتير بس. نزّله PDF واطبعه من هناك', true);
     const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;inset-inline-start:-9999px;top:0;width:820px;height:1200px;border:0'; f.setAttribute('aria-hidden', 'true'); f.id = 'printFrame';
     document.querySelectorAll('#printFrame').forEach(x => x.remove()); document.body.appendChild(f);
@@ -120,6 +120,7 @@
     const el = d.querySelector('.rcp'); const st_ = d.createElement('style');
     st_.textContent = Array.isArray(size) ? '@page{size:' + size[0] + 'mm ' + size[1] + 'mm;margin:0}' : size === 'a4' ? '@page{size:A4;margin:0}' : '@page{size:' + size + 'mm ' + Math.ceil(el.getBoundingClientRect().height / 96 * 25.4 + 2) + 'mm;margin:0}'; d.head.appendChild(st_);
     await new Promise(r => setTimeout(r, 60));
+    const t0 = document.title; if (title) { d.title = title; document.title = title; setTimeout(() => { document.title = t0; }, 4000); window.addEventListener('afterprint', () => { document.title = t0; }, { once: true }); }
     const was = document.activeElement; try { f.contentWindow.focus(); f.contentWindow.print(); if (KP) toast('انرسلت للطابعة'); } catch (e) { toast('تعذرت الطباعة من هذا المتصفح', true); }
     f.blur(); window.focus(); if (was && was !== f && was.isConnected && was.focus) was.focus(); // حتى يصل المسح التالي للصفحة لا لإطار الطباعة
   }
