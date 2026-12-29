@@ -1,66 +1,156 @@
-// لوحة الشركاء: حساب للشركاء يشوف كل شي مباشرة (الفروع، الموظفين، الأصناف، طلبات الواتساب، آخر الحركات) بدون ما يقدر يعدل شي
+// لوحة الشركاء: كل شي مباشر في صفحة وحدة (المبيعات، الفروع، الموظفين، الأصناف، طلبات الواتساب، آخر الحركات)
+// نظام تصميم خاص فيها (bx-*): سطوح هادية، أرقام كبيرة، حلقات للفروع، وحركات ناعمة بنابض
 (function () {
   'use strict';
-  const { $, $$, esc, r2, st, me, branchName, staffName, icon, localDay, App, Views } = K;
+  const { $, $$, esc, r2, st, branchName, staffName, icon, localDay, App, Views, modal } = K;
   const ui = App.ui;
   const sg = s => s.kind === 'invoice' ? 1 : -1;
   const big = n => Math.round(n || 0).toLocaleString('en-US');
-  const tm = t => new Date(t).toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh' });
+  const TZ = { timeZone: 'Asia/Riyadh' };
+  const tm = t => new Date(t).toLocaleTimeString('ar-SA-u-nu-latn', Object.assign({ hour: 'numeric', minute: '2-digit' }, TZ));
   const ago = t => { const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 1 ? 'الحين' : m < 60 ? 'قبل ' + m + ' د' : m < 1440 ? 'قبل ' + Math.floor(m / 60) + ' س' : tm(t); };
-  const PM = { transfer: 'تحويل', tamara: 'تمارا', tabby: 'تابي', applepay: 'أبل باي', mada: 'مدى', visa: 'فيزا', link: 'رابط دفع', cash: 'نقد', mastercard: 'ماستركارد', bank: 'بنك', credit: 'آجل', card: 'شبكة' };
-  const PER = [['today', 'اليوم'], ['yday', 'أمس'], ['week', 'آخر 7 أيام'], ['month', 'هذا الشهر']];
+  const hourOf = t => +new Intl.DateTimeFormat('en-US', Object.assign({ hour: 'numeric', hourCycle: 'h23' }, TZ)).format(new Date(t));
+  const PM = { transfer: 'تحويل', tamara: 'تمارا', tabby: 'تابي', applepay: 'أبل باي', mada: 'مدى', visa: 'فيزا', link: 'رابط دفع', cash: 'نقد', mastercard: 'ماستركارد', bank: 'بنك', credit: 'آجل', card: 'شبكة', other: 'غير محددة' };
+  const PMC = { transfer: '#3f5f86', tamara: '#e0679f', tabby: '#3bb7a0', applepay: '#1c1c1e', mada: '#1faa59', visa: '#2a4bb7', link: '#c8962c', cash: '#8a7a5c', other: '#aab3c0' };
+  const PER = [['today', 'اليوم'], ['yday', 'أمس'], ['week', '7 أيام'], ['month', 'الشهر']];
+  const PL = { today: 'اليوم', yday: 'أمس', week: 'آخر 7 أيام', month: 'هذا الشهر' };
   const add = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return localDay(x); };
+  const days = (f, t) => Math.round((Date.parse(t + 'T12:00') - Date.parse(f + 'T12:00')) / 864e5) + 1;
   const range = k => { const T = K.today(); return k === 'yday' ? [add(T, -1), add(T, -1)] : k === 'week' ? [add(T, -6), T] : k === 'month' ? [T.slice(0, 8) + '01', T] : [T, T]; };
-  const seen = new Set(); let first = true;
+  // الفترة اللي قبلها: اليوم وأمس يقارنون بنفس اليوم الأسبوع الماضي، والباقي بالفترة اللي قبلها بنفس الطول
+  const prevRange = k => { const [f, t] = range(k); if (k === 'today' || k === 'yday') return [add(f, -7), add(t, -7)]; if (k === 'month') { const d = new Date(f + 'T12:00'); d.setMonth(d.getMonth() - 1); const pf = localDay(d); return [pf, add(pf, days(f, t) - 1)]; } const n = days(f, t); return [add(f, -n), add(t, -n)]; };
+  const TONE = [[/عناب|ماروني|خمري/, '#b7656f,#7d2e3a'], [/زيت|اخضر|أخضر/, '#a9b07b,#6f7745'], [/بيج|كريم/, '#d9c2a3,#a8845b'], [/كحل|نيل/, '#6f7f99,#3d4a63'], [/رمادي|رصاص/, '#b3b9c4,#7b8494'], [/اسود|أسود/, '#555,#1c1c1e'], [/بني|قهوة/, '#a8846a,#6a4a36'], [/وردي|زهري/, '#f0bcc8,#c77a8c'], [/ابيض|أبيض/, '#fbfaf7,#ddd6ca']];
+  const tone = n => (TONE.find(([r]) => r.test(n || '')) || [0, '#e8dccb,#c9b394'])[1];
+  const minOf = t => { const d = new Date(t); return hourOf(d) * 60 + +new Intl.DateTimeFormat('en-US', Object.assign({ minute: 'numeric' }, TZ)).format(d); };
 
   function data() {
-    const k = ui.bsP || 'today', [f, t] = range(k);
-    const S = st().sales.filter(s => s.status !== 'void' && localDay(s.at) >= f && localDay(s.at) <= t), ids = new Set(S.map(s => s.id));
+    const k = ui.bsP || 'today', [f, t] = range(k), [pf, pt] = prevRange(k), live = k === 'today', nowMin = minOf(Date.now());
+    const all = st().sales.filter(s => s.status !== 'void');
+    const inR = (s, a, b) => { const d = localDay(s.at); return d >= a && d <= b; };
+    const S = all.filter(s => inR(s, f, t)), ids = new Set(S.map(s => s.id)), Pall = all.filter(s => inR(s, pf, pt));
+    const P = live ? Pall.filter(s => minOf(s.at) <= nowMin) : Pall;
     const sum = l => r2(l.reduce((a, s) => a + sg(s) * +s.total, 0)), inv = S.filter(s => s.kind === 'invoice');
-    const shops = sum(S);
-    const brs = st().branches.filter(b => b.active !== false).map(b => { const l = S.filter(s => s.branch_id === b.id); return { b, v: sum(l), n: l.filter(s => s.kind === 'invoice').length, open: !!(K.openShiftOf && K.openShiftOf(b.id)) }; }).sort((a, b) => b.v - a.v);
-    const team = new Map(); S.forEach(s => { const id = s.salesperson_id; if (!id) return; const x = team.get(id) || { id, v: 0, n: 0, br: s.branch_id }; x.v = r2(x.v + sg(s) * +s.total); if (s.kind === 'invoice') x.n++; team.set(id, x); });
+    const shops = sum(S), shopsP = sum(P);
+    const O = K.online ? K.online(f, t) : null, OP = K.online ? K.online(pf, pt) : null, ol = O ? O.list || [] : [], oAt = o => o.created_at || o.day + 'T12:00:00';
+    const olP = OP ? (live ? (OP.list || []).filter(o => minOf(oAt(o)) <= nowMin) : OP.list || []) : null;
+    const online = O ? O.total : 0, onlineP = olP ? olP.reduce((a, o) => a + +o.amount, 0) : null;
+    // الرسم: تراكمي بالساعة لليوم وأمس، وباليوم للفترات الأطول
+    const byHour = live || k === 'yday', slots = byHour ? 24 : days(f, t), slotOf = (at, base) => byHour ? hourOf(at) : days(base, localDay(at)) - 1;
+    const curve = (shopL, olL, base) => { const a = Array(slots).fill(0); shopL.forEach(s => { const i = slotOf(s.at, base); if (i >= 0 && i < slots) a[i] += sg(s) * +s.total; }); (olL || []).forEach(o => { const i = slotOf(oAt(o), base); if (i >= 0 && i < slots) a[i] += +o.amount; }); let c = 0; return a.map(v => (c += v)); };
+    const cur = curve(S, ol, f), prev = curve(Pall, OP ? OP.list : [], pf);
+    const lastSlot = byHour ? (live ? hourOf(Date.now()) : 23) : slots - 1;
+    const hrs = (list, at, val) => { const a = Array(9).fill(0), h = live ? hourOf(Date.now()) : 23; list.forEach(x => { const d = h - hourOf(at(x)); if (d >= 0 && d < 9) a[8 - d] += val(x); }); return a; };
+    const dim = new Date(+f.slice(0, 4), +f.slice(5, 7), 0).getDate(), n = days(f, t);
+    const brs = st().branches.filter(b => b.active !== false).map(b => { const l = S.filter(s => s.branch_id === b.id), li = l.filter(s => s.kind === 'invoice'), tg = (+b.monthly_target || 0) / dim * n;
+      return { b, v: sum(l), n: li.length, last: li.reduce((a, s) => !a || s.at > a ? s.at : a, null), tg, open: !!(K.openShiftOf && K.openShiftOf(b.id)) }; }).sort((a, b) => b.v - a.v);
+    const tot0 = brs.reduce((a, x) => a + Math.max(0, x.v), 0) || 1; brs.forEach(x => { x.byTarget = x.tg > 0; x.pct = x.byTarget ? x.v / x.tg * 100 : Math.max(0, x.v) / tot0 * 100; });
+    const team = new Map(); S.forEach(s => { const id = s.salesperson_id; if (!id) return; const x = team.get(id) || { id, v: 0, n: 0, br: s.branch_id, wa: false }; x.v = r2(x.v + sg(s) * +s.total); if (s.kind === 'invoice') x.n++; team.set(id, x); });
+    (O ? O.sellers : []).forEach(w => { const id = w.id || 'n:' + w.name, x = team.get(id) || { id, name: w.name, v: 0, n: 0, br: null, wa: true }; x.v = r2(x.v + w.total); x.n += w.n; x.wa = true; team.set(id, x); });
     st().staff.filter(s => s.active && s.role === 'salesperson' && !s.wa_only && !team.has(s.id)).forEach(s => team.set(s.id, { id: s.id, v: 0, n: 0, br: s.branch_id }));
     const T = [...team.values()].sort((a, b) => b.v - a.v);
-    const prod = new Map(); (st().sale_items || []).forEach(i => { if (!ids.has(i.sale_id)) return; const s = S.find(x => x.id === i.sale_id), key = i.product_id || i.name, x = prod.get(key) || { name: i.name || (K.prodName ? K.prodName(i.product_id) : ''), q: 0, v: 0 }; x.q += sg(s) * +i.qty; x.v = r2(x.v + sg(s) * +(i.line_total || 0)); prod.set(key, x); });
-    const pay = {}; (st().sale_payments || []).forEach(p => { if (!ids.has(p.sale_id) || p.method === 'deposit') return; const s = S.find(x => x.id === p.sale_id); pay[p.method] = r2((pay[p.method] || 0) + sg(s) * +p.amount); });
-    inv.forEach(s => { if (+s.change_due) pay.cash = r2((pay.cash || 0) - +s.change_due); });
-    const O = K.online ? K.online(f, t) : null, ol = O ? O.list || [] : [];
+    const prod = new Map(); (st().sale_items || []).forEach(i => { if (!ids.has(i.sale_id)) return; const s = S.find(x => x.id === i.sale_id), key = i.product_id || i.name, p = i.product_id && K.prod ? K.prod(i.product_id) : null, x = prod.get(key) || { name: i.name || (p && p.name) || '', img: p && p.image_url, q: 0 }; x.q += sg(s) * +i.qty; prod.set(key, x); });
     const opay = {}; ol.forEach(o => { const m = o.pay_method || 'other'; opay[m] = opay[m] || { v: 0, n: 0 }; opay[m].v += +o.amount; opay[m].n++; });
-    const feed = inv.map(s => ({ id: 's' + s.id, at: s.at, kind: 'shop', title: branchName(s.branch_id), who: s.salesperson_id ? K.shortName(staffName(s.salesperson_id)) : '', v: +s.total, pm: (st().sale_payments || []).filter(p => p.sale_id === s.id && p.method !== 'deposit').map(p => p.method) }))
-      .concat(ol.map(o => ({ id: 'w' + o.id, at: o.created_at || o.day + 'T12:00:00', kind: 'wa', title: 'واتساب · ' + (o.customer_name || 'طلب #' + o.no), who: (o.seller_name || '') + (o.items ? ' · ' + String(o.items).slice(0, 40) : ''), v: +o.amount, pm: o.pay_method ? [o.pay_method] : [], items: o.items })))
-      .sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 14);
-    return { k, f, t, shops, inv: inv.length, avg: inv.length ? shops / inv.length : 0, online: O ? O.total : 0, onN: O ? O.n : 0, onSellers: O ? O.sellers : [], opay, brs, top: T.slice(0, 5), low: T.length > 5 ? T.slice(-3).reverse() : [], prod: [...prod.values()].filter(x => x.q > 0).sort((a, b) => b.q - a.q).slice(0, 6), pay, feed, loading: K.online && !O };
+    const pays = id => (st().sale_payments || []).filter(p => p.sale_id === id && p.method !== 'deposit').map(p => p.method);
+    const items = id => (st().sale_items || []).filter(i => i.sale_id === id).map(i => i.name).filter(Boolean);
+    const feed = inv.map(s => ({ id: 's' + s.id, at: s.at, kind: 'shop', title: branchName(s.branch_id), sub: [s.salesperson_id ? K.shortName(staffName(s.salesperson_id)) : '', items(s.id).slice(0, 2).join('، ')].filter(Boolean).join(' · '), v: +s.total, pm: pays(s.id) }))
+      .concat(ol.map(o => ({ id: 'w' + o.id, at: oAt(o), kind: 'wa', title: 'واتساب · ' + (o.customer_name || 'طلب #' + o.no), sub: [o.seller_name || '', String(o.items || '').slice(0, 40)].filter(Boolean).join(' · '), v: +o.amount, pm: o.pay_method ? [o.pay_method] : [] })))
+      .sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 12);
+    // الشهر اللي قبل ما يكون محمّل كامل، فالمقارنة تطلع لليوم وأمس و7 أيام بس
+    const cmp = k !== 'month', pct = (a, b) => { if (!cmp || !b) return null; const d = (a - b) / Math.abs(b) * 100; return Math.abs(d) > 999 ? null : d; };
+    return { k, live, byHour, slots, lastSlot, cur, prev, tot: shops + online, totP: !cmp || onlineP == null ? null : shopsP + onlineP, shops, inv: inv.length, avg: inv.length ? shops / inv.length : 0,
+      online, onN: O ? O.n : 0, onLoading: !!K.online && !O, onSellers: O ? O.sellers : [], opay, ol, dShops: pct(shops, shopsP), dOn: onlineP == null ? null : pct(online, onlineP),
+      shopBars: hrs(S, s => s.at, s => sg(s) * +s.total), waBars: hrs(ol, oAt, o => +o.amount), brs, openN: brs.filter(x => x.open).length,
+      top: T.slice(0, 5), low: T.length > 6 ? T.slice(-2).reverse() : [], prod: [...prod.values()].filter(x => x.q > 0).sort((a, b) => b.q - a.q).slice(0, 5), feed };
   }
 
-  const bar = (v, mx) => '<i class="bsbar"><b style="width:' + (mx > 0 ? Math.max(2, Math.min(100, v / mx * 100)) : 0).toFixed(1) + '%"></b></i>';
-  const pl = k => (K.payLogo ? K.payLogo(k, 'sm') : '');
+  // ---------- مكونات ----------
+  const N = (key, v) => '<span class="num bx-n" data-n="' + key + '" data-v="' + (+v || 0) + '">' + big(v) + '</span>';
+  const delta = (d, cls) => d == null || !isFinite(d) ? '' : '<span class="bx-delta ' + (d >= 0 ? 'up' : 'dn') + (cls ? ' ' + cls : '') + '"><i>' + (d >= 0 ? '▲' : '▼') + '</i><span class="num">' + Math.abs(d).toFixed(0) + '%</span></span>';
+  const bars = (a, wa) => { const mx = Math.max(1, ...a); return '<span class="bx-bars' + (wa ? ' wa' : '') + '" aria-hidden="true">' + a.map((v, i) => '<i style="--h:' + Math.max(6, Math.max(0, v) / mx * 100).toFixed(0) + '%;--i:' + i + '"></i>').join('') + '</span>'; };
+  const ring = (key, pct, size) => { const r = (size - 12) / 2, c = 2 * Math.PI * r, p = Math.max(0, Math.min(100, pct)); return '<svg class="bx-ring" width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '" aria-hidden="true"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" class="tr"/><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" class="fg" data-ring="' + key + '" data-c="' + c.toFixed(1) + '" data-p="' + p.toFixed(1) + '" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + (c * (1 - p / 100)).toFixed(1) + '"/></svg>'; };
+  function spark(D) {
+    const W = 600, H = 130, n = D.slots, from = D.byHour ? 8 : 0, span = D.byHour ? 15 : Math.max(1, n - 1);
+    const mx = Math.max(1, ...D.cur, ...D.prev), x = i => W - (i - from) / span * W, y = v => H - 8 - Math.max(0, v) / mx * (H - 26);
+    const path = (a, end) => { let d = ''; for (let i = from; i <= end; i++) { const px = Math.max(0, Math.min(W, x(i))); d += (d ? ' L' : 'M') + px.toFixed(1) + ',' + y(a[i]).toFixed(1); } return d; };
+    const to = Math.max(from, D.lastSlot), cur = path(D.cur, to), prev = path(D.prev, D.byHour ? 23 : n - 1), ex = Math.max(0, Math.min(W, x(to))), ey = y(D.cur[to] || 0);
+    return '<svg class="bx-spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="bxg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>' +
+      (prev ? '<path d="' + prev + '" class="pv"/>' : '') + '<path d="' + cur + ' L' + ex.toFixed(1) + ',' + H + ' L' + W + ',' + H + 'Z" fill="url(#bxg)" class="ar"/><path d="' + cur + '" class="cu" pathLength="1"/>' +
+      '<circle cx="' + ex.toFixed(1) + '" cy="' + ey.toFixed(1) + '" r="11" class="halo"/><circle cx="' + ex.toFixed(1) + '" cy="' + ey.toFixed(1) + '" r="4.5" class="dot"/></svg>';
+  }
+  const SHOP = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 11v9h14v-9"/><path d="M10 20v-5h4v5"/></svg>';
+  const payTag = m => (K.payLogo && K.payLogo(m, 'sm')) || '<span class="bx-pay">' + esc(PM[m] || m) + '</span>';
+  const staffOf = x => st().staff.find(z => z.id === x.id);
+  const nameOf = x => { const s = staffOf(x); return K.shortName((s && s.full_name) || x.name || staffName(x.id) || ''); };
+  const av = (x, i) => { const s = staffOf(x), nm = (s && s.full_name) || x.name || staffName(x.id) || '؟'; return s && s.photo_url ? '<span class="bx-av ph g' + (i + 1) + '"><img src="' + esc(s.photo_url) + '" alt=""></span>' : '<span class="bx-av g' + (i + 1) + '">' + esc(nm.trim().charAt(0)) + '</span>'; };
+  const person = (x, i, mx, low) => '<div class="bx-p' + (low ? ' low' : '') + '" style="--i:' + i + '">' + av(x, low ? 9 : i) + '<span class="bx-pt"><b>' + esc(nameOf(x)) + '</b><small>' + (x.wa && !x.br ? 'واتساب' : esc(branchName(x.br) || '')) + ' · <span class="num">' + x.n + '</span> ' + (x.wa && !x.br ? 'طلب' : 'فاتورة') + '</small>' + (low ? '' : '<span class="bx-track"><i style="--w:' + (Math.max(0, x.v) / mx * 100).toFixed(1) + '%"></i></span>') + '</span><b class="bx-pv num">' + big(x.v) + '</b></div>';
 
+  const seen = new Set(); let first = true;
   Views.boss = () => {
-    const D = data(), tot = D.shops + D.online, mxB = Math.max(1, ...D.brs.map(x => x.v)), mxT = Math.max(1, ...D.top.map(x => x.v)), mxP = Math.max(1, ...D.prod.map(x => x.q));
-    const fresh = D.feed.filter(x => !seen.has(x.id)).map(x => x.id); D.feed.forEach(x => seen.add(x.id)); const isNew = id => !first && fresh.includes(id); first = false;
-    const person = (x, i, low) => { const s = st().staff.find(z => z.id === x.id) || { full_name: staffName(x.id) }; return '<div class="bsp' + (low ? ' low' : '') + '"><span class="bsr num">' + (low ? '' : i + 1) + '</span>' + K.avatar(s) + '<span class="bspn"><b>' + esc(K.shortName(s.full_name || '')) + '</b><small>' + esc(branchName(x.br) || '') + ' · <span class="num">' + x.n + '</span> فاتورة</small>' + (low ? '' : bar(x.v, mxT)) + '</span><b class="num">' + big(x.v) + '</b></div>'; };
-    const payRows = Object.entries(D.pay).filter(([, v]) => Math.abs(v) >= 1).sort((a, b) => b[1] - a[1]);
-    const opRows = Object.entries(D.opay).sort((a, b) => b[1].v - a[1].v);
-    return '<div class="bs">' +
-      '<header class="bsh"><div><span class="bslive"><i></i>مباشر</span><h1>لوحة الشركاء</h1><p>' + esc(new Date().toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + '</p></div>' +
-      '<div class="bsper" role="tablist">' + PER.map(([k, l]) => '<button role="tab" data-bp="' + k + '" class="' + (D.k === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div></header>' +
-      '<section class="bshero"><div class="bsk main"><span>إجمالي المبيعات</span><b class="num">' + big(tot) + '<small>ر.س</small></b><em>المحلات + طلبات الواتساب</em></div>' +
-      '<div class="bsk"><span>' + icon('pos') + 'المحلات</span><b class="num">' + big(D.shops) + '</b><em><span class="num">' + D.inv + '</span> فاتورة · متوسط <span class="num">' + big(D.avg) + '</span></em></div>' +
-      '<div class="bsk"><span>' + icon('wa') + 'طلبات الواتساب</span><b class="num">' + (D.loading ? '…' : big(D.online)) + '</b><em><span class="num">' + D.onN + '</span> طلب</em></div></section>' +
-      '<div class="bsgrid">' +
-      '<section class="bsc"><h3>' + icon('pos') + 'المبيعات حسب الفرع</h3>' + D.brs.map(x => '<div class="bsbr"><div class="bsbrt"><b>' + esc(x.b.name) + '</b><span class="bsst ' + (x.open ? 'on' : '') + '">' + (x.open ? 'مفتوح' : 'مقفل') + '</span><span class="sp"></span><b class="num">' + big(x.v) + '</b></div>' + bar(x.v, mxB) + '<small><span class="num">' + x.n + '</span> فاتورة' + (tot > 0 ? ' · <span class="num">' + Math.round(x.v / tot * 100) + '%</span> من الإجمالي' : '') + '</small></div>').join('') + '</section>' +
-      '<section class="bsc bsfeed"><h3>' + icon('invoices') + 'آخر الحركات <span class="bslive sm"><i></i>تتحدث لحالها</span></h3>' + (D.feed.length ? D.feed.map(x => '<div class="bsf ' + x.kind + (isNew(x.id) ? ' new' : '') + '"><span class="bsfi">' + (x.kind === 'wa' ? icon('wa') : icon('pos')) + '</span><span class="bsft"><b>' + esc(x.title) + '</b><small>' + esc(x.who) + (x.who ? ' · ' : '') + ago(x.at) + '</small></span><span class="bsfp">' + x.pm.slice(0, 2).map(pl).join('') + '</span><b class="num">' + big(x.v) + '</b></div>').join('') : '<p class="mute">ما فيه حركات في هالفترة</p>') + '</section>' +
-      '<section class="bsc"><h3>' + icon('leaders') + 'الأعلى مبيعاً</h3>' + (D.top.length ? D.top.map((x, i) => person(x, i)).join('') : '<p class="mute">ما فيه مبيعات باسم بائع</p>') + (D.low.length ? '<h4 class="bslh">الأقل مبيعاً</h4>' + D.low.map(x => person(x, 0, 1)).join('') : '') + '</section>' +
-      '<section class="bsc"><h3>' + icon('stock') + 'الأكثر مبيعاً من الأصناف</h3>' + (D.prod.length ? D.prod.map((x, i) => '<div class="bspr"><span class="bsr num">' + (i + 1) + '</span><span class="bspn"><b>' + esc(x.name) + '</b>' + bar(x.q, mxP) + '</span><span class="bsq"><b class="num">' + big(x.q) + '</b><small>قطعة</small></span></div>').join('') : '<p class="mute">ما فيه أصناف مباعة في هالفترة</p>') + '</section>' +
-      '<section class="bsc"><h3>' + icon('wa') + 'طلبات الواتساب</h3><div class="bsmini"><span>الطلبات <b class="num">' + D.onN + '</b></span><span>المبيعات <b class="num">' + big(D.online) + '</b></span><span>المتوسط <b class="num">' + big(D.onN ? D.online / D.onN : 0) + '</b></span></div>' +
-        (D.onSellers.length ? '<h4 class="bslh">مين باع</h4>' + D.onSellers.map(x => '<div class="bsrow"><b>' + esc(x.name || '') + '</b><span><span class="num">' + x.n + '</span> طلب</span><b class="num">' + big(x.total) + '</b></div>').join('') : '') +
-        (opRows.length ? '<h4 class="bslh">طريقة الدفع</h4>' + opRows.map(([m, x]) => '<div class="bsrow">' + pl(m) + '<b>' + esc(PM[m] || 'غير محددة') + '</b><span><span class="num">' + x.n + '</span> طلب</span><b class="num">' + big(x.v) + '</b></div>').join('') : '') + '</section>' +
-      '<section class="bsc"><h3>' + icon('cash') + 'دفع المحلات</h3>' + (payRows.length ? payRows.map(([m, v]) => '<div class="bsrow">' + pl(m) + '<b>' + esc(PM[m] || K.PAY && K.PAY[m] || m) + '</b><span></span><b class="num">' + big(v) + '</b></div>').join('') : '<p class="mute">ما فيه مدفوعات في هالفترة</p>') + '</section>' +
-      '</div></div>';
+    const D = data(), mxT = Math.max(1, ...D.top.map(x => x.v)), mxP = Math.max(1, ...D.prod.map(x => x.q)), pl = PL[D.k];
+    const fresh = new Set(D.feed.filter(x => !seen.has(x.id)).map(x => x.id)); D.feed.forEach(x => seen.add(x.id)); const isNew = id => !first && fresh.has(id); first = false;
+    const opRows = Object.entries(D.opay).sort((a, b) => b[1].v - a[1].v), opT = opRows.reduce((a, [, x]) => a + x.v, 0) || 1, C = 2 * Math.PI * 48;
+    let off = 0; const donut = '<svg class="bx-donut" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="48" class="tr"/>' + opRows.map(([m, x]) => { const l = x.v / opT * C, el = '<circle cx="60" cy="60" r="48" style="stroke:' + (PMC[m] || PMC.other) + '" stroke-dasharray="' + Math.max(0.1, l - (opRows.length > 1 ? 2 : 0)).toFixed(1) + ' ' + C.toFixed(1) + '" stroke-dashoffset="' + (-off).toFixed(1) + '"/>'; off += l; return el; }).join('') + '</svg>';
+    const cust = new Set(D.ol.map(o => o.phone || o.customer_name).filter(Boolean)).size, maxO = D.ol.reduce((a, o) => Math.max(a, +o.amount), 0), proc = D.ol.filter(o => o.status === 'processing').length;
+    const vsTxt = D.k === 'today' ? 'عن نفس الوقت الأسبوع الماضي' : D.k === 'yday' ? 'عن نفس اليوم الأسبوع الماضي' : 'عن الفترة اللي قبلها';
+    return '<div class="bx' + (ui.bxIn ? '' : ' bx-in') + '" id="bx">' +
+      '<header class="bx-top"><div class="bx-brand"><span class="bx-mark"><img src="img/logo-white.png" alt=""></span><div><h1>لوحة الشركاء</h1><p>' + esc(new Date().toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', Object.assign({ weekday: 'long', day: 'numeric', month: 'long' }, TZ))) + ' · <span id="bxAgo">محدثة الحين</span></p></div><span class="bx-live"><i></i>مباشر</span></div>' +
+      '<div class="bx-seg" role="tablist" aria-label="الفترة"><span class="bx-thumb" aria-hidden="true"></span>' + PER.map(([k, l]) => '<button role="tab" aria-selected="' + (D.k === k) + '" data-bp="' + k + '"' + (D.k === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div></header>' +
+
+      '<section class="bx-hero"><div class="bx-card bx-total"><i class="bx-sheen"></i><div class="bx-k">إجمالي المبيعات ' + pl + ' · المحلات والواتساب</div>' +
+      '<div class="bx-big">' + N('tot', D.tot) + '<small>ر.س</small></div>' + (D.totP ? '<span class="bx-vs">' + delta((D.tot - D.totP) / Math.abs(D.totP) * 100, 'lt') + ' ' + vsTxt + '</span>' : '') +
+      '<div class="bx-split"><div>المحلات<b>' + N('s1', D.shops) + '</b></div><div>الواتساب<b>' + (D.onLoading ? '…' : N('s2', D.online)) + '</b></div><div>الفواتير<b>' + N('s3', D.inv) + '</b></div><div>متوسط الفاتورة<b>' + N('s4', D.avg) + '</b></div></div>' + spark(D) + '</div>' +
+      '<div class="bx-side"><button class="bx-card bx-mini" data-go="br"><span class="bx-row"><span class="bx-k"><span class="bx-ic">' + SHOP + '</span>المحلات</span>' + delta(D.dShops) + '</span><span class="bx-row"><span><span class="bx-v">' + N('m1', D.shops) + '</span><span class="bx-s"><span class="num">' + D.inv + '</span> فاتورة · <span class="num">' + D.openN + '</span> كاشير مفتوح</span></span>' + bars(D.shopBars) + '</span></button>' +
+      '<button class="bx-card bx-mini" data-go="wa"><span class="bx-row"><span class="bx-k"><span class="bx-ic wa">' + icon('wa') + '</span>طلبات الواتساب</span>' + delta(D.dOn) + '</span><span class="bx-row"><span><span class="bx-v">' + (D.onLoading ? '…' : N('m2', D.online)) + '</span><span class="bx-s"><span class="num">' + D.onN + '</span> طلب' + (D.onSellers.length ? ' · ' + esc(D.onSellers.slice(0, 2).map(x => K.shortName(x.name || '')).join(' و')) : '') + '</span></span>' + bars(D.waBars, 1) + '</span></button></div></section>' +
+
+      '<section class="bx-branches" id="bxBr">' + D.brs.map((x, i) => '<button class="bx-card bx-br' + (i === 0 && x.v > 0 ? ' lead' : '') + '" data-br="' + x.b.id + '" style="--i:' + i + '"><span class="bx-rw">' + ring('b' + x.b.id, x.pct, 96) + '<span class="bx-rc"><b>' + N('b' + x.b.id, x.v) + '</b><small class="num">' + Math.round(x.pct) + '%' + (x.byTarget ? ' من الهدف' : '') + '</small></span></span><span class="bx-bn">' + esc(x.b.name) + '</span><span class="bx-bm"><i class="bx-dot' + (x.open ? '' : ' off') + '"></i><span class="num">' + x.n + '</span> فاتورة · ' + (x.open ? (x.last ? 'آخر بيع ' + ago(x.last) : 'مفتوح') : 'مقفل') + '</span></button>').join('') + '</section>' +
+
+      '<section class="bx-grid">' +
+      '<div class="bx-card bx-feed"><h3>آخر الحركات<span class="bx-live sm"><i></i>تتحدث لحالها</span></h3>' + (D.feed.length ? D.feed.map(x => '<div class="bx-f' + (isNew(x.id) ? ' new' : '') + '"><span class="bx-fi ' + x.kind + '">' + (x.kind === 'wa' ? icon('wa') : SHOP) + '</span><span class="bx-ft"><b>' + esc(x.title) + '</b><small>' + esc(x.sub) + (x.sub ? ' · ' : '') + ago(x.at) + '</small></span><span class="bx-fp">' + x.pm.slice(0, 2).map(payTag).join('') + '</span><b class="bx-fv num">' + big(x.v) + '</b></div>').join('') : '<p class="bx-empty">ما فيه حركات في هالفترة</p>') + '</div>' +
+      '<div class="bx-card"><h3>الموظفين<span class="bx-h3s">' + pl + '</span></h3>' + (D.top.length ? D.top.map((x, i) => person(x, i, mxT)).join('') : '<p class="bx-empty">ما فيه مبيعات باسم بائع</p>') +
+        (D.low.length ? '<div class="bx-sep">الأقل مبيعاً</div>' + D.low.map((x, i) => person(x, i, mxT, 1)).join('') : '') + '</div>' +
+      '<div class="bx-card"><h3>الأكثر مبيعاً<span class="bx-h3s">بالقطعة</span></h3>' + (D.prod.length ? D.prod.map((x, i) => '<div class="bx-pr" style="--i:' + i + '"><span class="bx-th" style="--g:linear-gradient(145deg,' + tone(x.name) + ')">' + (x.img ? '<img src="' + esc(x.img) + '" alt="" loading="lazy">' : '') + '</span><span class="bx-pt"><b>' + esc(x.name) + '</b><span class="bx-track"><i style="--w:' + (x.q / mxP * 100).toFixed(1) + '%"></i></span></span><span class="bx-prq"><b class="num">' + big(x.q) + '</b><small>قطعة</small></span></div>').join('') : '<p class="bx-empty">ما فيه أصناف مباعة في هالفترة</p>') + '</div>' +
+      '<div class="bx-card bx-wa" id="bxWa"><h3>طلبات الواتساب<span class="bx-h3s">' + pl + '</span></h3>' + (D.onLoading ? '<p class="bx-empty">جاري التحميل…</p>' : D.onN ? '<div class="bx-watop"><span class="bx-dw">' + donut + '<span class="bx-dc"><b class="num">' + D.onN + '</b><small>طلب</small></span></span><div class="bx-legend">' + opRows.map(([m, x]) => '<div class="bx-lg"><i style="background:' + (PMC[m] || PMC.other) + '"></i><span>' + esc(PM[m] || m) + ' <small class="num">' + x.n + '</small></span><b class="num">' + big(x.v) + '</b></div>').join('') + '</div><div class="bx-legend bx-sl">' + D.onSellers.map(x => '<div class="bx-p">' + av(x, 9) + '<span class="bx-pt"><b>' + esc(K.shortName(x.name || '')) + '</b><small><span class="num">' + x.n + '</span> طلب</small></span><b class="bx-pv num">' + big(x.total) + '</b></div>').join('') + '</div></div>' +
+        '<div class="bx-chips"><div><small>متوسط الطلب</small><b class="num">' + big(D.online / D.onN) + '</b></div><div><small>العملاء</small><b class="num">' + cust + '</b></div><div><small>أكبر طلب</small><b class="num">' + big(maxO) + '</b></div><div><small>قيد التجهيز</small><b class="num">' + proc + '</b></div></div>' : '<p class="bx-empty">ما فيه طلبات واتساب في هالفترة</p>') + '</div>' +
+      '</section></div>';
   };
+
+  // ---------- الحركة: عدّ الأرقام، الحلقات، مؤشر الفترة ----------
+  const last = ui.bxLast || (ui.bxLast = {}), ease = t => 1 - Math.pow(1 - t, 4), RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function countUp(m) {
+    const reduce = RM();
+    $$('[data-n]', m).forEach(el => { const k = el.dataset.n, to = +el.dataset.v, fr = last[k] == null ? 0 : last[k]; last[k] = to; if (reduce || fr === to) { el.textContent = big(to); return; }
+      const t0 = performance.now(), dur = 1000; el.textContent = big(fr); const step = now => { const p = Math.min(1, (now - t0) / dur); el.textContent = big(fr + (to - fr) * ease(p)); if (p < 1 && el.isConnected) requestAnimationFrame(step); }; requestAnimationFrame(step); });
+    $$('[data-ring]', m).forEach(el => { const k = 'r' + el.dataset.ring, c = +el.dataset.c, p = +el.dataset.p, fr = last[k] == null ? 0 : last[k]; last[k] = p; if (reduce || fr === p) return; el.style.transition = 'none'; el.style.strokeDashoffset = (c * (1 - fr / 100)).toFixed(1); el.getBoundingClientRect(); requestAnimationFrame(() => { el.style.transition = ''; el.style.strokeDashoffset = (c * (1 - p / 100)).toFixed(1); }); });
+  }
+  function thumb(m, animate) {
+    const seg = $('.bx-seg', m), on = seg && $('button.on', seg), th = seg && $('.bx-thumb', seg); if (!on || !th) return;
+    const r = on.getBoundingClientRect(), sr = seg.getBoundingClientRect(), x = r.left - sr.left;
+    if (animate && ui.bxThumb) { th.style.transition = 'none'; th.style.transform = 'translateX(' + ui.bxThumb.x + 'px)'; th.style.width = ui.bxThumb.w + 'px'; th.getBoundingClientRect(); th.style.transition = ''; }
+    th.style.transform = 'translateX(' + x + 'px)'; th.style.width = r.width + 'px'; th.style.opacity = 1; ui.bxThumb = { x, w: r.width };
+  }
+  function branchSheet(id) {
+    const k = ui.bsP || 'today', [f, t] = range(k), b = st().branches.find(x => x.id === id); if (!b) return;
+    const S = st().sales.filter(s => s.status !== 'void' && s.branch_id === id && localDay(s.at) >= f && localDay(s.at) <= t), ids = new Set(S.map(s => s.id));
+    const team = new Map(); S.forEach(s => { if (!s.salesperson_id) return; const x = team.get(s.salesperson_id) || { id: s.salesperson_id, v: 0, n: 0, br: id }; x.v += sg(s) * +s.total; if (s.kind === 'invoice') x.n++; team.set(x.id, x); });
+    const pay = {}; (st().sale_payments || []).forEach(p => { if (ids.has(p.sale_id) && p.method !== 'deposit') pay[p.method] = (pay[p.method] || 0) + +p.amount; });
+    const tot = S.reduce((a, s) => a + sg(s) * +s.total, 0), inv = S.filter(s => s.kind === 'invoice').sort((a, b) => Date.parse(b.at) - Date.parse(a.at)), T = [...team.values()].sort((a, b) => b.v - a.v), mx = Math.max(1, ...T.map(x => x.v));
+    const d = modal('<div class="bx-sheet"><header><span class="bx-ic">' + SHOP + '</span><div><h2>' + esc(b.name) + '</h2><p>' + esc(PL[k]) + '</p></div><button class="bx-x" data-close aria-label="إغلاق">' + icon('close') + '</button></header>' +
+      '<div class="bx-chips"><div><small>المبيعات</small><b class="num">' + big(tot) + '</b></div><div><small>الفواتير</small><b class="num">' + inv.length + '</b></div><div><small>متوسط الفاتورة</small><b class="num">' + big(inv.length ? tot / inv.length : 0) + '</b></div></div>' +
+      '<h4>البائعين</h4>' + (T.map((x, i) => person(x, i, mx)).join('') || '<p class="bx-empty">ما فيه</p>') +
+      '<h4>طرق الدفع</h4>' + (Object.entries(pay).sort((a, b) => b[1] - a[1]).map(([m, v]) => '<div class="bx-lg"><i style="background:' + (PMC[m] || PMC.other) + '"></i><span>' + esc(PM[m] || m) + '</span><b class="num">' + big(v) + '</b></div>').join('') || '<p class="bx-empty">ما فيه</p>') +
+      '<h4>آخر الفواتير</h4>' + (inv.slice(0, 8).map(s => '<div class="bx-lg"><span class="num bx-tm">' + tm(s.at) + '</span><span>' + esc(s.salesperson_id ? K.shortName(staffName(s.salesperson_id)) : '') + '</span><b class="num">' + big(s.total) + '</b></div>').join('') || '<p class="bx-empty">ما فيه</p>') + '</div>', { noFocus: true });
+    d.el.classList.add('bx-mod');
+  }
   Views.boss_bind = m => {
-    $$('[data-bp]', m).forEach(b => b.onclick = () => { ui.bsP = b.dataset.bp; App.keepScroll = true; K.render(); });
-    clearInterval(ui.bsTick); ui.bsTick = setInterval(() => { if (App.view !== 'boss') return clearInterval(ui.bsTick); if (!$('.modal') && !document.hidden) { App.keepScroll = true; K.render(); } }, 60000);
+    const animate = !!ui.bxSegMove; ui.bxSegMove = false;
+    requestAnimationFrame(() => { thumb(m, animate); countUp(m); });
+    if (!ui.bxIn) setTimeout(() => { ui.bxIn = true; const r = $('#bx'); if (r) r.classList.remove('bx-in'); }, 1100);
+    $$('[data-bp]', m).forEach(b => b.onclick = () => { if ((ui.bsP || 'today') === b.dataset.bp) return; ui.bsP = b.dataset.bp; ui.bxSegMove = true; App.keepScroll = true; K.render(); });
+    $$('[data-br]', m).forEach(b => b.onclick = () => branchSheet(b.dataset.br));
+    $$('[data-go]', m).forEach(b => b.onclick = () => { const t = $(b.dataset.go === 'wa' ? '#bxWa' : '#bxBr', m); if (t) t.scrollIntoView({ behavior: RM() ? 'auto' : 'smooth', block: 'center' }); });
+    // لمسة فيزيائية: البطاقة تميل شوي مع مؤشر الماوس
+    $$('.bx-br,.bx-mini', m).forEach(c => { c.onpointermove = e => { if (e.pointerType !== 'mouse' || RM()) return; const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; c.style.setProperty('--rx', (-y * 5).toFixed(2) + 'deg'); c.style.setProperty('--ry', (x * 6).toFixed(2) + 'deg'); }; c.onpointerleave = () => { c.style.setProperty('--rx', '0deg'); c.style.setProperty('--ry', '0deg'); }; });
+    const t0 = Date.now(); clearInterval(ui.bsTick); ui.bsTick = setInterval(() => { if (App.view !== 'boss') return clearInterval(ui.bsTick); const a = $('#bxAgo'); if (a) { const s = Math.round((Date.now() - t0) / 1000); a.textContent = s < 5 ? 'محدثة الحين' : s < 60 ? 'آخر تحديث قبل ' + s + ' ث' : 'آخر تحديث قبل ' + Math.floor(s / 60) + ' د'; } if (Date.now() - t0 > 60000 && !$('.modal') && !document.hidden) { App.keepScroll = true; K.render(); } }, 1000);
+    if (!ui.bxRs) { ui.bxRs = 1; addEventListener('resize', () => { if (App.view === 'boss') thumb(document); }); }
   };
 })();
