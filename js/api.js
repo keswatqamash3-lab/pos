@@ -48,7 +48,7 @@
     async refresh() { },
     async reset() { DemoEngine.reset(); },
     files: {}, async uploadInvoice(b, type) { const k = 'demo-' + Math.random().toString(36).slice(2) + (type === 'application/pdf' ? '.pdf' : '.jpg'); Demo.files[k] = URL.createObjectURL(b); return k; },
-    uploadWa: (b, type) => Demo.uploadInvoice(b, type), waUrl: p => Demo.fileUrl(p),
+    uploadWa: (b, type) => Demo.uploadInvoice(b, type), waUrl: p => Demo.fileUrl(p), uploadMistake: (b, type) => Demo.uploadInvoice(b, type), mistakeUrl: p => Demo.fileUrl(p),
     async fileUrl(p) { if (!Demo.files[p]) throw { userMessage: 'صور نسخة التجربة ما تنحفظ بعد تحديث الصفحة' }; return Demo.files[p]; },
     uploadImage: b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); }),
   };
@@ -436,6 +436,11 @@
       const name = meRow.id + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + (type === 'application/pdf' ? '.pdf' : '.jpg'); const { error } = await sb.storage.from('wa-receipts').upload(name, blob, { contentType: type });
       if (error) throw fail(/size/i.test(error.message) ? 'الملف كبير جداً' : error); return name;
     },
+    async uploadMistake(blob, type) {
+      const name = meRow.id + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + (type === 'application/pdf' ? '.pdf' : '.jpg'); const { error } = await sb.storage.from('mistakes').upload(name, blob, { contentType: type });
+      if (error) throw fail(/size/i.test(error.message) ? 'الصورة كبيرة جداً' : error); return name;
+    },
+    async mistakeUrl(p) { const { data, error } = await sb.storage.from('mistakes').createSignedUrl(p, 3600); if (error) throw fail(error); return data.signedUrl; },
     async waUrl(p) { const { data, error } = await sb.storage.from('wa-receipts').createSignedUrl(p, 3600); if (error) throw fail(/not found|denied|policy/i.test(error.message) ? 'ما تقدر تفتح هالإيصال' : error); return data.signedUrl; },
     async fileUrl(p) { const { data, error } = await sb.storage.from('invoices').createSignedUrl(p, 3600); if (error) throw fail(/not found|denied|policy/i.test(error.message) ? 'ليس لديك صلاحية لهذه العملية' : error); return data.signedUrl; },
     refresh: all => { if (!meRow) return Promise.resolve(false); if (all) fullAt = 0; return sync(); },

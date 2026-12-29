@@ -44,7 +44,7 @@
     const people = S.people.length ? '<div class="card mis-pp"><h2>حسب الموظف</h2>' + S.people.map((x, i) => '<div class="mis-p' + (x.n30 >= 3 ? ' rep' : '') + '" style="--i:' + i + '">' + K.avatar({ full_name: x.name }) + '<span class="mis-pt"><b>' + esc(x.name) + (x.n30 >= 3 ? '<span class="mis-rep">يتكرر · ' + x.n30 + ' خلال 30 يوم</span>' : '') + '</b><small>' + Object.entries(x.kinds).map(([k, n]) => '<i style="--c:' + KC(k) + '">' + esc(k) + (n > 1 ? ' ×' + n : '') + '</i>').join('') + '</small></span><span class="mis-pn"><b class="num">' + x.n + '</b><small>خطأ</small></span></div>').join('') + '</div>' : '';
     const list = S.L.length ? S.L.map((m, i) => '<article class="mis-it" style="--c:' + KC(m.kind) + ';--i:' + i + '"><div class="mis-ih"><span class="mis-kind">' + esc(m.kind) + '</span><b>جهّزه ' + esc(who(m)) + '</b><span class="mute small">' + esc(CH[m.channel] || m.channel || '') + (m.ref ? ' · طلب <span class="num">#' + esc(m.ref) + '</span>' : '') + '</span><span class="sp"></span><span class="mute small num">' + esc(m.day) + '</span>' + (can('admin') || m.created_by === me().id ? '<button class="mis-x" data-mdel="' + m.id + '" aria-label="حذف">' + icon('trash') + '</button>' : '') + '</div>' +
       (m.ordered || m.sent ? '<div class="mis-cmp"><div><small>طلب العميل</small><b>' + esc(m.ordered || '—') + '</b></div><span class="mis-arr">←</span><div class="bad"><small>اللي انرسل</small><b>' + esc(m.sent || '—') + '</b></div></div>' : '') +
-      '<div class="mis-ft">' + (m.customer ? '<span>' + icon('customers') + esc(m.customer) + '</span>' : '') + (m.seller_name ? '<span>' + icon('staff') + 'البائع ' + esc(m.seller_name) + '</span>' : '') + (m.order_total ? '<span>قيمة الطلب <b class="num">' + money(m.order_total) + '</b></span>' : '') + (m.action ? '<span>' + icon('ret') + esc(m.action) + '</span>' : '') + (+m.cost ? '<span class="cost">' + icon('cash') + 'التكلفة <b class="num">' + money(m.cost) + '</b></span>' : '') + (m.note ? '<span class="nt">' + esc(m.note) + '</span>' : '') + '<span class="by">سجّله ' + esc(m.by || '') + '</span></div></article>').join('')
+      '<div class="mis-ft">' + (m.customer ? '<span>' + icon('customers') + esc(m.customer) + '</span>' : '') + (m.seller_name ? '<span>' + icon('staff') + 'البائع ' + esc(m.seller_name) + '</span>' : '') + (m.order_total ? '<span>قيمة الطلب <b class="num">' + money(m.order_total) + '</b></span>' : '') + (m.action ? '<span>' + icon('ret') + esc(m.action) + '</span>' : '') + (+m.cost ? '<span class="cost">' + icon('cash') + 'التكلفة <b class="num">' + money(m.cost) + '</b></span>' : '') + (m.proof ? '<button class="mis-pf" data-proof="' + esc(m.proof) + '">' + icon('camera') + 'الإثبات</button>' : '') + (m.note ? '<span class="nt">' + esc(m.note) + '</span>' : '') + '<span class="by">سجّله ' + esc(m.by || '') + '</span></div></article>').join('')
       : '<div class="card mis-empty">' + icon('check') + '<b>ما فيه أخطاء مسجلة في هالفترة</b><span class="mute small">أي خطأ يوصلك من عميل، سجّله هنا عشان يطلع في تقرير الإدارة.</span></div>';
     return '<div class="mis">' + head + per + (M.err ? '<div class="card bad">' + esc(M.err) + '</div>' : '') + kpi + '<div class="mis-g">' + people + '<div class="mis-l">' + list + '</div></div></div>';
   };
@@ -52,60 +52,75 @@
   Views.mist_bind = m => {
     const a = $('#misAdd', m); if (a) a.onclick = () => addDialog();
     const r = $('#misRep', m); if (r) r.onclick = () => report(ui.misP);
+    $$('[data-proof]', m).forEach(b => b.onclick = () => openProof(b.dataset.proof));
     $$('[data-mdel]', m).forEach(b => b.onclick = async () => { if (!confirm('حذف هذا الخطأ من السجل؟')) return; try { await ask('mistake_del', b.dataset.mdel); toast('انحذف'); load(ui.misP, true); } catch (e) { toast(e.userMessage || e.message, true); } });
   };
 
+  const shrink = (file, max, q) => new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(file); i.onload = () => { const k = Math.min(1, max / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? ok(b) : no(), 'image/jpeg', q); }; i.onerror = () => { URL.revokeObjectURL(u); no(); }; i.src = u; });
+  const KI = { 'لون غلط': '🎨', 'مقاس غلط': '📏', 'منتج غلط': '🔁', 'نقص في الطلب': '📦', 'كمية غلط': '🔢', 'تغليف أو تلف': '🩹', 'عنوان أو شحن غلط': '🚚', 'تأخير تجهيز': '⏱', 'أخرى': '•' };
   async function addDialog() {
     if (!M.staff) { try { M.staff = await ask('mistake_staff'); } catch (e) { return toast(e.userMessage || e.message, true); } }
-    const S = (M.staff || []).slice().sort((a, b) => (a.role === 'warehouse' ? 0 : 1) - (b.role === 'warehouse' ? 0 : 1) || String(a.name).localeCompare(String(b.name), 'ar'));
-    const chips = (id, list, cur) => '<input type="hidden" id="' + id + '" value="' + esc(cur || '') + '"><div class="mis-ch" data-for="' + id + '">' + list.map(([k, l, c]) => '<button type="button" data-v="' + esc(k) + '" class="' + (k === cur ? 'on' : '') + '"' + (c ? ' style="--c:' + c + '"' : '') + '>' + esc(l) + '</button>').join('') + '</div>';
-    const d = modal('<h2>' + icon('odd') + ' تسجيل خطأ</h2><p class="mute small" style="margin-top:-4px">اكتب رقم الطلب وتنسحب بياناته كاملة، بعدين حدد اللي جهّزه ووش الخطأ.</p>' +
-      '<div class="f"><span>رقم الطلب <b class="req">*</b></span><div class="mis-ref"><input id="msR" inputmode="numeric" placeholder="رقم طلب زد أو الواتساب" dir="ltr" autocomplete="off"><button type="button" class="btn" id="msGet">' + icon('search') + 'جلب</button></div></div>' +
-      '<div id="msOrd" class="mis-ord" hidden></div>' +
-      '<div class="grid g2"><label class="f"><span>اللي جهّز الطلب <b class="req">*</b></span><select id="msS"><option value="">اختر الموظف</option>' + S.map(s => '<option value="' + s.id + '">' + esc(s.name) + ' · ' + esc(ROLE[s.role] || s.role) + '</option>').join('') + '</select></label>' +
-      '<label class="f"><span>البائع (اللي سجّل الطلب)</span><input id="msSe" placeholder="ينسحب من الطلب"></label></div>' +
-      '<div class="f"><span>وش الخطأ؟ <b class="req">*</b></span>' + chips('msK', KINDS.map(([k, c]) => [k, k, c]), '') + '</div>' +
-      '<div class="f"><span>الطلب من</span>' + chips('msC', Object.entries(CH), 'store') + '</div>' +
-      '<div class="grid g2 mis-vs"><label class="f"><span>العميل طلب</span><input id="msO" placeholder="اضغط المنتج فوق أو اكتب"></label><label class="f"><span>ووصله</span><input id="msT" placeholder="مثلاً لون رمادي بدل بيج"></label></div>' +
-      '<input type="hidden" id="msCu"><input type="hidden" id="msTot"><input type="hidden" id="msIt">' +
-      '<div class="f"><span>وش انعمل؟</span>' + chips('msA', ACTS.map(a => [a, a]), '') + '</div>' +
-      '<div class="grid g2"><label class="f"><span>التكلفة على المحل (ر.س)</span><input id="msCo" inputmode="decimal" placeholder="شحن الاستبدال مثلاً"></label><label class="f"><span>تاريخ الخطأ</span><input id="msD" type="date" value="' + K.today() + '" max="' + K.today() + '"></label></div>' +
-      '<label class="f"><span>ملاحظة</span><input id="msN" placeholder="اختياري"></label>' +
-      '<div class="row end" style="margin-top:14px"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="msOk">' + icon('check') + 'حفظ الخطأ</button></div>');
-    d.el.classList.add('mis-dlg');
+    const ALL = (M.staff || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'ar'));
+    const PREP = ALL.filter(s => s.wa_only || s.role === 'warehouse');
+    const avatar = s => s.photo ? '<img src="' + esc(s.photo) + '" alt="">' : '<span>' + esc(String(s.name || '؟').trim()[0] || '؟') + '</span>';
+    const sec = (n, t, body, cls) => '<section class="msx ' + (cls || '') + '" style="--d:' + n + '"><h3><i>' + n + '</i>' + t + '</h3>' + body + '</section>';
+    const d = modal('<div class="msd"><header class="msd-h"><span class="msd-ic">' + icon('odd') + '</span><div><b>تسجيل خطأ</b><small>رقم الطلب، مين جهّزه، وش صار. ويطلع للإدارة في التقرير.</small></div><button class="msd-x" data-close aria-label="إغلاق">' + icon('close') + '</button></header><div class="msd-b">' +
+      sec(1, 'الطلب', '<div class="mis-ref"><input id="msR" inputmode="numeric" placeholder="اكتب رقم الطلب" dir="ltr" autocomplete="off"><button type="button" class="msd-go" id="msGet">' + icon('search') + '</button></div><div id="msOrd" class="mis-ord" hidden></div>') +
+      sec(2, 'مين جهّز الطلب؟', '<input type="hidden" id="msS"><div class="msp">' + PREP.map((s, i) => '<button type="button" class="mspb" data-sid="' + s.id + '" style="--i:' + i + '"><span class="mspa">' + avatar(s) + '</span><b>' + esc(s.name) + '</b><small>' + (s.wa_only ? 'واتساب' : 'تجهيز الطلبات') + '</small><i class="msck">' + icon('check') + '</i></button>').join('') + '<button type="button" class="mspb more" id="msOther"><span class="mspa">' + icon('plus') + '</span><b>موظف ثاني</b><small>من القائمة</small></button></div><select id="msS2" class="mso" hidden><option value="">اختر الموظف</option>' + ALL.map(s => '<option value="' + s.id + '">' + esc(s.name) + ' · ' + esc(ROLE[s.role] || s.role) + '</option>').join('') + '</select>') +
+      sec(3, 'وش الخطأ؟', '<input type="hidden" id="msK"><div class="msk">' + KINDS.map(([k, c], i) => '<button type="button" data-k="' + esc(k) + '" style="--c:' + c + ';--i:' + i + '"><em>' + (KI[k] || '•') + '</em><span>' + esc(k) + '</span></button>').join('') + '</div>' +
+        '<div class="msvs"><label><small>العميل طلب</small><input id="msO" placeholder="اضغط المنتج فوق أو اكتب"></label><span class="msarr">' + icon('goback') + '</span><label class="bad"><small>ووصله</small><input id="msT" placeholder="مثلاً رمادي بدل بيج"></label></div>') +
+      sec(4, 'المعالجة والتكلفة', '<input type="hidden" id="msA"><div class="msa">' + ACTS.map(a => '<button type="button" data-a="' + esc(a) + '">' + esc(a) + '</button>').join('') + '</div>' +
+        '<input type="hidden" id="msCo" value="0"><div class="msc">' + [[0, 'بدون تكلفة'], [40, 'شحن وإرجاع'], [60, 'شحن واستبدال']].map(([v, l], i) => '<button type="button" data-c="' + v + '" class="' + (i === 0 ? 'on' : '') + '"><b class="num">' + (v ? v : '0') + '<small> ر.س</small></b><span>' + l + '</span></button>').join('') + '<label class="mscx"><b><input id="msCx" inputmode="decimal" placeholder="مبلغ ثاني" class="num"></b><span>اكتب المبلغ</span></label></div>') +
+      sec(5, 'إثبات المحادثة', '<label class="msup" id="msUp"><input type="file" id="msF" accept="image/*,application/pdf" hidden><span class="msup-e">' + icon('camera') + '<b>ارفع صورة المحادثة</b><small>سكرين شوت من الواتساب أو صورة المنتج اللي وصل</small></span><img id="msImg" alt="" hidden><span class="msup-s" id="msUs" hidden></span></label>') +
+      '<details class="msmore"><summary>تفاصيل إضافية (التاريخ والملاحظة)</summary><div class="grid g2"><label class="f"><span>تاريخ الخطأ</span><input id="msD" type="date" value="' + K.today() + '" max="' + K.today() + '"></label><label class="f"><span>ملاحظة</span><input id="msN" placeholder="اختياري"></label></div></details>' +
+      '<input type="hidden" id="msC" value="store"><input type="hidden" id="msSe"><input type="hidden" id="msCu"><input type="hidden" id="msTot"><input type="hidden" id="msIt">' +
+      '</div><footer class="msd-f"><button class="btn" data-close>إلغاء</button><button class="msd-ok" id="msOk"><span>' + icon('check') + 'حفظ الخطأ</span><small id="msSum">اكتب رقم الطلب</small></button></footer></div>');
+    d.el.classList.add('mis-dlg2');
     const $d = id => $('#' + id, d.el), v = id => ($d(id) || {}).value || '';
-    const pick = (id, val) => { const g = $('.mis-ch[data-for="' + id + '"]', d.el); if (!g) return; $$('button', g).forEach(x => x.classList.toggle('on', x.dataset.v === val)); $d(id).value = val; };
-    $$('.mis-ch', d.el).forEach(g => $$('button', g).forEach(b => b.onclick = () => { const on = !b.classList.contains('on') || g.dataset.for !== 'msA'; $$('button', g).forEach(x => x.classList.remove('on')); if (on) b.classList.add('on'); $d(g.dataset.for).value = on ? b.dataset.v : ''; }));
+    const sum = () => { const st = ALL.find(x => x.id === v('msS')); const parts = [v('msK'), st && st.name, +v('msCo') ? money(+v('msCo')) + ' ر.س' : ''].filter(Boolean); $d('msSum').textContent = parts.length ? parts.join(' · ') : 'اكتب رقم الطلب'; };
+    $$('.mspb[data-sid]', d.el).forEach(b => b.onclick = () => { $$('.mspb', d.el).forEach(x => x.classList.toggle('on', x === b)); $d('msS').value = b.dataset.sid; $d('msS2').hidden = true; sum(); });
+    $d('msOther').onclick = () => { $$('.mspb', d.el).forEach(x => x.classList.remove('on')); $d('msOther').classList.add('on'); const sel = $d('msS2'); sel.hidden = false; sel.focus(); $d('msS').value = sel.value; sum(); };
+    $d('msS2').onchange = () => { $d('msS').value = v('msS2'); sum(); };
+    $$('.msk button', d.el).forEach(b => b.onclick = () => { $$('.msk button', d.el).forEach(x => x.classList.toggle('on', x === b)); $d('msK').value = b.dataset.k; sum(); });
+    $$('.msa button', d.el).forEach(b => b.onclick = () => { const on = !b.classList.contains('on'); $$('.msa button', d.el).forEach(x => x.classList.remove('on')); if (on) b.classList.add('on'); $d('msA').value = on ? b.dataset.a : ''; });
+    $$('.msc button', d.el).forEach(b => b.onclick = () => { $$('.msc>*', d.el).forEach(x => x.classList.toggle('on', x === b)); $d('msCo').value = b.dataset.c; $d('msCx').value = ''; sum(); });
+    $d('msCx').addEventListener('input', () => { $$('.msc>*', d.el).forEach(x => x.classList.toggle('on', x.classList.contains('mscx'))); $d('msCo').value = (K.digits ? K.digits($d('msCx').value) : $d('msCx').value).replace(/[^\d.]/g, '') || '0'; sum(); });
+    let proof = null; $d('msF').onchange = () => { const f = $d('msF').files[0]; if (!f) return; proof = f; const up = $d('msUp'); up.classList.add('has'); const im = $d('msImg'); if (/^image\//.test(f.type)) { im.src = URL.createObjectURL(f); im.hidden = false; } const s2 = $d('msUs'); s2.hidden = false; s2.textContent = f.type === 'application/pdf' ? 'ملف PDF جاهز ✓' : 'الصورة جاهزة ✓ · اضغط لتغييرها'; };
     const itemsOf = t => String(t || '').split(/\s*،\s*/).map(x => x.trim()).filter(Boolean).map(x => x.replace(/ (\d+)$/, ' ×$1'));
     let last = '';
     const fetchO = async () => {
-      const ref = (K.digits ? K.digits(v('msR')) : v('msR')).replace(/\D/g, ''); if (ref.length < 3 || ref === last) return; last = ref;
-      const box = $d('msOrd'); box.hidden = false; box.className = 'mis-ord busy'; box.innerHTML = '<span class="mute">جاري جلب الطلب…</span>';
+      const ref = (K.digits ? K.digits(v('msR')) : v('msR')).trim(); if (ref.replace(/\D/g, '').length < 3 || ref === last) return; last = ref;
+      const box = $d('msOrd'); box.hidden = false; box.className = 'mis-ord busy'; box.innerHTML = '<span class="msld"><i></i><i></i><i></i></span><span class="mute">جاري جلب الطلب…</span>';
       let r; try { r = await ask('mistake_lookup', ref); } catch (e) { box.className = 'mis-ord bad'; box.innerHTML = esc(e.userMessage || e.message); return; }
-      if (!r || !r.found) { box.className = 'mis-ord bad'; box.innerHTML = icon('odd') + '<span>ما لقيت طلب بهالرقم. تأكد من الرقم، أو كمّل التسجيل يدوي.</span>'; return; }
+      if (!r || !r.found) { box.className = 'mis-ord bad'; box.innerHTML = icon('odd') + '<span>ما لقيت طلب بهالرقم. تأكد منه، أو كمّل التسجيل يدوي.</span>'; return; }
       const z = r.zid, w = r.wa, its = itemsOf((z && z.items) || (w && w.items));
       const cust = (z && z.customer) || (w && w.customer) || '', tot = z ? z.total : w ? w.amount : '', day = (z && z.day) || (w && w.day) || '';
-      $d('msCu').value = cust; $d('msTot').value = tot || ''; $d('msIt').value = its.join('، ');
-      if (w && w.seller) $d('msSe').value = w.seller;
-      pick('msC', z ? (z.channel === 'store' ? 'store' : 'wa') : 'wa');
+      $d('msCu').value = cust; $d('msTot').value = tot || ''; $d('msIt').value = its.join('، '); $d('msSe').value = (w && w.seller) || ''; $d('msC').value = z ? (z.channel === 'store' ? 'store' : 'wa') : 'wa';
       box.className = 'mis-ord ok';
-      box.innerHTML = '<div class="mis-oh"><span class="mis-src ' + (z ? 'zid' : 'wa') + '">' + (z ? 'زد' : 'واتساب') + '</span><b>' + esc(cust || 'بدون اسم') + '</b><span class="mute small num">#' + esc(z ? z.code : w.no) + (day ? ' · ' + esc(day) : '') + '</span><span class="sp"></span><b class="num">' + money(tot) + ' <small>ر.س</small></b></div>' +
-        '<div class="mis-om">' + (z ? '<span>' + esc(z.method || '') + '</span><span>' + (z.channel === 'store' ? 'طلب من المتجر' : 'سجّله موظف واتساب') + '</span>' + (z.cancelled ? '<span class="bad">ملغي في زد</span>' : z.status ? '<span>' + esc(z.status) + '</span>' : '') : '') + (w ? '<span>البائع: <b>' + esc(w.seller || '—') + '</b>' + (w.guess ? ' <i class="mute">(مطابقة بالمبلغ)</i>' : '') + '</span>' + (w.phone ? '<span dir="ltr" class="num">' + esc(w.phone) + '</span>' : '') : '') + '</div>' +
-        (its.length ? '<small class="mis-oq">المنتج اللي صار فيه الخطأ؟</small><div class="mis-its">' + its.map((t, i) => '<button type="button" data-it="' + i + '">' + esc(t) + '</button>').join('') + '</div>' : '');
+      box.innerHTML = '<div class="mis-oh"><span class="mis-src ' + (z ? 'zid' : 'wa') + '">' + (z ? 'زد' : 'واتساب') + '</span><b>' + esc(cust || 'بدون اسم') + '</b><span class="mute small num">#' + esc(z ? z.code : w.no) + (day ? ' · ' + esc(day) : '') + '</span><span class="sp"></span><b class="num mis-tot">' + money(tot) + ' <small>ر.س</small></b></div>' +
+        '<div class="mis-om">' + (z ? '<span>' + esc(z.method || '') + '</span><span>' + (z.channel === 'store' ? 'طلب من المتجر' : 'طلب واتساب') + '</span>' + (z.cancelled ? '<span class="bad">ملغي في زد</span>' : z.status ? '<span>' + esc(z.status) + '</span>' : '') : '<span>' + esc(PMx(w.pay)) + '</span>') + '</div>' +
+        (its.length ? '<small class="mis-oq">المنتج اللي صار فيه الخطأ؟</small><div class="mis-its">' + its.map((t, i) => '<button type="button" data-it="' + i + '" style="--i:' + i + '">' + esc(t) + '</button>').join('') + '</div>' : '');
       $$('[data-it]', box).forEach(b => b.onclick = () => { b.classList.toggle('on'); $d('msO').value = $$('[data-it].on', box).map(x => its[+x.dataset.it]).join('، '); });
       if (its.length === 1) { const b = $('[data-it]', box); b.classList.add('on'); $d('msO').value = its[0]; }
     };
+    const PMx = k => ({ transfer: 'تحويل', link: 'رابط دفع', applepay: 'أبل باي', tamara: 'تمارا', tabby: 'تابي', mada: 'مدى', cash: 'نقد' }[k] || k || '');
     let tmr; $d('msR').addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(() => { if (v('msR').replace(/\D/g, '').length >= 6) fetchO(); }, 500); });
     $d('msR').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); last = ''; fetchO(); } });
     $d('msGet').onclick = () => { last = ''; fetchO(); };
-    setTimeout(() => $d('msR').focus(), 300);
+    setTimeout(() => $d('msR').focus(), 350);
     $d('msOk').onclick = async () => {
-      if (!v('msR').trim()) return toast('اكتب رقم الطلب', true); if (!v('msS')) return toast('اختر اللي جهّز الطلب', true); if (!v('msK')) return toast('اختر وش الخطأ', true);
-      const b = $d('msOk'); b.disabled = true;
-      try { await ask('mistake_add', { staff_id: v('msS'), kind: v('msK'), channel: v('msC'), ref: (K.digits ? K.digits(v('msR')) : v('msR')).trim(), customer: v('msCu'), ordered: v('msO'), sent: v('msT'), action: v('msA'), cost: +(K.digits ? K.digits(v('msCo')) : v('msCo')) || 0, day: v('msD'), note: v('msN'), seller_name: v('msSe'), order_total: v('msTot'), items: v('msIt') });
-        d.close(); toast('انسجل الخطأ'); const dd = v('msD'); if (ui.misP && (dd < ui.misP.from || dd > ui.misP.to)) ui.misP = K.periodOf('today'); load(ui.misP, true); }
-      catch (e) { toast(e.userMessage || e.message, true); b.disabled = false; }
+      if (!v('msR').trim()) { $d('msR').focus(); return toast('اكتب رقم الطلب', true); } if (!v('msS')) return toast('اختر مين جهّز الطلب', true); if (!v('msK')) return toast('اختر وش الخطأ', true);
+      const b = $d('msOk'); b.disabled = true; b.classList.add('busy');
+      try {
+        let path = null; if (proof) { const pdf = proof.type === 'application/pdf'; const blob = pdf ? proof : await shrink(proof, 1800, 0.85); path = await API.uploadMistake(blob, pdf ? 'application/pdf' : 'image/jpeg'); }
+        await ask('mistake_add', { staff_id: v('msS'), kind: v('msK'), channel: v('msC'), ref: (K.digits ? K.digits(v('msR')) : v('msR')).trim(), customer: v('msCu'), ordered: v('msO'), sent: v('msT'), action: v('msA'), cost: +v('msCo') || 0, day: v('msD'), note: v('msN'), seller_name: v('msSe'), order_total: v('msTot'), items: v('msIt'), proof: path });
+        d.close(); toast('انسجل الخطأ'); const dd = v('msD'); if (ui.misP && (dd < ui.misP.from || dd > ui.misP.to)) ui.misP = K.periodOf('today'); load(ui.misP, true);
+      } catch (e) { toast(e.userMessage || e.message, true); b.disabled = false; b.classList.remove('busy'); }
     };
+  }
+  async function openProof(path) {
+    const d = modal('<div class="msprf"><header><b>' + icon('camera') + 'إثبات الخطأ</b><button class="msd-x" data-close>' + icon('close') + '</button></header><div class="msprf-c" id="prC"><span class="msld"><i></i><i></i><i></i></span></div></div>');
+    try { const u = await API.mistakeUrl(path), c = $('#prC', d.el); c.innerHTML = /\.pdf$/i.test(path) ? '<iframe src="' + esc(u) + '"></iframe>' : '<img src="' + esc(u) + '" alt="">'; } catch (e) { $('#prC', d.el).innerHTML = '<p class="mute">' + esc(e.userMessage || e.message) + '</p>'; }
   }
 
   async function report(p) {
