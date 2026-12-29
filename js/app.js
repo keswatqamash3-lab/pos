@@ -303,7 +303,14 @@
   function navHome() { trail.length = 0; App.fromHome = true; const h = homeView(); if (App.view === h) go(); else location.hash = h; }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-nav]'); if (b) b.dataset.nav === 'back' ? navBack() : navHome(); });
   const head = (title, sub, actions) => '<div class="top"><div class="row tl"><button class="btn menu-btn" id="menuBtn" aria-label="القائمة">' + icon('menu') + '</button>' + navBtns(/id="bk"/.test(title) || /id="pc"/.test(actions || '')) + '<div class="tt"><h1>' + title + '</h1>' + (sub ? '<div class="mute small">' + sub + '</div>' : '') + '</div></div><div class="row hact">' + syncBtn() + (actions || '') + '<button class="btn hmore" id="hMore" hidden>' + icon('menu') + 'المزيد</button></div></div>';
-  const bars = (rows, cls) => { const max = Math.max(1, ...rows.map(r => r[1])); return rows.length ? '<div class="bars">' + rows.map(r => '<div class="bar ' + (cls || '') + '"><span>' + esc(r[0]) + '</span><span class="t"><i style="width:' + (r[1] / max * 100).toFixed(1) + '%"></i></span><b class="num">' + (r[2] != null ? r[2] : money(r[1])) + '</b></div>').join('') + '</div>' : '<div class="empty">ما فيه بيانات في هذي الفترة</div>'; };
+  // شعار طريقة الدفع (من شعارات الكاشير) بالرمز أو بالاسم، وإذا ما له شعار يرجع فاضي
+  const PAL_ = { applepay: /apple|أبل|ابل/i, stc: /stc/i, stcpay: /stc/i, cash: /نقد/, transfer: /تحويل/, bank: /تحويل|بنك/ };
+  function payLogo(k, cls) {
+    if (k == null || k === '') return ''; const L = (st() && st().payment_methods) || [], key = String(k).trim();
+    const m = L.find(x => x.logo_url && (x.code === key || x.name === key)) || L.find(x => x.logo_url && PAL_[key] && PAL_[key].test(x.code + ' ' + x.name)) || L.find(x => x.logo_url && key.length > 2 && (x.name.includes(key) || key.includes(x.name)));
+    return m ? '<b class="pyl ' + (cls || '') + '"><img data-fit src="' + esc(m.logo_url) + '" alt="' + esc(m.name) + '" decoding="async"></b>' : '';
+  }
+  const bars = (rows, cls) => { const max = Math.max(1, ...rows.map(r => r[1])); return rows.length ? '<div class="bars">' + rows.map(r => '<div class="bar ' + (cls || '') + '"><span>' + payLogo(r[0], 'sm') + esc(r[0]) + '</span><span class="t"><i style="width:' + (r[1] / max * 100).toFixed(1) + '%"></i></span><b class="num">' + (r[2] != null ? r[2] : money(r[1])) + '</b></div>').join('') + '</div>' : '<div class="empty">ما فيه بيانات في هذي الفترة</div>'; };
   const table = (headers, rows, opts = {}) => rows.length ? '<div class="scroll"><table class="' + (opts.stack ? 'stk' : '') + '"><thead><tr>' + headers.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody>' + (opts.foot || '') + '</table></div>' : '<div class="empty">' + (opts.empty || 'لا توجد بيانات') + '</div>';
   const tr = (cells, attrs, heads) => '<tr ' + (attrs || '') + '>' + cells.map((c, i) => '<td' + (heads ? ' data-l="' + esc(heads[i]) + '"' : '') + '>' + c + '</td>').join('') + '</tr>';
 
@@ -524,7 +531,7 @@ let g = null;
   const normNo = raw => { const v = String(raw || '').trim().toUpperCase(), m = v.match(/^([A-Z][A-Z0-9]*)-0*(\d+)$/); if (!m) return v; const b = (st().branches || []).find(x => x.code === m[1]); return b && b.num ? String(b.num) + String(m[2]).padStart(4, '0') : v; };
   // ترتيب الفئات اللي يحدده المالك (الإعدادات)، والباقي بعدها
   const catRank = c => { const l = (opt().cats || []), i = l.indexOf(c); return i < 0 ? 1e6 : i; };
-  window.K = { rangePicker, catTone, catRank, normNo, applyTheme, navBtns, $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, viewOnly, inPeriod, periodOf, periodName, periodChips, branchSelect, toast, modal, run, head, syncBtn, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, hue, catIcon, PAL, beep, csv, exportBtn, drawer, render, Views, langBtn };
+  window.K = { rangePicker, payLogo, catTone, catRank, normNo, applyTheme, navBtns, $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, viewOnly, inPeriod, periodOf, periodName, periodChips, branchSelect, toast, modal, run, head, syncBtn, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, hue, catIcon, PAL, beep, csv, exportBtn, drawer, render, Views, langBtn };
 
   document.addEventListener('DOMContentLoaded', async () => {
     API.onSignedOut = () => { $$('.modal').forEach(m => m.remove()); loginView(); };

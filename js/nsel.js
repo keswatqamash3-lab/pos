@@ -50,7 +50,7 @@
       if (n.tagName === 'OPTGROUP') { h += '<div class="nsg">' + esc(n.label) + '</div>'; for (const o of n.children) h += opt(o, i++); }
       else if (n.tagName === 'OPTION') h += opt(n, i++);
     }
-    function opt(o, k) { const on = o.selected; return o.hidden ? '' : '<button type="button" role="option" class="nso' + (on ? ' on' : '') + '" aria-selected="' + on + '" data-i="' + k + '"' + (o.disabled ? ' disabled' : '') + '><span>' + esc(o.textContent) + '</span>' + (on ? TICK : '') + '</button>'; }
+    function opt(o, k) { const on = o.selected; return o.hidden ? '' : '<button type="button" role="option" class="nso' + (on ? ' on' : '') + '" aria-selected="' + on + '" data-i="' + k + '"' + (o.disabled ? ' disabled' : '') + '>' + (window.K && K.payLogo && o.value && !sel.hasAttribute('data-nologo') ? K.payLogo(o.value, 'sm') : '') + '<span>' + esc(o.textContent) + '</span>' + (on ? TICK : '') + '</button>'; }
     pop.innerHTML = h || '<div class="nsg">ما فيه خيارات</div>';
     (btn.closest('dialog') || document.body).appendChild(pop); place(btn, pop);
     open = { sel, btn, pop }; btn.classList.add('on');

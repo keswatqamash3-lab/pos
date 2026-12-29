@@ -1744,3 +1744,12 @@ html{touch-action:manipulation}
 .rgp{color:var(--brand);animation:wxpop .3s}
 .rgact{display:flex;gap:8px}.rgact .btn{min-height:42px;border-radius:12px}
 @media (max-width:760px){.rgmod.modal{align-items:flex-end;padding:0}.rgmod .dlg{border-radius:24px 24px 0 0;animation-name:wxsheet}.rgq{flex-wrap:nowrap;overflow-x:auto}.rgq button{white-space:nowrap}.rg footer{padding-bottom:calc(16px + env(safe-area-inset-bottom))}.rgact{width:100%}.rgact .btn{flex:1;justify-content:center}}
+
+/* شعارات طرق الدفع في كل مكان */
+.pyl{display:inline-grid;place-items:center;flex:none;width:34px;height:22px;border-radius:6px;background:#fff;box-shadow:0 0 0 1px #00000014;overflow:hidden;vertical-align:middle;margin-inline-end:7px}
+.pyl img{max-width:30px;max-height:18px;object-fit:contain;display:block}
+.pyl.md{width:44px;height:28px;border-radius:8px}.pyl.md img{max-width:38px;max-height:22px}
+.nso .pyl{margin-inline-end:2px}.nso{align-items:center}
+.bar>span:first-child{display:inline-flex;align-items:center}
+.wdlg li .pyl{margin-inline-end:0}
+.wdpm button .pyl{margin:0 0 4px}
