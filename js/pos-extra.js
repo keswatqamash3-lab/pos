@@ -17,6 +17,13 @@
     const tot = k.reduce((a, c) => a + (+c.qty || 1), 0) || 1, f = chq / tot; return k.map(c => [c.product_id, (+c.qty || 1) * f]);
   }
   K.optParts = optParts;
+  // كل قطع البوكس حسب الاختيار. التشكيل اليدوي يتخزن «سجاد,سجاد,سجاد|شرشف,شرشف,شرشف»، والشراشف بعد الخط بس إذا تغيرت ألوانها
+  K.choiceParts = (p, choice) => {
+    const [rg, rb] = String(choice || '').split('|'), l = rg ? rg.split(',') : [], n = +((p.kit_choice || {}).qty) || 1, m = new Map(), put = (id, q) => m.set(id, (m.get(id) || 0) + q);
+    if (rb) rb.split(',').forEach(id => put(id, 1)); else (p.kit || []).forEach(c => put(c.product_id, +c.qty || 1));
+    if (l.length > 1) l.forEach(id => put(id, 1)); else if (l.length) optParts(l[0], n).forEach(([id, q]) => put(id, q));
+    return [...m];
+  };
   K.optStock = (s, oid, chq) => Math.max(0, Math.min(...optParts(oid, chq).map(([id, q]) => Math.floor((+s[id] || 0) / (q || 1)))));
   let rmKey = '', rmVal = {};
   function reservedMap(wid) {
@@ -26,7 +33,7 @@
       if (x.status !== 'open' || x.warehouse_id !== wid) return;
       (x.items || []).forEach(i => {
         const p = prod(i.product_id) || {}, kit = Array.isArray(p.kit) && p.kit.length ? p.kit : null;
-        const parts = kit || (p.kit_choice && i.choice_id) ? (kit || []).map(c => [c.product_id, i.qty * (+c.qty || 1)]).concat(i.choice_id && p.kit_choice ? optParts(i.choice_id, +p.kit_choice.qty || 1).map(([id, q]) => [id, i.qty * q]) : []) : [[i.product_id, +i.qty]];
+        const parts = kit || (p.kit_choice && i.choice_id) ? K.choiceParts(p, p.kit_choice ? i.choice_id : '').map(([id, q]) => [id, i.qty * q]) : [[i.product_id, +i.qty]];
         parts.forEach(([id, q]) => { r[id] = r2((r[id] || 0) + q); });
       });
     });

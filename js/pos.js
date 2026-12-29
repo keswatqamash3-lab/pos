@@ -22,11 +22,22 @@
   const lineT = i => r2(gross(i) - (i.discount || 0));
   function totals() { let t = 0, v = 0, d = 0, g = 0; getCart().items.forEach(i => { const l = lineT(i); t += l; g += gross(i); v += r2(l * 15 / 115); d += +i.discount || 0; }); return { total: r2(t), vat: r2(v), net: r2(t - v), disc: r2(d), gross: r2(g), count: cart.items.length }; }
   const limit = () => me().role === 'cashier' ? +(st().settings.cashier_max_discount_pct || 0) : 100;
+  // بوكس فيه أكثر من سجادة: كل سجادة تنختار بنقش مختلف
+  const isMulti = p => !!(p && p.kit_choice && +p.kit_choice.qty > 1), isPack = o => !!(o && Array.isArray(o.kit) && o.kit.length);
+  const shortRug = n => String(n || '').replace(/^سجادة كسوة قماش\s+/, '');
+  const robeName = id => { const o = prod(id) || {}; return o.color || (/\(([^)]*)\)\s*$/.exec(o.name || '') || [])[1] || o.name || ''; };
+  const flatKit = k => (k || []).flatMap(c => Array(+c.qty || 1).fill(String(c.product_id))), sameSet = (a, b) => a.slice().sort().join() === b.slice().sort().join();
+  // نفس المجموعة تعطي نفس المفتاح مهما كان ترتيب الاختيار، والاختيار العادي (نقش واحد ولون البوكس) يبقى معرف واحد
+  const chKey = (p, rugs, robes) => { const own = !robes || sameSet(robes, flatKit(p.kit)); return own && new Set(rugs).size === 1 ? rugs[0] : rugs.slice().sort().join(',') + (own ? '' : '|' + robes.slice().sort().join(',')); };
+  const tally = (ids, nm) => { const m = new Map(); ids.forEach(x => m.set(x, (m.get(x) || 0) + 1)); return [...m].map(([x, n]) => nm(x) + (n > 1 ? ' ×' + n : '')).join('، '); };
+  const choiceText = ch => { const [rg, rb] = String(ch || '').split('|'), ids = rg.split(','); return (ids.length < 2 ? (prod(ids[0]) || {}).name || '' : tally(ids, x => shortRug((prod(x) || {}).name))) + (rb ? ' - الشراشف: ' + tally(rb.split(','), robeName) : ''); };
+  // اللون المكتوب في اسم البوكس ما يصدق إذا الشراشف مشكّلة
+  const boxName = (p, ch) => String(ch || '').includes('|') ? p.name.replace(/\([^)]*\)/, '( تشكيل )') : p.name;
   // البكج ما له مخزون لحاله: المتوفر منه = أقل عدد تكفيه قطعه في الفرع
-  const stockAt = (bid, id) => { const w = whOf(bid); if (!w) return 0; const s = K.avail(w.id), p = K.prod(id); const ch = p && p.kit_choice && Array.isArray(p.kit_choice.options) ? p.kit_choice : null; if (p && ((Array.isArray(p.kit) && p.kit.length) || ch)) { const f = (p.kit || []).map(c => Math.floor((+s[c.product_id] || 0) / (+c.qty || 1))); if (ch) f.push(Math.max(0, ...ch.options.map(o => K.optStock(s, o, +ch.qty || 1)))); return Math.max(0, Math.min(...f)); } return s[id]; };
+  const stockAt = (bid, id) => { const w = whOf(bid); if (!w) return 0; const s = K.avail(w.id), p = K.prod(id); const ch = p && p.kit_choice && Array.isArray(p.kit_choice.options) ? p.kit_choice : null; if (p && ((Array.isArray(p.kit) && p.kit.length) || ch)) { const f = (p.kit || []).map(c => Math.floor((+s[c.product_id] || 0) / (+c.qty || 1))); if (ch) f.push(isMulti(p) ? Math.floor(ch.options.filter(o => !isPack(K.prod(o))).reduce((a, o) => a + Math.max(0, Math.floor(+s[o] || 0)), 0) / +ch.qty) : Math.max(0, ...ch.options.map(o => K.optStock(s, o, +ch.qty || 1)))); return Math.max(0, Math.min(...f)); } return s[id]; };
   const stockOf = id => stockAt(posBranch(), id);
   // كم طقم يطلع من هذا النقش بالذات
-  const choiceStock = (p, o) => { const w = whOf(posBranch()); if (!w) return 0; const s = K.avail(w.id), ch = p.kit_choice; return Math.max(0, Math.min(K.optStock(s, o, +ch.qty || 1), ...(p.kit || []).map(c => Math.floor((+s[c.product_id] || 0) / (+c.qty || 1))))); };
+  const choiceStock = (p, o) => { const w = whOf(posBranch()); if (!w) return 0; const s = K.avail(w.id); return Math.max(0, Math.min(...K.choiceParts(p, o).map(([id, q]) => Math.floor((+s[id] || 0) / (q || 1))))); };
 
   const lastZ = rg => rg && st().shifts.filter(s => s.register_id === rg.id && s.status === 'closed').sort((a, b) => b.closed_at < a.closed_at ? -1 : 1)[0];
   // ---------- الرسم ----------
@@ -152,12 +163,12 @@
   }
   let flash = null, shown = 0;
   const isM = p => p.unit === 'متر'; const qv = n => qtyf(n).replace(/,/g, '');
-  const chName = i => i.choice ? (prod(i.choice) || {}).name || '' : '';
+  const chName = i => i.choice ? choiceText(i.choice) : '';
   const lineSub = (p, i) => i.rem ? '<span class="chs rmt">' + icon('rem') + 'قطعة بواقي</span>' + (i.discount ? ' <span class="ok">خصم <span class="num">' + money(i.discount) + '</span></span>' : '') : (i.choice ? '<span class="chs" data-chg>' + esc((p.kit_choice || {}).label || 'النوع') + ': <b>' + esc(chName(i)) + '</b>' + icon('pen') + '</span><br>' : '') + '<span class="eprice" title="تعديل السعر لهذي الفاتورة"><span class="num' + (i.price != null ? ' chp' : '') + '">' + money(priceOf(i)) + '</span> لكل ' + esc(p.unit) + icon('pen') + '</span>' + (i.price != null ? ' <s class="num">' + money(p.price) + '</s>' : '') + (i.discount ? ' <span class="ok">خصم <span class="num">' + money(i.discount) + '</span></span>' : '');
   const sumRows = t => (t.disc ? '<span>قبل الخصم</span><span class="num">' + money(t.gross) + '</span><span class="ok">الخصم</span><span class="num ok">' + money(t.disc) + '</span>' : '') + '<span>قبل الضريبة</span><span class="num">' + money(t.net) + '</span><span>الضريبة</span><span class="num">' + money(t.vat) + '</span>';
   function lineHtml(i, k) {
     const p = prod(i.product_id), m = isM(p);
-    return '<div class="line pic' + (flash && flash.id === p.id ? ' ' + flash.k : '') + '" data-l="' + k + '">' + swatch(p) + '<button class="nm" data-ed="' + k + '"><b>' + esc(p.name) + '</b><span class="small mute sub">' + lineSub(p, i) + '</span></button><span class="lt num">' + money(lineT(i)) + '</span>' +
+    return '<div class="line pic' + (flash && flash.id === p.id ? ' ' + flash.k : '') + '" data-l="' + k + '">' + swatch(p) + '<button class="nm" data-ed="' + k + '"><b>' + esc(boxName(p, i.choice)) + '</b><span class="small mute sub">' + lineSub(p, i) + '</span></button><span class="lt num">' + money(lineT(i)) + '</span>' +
       (i.rem ? '<div class="qty fixed"><span class="num">' + qtyf(i.qty) + '</span> متر</div>' : '<div class="qty"><button data-dec="' + k + '" aria-label="إنقاص">−</button><input class="v num" data-q="' + k + '" inputmode="' + (m ? 'decimal' : 'numeric') + '" autocomplete="off" dir="ltr" value="' + qv(i.qty) + '" aria-label="' + (m ? 'عدد الأمتار' : 'العدد') + '، ' + esc(p.name) + '"><button data-inc="' + k + '" aria-label="زيادة">+</button></div>') + '<button class="ib del" data-del="' + k + '" aria-label="حذف ' + esc(p.name) + '" title="حذف">' + icon('trash') + '</button></div>';
   }
   // الكتابة في خانة الكمية تحدّث المجاميع مكانها بدون إعادة رسم، عشان زر الدفع يشتغل من أول ضغطة
@@ -213,9 +224,33 @@
   }
   // نافذة اختيار النقش: إجبارية، وكل نقش جنبه كم طقم يطلع منه في الفرع
   function choiceDialog(p, done, cur) {
+    if (isMulti(p) && /[,|]/.test(cur || '')) return multiChoice(p, done, cur);
     const ch = p.kit_choice, opts = (ch.options || []).map(prod).filter(o => o && (o.active !== false || (Array.isArray(o.kit) && o.kit.length)));
-    const d = modal('<div class="row between"><div><h2>' + esc(ch.label || 'اختر النوع') + '</h2><span class="mute small">' + esc(p.name) + '</span></div><button class="btn sm ghost" data-close>إغلاق</button></div><div class="chg">' + opts.map(o => { const n = choiceStock(p, o.id); return '<button class="chc' + (o.id === cur ? ' on' : '') + (n ? '' : ' out') + '" data-o="' + o.id + '">' + swatch(o, '', 'width:100%;height:120px;border-radius:12px') + '<b>' + esc(o.name) + '</b><span class="small ' + (n ? 'mute' : 'bad') + '">' + (n ? 'متوفر ' + n : 'غير متوفر') + '</span></button>'; }).join('') + '</div>', { wide: true, noFocus: true });
+    const d = modal('<div class="row between"><div><h2>' + esc(ch.label || 'اختر النوع') + '</h2><span class="mute small">' + esc(p.name) + '</span></div><button class="btn sm ghost" data-close>إغلاق</button></div>' + (isMulti(p) ? '<button class="mcm" id="mcm">' + icon('grid') + '<span><b>تشكيل يدوي</b><small>اختر كل سجادة وكل شرشف لحاله</small></span></button>' : '') + '<div class="chg">' + opts.map(o => { const n = choiceStock(p, o.id); return '<button class="chc' + (o.id === cur ? ' on' : '') + (n ? '' : ' out') + '" data-o="' + o.id + '">' + swatch(o, '', 'width:100%;height:120px;border-radius:12px') + '<b>' + esc(o.name) + '</b><span class="small ' + (n ? 'mute' : 'bad') + '">' + (n ? 'متوفر ' + n : 'غير متوفر') + '</span></button>'; }).join('') + '</div>', { wide: true, noFocus: true });
     $$('[data-o]', d.el).forEach(b => b.onclick = () => { d.close(); done(b.dataset.o); });
+    const mm = $('#mcm', d.el); if (mm) mm.onclick = () => { d.close(); multiChoice(p, done, cur); };
+  }
+  // التشكيل اليدوي لبوكس الثلاث: كل ضغطة تزيد حبة، وإذا اكتمل العدد تحل محل أقدم حبة، عشان «2 زيتي و1 بيج» تصير بضغطتين
+  function multiChoice(p, done, cur) {
+    const ch = p.kit_choice, w = whOf(posBranch()), s = w ? K.avail(w.id) : {}, [rg, rb] = String(cur || '').split('|'), base = flatKit(p.kit);
+    const on = l => (l || []).map(prod).filter(o => o && o.id && !isPack(o) && o.active !== false), l0 = rg ? rg.split(',') : [], c0 = prod(l0[0]);
+    const G = [{ k: 'b', t: 'ألوان الشراشف', N: base.length, opts: on(ch.robes), nm: robeName, pick: rb ? rb.split(',') : base.slice() },
+      { k: 'r', t: 'نقشات السجاد', N: +ch.qty, opts: on(ch.options), nm: id => shortRug(prod(id).name), pick: l0.length > 1 ? l0 : !l0.length ? [] : isPack(c0) ? flatKit(c0.kit) : Array(+ch.qty).fill(l0[0]) }].filter(g => g.opts.length > 1);
+    const left = id => Math.max(0, Math.floor(+s[id] || 0));
+    const d = modal('<div class="row between"><div><h2>تشكيل يدوي</h2><span class="mute small">' + esc(p.name) + '</span></div><button class="btn sm ghost" data-close>إغلاق</button></div>' +
+      G.map(g => '<section class="mcg" data-g="' + g.k + '"><div class="mch"><h3>' + g.t + '</h3><span class="mcc num"></span></div><div class="mcl">' + g.opts.map(o => { const n = left(o.id); return '<div class="mcx' + (n ? '' : ' out') + '" data-c="' + o.id + '"><button class="mca" data-o="' + o.id + '" aria-label="زيادة ' + esc(o.name) + '">' + swatch(o, '', 'width:100%;height:84px;border-radius:10px') + '<b>' + esc(g.nm(o.id)) + '</b><span class="small ' + (n ? 'mute' : 'bad') + '">' + (n ? 'متوفر ' + n : 'غير متوفر') + '</span></button><div class="mcq"><button data-m="' + o.id + '" aria-label="إنقاص ' + esc(o.name) + '">−</button><span class="num"></span><button data-o="' + o.id + '" aria-label="زيادة ' + esc(o.name) + '">+</button></div></div>'; }).join('') + '</div></section>').join('') +
+      '<div class="mcf"><button class="btn pri" id="mcok">تأكيد</button></div>', { wide: true, noFocus: true });
+    const ok = $('#mcok', d.el);
+    const draw = () => {
+      G.forEach(g => { const e = $('[data-g=' + g.k + ']', d.el), c = $('.mcc', e); c.textContent = g.pick.length + '/' + g.N; c.classList.toggle('ok', g.pick.length === g.N);
+        $$('[data-c]', e).forEach(x => { const n = g.pick.filter(i => i === x.dataset.c).length; x.classList.toggle('on', n > 0); $('.mcq span', x).textContent = n; $('[data-m]', x).disabled = !n; }); });
+      ok.disabled = G.some(g => g.pick.length !== g.N);
+    };
+    G.forEach(g => { const e = $('[data-g=' + g.k + ']', d.el);
+      $$('[data-o]', e).forEach(b => b.onclick = () => { if (g.pick.length >= g.N) { const k = g.pick.findIndex(x => x !== b.dataset.o); if (k < 0) return; g.pick.splice(k, 1); } g.pick.push(b.dataset.o); draw(); });
+      $$('[data-m]', e).forEach(b => b.onclick = () => { const k = g.pick.lastIndexOf(b.dataset.m); if (k >= 0) g.pick.splice(k, 1); draw(); }); });
+    ok.onclick = () => { if (ok.disabled) return; const by = k => (G.find(g => g.k === k) || {}).pick; d.close(); done(chKey(p, by('r'), by('b'))); };
+    draw();
   }
   function colorDialog(v) {
     const p = v[0], one = new Set(v.map(x => +x.price)).size === 1; const d = modal('<div class="row between"><div><h2>' + esc(p.model_name) + '</h2>' + (one ? '<span class="mute small"><span class="num">' + money(p.price) + '</span> ر.س لكل ' + esc(p.unit) + '</span>' : '') + '</div><button class="btn sm ghost" data-close>إلغاء</button></div><div class="vpick">' + v.map(x => { const s = stockOf(x.id); return '<button data-v="' + x.id + '" class="' + (s <= 0 ? 'out' : '') + '">' + swatch(x) + '<span><b>' + esc([x.color, x.size].filter(Boolean).join('، ') || x.name) + '</b><span class="small mute">' + (one ? '' : '<b class="num" style="display:inline">' + money(x.price) + '</b>، ') + (s <= 0 ? 'نفد' : '<span class="num">' + qtyf(s) + '</span> ' + esc(x.unit)) + '</span></span></button>'; }).join('') + '</div>', { wide: v.length > 6, noFocus: true });
@@ -302,7 +337,7 @@
     if (cust) setCust(c, cust);
     its.forEach(i => {
       const p = prod(i.product_id); if (!p.id || p.active === false || !(+p.price > 0)) { gone++; return; }
-      let ch = ''; if (p.kit_choice) { const o = (p.kit_choice.options || []).map(String), k = (Array.isArray(i.kit) ? i.kit : []).map(x => String(x.product_id)).reverse().find(x => o.includes(x)); if (!k) { gone++; return; } ch = k; }
+      let ch = ''; if (p.kit_choice) { const o = (p.kit_choice.options || []).map(String), l = (Array.isArray(i.kit) ? i.kit : []).filter(x => o.includes(String(x.product_id))), f = l.flatMap(x => Array(Math.max(1, Math.round(+x.qty || 1))).fill(String(x.product_id))); if (!l.length) { gone++; return; } const rb = (p.kit_choice.robes || []).map(String), br = flatKit((Array.isArray(i.kit) ? i.kit : []).filter(x => rb.includes(String(x.product_id)))); ch = isMulti(p) && f.length === +p.kit_choice.qty ? chKey(p, f, br.length === flatKit(p.kit).length ? br : null) : String(l[l.length - 1].product_id); }
       const ex = c.items.find(x => x.product_id === p.id && (x.choice || '') === ch); if (ex) ex.qty = r2(+ex.qty + +i.qty); else c.items.push(Object.assign({ product_id: p.id, qty: +i.qty, discount: 0 }, ch ? { choice: ch } : {})); n++;
     });
     keep(); if (App.view === 'pos') changed(); else location.hash = 'pos';
@@ -343,7 +378,7 @@
     const lt = i => r2(i.qty * i.price - (i.discount || 0));
     const drawItems = () => {
       const tot = r2(items.reduce((a, i) => a + lt(i), 0)), vat = r2(tot * 15 / 115);
-      $d('#qits').innerHTML = items.length ? '<div class="qtab"><div class="qh"><span>الصنف</span><span>الكمية</span><span>سعر الوحدة</span><span>الإجمالي</span><span></span></div>' + items.map((i, k) => { const p = prod(i.product_id); return '<div class="qr">' + swatch(p) + '<b>' + esc(p.name) + (i.choice ? '<small class="mute">' + esc((p.kit_choice || {}).label || '') + ': ' + esc(chName(i)) + '</small>' : '') + (i.discount ? '<small class="ok"> خصم ' + money(i.discount) + '</small>' : '') + '</b><label class="qin"><input class="num" data-qq="' + k + '" inputmode="decimal" dir="ltr" value="' + qv(i.qty) + '"><small>' + esc(p.unit) + '</small></label><input class="num qpr" data-qpr="' + k + '" inputmode="decimal" dir="ltr" value="' + i.price.toFixed(2) + '"><span class="num" data-qt="' + k + '">' + money(lt(i)) + '</span><button class="ib del" data-qx="' + k + '" aria-label="حذف ' + esc(p.name) + '">' + icon('trash') + '</button></div>'; }).join('') + '</div>' : '<div class="qempty">' + icon('cart') + '<b>ما أضفت أصناف للحين</b><span>ابحث بالاسم أو امسح باركود الصنف من الخانة اللي فوق</span></div>';
+      $d('#qits').innerHTML = items.length ? '<div class="qtab"><div class="qh"><span>الصنف</span><span>الكمية</span><span>سعر الوحدة</span><span>الإجمالي</span><span></span></div>' + items.map((i, k) => { const p = prod(i.product_id); return '<div class="qr">' + swatch(p) + '<b>' + esc(boxName(p, i.choice)) + (i.choice ? '<small class="mute">' + esc((p.kit_choice || {}).label || '') + ': ' + esc(chName(i)) + '</small>' : '') + (i.discount ? '<small class="ok"> خصم ' + money(i.discount) + '</small>' : '') + '</b><label class="qin"><input class="num" data-qq="' + k + '" inputmode="decimal" dir="ltr" value="' + qv(i.qty) + '"><small>' + esc(p.unit) + '</small></label><input class="num qpr" data-qpr="' + k + '" inputmode="decimal" dir="ltr" value="' + i.price.toFixed(2) + '"><span class="num" data-qt="' + k + '">' + money(lt(i)) + '</span><button class="ib del" data-qx="' + k + '" aria-label="حذف ' + esc(p.name) + '">' + icon('trash') + '</button></div>'; }).join('') + '</div>' : '<div class="qempty">' + icon('cart') + '<b>ما أضفت أصناف للحين</b><span>ابحث بالاسم أو امسح باركود الصنف من الخانة اللي فوق</span></div>';
       $d('#qtot').innerHTML = sumH(); void vat;
       $$('[data-qq]', d.el).forEach(x => x.oninput = () => { const i = items[+x.dataset.qq], v = r2(num(x.value)); if (v > 0) { i.qty = v; i.discount = Math.min(i.discount, r2(i.qty * i.price)); upd(); } });
       $$('[data-qpr]', d.el).forEach(x => x.oninput = () => { const i = items[+x.dataset.qpr], v = r2(num(x.value)); if (x.value.trim() !== '' && v >= 0) { i.price = v; i.discount = Math.min(i.discount, r2(i.qty * i.price)); upd(); } });
