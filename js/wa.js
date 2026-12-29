@@ -408,12 +408,13 @@
   const longDay = d => new Date(d + 'T12:00:00').toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
   const perTitle = p => p.label ? p.label : p.from === p.to ? 'يوم ' + DNm[new Date(p.from + 'T12:00').getDay()] : ({ month: 'هذا الشهر', last: 'الشهر الماضي', '7d': 'آخر 7 أيام', '30d': 'آخر 30 يوم', today: 'اليوم', yesterday: 'أمس' }[p.key] || 'من ' + longDay(p.from) + ' إلى ' + longDay(p.to));
   async function reportData(p, scope, stf) {
-    const [L, SD] = await Promise.all([ask('wa_list', p.from, p.to), ask('wa_store_days_list', p.from, p.to).catch(() => [])]);
+    const teamR = !boss() && (scope === 'all' || scope === 'store');
+    const [L, SD] = await Promise.all([ask(teamR ? 'wa_team_list' : 'wa_list', p.from, p.to), ask('wa_store_days_list', p.from, p.to).catch(() => [])]);
     if (boss() && !CO.data) await loadCO();
-    const so = scope === 'store', all = scope === 'all' || so, mine = !boss(), sid = all ? null : mine ? me().id : scope;
+    const so = scope === 'store', all = scope === 'all' || so, mine = !boss() && !all, sid = all ? null : mine ? me().id : scope;
     const O = so ? [] : L.filter(o => (all || o.seller_id === sid) && (!stf || o.status === stf)), ok = O.filter(o => !off(o)), store = all ? SD.reduce((a, d) => a + +d.amount, 0) : 0;
     const by = {}; ok.forEach(o => { const k = o.pay_method || 'none'; (by[k] = by[k] || [0, 0])[0] += +o.amount; by[k][1]++; });
-    let people = []; if (all) { const ids = new Set(((CO.data || {}).sellers || []).map(s => s.seller_id)); st().staff.filter(s => s.active !== false && s.wa_only).forEach(s => ids.add(s.id)); ok.forEach(o => o.seller_id && ids.add(o.seller_id)); people = [...ids].map(id => { const m = ok.filter(o => o.seller_id === id); return { name: K.staffName(id) || '—', n: m.length, s: m.reduce((a, o) => a + +o.amount, 0) }; }).sort((a, b) => b.s - a.s); }
+    let people = []; if (all) { const ids = new Set(((CO.data || {}).sellers || []).map(s => s.seller_id)); st().staff.filter(s => s.active !== false && s.wa_only).forEach(s => ids.add(s.id)); ok.forEach(o => o.seller_id && ids.add(o.seller_id)); people = [...ids].map(id => { const m = ok.filter(o => o.seller_id === id); return { name: K.staffName(id) || (m[0] && m[0].seller_name) || '—', n: m.length, s: m.reduce((a, o) => a + +o.amount, 0) }; }).sort((a, b) => b.s - a.s); }
     const cust = new Map(); O.forEach(o => { const k = (digits(String(o.phone || '')).replace(/\D/g, '').slice(-9)) || 'n:' + (o.customer_name || ''); const x = cust.get(k) || { name: o.customer_name || o.phone || '—', who: who(o), pm: new Set(), n: 0, a: 0, st: new Set() }; x.n++; if (!off(o)) x.a += +o.amount; x.pm.add(PM[o.pay_method] || 'غير محددة'); if (off(o)) x.st.add(ST[o.status]); cust.set(k, x); });
     const days = {}; ok.forEach(o => { (days[o.day] = days[o.day] || [0, 0])[0] += +o.amount; days[o.day][1]++; }); SD.forEach(d => { (days[d.day] = days[d.day] || [0, 0]); days[d.day][2] = +d.amount; });
     return { p, all, so, name: so ? 'المتجر الإلكتروني' : all ? 'إجمالي الموظفين والمتجر الإلكتروني' : K.staffName(sid), O, ok, wa: ok.reduce((a, o) => a + +o.amount, 0), store, storeDays: SD.length, by, people, cust: [...cust.values()].sort((a, b) => a.name.localeCompare(b.name, 'ar')), days,
@@ -625,7 +626,7 @@
     const r = rq(), p = perR(), scopes = boss() ? [['all', 'الكل: الموظفون والمتجر']].concat([...new Map(((CO.data || {}).sellers || []).map(s => [s.seller_id, s.seller]).concat((RP.team || []).filter(t => t.seller_id).map(t => [t.seller_id, t.seller])))]).concat([['store', 'المتجر الإلكتروني']]) : [];
     const scope = boss() ? (scopes.some(s => s[0] === r.scope) ? r.scope : 'all') : me().id, pk = { key: r.pk || 'month', from: p.from, to: p.to };
     const bar = '<div class="wdtop">' + periodBar('r', pk) + '<div class="wdtr">' + (boss() ? '<select id="wrS" class="wdsel">' + scopes.map(([k, l]) => '<option value="' + k + '"' + (scope === k ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select>' : '') + '<select id="wrSt" class="wdsel"><option value="">كل الحالات</option>' + Object.entries(ST).map(([k, l]) => '<option value="' + k + '"' + (r.st === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
-      '<button class="btn" id="waRX" data-tip="ملف إكسل بطلبات الفترة">' + icon('down') + '</button><button class="btn" id="waRP" data-tip="طباعة">' + icon('print') + '</button><button class="btn wdpri" id="waRF">' + icon('invoices') + 'تقرير PDF</button></div></div>';
+      (!boss() && me().wa_only ? '<button class="btn wdteam" id="waRT" data-tip="مبيعات الواتساب لكل الفريق + المتجر الإلكتروني المحتسب، للإرسال للإدارة">' + icon('send') + 'تقرير الإدارة</button>' : '') + '<button class="btn" id="waRX" data-tip="ملف إكسل بطلبات الفترة">' + icon('down') + '</button><button class="btn" id="waRP" data-tip="طباعة">' + icon('print') + '</button><button class="btn wdpri" id="waRF">' + icon('invoices') + 'تقرير PDF</button></div></div>';
     if (RP.key !== p.from + '|' + p.to + '|' + me().id) RP.cur = null;
     if (!RP.cur) { loadRP(); return bar + (RP.err ? '<div class="wdc bad">' + esc(RP.err) + '</div>' : skel()); }
     const store = scope === 'all' || scope === 'store', so = scope === 'store', SD = RP.sd || [], sAmt = SD.reduce((a, d) => a + +d.amount, 0);
@@ -682,6 +683,7 @@
     const c = $('#wrCmp', m); if (c) c.onchange = () => { ui.waCmp = c.checked; redraw(); };
     $$('[data-cm]', m).forEach(b => b.onclick = () => { ui.waCM = b.dataset.cm; redraw(); });
     const dd = $('#wdDD', m); if (dd) dd.ontoggle = () => { ui.waDD = dd.open; };
+    const rt = $('#waRT', m); if (rt) rt.onclick = async () => { rt.disabled = true; try { await openReport(perR(), 'all', ''); } finally { rt.disabled = false; } };
     const rf = $('#waRF', m); if (rf) rf.onclick = async () => { rf.disabled = true; try { await openReport(perR(), boss() ? (rq().scope || 'all') : me().id, rq().st); } finally { rf.disabled = false; } };
     const rx = $('#waRX', m); if (rx) rx.onclick = () => exportCsv(RP.cur, perR());
     const rp = $('#waRP', m); if (rp) rp.onclick = () => window.print();
