@@ -208,7 +208,7 @@
       try { await run('add_expense', { shift_id: sh ? sh.id : null, branch_id: sh ? sh.branch_id : ($('#eb', d.el).value || null), category_id: cat, amount: a, vat: vat(), pay_method: sh ? 'cash' : $('#em', d.el).value, note: $('#en', d.el).value.trim() }); d.close(); toast('انحفظ المصروف'); render(); } catch (e) { }
     };
   }
-  Object.assign(K, { expenseDialog, cashMoveDialog, shiftDialog, shiftTot, drawerMoves, openSale, findSale });
+  Object.assign(K, { expenseDialog, cashMoveDialog, shiftDialog, shiftTot, drawerMoves, openSale, findSale, printVoucher, moveTitle, MOVE_KIND: KIND });
   Views.expenses = () => {
     const p = ui.exP || (ui.exP = periodOf('month'));
     const list = st().expenses.filter(e => (e.branch_id ? seesBranch(e.branch_id) : isGlobal()) && e.date >= p.from && e.date <= p.to).sort((a, b) => b.date < a.date ? -1 : 1);
