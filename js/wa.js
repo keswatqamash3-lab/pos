@@ -40,7 +40,7 @@
     const t = tab(), nav = '<nav class="wxnav">' + TABS().map(([k, l, ic]) => '<button class="wxnb' + (t === k ? ' on' : '') + '" data-wtab="' + k + '">' + icon(ic) + '<span>' + l + '</span></button>').join('') + '</nav>';
     const TT = { orders: ['طلباتي', 'كل طلبات الواتساب اللي سجلتها'], today: ['هلا ' + esc(String(me().full_name || '').split(' ')[0]) + ' 👋', 'يومك في مبيعات الواتساب'], cust: ['عملائي', 'كل عميل طلب منك، وكم طلب ومتى آخر مرة'], rep: ['تقاريري', 'مبيعاتك وعملاؤك ومنتجاتك في أي فترة'], com: ['عمولتي', 'كم لك، وكم انصرف، وكم باقي'], follow: ['المتابعة', 'الطلبات اللي تحتاج دفع أو إيصال أو تجهيز'], reply: ['الردود الجاهزة', 'رسائل جاهزة للعملاء، بضغطة تنسخها أو ترسلها واتساب'], goal: ['أهدافي', 'وين وصلت من هدف الشهر وكم باقي لك'], calc: ['حاسبة الطلب', 'احسب الطلب والخصم والشحن والتقسيط وأرسله للعميل'] }[t] || [];
     const head = K.head(solo() ? TT[0] : 'مبيعات الواتساب', solo() ? TT[1] : boss() ? 'طلبات فريق الواتساب وعمولاتهم' : 'طلباتك وترتيبك بين الفريق',
-      (can('admin') ? '<button class="btn" id="waImp">' + icon('up') + 'استيراد من البرنامج القديم</button><button class="btn" id="waImpR">' + icon('camera') + 'إيصالات البرنامج القديم</button>' : '') + (t === 'orders' ? '<button class="btn" id="waX">' + icon('down') + 'تصدير إكسل</button>' : '') + (can('admin') ? '<button class="btn" id="waCfg" title="النسبة والهدف">' + icon('settings') + 'النسبة والهدف</button>' : '') + '<button class="btn pri" id="waAdd">' + icon('plus') + 'طلب جديد</button>');
+      (can('admin') ? '<button class="btn" id="waImp">' + icon('up') + 'استيراد من البرنامج القديم</button><button class="btn" id="waImpR">' + icon('camera') + 'إيصالات البرنامج القديم</button>' : '') + (t === 'orders' ? '<button class="btn" id="waX">' + icon('down') + 'تصدير إكسل</button>' : '') + (can('admin') ? '<button class="btn" id="waCfg" title="النسبة والهدف">' + icon('settings') + 'النسبة والهدف</button>' : '') + (t === 'today' ? '<button class="wxhb" id="waBell" aria-label="الإشعارات">' + icon('bell') + ((M.list || []).filter(needs).length ? '<em>' + (M.list || []).filter(needs).length + '</em>' : '') + '</button><button class="wxhb wxme" id="waMe" aria-label="ملفي">' + K.avatar(me()) + '</button>' : '<button class="btn pri" id="waAdd">' + icon('plus') + 'طلب جديد</button>'));
     const ak = App.view + '|' + t, an = ak !== lastAK; lastAK = ak;
     return head + '<div class="wxth' + (an ? ' wdanim' : '') + '">' + (solo() ? '' : nav) + (t === 'today' ? todayV() : t === 'cust' ? custView() : t === 'com' ? comView() : t === 'store' ? storeView() : t === 'rep' ? repV() : t === 'follow' ? followV() : t === 'reply' ? replyV() : t === 'goal' ? goalV() : t === 'calc' ? calcV() : ordersV()) + '</div>';
   };
@@ -83,6 +83,8 @@
   Views.wa_bind = m => {
     try { sideCard(); } catch (e) { /* */ }
     const a = $('#waAdd', m); if (a) a.onclick = () => edit(null);
+    const bl = $('#waBell', m); if (bl) bl.onclick = bellSheet;
+    const mm = $('#waMe', m); if (mm) mm.onclick = meSheet;
     $$('[data-wtab]', m).forEach(b => b.onclick = () => { ui.waTab = b.dataset.wtab; if (ui.waTab === 'today') M.key = ''; if (ui.waTab === 'cust') loadCU(true); if (ui.waTab === 'com') loadCO(true); K.render(); });
     ['#waCfg', '#waCfg2'].forEach(id => { const c = $(id, m); if (c) c.onclick = () => { if (!CO.data) loadCO(); cfgDialog(); }; });
     const cq = $('#waCQ', m); if (cq) cq.oninput = () => { ui.waCQ = cq.value; ui.waCN = 0; clearTimeout(cq._t); cq._t = setTimeout(() => { redraw(); const z = $('#waCQ'); if (z) { z.focus(); z.setSelectionRange(z.value.length, z.value.length); } }, 250); };
@@ -787,6 +789,25 @@
   // ---------- إضافة وتعديل ----------
   const shrink = (file, max, q) => new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(file); i.onload = () => { const k = Math.min(1, max / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? ok(b) : no(new Error('img')), 'image/jpeg', q); }; i.onerror = () => { URL.revokeObjectURL(u); no(new Error('img')); }; i.src = u; });
   async function upReceipt(f) { const pdf = f.type === 'application/pdf'; if (pdf && f.size > 8e6) throw { userMessage: 'الملف أكبر من 8 ميجا' }; const b = pdf ? f : await shrink(f, 1800, 0.85).catch(() => { throw { userMessage: 'تعذر فتح الصورة. جرّب صورة JPG' }; }); return API.uploadWa(b, pdf ? 'application/pdf' : 'image/jpeg'); }
+  // الإشعارات: الطلبات اللي تحتاج متابعة
+  function bellSheet() {
+    const F = (M.list || []).filter(needs).slice(0, 12);
+    const d = modal('<div class="wxsh"><header><b>' + icon('bell') + 'الإشعارات</b><button class="wxrvb" data-close aria-label="إغلاق">' + icon('close') + '</button></header>' + (F.length ? '<p class="mute small">طلبات تحتاج منك متابعة</p><ul class="wxnl">' + F.map((o, i) => '<li data-o="' + o.id + '" style="--i:' + i + '">' + K.avatar({ full_name: o.customer_name || '؟' }) + '<div><b>' + esc(o.customer_name || o.phone || o.no) + '</b><small>' + why(o).join(' · ') + ' · ' + relDay(o.day) + '</small></div><span class="num">' + money(o.amount) + '</span></li>').join('') + '</ul><button class="btn wdpri wxshb" id="nAll">' + icon('clip') + 'كل الطلبات اللي تحتاج متابعة</button>' : '<div class="wdok">' + icon('check') + '<b>ما فيه إشعارات</b><span>كل طلباتك مكتملة ومدفوعة 👌</span></div>') + '</div>', { noFocus: true });
+    d.el.classList.add('wxshm');
+    $$('[data-o]', d.el).forEach(li => li.onclick = () => { d.close(); edit((M.list || []).find(o => o.id === li.dataset.o)); });
+    const al = $('#nAll', d.el); if (al) al.onclick = () => { d.close(); location.hash = solo() ? 'wa_follow' : 'wa'; if (!solo()) { ui.waTab = 'follow'; K.render(); } };
+  }
+  // ملفي
+  function meSheet() {
+    const m_ = me(), ok = (M.list || []).filter(o => !off(o) && o.day >= mStart()), ms = ok.reduce((a, o) => a + +o.amount, 0), g = goalOf(m_.id), pc = g ? Math.min(100, Math.round(ms * 100 / g)) : 0;
+    const go = (h, ic, l) => '<button data-h="' + h + '">' + icon(ic) + '<span>' + l + '</span><svg class="wxddc" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>';
+    const d = modal('<div class="wxsh"><header><b>' + icon('mine') + 'ملفي</b><button class="wxrvb" data-close aria-label="إغلاق">' + icon('close') + '</button></header><div class="wxmeh">' + K.avatar(m_) + '<div><b>' + esc(m_.full_name) + '</b><small>' + (m_.wa_only ? 'مبيعات الواتساب' : esc(K.ROLE ? K.ROLE[m_.role] || '' : '')) + ' · ' + esc(K.branchName(m_.branch_id) || 'كسوة قماش') + '</small></div></div>' +
+      '<div class="wxmes"><div><small>مبيعات الشهر</small><b class="num">' + big(ms) + '</b></div><div><small>عمولتك</small><b class="num">' + money(ms * rate() / 100) + '</b></div><div><small>' + (g ? 'من الهدف' : 'طلبات الشهر') + '</small><b class="num">' + (g ? pc + '%' : ok.length) + '</b></div></div>' +
+      '<nav class="wxmen">' + go('wa_rep', 'reports', 'تقاريري') + go('wa_goal', 'star', 'أهدافي') + go('wa_com', 'percent', 'عمولتي') + (API.live ? '<button data-x="chp">' + icon('key') + '<span>تغيير كلمة المرور</span></button>' : '') + '<button data-x="out" class="bad">' + icon('out') + '<span>' + (API.live ? 'تسجيل الخروج' : 'تبديل المستخدم') + '</span></button></nav></div>', { noFocus: true });
+    d.el.classList.add('wxshm');
+    $$('[data-h]', d.el).forEach(b => b.onclick = () => { d.close(); const h = b.dataset.h; if (solo()) location.hash = h; else { ui.waTab = { wa_rep: 'rep', wa_goal: 'goal', wa_com: 'com' }[h]; K.render(); } });
+    $$('[data-x]', d.el).forEach(b => b.onclick = () => { d.close(); const t = document.getElementById(b.dataset.x); if (t) t.click(); });
+  }
   // عرض الإيصال داخل البرنامج: صورة تتكبر باللمس أو ملف PDF، مع مشاركة وتنزيل
   async function openReceipt(path) {
     const pdf = /\.pdf$/i.test(path || ''), d = modal('<div class="wxrv"><header><b>' + icon('invoices') + 'إيصال الدفع</b><span><a class="wxrvb" id="rvS" hidden aria-label="مشاركة">' + icon('up') + '</a><a class="wxrvb" id="rvD" download aria-label="تنزيل">' + icon('down') + '</a><button class="wxrvb" data-close aria-label="إغلاق">' + icon('close') + '</button></span></header><div class="wxrvc" id="rvC"><div class="wxrvl"><i></i><span>جاري فتح الإيصال…</span></div></div><small class="wxrvh">' + (pdf ? '' : 'كبّر الصورة بإصبعين أو اضغط عليها مرتين') + '</small></div>', { noFocus: true });
