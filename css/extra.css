@@ -1774,3 +1774,20 @@ html{touch-action:manipulation}
 .wrt th,.wrt thead td{background:color-mix(in srgb,var(--brand) 10%,#fff)!important;color:#1f2937!important}
 .zs h4{color:var(--brand)}
 .wrc2 .wrk b .n,.wrc2 .wrk em .n,.wrmini .n,.wrht .n{font-size:inherit!important;font-weight:inherit!important}
+
+/* أقسام مبيعات الواتساب: بطاقات */
+.wxtl{display:grid;grid-template-columns:2fr 2fr 1fr;gap:12px;margin:0 0 18px}
+.wxtg{display:flex;flex-direction:column;gap:6px;min-width:0}.wxtg>small{font-size:11.5px;font-weight:700;color:var(--mute);padding-inline-start:4px}
+.wxtr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.wxt{position:relative;display:flex;align-items:center;gap:10px;padding:10px 12px;min-height:62px;border-radius:16px;border:1px solid var(--line);background:var(--card);font:inherit;color:var(--ink);cursor:pointer;text-align:start;overflow:hidden;-webkit-tap-highlight-color:transparent;transition:transform .18s cubic-bezier(.22,1,.36,1),box-shadow .2s,border-color .2s,background .2s;animation:wxup .3s calc(var(--i)*35ms) cubic-bezier(.22,1,.36,1) both}
+@media (hover:hover){.wxt:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--brand) 40%,var(--line));box-shadow:0 12px 22px -18px var(--brand)}}
+.wxt:active{transform:scale(.97)}
+.wxti{position:relative;flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--brand) 11%,var(--card));color:var(--brand);transition:background .2s,color .2s}.wxti svg{width:19px;height:19px}
+.wxti em{position:absolute;top:-6px;inset-inline-end:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--bad);color:#fff;font-style:normal;font-size:10.5px;font-weight:700;display:grid;place-items:center;border:2px solid var(--card)}
+.wxtt{min-width:0;display:flex;flex-direction:column;gap:1px}.wxtt b{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wxtt small{font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wxt.on{background:linear-gradient(150deg,color-mix(in srgb,var(--brand) 82%,#fff),var(--brand));border-color:transparent;color:var(--on-brand,#fff);box-shadow:0 14px 26px -16px var(--brand)}
+.wxt.on .wxti{background:#ffffff2b;color:inherit}.wxt.on small{color:#ffffffcc}
+.wxt.hot:not(.on) small{color:var(--bad);font-weight:600}
+@media (max-width:1100px){.wxtl{grid-template-columns:1fr 1fr}.wxtg:last-child{grid-column:1/-1}}
+@media (max-width:760px){.wxtl{grid-template-columns:1fr;gap:10px}.wxtr{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-14px;padding:2px 14px 6px;scrollbar-width:none}.wxtr::-webkit-scrollbar{display:none}.wxt{flex:0 0 150px;scroll-snap-align:start}}
+@media (max-width:760px){.wxt{flex:0 0 176px}}

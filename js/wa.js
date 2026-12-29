@@ -31,16 +31,23 @@
 
   // ---------- الصفحة ----------
   const TABS = () => [['orders', 'الطلبات', 'invoices'], ['today', 'متابعتي اليوم', 'bell'], ['cust', 'ملفات العملاء', 'customers'], ['com', boss() ? 'صرف العمولات' : 'عمولتي', 'percent'], ['rep', 'التقارير', 'reports'], ['follow', 'المتابعة', 'clip'], ['reply', 'الردود الجاهزة', 'quote'], ['goal', 'أهدافي', 'star'], ['calc', 'حاسبة الطلب', 'price']].concat(boss() ? [['store', 'المتجر يومياً', 'globe']] : []);
+  // شريط الأقسام: بطاقات مرتبة بمجموعات، كل بطاقة فيها رقم حي صغير
+  function navTiles(t) {
+    const L = M.list || [], ok = L.filter(o => !off(o)), td = ok.filter(o => o.day === K.today()), mo = ok.filter(o => o.day >= mStart()), sm = a => a.reduce((x, o) => x + +o.amount, 0), fl = L.filter(needs).length, g = boss() ? goalOf() : goalOf(me().id);
+    const SUB = { orders: td.length + ' طلب اليوم', today: big(sm(td)) + ' ر.س اليوم', follow: fl ? fl + ' تحتاج متابعة' : 'كل شي تمام', cust: CU.list ? CU.list.length + ' عميل' : 'سجل العملاء', com: big(sm(mo) * rate() / 100) + ' ر.س هالشهر', rep: big(sm(mo)) + ' ر.س هالشهر', goal: g ? Math.min(100, Math.round(sm(mo) * 100 / g)) + '% من الهدف' : 'هدف الشهر', reply: 'رسائل جاهزة', calc: 'احسب وأرسل', store: 'إجمالي المتجر' };
+    const G = [['المبيعات', ['orders', 'today', 'follow', 'cust']], ['الأداء', ['rep', 'goal', 'com', 'store']], ['أدوات البيع', ['reply', 'calc']]], T = TABS(), by = Object.fromEntries(T.map(x => [x[0], x]));
+    return '<nav class="wxtl">' + G.map(([gl, ks]) => { const it = ks.filter(k => by[k]); return it.length ? '<div class="wxtg"><small>' + gl + '</small><div class="wxtr">' + it.map((k, i) => { const [, l, ic] = by[k]; return '<button class="wxt' + (t === k ? ' on' : '') + (k === 'follow' && fl ? ' hot' : '') + '" data-wtab="' + k + '" style="--i:' + i + '"><span class="wxti">' + icon(ic) + (k === 'follow' && fl ? '<em>' + fl + '</em>' : '') + '</span><span class="wxtt"><b>' + l + '</b><small class="num">' + SUB[k] + '</small></span></button>'; }).join('') + '</div></div>' : ''; }).join('') + '</nav>';
+  }
   const tab = () => { const t = ui.waTab || 'orders'; return TABS().some(x => x[0] === t) ? t : 'orders'; };
   const SOLO = { wa_today: 'today', wa_cust: 'cust', wa_rep: 'rep', wa_com: 'com', wa_follow: 'follow', wa_reply: 'reply', wa_goal: 'goal', wa_calc: 'calc' };
   Object.keys(SOLO).forEach(k => { Views[k] = () => { ui.waTab = SOLO[k]; return Views.wa(); }; Views[k + '_bind'] = m => Views.wa_bind(m); });
   const solo = () => !!(me() || {}).wa_only;
   Views.wa = () => {
     if (solo() && App.view === 'wa') ui.waTab = 'orders';
-    const t = tab(), nav = '<nav class="wxnav">' + TABS().map(([k, l, ic]) => '<button class="wxnb' + (t === k ? ' on' : '') + '" data-wtab="' + k + '">' + icon(ic) + '<span>' + l + '</span></button>').join('') + '</nav>';
+    const t = tab(), nav = navTiles(t);
     const TT = { orders: ['طلباتي', 'كل طلبات الواتساب اللي سجلتها'], today: ['هلا ' + esc(String(me().full_name || '').split(' ')[0]) + ' 👋', 'يومك في مبيعات الواتساب'], cust: ['عملائي', 'كل عميل طلب منك، وكم طلب ومتى آخر مرة'], rep: ['تقاريري', 'مبيعاتك وعملاؤك ومنتجاتك في أي فترة'], com: ['عمولتي', 'كم لك، وكم انصرف، وكم باقي'], follow: ['المتابعة', 'الطلبات اللي تحتاج دفع أو إيصال أو تجهيز'], reply: ['الردود الجاهزة', 'رسائل جاهزة للعملاء، بضغطة تنسخها أو ترسلها واتساب'], goal: ['أهدافي', 'وين وصلت من هدف الشهر وكم باقي لك'], calc: ['حاسبة الطلب', 'احسب الطلب والخصم والشحن والتقسيط وأرسله للعميل'] }[t] || [];
     const head = K.head(solo() ? TT[0] : 'مبيعات الواتساب', solo() ? TT[1] : boss() ? 'طلبات فريق الواتساب وعمولاتهم' : 'طلباتك وترتيبك بين الفريق',
-      (can('admin') ? '<button class="btn" id="waImp">' + icon('up') + 'استيراد من البرنامج القديم</button><button class="btn" id="waImpR">' + icon('camera') + 'إيصالات البرنامج القديم</button>' : '') + (t === 'orders' ? '<button class="btn" id="waX">' + icon('down') + 'تصدير إكسل</button>' : '') + (can('admin') ? '<button class="btn" id="waCfg" title="النسبة والهدف">' + icon('settings') + 'النسبة والهدف</button>' : '') + (t === 'today' ? '<button class="wxhb" id="waBell" aria-label="الإشعارات">' + icon('bell') + ((M.list || []).filter(needs).length ? '<em>' + (M.list || []).filter(needs).length + '</em>' : '') + '</button><button class="wxhb wxme" id="waMe" aria-label="ملفي">' + K.avatar(me()) + '</button>' : '<button class="btn pri" id="waAdd">' + icon('plus') + 'طلب جديد</button>'));
+      (can('admin') ? '<button class="btn" id="waOld">' + icon('up') + 'البرنامج القديم</button>' : '') + (t === 'orders' ? '<button class="btn" id="waX">' + icon('down') + 'تصدير إكسل</button>' : '') + (can('admin') ? '<button class="btn" id="waCfg" title="النسبة والهدف">' + icon('settings') + 'النسبة والهدف</button>' : '') + (t === 'today' ? '<button class="wxhb" id="waBell" aria-label="الإشعارات">' + icon('bell') + ((M.list || []).filter(needs).length ? '<em>' + (M.list || []).filter(needs).length + '</em>' : '') + '</button><button class="wxhb wxme" id="waMe" aria-label="ملفي">' + K.avatar(me()) + '</button>' : '<button class="btn pri" id="waAdd">' + icon('plus') + 'طلب جديد</button>'));
     const ak = App.view + '|' + t, an = ak !== lastAK; lastAK = ak;
     return head + '<div class="wxth' + (an ? ' wdanim' : '') + '">' + (solo() ? '' : nav) + (t === 'today' ? todayV() : t === 'cust' ? custView() : t === 'com' ? comView() : t === 'store' ? storeView() : t === 'rep' ? repV() : t === 'follow' ? followV() : t === 'reply' ? replyV() : t === 'goal' ? goalV() : t === 'calc' ? calcV() : ordersV()) + '</div>';
   };
@@ -97,6 +104,7 @@
     $$('[data-wpd]', m).forEach(b => b.onclick = async () => { if (!confirm('إلغاء هذا الصرف؟ المبلغ يرجع مستحق للبائع')) return; try { await run('wa_payout_del', b.dataset.wpd); toast('انلغى الصرف'); loadCO(true); } catch (e) { /* */ } });
     const im = $('#waImp', m); if (im) im.onclick = importDialog;
     const imr = $('#waImpR', m); if (imr) imr.onclick = receiptsDialog;
+    const wo = $('#waOld', m); if (wo) wo.onclick = () => { const d = modal('<div class="wxsh"><header><b>' + icon('up') + 'البرنامج القديم</b><button class="wxrvb" data-close aria-label="إغلاق">' + icon('close') + '</button></header><nav class="wxmen"><button data-o="1">' + icon('invoices') + '<span>استيراد الطلبات من ملف الإكسل</span></button><button data-o="2">' + icon('camera') + '<span>استيراد الإيصالات من النسخة الشاملة</span></button></nav></div>', { noFocus: true }); d.el.classList.add('wxshm'); $$('[data-o]', d.el).forEach(b => b.onclick = () => { d.close(); (b.dataset.o === '1' ? importDialog : receiptsDialog)(); }); };
     const rx = $('#waRX', m); if (rx) rx.onclick = () => exportCsv(RP.cur, perR());
     const tb_ = tab();
     if (tb_ === 'rep') repB(m);
