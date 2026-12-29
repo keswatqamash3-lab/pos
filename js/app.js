@@ -67,6 +67,7 @@
     leaders: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
     ai: '<path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
     live: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+    boss: '<path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/><circle cx="19" cy="7" r="1.6"/>',
     quotes: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h5"/><path d="M8 17h3"/><path d="M16 13.5v4"/><path d="M14.5 15.5h3"/>',
     cart: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
     hold: '<rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/>',
@@ -114,6 +115,7 @@
     ['pos', 'نقطة البيع', ['admin', 'branch_manager', 'cashier'], ''],
     ['dash', 'نظرة عامة', ['admin', 'accountant', 'branch_manager'], ''],
     ['live', 'اللوحة المباشرة', ['admin', 'accountant'], ''],
+    ['boss', 'لوحة الشركاء', ['admin'], ''],
     ['ai', 'المساعد الذكي', ['admin', 'accountant'], ''],
     ['mine', 'مبيعاتي وعمولتي', ['salesperson'], ''],
     ['invoices', 'الفواتير', ['admin', 'accountant', 'branch_manager', 'cashier', 'salesperson'], 'المبيعات'],
@@ -424,6 +426,7 @@ document.body.className = ''; const art = artHTML();
   function allowed() {
     const m = me(), wa = k => k === 'wa' || k.startsWith('wa_');
     // موظف «واتساب فقط»: برنامج خاص فيه، صفحاته في القائمة: متابعتي اليوم، الطلبات، العملاء، التقارير، عمولتي
+    if (m.partner) return [['boss', 'لوحة الشركاء', [m.role], '']];
     if (m.wa_only) { const GR = { wa_today: 'مبيعات الواتساب', wa: 'مبيعات الواتساب', wa_follow: 'مبيعات الواتساب', wa_cust: 'مبيعات الواتساب', wa_reply: 'أدوات البيع', wa_calc: 'أدوات البيع', wa_rep: 'أدائي', wa_goal: 'أدائي', wa_com: 'أدائي' }; return Object.keys(GR).map(k => NAV.find(n => n[0] === k)).filter(Boolean).map(n => [n[0], n[0] === 'wa' ? 'الطلبات' : n[1], n[2], GR[n[0]]]); }
     return NAV.filter(n => n[2].includes(m.role) && (n[0] === 'wa' || !wa(n[0])));
   }

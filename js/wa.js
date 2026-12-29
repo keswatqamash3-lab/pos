@@ -805,7 +805,7 @@
     if (!can('admin', 'accountant', 'branch_manager')) return null;
     const k = from + '|' + to, c = OLC[k]; if (c && c.at > Date.now() - 60000) return c.v;
     if (!c || !c.busy) { OLC[k] = Object.assign(c || {}, { busy: true }); ask('wa_list', from, to).then(L => { const ok = L.filter(o => !off(o)), by = new Map(); ok.forEach(o => { const id = o.seller_id || 'n:' + (o.seller_name || ''), x = by.get(id) || { id: o.seller_id, name: who(o), total: 0, n: 0, last: null }; x.total += +o.amount; x.n++; if (!x.last || (o.created_at || o.day) > x.last) x.last = o.created_at || o.day; by.set(id, x); });
-      OLC[k] = { at: Date.now(), v: { total: ok.reduce((a, o) => a + +o.amount, 0), n: ok.length, last: ok.reduce((a, o) => !a || (o.created_at || '') > a ? o.created_at : a, null), sellers: [...by.values()].sort((a, b) => b.total - a.total), list: ok } }; if (['live', 'dash', 'reports'].includes(App.view) && !$('.modal')) { App.keepScroll = true; K.render(); } }).catch(() => { OLC[k] = { at: Date.now(), v: null }; }); }
+      OLC[k] = { at: Date.now(), v: { total: ok.reduce((a, o) => a + +o.amount, 0), n: ok.length, last: ok.reduce((a, o) => !a || (o.created_at || '') > a ? o.created_at : a, null), sellers: [...by.values()].sort((a, b) => b.total - a.total), list: ok } }; if (['live', 'dash', 'reports', 'boss'].includes(App.view) && !$('.modal')) { App.keepScroll = true; K.render(); } }).catch(() => { OLC[k] = { at: Date.now(), v: null }; }); }
     return c ? c.v : null;
   };
   // ---------- إضافة وتعديل ----------
@@ -996,7 +996,7 @@
     clearTimeout(waT); C.key = ''; M.key = ''; SD.key = ''; RP.key = ''; Object.keys(OLC).forEach(k => { if (OLC[k]) OLC[k].at = 0; });
     const go = () => { clearTimeout(waWait); if (!quiet()) { waWait = setTimeout(go, 800); return; }
       if (onWa()) { const t = ui.waTab; load(true); if (M.list) loadM(); if (t === 'cust' && CU.list) loadCU(true); if (t === 'com' && CO.data) loadCO(true); if (SD.list) loadSD(); if (RP.cur) loadRP(); }
-      else if (['live', 'dash', 'reports'].includes(App.view)) { App.keepScroll = true; K.render(); } };
+      else if (['live', 'dash', 'reports', 'boss'].includes(App.view)) { App.keepScroll = true; K.render(); } };
     waT = setTimeout(go, 120);
   }
   if (window.API) API.onWa = waRemote;
