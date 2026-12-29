@@ -401,12 +401,15 @@
   function reportBlocks(R) {
     const tot = R.wa + R.store, p = R.p;
     const pay = ['transfer', 'tamara', 'tabby', 'applepay', 'mada', 'visa', 'link', 'cash', 'none'].filter(k => R.by[k] || ['transfer', 'tamara', 'tabby'].includes(k));
-    const cover = '<div class="mrc wrc"><div class="mrcb"><img src="img/logo-white.png" alt=""><div><span>تقارير مبيعات الواتساب</span><b>' + esc(perTitle(p)) + '</b></div></div><div class="mrg"></div>' +
-      '<div class="wrs"><span>' + (p.from === p.to ? longDay(p.from) : 'من ' + longDay(p.from) + ' إلى ' + longDay(p.to)) + '</span><b>نطاق التقرير: ' + esc(R.name) + '</b></div>' +
-      '<div class="mrh"><span>إجمالي المبيعات</span><b>' + NN(big(tot)) + '<small>ر.س</small></b></div>' +
-      '<div class="zk mrk"><div class="a"><span>عدد الطلبات</span><b>' + NN(R.ok.length) + '</b><small>عدد العملاء ' + NN(R.cust.length) + '</small></div><div><span>مبيعات الواتساب</span><b>' + NN(big(R.wa)) + '</b><small>ر.س</small></div>' +
-      (R.all ? '<div><span>مبيعات المتجر الإلكتروني</span><b>' + NN(big(R.store)) + '</b><small>' + (R.storeDays ? 'إجمالي يومي مسجل' : 'ما انسجلت') + '</small></div>' : '<div><span>متوسط الطلب</span><b>' + NN(big(R.ok.length ? R.wa / R.ok.length : 0)) + '</b><small>ر.س</small></div>') +
-      '<div><span>ملغاة ومرتجعة</span><b>' + NN(R.offN + R.retN) + '</b><small>ملغاة ' + NN(R.offN) + ' · مرتجعة ' + NN(R.retN) + '</small></div></div></div>';
+    const one = p.from === p.to, yr = p.to.slice(0, 4), wd = d => { const n = DNm[new Date(d + 'T12:00').getDay()]; return /^(الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة|السبت)/.test(longDay(d)) ? '' : n + ' '; }, dl = d => wd(d) + longDay(d).replace(' ' + yr, '');
+    const when = one ? wd(p.from) + longDay(p.from) : 'من ' + dl(p.from) + ' إلى ' + wd(p.to) + longDay(p.to);
+    const kc = (l, v, sub, cls) => '<div class="wrk ' + (cls || '') + '"><span>' + l + '</span><b>' + v + '<small>ر.س</small></b>' + (sub ? '<em>' + sub + '</em>' : '') + '</div>';
+    const cover = '<div class="wrc2"><div class="wrh"><img src="img/logo-white.png" alt=""><div class="wrht"><span class="wrhk">' + esc(perTitle(p)) + '</span><h1>تقارير مبيعات الواتساب</h1><p>' + NN(when) + '</p></div></div>' +
+      '<div class="wrsc"><span>نطاق التقرير</span><b>' + esc(R.name) + '</b></div>' +
+      '<div class="wrks">' + (R.all
+        ? kc('إجمالي المبيعات كامل', NN(big(tot)), 'الواتساب + المتجر الإلكتروني', 'hero') + kc('إجمالي مبيعات الواتساب', NN(big(R.wa)), NN(R.ok.length) + ' طلب') + kc('إجمالي مبيعات المتجر الإلكتروني', NN(big(R.store)), R.storeDays ? 'إجمالي يومي مسجل' : 'ما انسجلت')
+        : kc('إجمالي المبيعات', NN(big(R.wa)), NN(R.ok.length) + ' طلب', 'hero') + kc('متوسط الطلب', NN(big(R.ok.length ? R.wa / R.ok.length : 0)), '') + kc('العمولة ' + rate() + '%', NN(money(R.wa * rate() / 100)), '')) + '</div>' +
+      '<div class="wrmini"><span>عدد الطلبات <b>' + NN(R.ok.length) + '</b></span><span>عدد العملاء <b>' + NN(R.cust.length) + '</b></span><span>ملغاة <b>' + NN(R.offN) + '</b></span><span>مرتجعة <b>' + NN(R.retN) + '</b></span></div></div>';
     const B = [{ h: cover }];
     B.push({ h: '<div class="zs"><h4>المبيعات حسب طريقة الدفع</h4><div class="wrp">' + pay.map(k => '<div' + (k === 'tamara' || k === 'tabby' ? ' class="bn"' : '') + '><span>' + (PM[k] || 'غير محددة') + '</span><small>' + NN((R.by[k] || [0, 0])[1]) + ' طلب</small><b>' + NN(big((R.by[k] || [0])[0])) + ' ر.س</b></div>').join('') + (R.all ? '<div class="st"><span>المتجر اليومية</span><small>إجمالي يومي</small><b>' + NN(big(R.store)) + ' ر.س</b></div>' : '') + '</div></div>' });
     if (R.all && !R.so && R.people.length) B.push({ t: 'مبيعات الموظفين', c: 'wrt', head: ['الموظف', 'الطلبات', 'المبيعات (ر.س)', 'العمولة ' + rate() + '%'], rows: R.people.map(x => ['<b>' + esc(x.name) + '</b>', NN(x.n), NN(money(x.s)), NN(money(x.s * rate() / 100))]) });

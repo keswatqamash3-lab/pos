@@ -1301,7 +1301,7 @@ html[data-theme=night] .pk .pkr .chip.on,html[data-theme=night] .pk .pkq .chip.o
 .wrc .mrcb{background:linear-gradient(135deg,#f4e8e2,#e2c9be)!important;color:#2a1f1b!important}.wrc .mrcb span{color:#7a675e!important}.wrc .mrcb img{filter:brightness(0) saturate(100%) invert(12%) sepia(10%) saturate(1200%) hue-rotate(330deg)}
 .wrc .mrh>b{color:#2a1f1b!important}.wrc .mrk .a{background:linear-gradient(135deg,#efe0d9,#e0c8bd)!important;color:#2a1f1b!important}.wrc .mrk .a span,.wrc .mrk .a small{color:#7a675e!important}.wrs b{color:#2a1f1b}
 .wrp .bn{background:#f6ece7}.wrp .st{background:#f3e6e0;border-color:#e3cfc5}
-.wrt thead th{background:#efe2dc!important;color:#6e5a51!important}
+.wrt thead th{background:color-mix(in srgb,var(--brand) 10%,#fff)!important;color:#1f2937!important}
 /* ================= مبيعات الواتساب: لوحة بلون واحد دافئ (بدون أزرق) ================= */
 /* القائمة الجانبية للمالك داخل صفحات الواتساب: نفس اللون الدافئ */
 /* الأفاتار والروابط والصفوف بنفس اللون */
@@ -1753,3 +1753,24 @@ html{touch-action:manipulation}
 .bar>span:first-child{display:inline-flex;align-items:center}
 .wdlg li .pyl{margin-inline-end:0}
 .wdpm button .pyl{margin:0 0 4px}
+/* تقرير الواتساب PDF: الغلاف */
+.wrc2{margin:0 -44px 6px;padding:0 44px}
+.wrh{margin:0 -44px;padding:30px 44px 28px;display:flex;align-items:center;justify-content:space-between;gap:24px;color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--brand) 78%,#fff),var(--brand) 55%,color-mix(in srgb,var(--brand) 80%,#000));position:relative;overflow:hidden}
+.wrh::after{content:"";position:absolute;inset-inline-end:-70px;top:-90px;width:260px;height:260px;border-radius:50%;background:radial-gradient(#ffffff26,transparent 70%)}
+.wrh img{width:150px;flex:none;position:relative;z-index:1;order:2}
+.wrht{position:relative;z-index:1;display:flex;flex-direction:column;gap:4px}
+.wrhk{align-self:flex-start;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:20px;background:#ffffff2e}
+.wrht h1{margin:2px 0 0;font-size:28px;font-weight:800;letter-spacing:-.3px;color:#fff}
+.wrht p{margin:0;font-size:14px;opacity:.92}
+.wrsc{display:flex;align-items:center;gap:10px;margin:18px 0 14px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--brand) 8%,#fff);border:1px solid color-mix(in srgb,var(--brand) 20%,#fff)}
+.wrsc span{font-size:12px;color:#6b7280}.wrsc b{font-size:14px;color:#1f2937}
+.wrks{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:10px}
+.wrk{padding:14px 16px;border-radius:14px;border:1px solid #e5e7eb;background:#fff;display:flex;flex-direction:column;gap:3px}
+.wrk span{font-size:12px;color:#6b7280;font-weight:600}.wrk b{font-size:24px;font-weight:800;color:#111827;letter-spacing:-.3px}.wrk b small{font-size:12px;font-weight:500;color:#6b7280;margin-inline-start:4px}.wrk em{font-style:normal;font-size:11.5px;color:#6b7280}
+.wrk.hero{background:var(--brand);border-color:var(--brand)}.wrk.hero span,.wrk.hero em,.wrk.hero b small{color:#ffffffd9}.wrk.hero b{color:#fff;font-size:28px}
+.wrmini{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}.wrmini span{font-size:12px;color:#6b7280;padding:5px 12px;border-radius:20px;background:#f3f4f6}.wrmini b{color:#111827;margin-inline-start:4px}
+.wrc2 .wrk b{font-size:24px!important;line-height:1.2!important}.wrc2 .wrk.hero b{font-size:29px!important}.wrc2 .wrk span{font-size:12px!important}.wrc2 .wrht h1{font-size:28px!important}.wrc2 .wrht p{font-size:14px!important}
+.wrp>div{background:#fff!important;border:1px solid #e5e7eb!important}.wrp>div.bn{background:color-mix(in srgb,var(--brand) 7%,#fff)!important;border-color:color-mix(in srgb,var(--brand) 22%,#fff)!important}.wrp>div.st{background:color-mix(in srgb,var(--brand) 12%,#fff)!important}
+.wrt th,.wrt thead td{background:color-mix(in srgb,var(--brand) 10%,#fff)!important;color:#1f2937!important}
+.zs h4{color:var(--brand)}
+.wrc2 .wrk b .n,.wrc2 .wrk em .n,.wrmini .n,.wrht .n{font-size:inherit!important;font-weight:inherit!important}
