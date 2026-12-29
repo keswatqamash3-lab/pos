@@ -1899,3 +1899,5 @@ html{touch-action:manipulation}
 .srx-tag{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700;background:color-mix(in srgb,var(--brand) 10%,#fff);color:var(--brand);white-space:nowrap}
 .srx-t2 td.srx-d b{font-weight:700;color:#111827}
 .srx-t2 td.srx-i{font-size:11px!important}
+/* رسم الـPDF يرسم لون الخلفية بس (بدون التدرج)، فلازم لون ثابت تحت التدرج عشان العنوان والشعار يبانون */
+.srx-h,.wrh{background-color:var(--brand)}
