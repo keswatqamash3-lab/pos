@@ -1462,3 +1462,23 @@ body.wxpage .who,body.wxpage .who *{color:var(--w-ink)!important}body.wxpage .si
 .wdhr24{direction:ltr}
 .wdteam .wdtm>div{grid-template-columns:24px 34px minmax(0,1fr) auto}.wdtm strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.wxpage .side .inst{background:#ffffffb3!important;color:var(--w-ink2)!important;border:1px solid var(--w-ln)!important}body.wxpage .side .inst svg{color:var(--w-ac)!important}
+/* ===== مبيعات الواتساب: تناسق لون واحد (وردي ترابي) — بدون أخضر وأصفر وأبيض ناصع ===== */
+body.wxpage,body.waonly{--w-bg:#f4ede9;--w-sf:#fbf7f5;--w-s2:#efe4de;--w-ln:#e5d6ce;--w-ink:#2e2420;--w-ink2:#665550;--w-mu:#9d8b84;--w-ac:#8b6a5e;--w-ac2:#6b4e44;--w-acs:#e6d5cc}
+body.wxpage .side{background:var(--w-bg)!important;border-inline-end:1px solid var(--w-ln)!important}
+body.wxpage .side>a:first-child{background:var(--w-sf)!important;box-shadow:0 0 0 1px var(--w-ln)!important}body.wxpage .side>a:first-child::before{content:none}body.wxpage .side>a:first-child::after{background:linear-gradient(90deg,#0000,#c4a597,#0000)}body.wxpage .side>a:first-child .wordmark{filter:none!important;color:var(--w-ink)!important}
+body.wxpage .nvt a{background:var(--w-sf)!important;box-shadow:0 0 0 1px var(--w-ln)!important;color:var(--w-ink2)!important}
+body.wxpage .nvt a.on{background:var(--w-acs)!important;box-shadow:0 0 0 1px #d8c2b7!important;color:var(--w-ink)!important}body.wxpage .nvt a.on::after{background:var(--w-ac)!important}
+body.wxpage .nvt a.sell{background:var(--w-acs)!important;color:var(--w-ink)!important}body.wxpage .nvt a.sell svg{color:var(--w-ac2)!important}
+body.wxpage .side .inst{background:var(--w-sf)!important}
+body.wxpage .wdk.hero,body.wxpage .wdhero,body.wxpage .wdstore,body.wxpage .wdlead>div.first{background:var(--w-s2)!important;border-color:var(--w-ln)!important}
+body.wxpage .wdk,body.wxpage .wdc,body.wxpage .wdfu,body.wxpage .wdlead>div,body.wxpage .wdtm>div,body.wxpage .wdhv,body.wxpage .wdpm button,body.wxpage .wdtabs button,body.wxpage .wdins span{background:var(--w-sf)}
+body.wxpage .wdk.hero .wdkh i,body.wxpage .wdhv{background:var(--w-sf)!important}
+body.wxpage .wddl.up{color:var(--w-ac2);background:var(--w-acs)}body.wxpage .wddl.dn{color:#8f4a3e;background:#f0dedb}
+body.wxpage .wdst{background:var(--w-s2);color:var(--w-ink2)}body.wxpage .wdst.s-shipped,body.wxpage .wdst.s-done{background:var(--w-acs);color:var(--w-ac2)}body.wxpage .wdst.s-returned,body.wxpage .wdst.s-cancelled{background:#f0dedb;color:#8f4a3e}body.wxpage .wdst.s-processing,body.wxpage .wdst.s-new{background:#efe3d6;color:#7a5a3c}
+body.wxpage .wdrc{background:var(--w-acs);color:var(--w-ac2)}body.wxpage .wdft span{background:var(--w-acs);color:var(--w-ac2)}body.wxpage .wdtag.hot{background:#f0dedb;color:#8f4a3e}body.wxpage .wdtc em{color:var(--w-ac)}
+body.wxpage .wdlead .first .r{background:var(--w-ac);color:#fff}body.wxpage .wdtag svg{color:var(--w-ac)}
+body.wxpage .wdring .bg{stroke:var(--w-sf)}body.wxpage .wdhr24 i{background:linear-gradient(180deg,var(--w-ac),#d4bbae)}
+body.wxpage .wdtb th{background:var(--w-s2)}body.wxpage .wdtb tbody tr:hover td{background:var(--w-s2)}
+body.wxpage .wdq{background:var(--w-s2)}body.wxpage .wdseg{background:var(--w-s2)}body.wxpage .wdseg button.on{background:var(--w-sf)}
+body.wxpage .wxth .av,body.wxpage .side .av{background:var(--w-acs)!important;color:var(--w-ac2)!important}
+body.wxpage .wdtabs button.on{background:var(--w-ac);border-color:var(--w-ac);color:#fff}body.wxpage .wdpm button.on{background:var(--w-acs);border-color:#d2b8ab}
