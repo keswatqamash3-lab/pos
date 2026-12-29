@@ -535,7 +535,7 @@ let g = null;
   async function autoRefresh(p) {
     if (!API.live || !me() || !$('#main') || (document.hidden && !p)) return; let ch = false; try { ch = await (p || API.refresh()); } catch (e) { return paintSync(); } if (!await settled()) return; if (ch) { beatAt = Date.now(); show(); } else paintSync();
   }
-  setInterval(() => { if (fresh && me() && !inUse()) show(); }, 1500);
+  setInterval(() => { if (fresh && me() && !inUse()) show(); }, 400);
   // المستخدم يكتب أو فاتح نافذة أو عنده إدخال ما انحفظ
   const dirtyForm = () => (App.view === 'purchases' && !!App.ui.po) || (App.view === 'count') || (App.view === 'stock' && (!!App.ui.ed || !!App.ui.itMx));
   function inUse() {

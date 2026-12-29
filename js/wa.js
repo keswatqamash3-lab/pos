@@ -987,4 +987,17 @@
       };
     };
   }
+
+  // ---------- التحديث الفوري ----------
+  // أي طلب واتساب ينضاف أو يتعدل في أي جهاز: القاعدة ترسل إشارة، وكل الأجهزة تسحب الجديد خلال أقل من ثانية
+  let waT = null, waWait = null;
+  const quiet = () => { const a = document.activeElement; return !$('.modal') && !(a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.value); };
+  function waRemote() {
+    clearTimeout(waT); C.key = ''; M.key = ''; SD.key = ''; RP.key = ''; Object.keys(OLC).forEach(k => { if (OLC[k]) OLC[k].at = 0; });
+    const go = () => { clearTimeout(waWait); if (!quiet()) { waWait = setTimeout(go, 800); return; }
+      if (onWa()) { const t = ui.waTab; load(true); if (M.list) loadM(); if (t === 'cust' && CU.list) loadCU(true); if (t === 'com' && CO.data) loadCO(true); if (SD.list) loadSD(); if (RP.cur) loadRP(); }
+      else if (['live', 'dash', 'reports'].includes(App.view)) { App.keepScroll = true; K.render(); } };
+    waT = setTimeout(go, 120);
+  }
+  if (window.API) API.onWa = waRemote;
 })();
