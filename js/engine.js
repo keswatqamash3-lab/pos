@@ -111,7 +111,7 @@
     ids.forEach(id => { const s = S.staff.find(x => x.id === id); if (!s || !s.active) err('الموظف موقوف'); if (!['branch_manager', 'cashier', 'salesperson'].includes(s.role)) err('ما يحتاج إسناد: ' + s.full_name); if (s.role !== 'salesperson' && s.branch_id !== r.branch_id && S.shifts.some(z => z.opened_by === id && z.status === 'open')) err(s.full_name + ' عنده كاشير مفتوح في فرعه الحالي، أقفله أولاً'); if (s.role !== 'salesperson') moveStaff(s, r.branch_id); S.register_staff.push({ register_id: rid, staff_id: id }); }); return ids.length;
   }
   function add_seller(v) {
-    need('admin'); const r = v.register_id && S.registers.find(x => x.id === v.register_id), bid = r ? r.branch_id : v.branch_id; if (!(v.full_name || '').trim()) err('اكتب اسم الموظف'); if (!bid) err('اختر فرع الموظف'); const c = +v.commission_rate || 0; if (c < 0 || c > 100) err('نسبة العمولة غير صحيحة');
+    need('admin'); const r = v.register_id && S.registers.find(x => x.id === v.register_id), bid = r ? r.branch_id : v.branch_id; if (!(v.full_name || '').trim()) err('اكتب اسم الموظف'); if (!bid && v.role !== 'warehouse') err('اختر فرع الموظف'); const c = v.role === 'warehouse' ? 0 : +v.commission_rate || 0; if (c < 0 || c > 100) err('نسبة العمولة غير صحيحة');
     const s = { id: uid(), email: null, full_name: v.full_name.trim(), phone: v.phone || '', role: v.role || 'salesperson', branch_id: bid, commission_rate: c, active: true }; S.staff.push(s); if (r) S.register_staff.push({ register_id: r.id, staff_id: s.id }); return s;
   }
   function open_shift(branchId, register, opening, at, rid) {
