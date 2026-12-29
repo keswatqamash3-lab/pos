@@ -1482,3 +1482,36 @@ body.wxpage .wdtb th{background:var(--w-s2)}body.wxpage .wdtb tbody tr:hover td{
 body.wxpage .wdq{background:var(--w-s2)}body.wxpage .wdseg{background:var(--w-s2)}body.wxpage .wdseg button.on{background:var(--w-sf)}
 body.wxpage .wxth .av,body.wxpage .side .av{background:var(--w-acs)!important;color:var(--w-ac2)!important}
 body.wxpage .wdtabs button.on{background:var(--w-ac);border-color:var(--w-ac);color:#fff}body.wxpage .wdpm button.on{background:var(--w-acs);border-color:#d2b8ab}
+/* ===== لوحة مبيعات الواتساب: أبيض + غبار الورد (بدون بني غامق) ===== */
+body.wxpage,body.waonly{--w-bg:#fcf8f7;--w-sf:#ffffff;--w-s2:#f8eeec;--w-ln:#f0e2df;--w-ink:#33292a;--w-ink2:#6f5f5e;--w-mu:#a6928f;--w-ac:#b58584;--w-ac2:#8f6162;--w-acs:#f4e3e0}
+body.wxpage .top .btn.pri,body.wxpage #waAdd,body.wxpage .wdpri,body.wxpage .wxth .btn.pri{background:var(--w-ac)!important;border-color:var(--w-ac)!important;box-shadow:0 8px 18px -12px #b5858499!important}
+body.wxpage .wdpl .ln{stroke:#c08d8b}body.wxpage .wdpl .cmp{stroke:#e2c5c1}body.wxpage .wddot{border-color:#c08d8b}body.wxpage .wdx{background:#e2c5c1}
+body.wxpage .wdtt,body.wxpage .wdtip{background:#4a3c3c}
+body.wxpage .wdsp .a{fill:#c99a96}body.wxpage .wdsp .l{stroke:#c99a96}
+body.wxpage .wdhb u,body.wxpage .wdtm u,body.wxpage .wdlead u{background:linear-gradient(90deg,#efd3cf,#c08d8b)}
+body.wxpage .wdhg i.l1,body.wxpage .wdhk i.l1{background:#f5dfdc}body.wxpage .wdhg i.l2,body.wxpage .wdhk i.l2{background:#e8c2bd}body.wxpage .wdhg i.l3,body.wxpage .wdhk i.l3{background:#d4a19c}body.wxpage .wdhg i.l4,body.wxpage .wdhk i.l4{background:#b97f7c}body.wxpage .wdhg i{background:#f8efed}
+body.wxpage .wdring .fg{stroke:#c08d8b}body.wxpage .wdhr24 i{background:linear-gradient(180deg,#c99a96,#efd6d2)}
+body.wxpage .wdtl i{background:#c99a96;box-shadow:0 0 0 4px #f6e6e3}
+body.wxpage .wdlead .first .r{background:#c99a96}
+body.wxpage .wdchk input{accent-color:#b58584}
+body.wxpage .wdst.s-processing,body.wxpage .wdst.s-new{background:#f8ecdf;color:#94704b}
+body.wxpage .wdk.hero,body.wxpage .wdhero,body.wxpage .wdstore,body.wxpage .wdlead>div.first{background:var(--w-s2)!important}
+body.wxpage .wdpc{background:linear-gradient(90deg,#f1d9d5 calc(var(--p)*1%),#faf2f0 0)}
+/* الجوال */
+.wdpsel{display:none}
+@media (max-width:760px){
+ .wdseg:not(.sm){display:none}.wdpsel{display:block;min-height:44px;border-radius:12px;border:1px solid var(--w-ln);background:var(--w-sf);padding:0 12px;font:inherit;font-size:14px;color:var(--w-ink);flex:1 1 auto;min-width:0}
+ .wdp{width:100%;flex-wrap:wrap}.wdrng{width:100%;font-size:12px}.wdcus{width:100%;flex-wrap:wrap}.wdcus input{flex:1;min-width:0}
+ .wdtop{flex-direction:column;align-items:stretch}.wdtr{margin:0;width:100%}.wdtr .wdsel{flex:1 1 140px;max-width:none}.wdtr .wdpri{flex:1 1 100%;justify-content:center}
+ .wdks{grid-template-columns:1fr 1fr;gap:8px}.wdk{min-height:112px;padding:12px 12px 36px;border-radius:16px}.wdk.hero{grid-column:1/-1}.wdkv b{font-size:22px}.wdk.hero .wdkv b{font-size:28px}.wdkh{font-size:12px}.wdkh i{width:26px;height:26px}.wdkf{flex-wrap:wrap;gap:4px}
+ .wdc{padding:14px;border-radius:18px}.wdrh h2{font-size:20px}.wdins{width:100%}
+ .wdhero{padding:16px;border-radius:20px;gap:12px}.wdhl h2{font-size:21px}.wdha .btn{flex:1;justify-content:center}
+ .wdy{display:none}.wdac{grid-template-columns:minmax(0,1fr)}.wdxl{grid-column:1}.wdpl{height:190px}.wdxl span{font-size:10px}
+ .wddn{width:150px!important;height:150px!important}
+ .wdtb{font-size:12.5px}.wdtb th,.wdtb td{padding:8px}.wdit{display:none}
+ .wdlead>div,.wdtm>div{grid-template-columns:26px 32px minmax(0,1fr) auto;gap:8px;padding:9px}.wdlead .av,.wdtm .av{width:32px;height:32px}
+ .wdhm{overflow-x:auto}.wdfus{grid-template-columns:1fr}.wdpm button{flex:1 1 45%}
+ .wdhr24 span{font-size:8px}
+}
+.wdc{overflow:hidden}.wdc .tbl{overflow-x:auto!important;max-width:100%;display:block}.wdc .tbl .wdtb{min-width:520px}
+@media (max-width:760px){.wdxl span.o{display:none}.wdxl span{font-size:10px}}.wxth .card{overflow:hidden}.wxth .card .tbl{overflow-x:auto!important;display:block}

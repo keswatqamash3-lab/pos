@@ -434,17 +434,18 @@
   // =====================================================================
   //  واجهة مبيعات الواتساب (لوحة): لون واحد دافئ، بطاقات بخط بياني، رسوم تفاعلية
   // =====================================================================
-  const WC = ['#6e5045', '#9b7565', '#c4a090', '#ddc3b6', '#ead8ce', '#b98d7a'];
+  const WC = ['#b07f7f', '#d4a9a5', '#8e6668', '#e8cbc7', '#c79a92', '#f1dfdc'];
   const yr0 = () => +K.today().slice(0, 4), qNow = () => Math.floor((+K.today().slice(5, 7) - 1) / 3) + 1;
   const PRESET = () => [['today', 'اليوم'], ['yesterday', 'أمس'], ['7d', '7 أيام'], ['30d', '30 يوم'], ['month', 'هذا الشهر'], ['last', 'الشهر الماضي'], ['q' + qNow() + '-' + yr0(), 'هذا الربع'], ['y-' + yr0(), 'هذي السنة']];
   // شريط الفترة: أزرار سريعة + فترة مخصصة في نفس السطر
   function periodBar(id, cur) {
     const L = PRESET(), on = L.some(x => x[0] === cur.key) ? cur.key : 'custom';
-    return '<div class="wdp" data-pb="' + id + '"><div class="wdseg">' + L.map(([k, l]) => '<button data-pk="' + k + '"' + (on === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '<button data-pk="custom"' + (on === 'custom' ? ' class="on"' : '') + '>' + icon('cal') + 'مخصص</button></div>' +
+    return '<div class="wdp" data-pb="' + id + '"><select class="wdpsel" aria-label="الفترة">' + L.concat([['custom', 'فترة مخصصة']]).map(([k, l]) => '<option value="' + k + '"' + (on === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select><div class="wdseg">' + L.map(([k, l]) => '<button data-pk="' + k + '"' + (on === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '<button data-pk="custom"' + (on === 'custom' ? ' class="on"' : '') + '>' + icon('cal') + 'مخصص</button></div>' +
       (on === 'custom' ? '<div class="wdcus"><input type="date" data-pf value="' + cur.from + '" max="' + K.today() + '"><span>إلى</span><input type="date" data-pt value="' + cur.to + '" max="' + K.today() + '"></div>' : '<span class="wdrng">' + icon('cal') + (cur.from === cur.to ? longDay(cur.from) : longDay(cur.from) + ' – ' + longDay(cur.to)) + '</span>') + '</div>';
   }
   function bindPeriod(m, id, set) {
     const box = $('[data-pb="' + id + '"]', m); if (!box) return;
+    const ps = $('.wdpsel', box); if (ps) ps.onchange = () => { const k = ps.value; if (k === 'custom') { const t = K.today(); set({ key: 'custom', from: t.slice(0, 8) + '01', to: t }); } else set(K.periodOf(k)); };
     $$('[data-pk]', box).forEach(b => b.onclick = () => { const k = b.dataset.pk; if (k === 'custom') { const t = K.today(); set({ key: 'custom', from: t.slice(0, 8) + '01', to: t }); } else set(K.periodOf(k)); });
     const f = $('[data-pf]', box), t = $('[data-pt]', box); if (f && t) [f, t].forEach(i => i.onchange = () => { if (f.value && t.value) set({ key: 'custom', from: f.value < t.value ? f.value : t.value, to: f.value < t.value ? t.value : f.value }); });
   }
@@ -461,7 +462,7 @@
     o = o || {}; if (!pts.length) return '<div class="empty">ما فيه بيانات</div>'; const W = 800, H = 230, mx0 = Math.max(1, ...pts.map(p => Math.max(p.v, p.v2 || 0))), e = Math.pow(10, Math.floor(Math.log10(mx0))), mx = Math.ceil(mx0 / e * 2) / 2 * e;
     const X = i => pts.length === 1 ? W / 2 : 12 + i * (W - 24) / (pts.length - 1), Y = v => H - 8 - v / mx * (H - 24), line = k => pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p[k] || 0).toFixed(1)).join(' ');
     const sh = v => v >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0).replace('.0', '') + 'k' : Math.round(v), step = Math.max(1, Math.ceil(pts.length / 8));
-    return '<div class="wdac" data-ac=\'' + JSON.stringify(pts.map((p, i) => ({ t: p.t, v: p.v, v2: p.v2, x: X(i) / W, y: Y(p.v) / H, y2: p.v2 != null ? Y(p.v2) / H : null, k: p.k }))).replace(/'/g, '&#39;') + '\' data-unit="' + (o.unit || '') + '"><div class="wdy">' + [1, .75, .5, .25, 0].map(f => '<span>' + sh(mx * f) + '</span>').join('') + '</div><div class="wdpl"><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><defs><linearGradient id="wdg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#9b7565" stop-opacity=".32"/><stop offset="1" stop-color="#9b7565" stop-opacity="0"/></linearGradient></defs>' +
+    return '<div class="wdac" data-ac=\'' + JSON.stringify(pts.map((p, i) => ({ t: p.t, v: p.v, v2: p.v2, x: X(i) / W, y: Y(p.v) / H, y2: p.v2 != null ? Y(p.v2) / H : null, k: p.k }))).replace(/'/g, '&#39;') + '\' data-unit="' + (o.unit || '') + '"><div class="wdy">' + [1, .75, .5, .25, 0].map(f => '<span>' + sh(mx * f) + '</span>').join('') + '</div><div class="wdpl"><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><defs><linearGradient id="wdg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c99a96" stop-opacity=".28"/><stop offset="1" stop-color="#c99a96" stop-opacity="0"/></linearGradient></defs>' +
       [0, .25, .5, .75].map(f => '<line x1="0" x2="' + W + '" y1="' + (8 + f * (H - 24)).toFixed(1) + '" y2="' + (8 + f * (H - 24)).toFixed(1) + '" class="g"/>').join('') +
       (pts.some(p => p.v2 != null) ? '<path d="' + line('v2') + '" class="cmp"/>' : '') + '<path d="' + line('v') + ' L' + X(pts.length - 1) + ' ' + H + ' L' + X(0) + ' ' + H + ' Z" fill="url(#wdg)"/><path d="' + line('v') + '" class="ln"/></svg><i class="wdx"></i><i class="wddot"></i><div class="wdtt"></div></div><div class="wdxl">' + pts.map((p, i) => '<span style="left:' + (X(i) / W * 100) + '%">' + (i % step === 0 || i === pts.length - 1 ? esc(p.s || p.t) : '') + '</span>').join('') + '</div></div>';
   }
