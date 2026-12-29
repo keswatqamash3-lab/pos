@@ -787,7 +787,17 @@
   // ---------- إضافة وتعديل ----------
   const shrink = (file, max, q) => new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(file); i.onload = () => { const k = Math.min(1, max / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? ok(b) : no(new Error('img')), 'image/jpeg', q); }; i.onerror = () => { URL.revokeObjectURL(u); no(new Error('img')); }; i.src = u; });
   async function upReceipt(f) { const pdf = f.type === 'application/pdf'; if (pdf && f.size > 8e6) throw { userMessage: 'الملف أكبر من 8 ميجا' }; const b = pdf ? f : await shrink(f, 1800, 0.85).catch(() => { throw { userMessage: 'تعذر فتح الصورة. جرّب صورة JPG' }; }); return API.uploadWa(b, pdf ? 'application/pdf' : 'image/jpeg'); }
-  async function openReceipt(path) { const w = window.open('', '_blank'); try { const u = await API.waUrl(path); if (w) w.location = u; else location.href = u; } catch (e) { if (w) w.close(); toast(e.userMessage || 'تعذر فتح الإيصال', true); } }
+  // عرض الإيصال داخل البرنامج: صورة تتكبر باللمس أو ملف PDF، مع مشاركة وتنزيل
+  async function openReceipt(path) {
+    const pdf = /\.pdf$/i.test(path || ''), d = modal('<div class="wxrv"><header><b>' + icon('invoices') + 'إيصال الدفع</b><span><a class="wxrvb" id="rvS" hidden aria-label="مشاركة">' + icon('up') + '</a><a class="wxrvb" id="rvD" download aria-label="تنزيل">' + icon('down') + '</a><button class="wxrvb" data-close aria-label="إغلاق">' + icon('close') + '</button></span></header><div class="wxrvc" id="rvC"><div class="wxrvl"><i></i><span>جاري فتح الإيصال…</span></div></div><small class="wxrvh">' + (pdf ? '' : 'كبّر الصورة بإصبعين أو اضغط عليها مرتين') + '</small></div>', { noFocus: true });
+    d.el.classList.add('wxrvm');
+    try {
+      const u = await API.waUrl(path), c = $('#rvC', d.el), dl = $('#rvD', d.el); dl.href = u;
+      if (pdf) c.innerHTML = '<iframe src="' + esc(u) + '" title="الإيصال"></iframe>';
+      else { c.innerHTML = '<img src="' + esc(u) + '" alt="صورة الإيصال">'; const im = $('img', c); let z = false; im.ondblclick = () => { z = !z; im.classList.toggle('z', z); }; im.onload = () => c.classList.add('ok'); }
+      if (navigator.share && navigator.canShare) { const sh = $('#rvS', d.el); sh.hidden = false; sh.onclick = async e => { e.preventDefault(); try { const bl = await (await fetch(u)).blob(), f = new File([bl], 'إيصال' + (pdf ? '.pdf' : '.jpg'), { type: bl.type }); if (navigator.canShare({ files: [f] })) await navigator.share({ files: [f] }); else await navigator.share({ url: u }); } catch (x) { /* */ } }; }
+    } catch (e) { d.close(); toast(e.userMessage || 'تعذر فتح الإيصال', true); }
+  }
   function edit(o, pre) {
     pre = pre || {};
     const mine = !o || o.seller_id === me().id || boss();
