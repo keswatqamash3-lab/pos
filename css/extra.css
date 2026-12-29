@@ -1718,3 +1718,29 @@ html{touch-action:manipulation}
 @media (max-width:760px){.rpibs{grid-template-columns:1fr}.rpig.grid{grid-template-columns:1fr}.rpiso{overflow-x:auto;flex-wrap:nowrap;max-width:100%}.rpiso button{white-space:nowrap}}
 @media (prefers-reduced-motion:reduce){.rpi,.rpibar i{animation:none}}
 .rpih{padding-inline-end:0}.rpirk{top:8px;inset-inline-end:auto;inset-inline-start:8px;z-index:1;box-shadow:0 2px 6px #0000002e}
+
+/* تقويم الفترة المخصصة */
+.rgmod .dlg{width:min(760px,100%);padding:0;gap:0;border-radius:24px;overflow:hidden;animation:wxup .25s cubic-bezier(.22,1,.36,1)}
+.rg header{display:flex;justify-content:space-between;align-items:flex-start;padding:18px 20px 12px}.rg h2{display:flex;align-items:center;gap:8px;margin:0;font-size:19px}.rg h2 svg{width:22px;height:22px;color:var(--brand)}.rg header small{color:var(--mute);font-size:12.5px}
+.rgx{width:38px;height:38px;border-radius:50%;border:0;background:var(--chip);color:var(--ink);display:grid;place-items:center;cursor:pointer}.rgx svg{width:17px;height:17px}
+.rgq{display:flex;gap:6px;flex-wrap:wrap;padding:0 20px 12px}.rgq button{border:1px solid var(--line);background:var(--card);font:inherit;font-size:12.5px;padding:7px 12px;border-radius:20px;cursor:pointer;color:var(--ink);transition:background .15s,color .15s,border-color .15s}.rgq button:hover{border-color:var(--brand)}.rgq button.on{background:var(--brand);border-color:var(--brand);color:var(--on-brand,#fff)}
+.rgnav{display:flex;align-items:flex-start;gap:6px;padding:0 12px;overflow:hidden}
+.rgn{flex:none;margin-top:4px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer;color:var(--ink)}.rgn svg{width:16px;height:16px}.rgn[data-n="1"] svg{transform:scaleX(-1)}.rgn:disabled{opacity:.35;cursor:default}
+.rgms{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;min-width:0}
+@keyframes rgsl{from{opacity:0;transform:translateX(-24px)}}@keyframes rgsr{from{opacity:0;transform:translateX(24px)}}
+.rgms.sl{animation:rgsl .25s cubic-bezier(.22,1,.36,1)}.rgms.sr{animation:rgsr .25s cubic-bezier(.22,1,.36,1)}
+.rgmt{text-align:center;font-weight:700;font-size:15px;padding:10px 0 8px}
+.rgw,.rgd{display:grid;grid-template-columns:repeat(7,1fr)}.rgw span{text-align:center;font-size:11px;color:var(--mute);padding-bottom:6px}
+.rgd button{position:relative;aspect-ratio:1;max-height:44px;border:0;background:none;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;padding:0;display:grid;place-items:center}
+.rgd button span{position:relative;z-index:1;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;transition:background .12s,color .12s,transform .12s}
+.rgd button:hover span{background:var(--chip)}.rgd button:active span{transform:scale(.9)}
+.rgd button.tdy span{box-shadow:inset 0 0 0 1.5px var(--brand);font-weight:700}
+.rgd button.in::before{content:"";position:absolute;inset:4px 0;background:color-mix(in srgb,var(--brand) 13%,var(--card))}
+.rgd button.s::before{inset-inline-start:50%}.rgd button.e::before{inset-inline-end:50%}.rgd button.s.e::before{display:none}
+.rgd button.s span,.rgd button.e span{background:var(--brand)!important;color:var(--on-brand,#fff);font-weight:700;box-shadow:0 6px 14px -8px var(--brand);animation:wxpop .3s cubic-bezier(.22,1.5,.36,1)}
+.rgd button.fut{color:var(--line2);cursor:default}.rgd button.fut:hover span{background:none}
+.rg footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 20px 18px;margin-top:10px;border-top:1px solid var(--line);background:var(--bg)}
+.rgsum{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px}.rgsum>span{display:inline-flex;align-items:center;gap:6px}.rgsum svg{width:16px;height:16px;color:var(--brand)}.rgsum i{font-style:normal;color:var(--mute)}.rgsum em{font-style:normal;font-weight:700;font-size:12.5px;padding:3px 10px;border-radius:10px;background:color-mix(in srgb,var(--brand) 12%,var(--card));color:var(--brand)}
+.rgp{color:var(--brand);animation:wxpop .3s}
+.rgact{display:flex;gap:8px}.rgact .btn{min-height:42px;border-radius:12px}
+@media (max-width:760px){.rgmod.modal{align-items:flex-end;padding:0}.rgmod .dlg{border-radius:24px 24px 0 0;animation-name:wxsheet}.rgq{flex-wrap:nowrap;overflow-x:auto}.rgq button{white-space:nowrap}.rg footer{padding-bottom:calc(16px + env(safe-area-inset-bottom))}.rgact{width:100%}.rgact .btn{flex:1;justify-content:center}}

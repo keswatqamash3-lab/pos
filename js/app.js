@@ -226,12 +226,37 @@
       $$('[data-y]', b).forEach(x => x.onclick = () => { qYear += +x.dataset.y; draw(); }); $$('.chip', b).forEach(x => x.onclick = () => usePeriod(periodOf(x.dataset.k), onPick)); };
     setTimeout(draw); return '<div class="chips qchips pkq" id="' + id + '"></div>';
   }
+  // اختيار فترة مخصصة: تقويم تضغط فيه يوم البداية ثم يوم النهاية، مع اختصارات سريعة
+  function rangePicker(cur, done) {
+    const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'], WD = ['سبت', 'أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة'], DN = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    const T = today(), add = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return localDay(x); }, ym = d => d.slice(0, 7);
+    let a = cur.key === 'custom' || cur.from ? cur.from : add(T, -6), b = cur.to || T, hov = null, pick = 0, view = ym(b);
+    const two = () => innerWidth >= 760, nice = d => { const x = new Date(d + 'T12:00'); return DN[x.getDay()] + ' ' + x.getDate() + ' ' + MN[x.getMonth()] + (d.slice(0, 4) !== T.slice(0, 4) ? ' ' + d.slice(0, 4) : ''); };
+    const days = () => Math.round((Date.parse(b + 'T12:00') - Date.parse(a + 'T12:00')) / 864e5) + 1;
+    const mPrev = m => { const [y, mo] = m.split('-').map(Number); return mo === 1 ? (y - 1) + '-12' : y + '-' + String(mo - 1).padStart(2, '0'); }, mNext = m => { const [y, mo] = m.split('-').map(Number); return mo === 12 ? (y + 1) + '-01' : y + '-' + String(mo + 1).padStart(2, '0'); };
+    const month = m => { const [y, mo] = m.split('-').map(Number), first = new Date(y, mo - 1, 1), pad = (first.getDay() + 1) % 7, n = new Date(y, mo, 0).getDate(), hi = pick === 1 && hov ? (hov < a ? [hov, a] : [a, hov]) : [a, b];
+      let h = '<div class="rgm"><div class="rgmt">' + MN[mo - 1] + ' <span class="num">' + y + '</span></div><div class="rgw">' + WD.map(w => '<span>' + w + '</span>').join('') + '</div><div class="rgd">' + '<i></i>'.repeat(pad);
+      for (let i = 1; i <= n; i++) { const d = m + '-' + String(i).padStart(2, '0'), fut = d > T, inR = d >= hi[0] && d <= hi[1], s = d === hi[0], e = d === hi[1];
+        h += '<button type="button" data-d="' + d + '" class="' + [inR ? 'in' : '', s ? 's' : '', e ? 'e' : '', d === T ? 'tdy' : '', fut ? 'fut' : ''].filter(Boolean).join(' ') + '"' + (fut ? ' disabled' : '') + '><span class="num">' + i + '</span></button>'; }
+      return h + '</div></div>'; };
+    const Q = [['7', 'آخر 7 أيام', () => [add(T, -6), T]], ['14', 'آخر 14 يوم', () => [add(T, -13), T]], ['30', 'آخر 30 يوم', () => [add(T, -29), T]], ['tm', 'هذا الشهر', () => [T.slice(0, 8) + '01', T]], ['lm', 'الشهر الماضي', () => { const pm = mPrev(ym(T)), [y, mo] = pm.split('-').map(Number); return [pm + '-01', pm + '-' + String(new Date(y, mo, 0).getDate()).padStart(2, '0')]; }], ['90', 'آخر 3 أشهر', () => [add(T, -89), T]]];
+    const d = modal('<div class="rg"><header><div><h2>' + icon('cal') + 'فترة مخصصة</h2><small>اضغط يوم البداية، وبعده يوم النهاية</small></div><button type="button" class="rgx" data-close aria-label="إغلاق">' + icon('close') + '</button></header><div class="rgq">' + Q.map(([k, l]) => '<button type="button" data-q="' + k + '">' + l + '</button>').join('') + '</div><div class="rgnav"><button type="button" class="rgn" data-n="-1" aria-label="الشهر اللي قبل">' + icon('back') + '</button><div class="rgms" id="rgM"></div><button type="button" class="rgn" data-n="1" aria-label="الشهر اللي بعد">' + icon('back') + '</button></div><footer><div class="rgsum" id="rgS"></div><div class="rgact"><button type="button" class="btn" data-close>إلغاء</button><button type="button" class="btn pri" id="rgOk">' + icon('check') + 'عرض الفترة</button></div></footer></div>', { wide: true, noFocus: true });
+    d.el.classList.add('rgmod');
+    const paint = (anim) => { const M = $('#rgM', d.el), ms = two() ? [mPrev(view), view] : [view]; M.innerHTML = ms.map(month).join(''); if (anim) { M.classList.remove('sl', 'sr'); void M.offsetWidth; M.classList.add(anim); }
+      $('#rgS', d.el).innerHTML = pick === 1 ? '<span class="rgp">' + icon('cal') + 'من <b>' + nice(a) + '</b>، اختر يوم النهاية</span>' : '<span>' + icon('cal') + '<b>' + nice(a) + '</b>' + (a !== b ? '<i>←</i><b>' + nice(b) + '</b>' : '') + '</span><em class="num">' + days() + ' ' + (days() === 1 ? 'يوم' : days() <= 10 ? 'أيام' : 'يوم') + '</em>';
+      $('#rgOk', d.el).disabled = pick === 1; $('[data-n="1"]', d.el).disabled = view >= ym(T);
+      $$('[data-d]', d.el).forEach(x => { x.onclick = () => { const v = x.dataset.d; if (pick === 0) { a = v; b = v; pick = 1; } else { if (v < a) { b = a; a = v; } else b = v; pick = 0; hov = null; } $$('[data-q]', d.el).forEach(q => q.classList.remove('on')); try { navigator.vibrate && navigator.vibrate(6); } catch (e) { /* */ } paint(); };
+        x.onpointerenter = () => { if (pick === 1) { hov = x.dataset.d; const hi = hov < a ? [hov, a] : [a, hov]; $$('[data-d]', d.el).forEach(y => { const v = y.dataset.d; y.classList.toggle('in', v >= hi[0] && v <= hi[1]); y.classList.toggle('s', v === hi[0]); y.classList.toggle('e', v === hi[1]); }); } }; }); };
+    $$('[data-n]', d.el).forEach(x => x.onclick = () => { const n = +x.dataset.n; view = n > 0 ? mNext(view) : mPrev(view); if (view > ym(T)) view = ym(T); paint(n > 0 ? 'sr' : 'sl'); });
+    $$('[data-q]', d.el).forEach(x => x.onclick = () => { const r = Q.find(q => q[0] === x.dataset.q)[2](); a = r[0]; b = r[1]; pick = 0; view = ym(b); $$('[data-q]', d.el).forEach(q => q.classList.toggle('on', q === x)); paint('sr'); });
+    $('#rgOk', d.el).onclick = () => { d.close(); done(a, b); };
+    paint();
+  }
   function periodChips(cur, onPick, q) {
     const id = 'p' + Math.random().toString(36).slice(2, 7);
     setTimeout(() => $$('#' + id + ' .chip').forEach(b => b.onclick = () => {
       if (b.dataset.k !== 'custom') return usePeriod(periodOf(b.dataset.k), onPick);
-      const d = modal('<h2>فترة مخصصة</h2><div class="grid g2"><label class="f">من<input id="pf" type="date" value="' + cur.from + '" max="' + today() + '"></label><label class="f">إلى<input id="pt" type="date" value="' + cur.to + '" max="' + today() + '"></label></div><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">عرض</button></div>');
-      $('#ok', d.el).onclick = () => { const f = $('#pf', d.el).value, t = $('#pt', d.el).value; if (!f || !t || f > t) return toast('تاريخ البداية لازم قبل النهاية', true); d.close(); usePeriod({ key: 'custom', from: f, to: t }, onPick); };
+      rangePicker(cur, (f, t) => usePeriod({ key: 'custom', from: f, to: t }, onPick));
     }));
     // الجوال: قائمة وحدة بدل صفين أزرار
     const yr = +today().slice(0, 4), opts = PERIODS.map(([k, l]) => [k, l]).concat(q ? QN.map((n, i) => ['q' + (i + 1) + '-' + yr, 'الربع ' + n + ' ' + yr]).filter((x, i) => yr + '-' + String(i * 3 + 1).padStart(2, '0') + '-01' <= today()).concat([['y-' + yr, 'السنة كاملة ' + yr]]) : []), has = opts.some(o => o[0] === cur.key);
@@ -498,7 +523,7 @@ let g = null;
   const normNo = raw => { const v = String(raw || '').trim().toUpperCase(), m = v.match(/^([A-Z][A-Z0-9]*)-0*(\d+)$/); if (!m) return v; const b = (st().branches || []).find(x => x.code === m[1]); return b && b.num ? String(b.num) + String(m[2]).padStart(4, '0') : v; };
   // ترتيب الفئات اللي يحدده المالك (الإعدادات)، والباقي بعدها
   const catRank = c => { const l = (opt().cats || []), i = l.indexOf(c); return i < 0 ? 1e6 : i; };
-  window.K = { catTone, catRank, normNo, applyTheme, navBtns, $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, viewOnly, inPeriod, periodOf, periodName, periodChips, branchSelect, toast, modal, run, head, syncBtn, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, hue, catIcon, PAL, beep, csv, exportBtn, drawer, render, Views, langBtn };
+  window.K = { rangePicker, catTone, catRank, normNo, applyTheme, navBtns, $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, viewOnly, inPeriod, periodOf, periodName, periodChips, branchSelect, toast, modal, run, head, syncBtn, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, hue, catIcon, PAL, beep, csv, exportBtn, drawer, render, Views, langBtn };
 
   document.addEventListener('DOMContentLoaded', async () => {
     API.onSignedOut = () => { $$('.modal').forEach(m => m.remove()); loginView(); };
