@@ -1443,8 +1443,17 @@ html[data-theme=night] .pk .pkr .chip.on,html[data-theme=night] .pk .pkq .chip.o
 .wdtabs button.on{background:var(--brand);border-color:var(--brand);color:var(--on-brand,#fff)}
 .wdtt,.wdtip{background:var(--ink)!important;color:var(--card)!important}.wdtt b,.wdtt small{color:color-mix(in srgb,var(--card) 75%,transparent)!important}
 .wdk.hero .wdkh i,.wdhv{background:var(--card)}
-/* علامة التحديث: أصغر وبلون الثيم */
-.syncb.ok{width:32px!important;height:32px!important;min-height:32px!important;color:var(--brand)!important;border-color:color-mix(in srgb,var(--brand) 30%,var(--line))!important;background:color-mix(in srgb,var(--brand) 7%,var(--card))!important}
-.syncb.ok svg{width:15px!important;height:15px!important}
-.syncb.ok::after{top:4px!important;inset-inline-end:4px!important;width:7px!important;height:7px!important;background:var(--brand)!important}
-.syncb{min-height:32px!important;padding:2px 10px!important;font-size:12px!important;border-color:color-mix(in srgb,var(--brand) 30%,var(--line))!important;color:var(--brand)!important}.syncb svg{width:15px;height:15px}
+
+/* أدوات البائع */
+.wdtabs button small{opacity:.7;margin-inline-start:3px}
+.wdrp{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:12px;align-items:end;margin-bottom:14px}.wdrp>p{grid-column:1/-1;margin:0}.wdrp .f{margin:0}
+.wdrl{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.wdr{display:flex;flex-direction:column}.wdr p{flex:1;margin:0 0 12px;line-height:1.75;color:var(--ink);white-space:normal}
+.wdch,.wdcr{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) 72px 40px;gap:8px;align-items:center}.wdch{font-size:12px;color:var(--mute);margin-bottom:6px}.wdcr{margin-bottom:8px}.wdcr input{width:100%;min-width:0}
+.wdcs{display:grid;grid-template-columns:1fr auto;gap:8px 12px;margin:0 0 12px}.wdcs dt{color:var(--mute)}.wdcs dd{margin:0;text-align:end}
+.wdct{display:flex;align-items:baseline;gap:8px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.wdct span{flex:1;font-weight:600}.wdct b{font-size:32px;font-weight:700;color:var(--brand)}.wdct em{font-style:normal;color:var(--mute)}
+.wdci{display:flex;align-items:center;gap:8px;margin:12px 0 14px;padding:10px 12px;border-radius:12px;background:var(--sel)}.wdci span{flex:1;font-size:13px}.wdci b{font-size:17px}.wdci svg{width:18px;height:18px;color:var(--brand)}
+.wdg-c{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+.wdc .vseg{display:inline-flex;margin-inline-start:6px}.wdc label .row{flex-wrap:nowrap}
+@media (max-width:760px){.wdrp,.wdg-c{grid-template-columns:1fr}.wdrl{grid-template-columns:1fr}.wdch,.wdcr{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 56px 36px;gap:6px}}
+.wdg-c .wdfa{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wdg-c .wdfa .btn{justify-content:center}
