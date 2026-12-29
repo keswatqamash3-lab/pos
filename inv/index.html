@@ -529,7 +529,7 @@ td.n{font-weight:700;white-space:nowrap}td.tm{white-space:nowrap;color:var(--mut
   <select id="mp"><option value="all">كل الفترات</option><option value="today">اليوم</option><option value="7">آخر 7 أيام</option><option value="30" selected>آخر 30 يوم</option></select>
  </div>
  <p class="sm mut" id="mSum" style="margin:-4px 0 10px"></p>
- <div class="card tblCard"><table class="stack"><thead><tr><th>الوقت</th><th>النوع</th><th>المنتج</th><th>الكمية</th><th>الفرع</th><th>السند</th><th>بواسطة</th><th></th></tr></thead><tbody id="mRows"></tbody></table><div id="mMore"></div></div>
+ <div id="mCards" class="mvc"></div><div id="mMore" class="mvmore"></div>
 </section>
 
 <style>
@@ -1218,11 +1218,34 @@ function filteredMoves(){
  const from=p==='all'?0:p==='today'?sod():Date.now()-(+p)*864e5;
  return vMoves().filter(m=>(!t||m.t===t)&&(!b||m.b===b)&&m.at>=from&&(!q||pName(m.pid).toLowerCase().includes(q)||String(m.v||'').toLowerCase().includes(q)||String(m.note||'').toLowerCase().includes(q)));
 }
+
+/* ===== السندات بطاقات: نفس تصميم السندات المخزنية في الكاشير ===== */
+const MVI={out:'<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',in:'<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',ret:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',adj:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',sale:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>'};
+MVI.bin=MVI.in;MVI.badj=MVI.adj;
+const mvSvg=t=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${MVI[t]||MVI.adj}</svg>`;
+const isZidMv=m=>/^ZID-/.test(m.v||'');
+const mvDay=at=>{const d=new Date(at),k=d.toDateString(),t=new Date(),y=new Date(t-864e5),lbl=new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{day:'numeric',month:'long'}).format(d);return{k,l:k===t.toDateString()?'اليوم، '+lbl:k===y.toDateString()?'أمس، '+lbl:new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{weekday:'long'}).format(d)+'، '+lbl}};
+const mvTime=at=>new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{hour:'numeric',minute:'2-digit'}).format(at);
+const mvQ=v=>`<span class="mvq ${v>0?'up':v<0?'dn':''}"><b dir="ltr">${v>0?'+':v<0?'−':''}${fmt(Math.abs(v))}</b><small>قطعة</small></span>`;
+const mvWho=m=>{const n=m.by?(names[m.by]||String(m.by).split('@')[0]):'';return isZidMv(m)?'<span class="mvauto"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>تلقائي</span>':n?`<span class="mvwho"><i>${esc(n.charAt(0))}</i>${esc(n)}</span>`:''};
+const mvActs=m=>`<span class="mvacts"><button class="vpdf" data-vrow="${esc(m.id)}" title="سند العملية PDF" aria-label="سند العملية PDF"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 12v6m-3-3 3 3 3-3"/></svg>PDF</button><button class="del mvdel" data-delm="${esc(m.id)}" title="حذف الحركة" aria-label="حذف الحركة">×</button></span>`;
+function mvCards(list){
+ if(!list.length)return'<div class="card mvempty">ما فيه حركات تطابق الفلتر</div>';
+ const days=[];let cur=null;
+ for(const m of list){const d=mvDay(m.at);if(!cur||cur.k!==d.k){cur={k:d.k,l:d.l,g:[]};days.push(cur)}
+  const last=cur.g[cur.g.length-1],key=(m.v||m.id)+'|'+m.t+'|'+(m.b||'');
+  if(last&&m.v&&last.key===key)last.ms.push(m);else cur.g.push({key,ms:[m]})}
+ return days.map(D=>{const all=D.g.flatMap(g=>g.ms),inn=all.reduce((a,m)=>a+Math.max(0,delta(m)),0),out=all.reduce((a,m)=>a+Math.max(0,-delta(m)),0);
+  return`<section class="mvday"><header><h3>${esc(D.l)}</h3><span class="mvds"><span>وارد <b class="up">${fmt(inn)}</b></span><span>صادر <b class="dn">${fmt(out)}</b></span><span><b>${fmt(D.g.length)}</b> سند</span></span></header><div class="mvlist">${D.g.map(g=>{
+   const m=g.ms[0],z=isZidMv(m),tot=g.ms.reduce((a,x)=>a+delta(x),0),code=z?String(m.v).replace(/^ZID-/,''):'',tag=z?'طلب زد':TYPES[m.t]||m.t;
+   if(g.ms.length===1&&!z)return`<article class="mvk" data-t="${m.t}"><span class="mvic">${mvSvg(m.t)}</span><div class="mvm"><b>${esc(pName(m.pid))}</b><div class="mvsub"><span class="mvtag" data-t="${m.t}">${esc(tag)}</span>${m.v?`<span class="mvref" dir="ltr">${esc(m.v)}</span>`:''}${m.b?`<span>${esc(bName(m.b))}</span>`:''}${m.note?`<span class="mvnote">${esc(m.note)}</span>`:''}</div></div><div class="mvmeta"><span class="mvt">${mvTime(m.at)}</span>${mvWho(m)}</div>${mvQ(delta(m))}${mvActs(m)}</article>`;
+   return`<article class="mvk grp${z?' zid':''}" data-t="${m.t}"><div class="mvgh"><span class="mvic${z?' zb':''}">${z?'زد':mvSvg(m.t)}</span><div class="mvm"><b>${z?'طلب زد #'+esc(code):esc(tag)+(m.v?' <span dir="ltr">'+esc(m.v)+'</span>':'')}</b><div class="mvsub"><span class="mvtag${z?' zid':''}" data-t="${m.t}">${esc(tag)}</span><span>${g.ms.length===2?'صنفين':fmt(g.ms.length)+' '+(g.ms.length>2&&g.ms.length<11?'أصناف':'صنف')}</span>${m.b?`<span>${esc(bName(m.b))}</span>`:''}</div></div><div class="mvmeta"><span class="mvt">${mvTime(m.at)}</span>${mvWho(m)}</div><span class="mvq tot ${tot>0?'up':tot<0?'dn':''}"><b dir="ltr">${tot>0?'+':tot<0?'−':''}${fmt(Math.abs(tot))}</b><small>المجموع</small></span>${mvActs(m)}</div><ul class="mvitems">${g.ms.map(x=>`<li><span>${esc(pName(x.pid))}</span><span class="mvil ${delta(x)<0?'dn':'up'}"><bdi dir="ltr">${delta(x)>0?'+':delta(x)<0?'−':''}${fmt(Math.abs(delta(x)))}</bdi> <small>قطعة</small></span><button class="del mvdel sm" data-delm="${esc(x.id)}" aria-label="حذف">×</button></li>`).join('')}</ul></article>`}).join('')}</div></section>`}).join('');
+}
 function renderMoves(){
  const sel=$('#mb'),cur=sel.value;sel.innerHTML='<option value="">كل الفروع</option>'+brList().map(b=>`<option value="${esc(b.id)}">${esc(locName(b))}</option>`).join('');sel.value=cur;
  const ms=filteredMoves(),out=ms.filter(m=>m.t==='out').reduce((a,m)=>a+m.q,0),inn=ms.filter(m=>m.t==='in').reduce((a,m)=>a+m.q,0);
  $('#mSum').textContent=`${fmt(ms.length)} حركة · صرف ${fmt(out)} · وارد ${fmt(inn)}`;
- $('#mRows').innerHTML=ms.slice(0,mLimit).map(m=>`<tr><td class="tm">${dtf.format(m.at)}</td><td><span class="tag t-${m.t}">${TYPES[m.t]}</span></td><td>${esc(pName(m.pid))}${m.note?`<div class="sm mut">${esc(m.note)}</div>`:''}</td><td class="n">${delta(m)>0?'+':''}${fmt(delta(m))}</td><td>${esc(bName(m.b))}</td><td class="sm"><span dir="ltr">${esc(m.v||'')}</span></td><td class="sm mut">${esc(names[m.by]||'')}</td><td class="macts"><button class="vpdf" data-vrow="${esc(m.id)}" title="سند العملية PDF" aria-label="سند العملية PDF"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 12v6m-3-3 3 3 3-3"/></svg><span>PDF</span></button><button class="del" data-delm="${esc(m.id)}" aria-label="حذف الحركة">✕</button></td></tr>`).join('')||`<tr><td colspan="8" class="empty">لا توجد حركات في هذه الفترة</td></tr>`;
+ $('#mCards').innerHTML=mvCards(ms.slice(0,mLimit));
  $('#mMore').innerHTML=ms.length>mLimit?`<button class="btn" style="margin-top:12px" id="moreBtn">عرض المزيد (${fmt(ms.length-mLimit)})</button>`:'';
  resolveNames();
 }
@@ -2402,6 +2425,47 @@ dialog::backdrop{background:rgb(var(--shc)/.32);backdrop-filter:blur(3px);-webki
 .btn>span:not(.bt){min-width:0;overflow:hidden;text-overflow:ellipsis}
 
 @media print{.rip{display:none}}
+
+/* السندات بطاقات */
+.mvc{display:flex;flex-direction:column;gap:20px}
+.mvday>header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 4px 10px}
+.mvday h3{font-size:19px;font-weight:800;margin:0}
+.mvds{display:flex;gap:14px;font-size:13px;color:var(--mut)}.mvds b{color:var(--ink);font-weight:800}.mvds b.up{color:#2f8a5b}.mvds b.dn{color:var(--bad)}
+.mvlist{display:flex;flex-direction:column;gap:10px;padding:10px;border-radius:22px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh1)}
+.mvk{display:grid;grid-template-columns:auto 1fr auto auto auto;align-items:center;gap:14px;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid transparent;transition:background .15s,border-color .15s,transform .12s;animation:mvIn .28s cubic-bezier(.22,1,.36,1) both}
+.mvk:hover{background:var(--bg);border-color:var(--line)}
+.mvk.grp{display:block;border-color:var(--line);background:var(--bg)}
+.mvk.zid{border-color:#d9ccf3;background:linear-gradient(180deg,#f7f3fe,var(--card));border-inline-start:3px solid #7c5bd6}
+.mvgh{display:grid;grid-template-columns:auto 1fr auto auto auto;align-items:center;gap:14px}
+@keyframes mvIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.mvic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--roseS);color:var(--rose2);flex:none}
+.mvk[data-t=in] .mvic,.mvk[data-t=bin] .mvic{background:#e6f4ec;color:#2f8a5b}.mvk[data-t=ret] .mvic{background:#fff2dd;color:#a46a12}
+.mvic.zb{background:linear-gradient(135deg,#8b6cf0,#5b3cc4);color:#fff;font-weight:800;font-size:17px;box-shadow:0 6px 14px -6px #5b3cc4}
+.mvm{min-width:0;display:flex;flex-direction:column;gap:5px}.mvm>b{font-size:16px;font-weight:800;line-height:1.35}
+.mvsub{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12.5px;color:var(--mut)}
+.mvtag{padding:2px 10px;border-radius:20px;font-weight:700;font-size:12px;background:var(--roseS);color:var(--rose2)}
+.mvtag[data-t=in],.mvtag[data-t=bin]{background:#e6f4ec;color:#2f8a5b}.mvtag[data-t=ret]{background:#fff2dd;color:#a46a12}.mvtag.zid{background:#efe9fd;color:#6a48d0}
+.mvref{padding:1px 8px;border-radius:7px;border:1px solid var(--line);background:var(--card);font-weight:600;color:var(--ink);font-size:11.5px}
+.mvnote{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mvmeta{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut);white-space:nowrap}
+.mvwho{display:inline-flex;align-items:center;gap:6px;color:var(--ink)}.mvwho i{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--roseS);color:var(--rose2);font-weight:800;font-size:12px}
+.mvauto{display:inline-flex;align-items:center;gap:5px;color:#6a48d0;font-weight:700}
+.mvq{min-width:92px;padding:8px 12px;border-radius:14px;display:flex;align-items:baseline;justify-content:center;gap:5px;background:var(--bg2);font-variant-numeric:tabular-nums}
+.mvq b{font-size:21px;font-weight:800}.mvq small{font-size:12px;color:var(--mut)}
+.mvq.dn{background:#fbe9e7}.mvq.dn b{color:var(--bad)}.mvq.up{background:#e6f4ec}.mvq.up b{color:#2f8a5b}
+.mvq.tot{flex-direction:column;align-items:center;gap:0}
+.mvacts{display:flex;gap:6px;align-items:center}
+.mvacts .vpdf{display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--rose2);font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.mvdel{width:34px;height:34px;border-radius:10px;border:0;background:none;color:var(--mut);font-size:20px;cursor:pointer;line-height:1}.mvdel:hover{background:var(--badS);color:var(--bad)}
+.mvitems{list-style:none;margin:12px 0 0;padding:6px 14px;border-radius:14px;background:color-mix(in srgb,var(--card) 70%,#ece6fb)}
+.mvk:not(.zid) .mvitems{background:var(--card)}
+.mvitems li{display:flex;align-items:center;gap:10px;padding:9px 0;font-size:14.5px}.mvitems li+li{border-top:1px dashed var(--line)}
+.mvitems li>span:first-child{flex:1}.mvil{font-weight:800;font-variant-numeric:tabular-nums}.mvil.dn{color:var(--bad)}.mvil.up{color:#2f8a5b}.mvil small{font-weight:500;color:var(--mut);font-size:11.5px}
+.mvdel.sm{width:28px;height:28px;font-size:17px}
+.mvempty{text-align:center;color:var(--mut);padding:30px}
+.mvmore{text-align:center}
+@media (max-width:820px){.mvk,.mvgh{grid-template-columns:auto 1fr auto;gap:10px}.mvmeta{grid-column:2/3;grid-row:2}.mvacts{grid-column:3/4;grid-row:2;justify-content:flex-end}.mvq{min-width:74px;padding:6px 10px}.mvq b{font-size:18px}.mvic{width:40px;height:40px}.mvnote{max-width:180px}}
+@media (prefers-reduced-motion:reduce){.mvk{animation:none}}
 </style>
 </body>
 </html>
