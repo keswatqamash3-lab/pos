@@ -180,12 +180,31 @@
     sync();
   }
   function staffReport(ids) {
-    const L = st().staff.filter(s => s.active && (isGlobal() || K.worksIn(s, me().branch_id)) && (!ids || ids.includes(s.id))).sort((a, b) => (a.branch_id || '').localeCompare(b.branch_id || '') || String(a.start_date || '9').localeCompare(String(b.start_date || '9')));
-    const by = {}; L.forEach(s => { const k = s.wa_only ? 'مبيعات الواتساب' : s.role === 'warehouse' ? branchesTxt(s) : branchName(s.branch_id) || 'الإدارة'; (by[k] = by[k] || []).push(s); });
-    const B = [{ h: '<div class="zs"><p class="mute" style="margin:0">' + L.length + ' موظف نشط · ' + L.filter(s => !s.start_date).length + ' بدون تاريخ بداية</p></div>' }];
-    Object.entries(by).forEach(([k, a]) => B.push({ t: k + ' (' + a.length + ')', head: ['الموظف', 'المهمة', 'بداية العمل', 'المدة', 'الجوال'], rows: a.map(s => ['<b>' + esc(s.full_name) + '</b><br><small class="mute">' + esc(s.wa_only ? 'مبيعات الواتساب' : ROLE[s.role]) + '</small>', esc(jobOf(s)), s.start_date ? esc(sdTxt(s.start_date)) : '<span class="mute">غير محدد</span>', esc(sdDur(s.start_date) || '—'), '<span dir="ltr">' + esc(s.phone || '—') + '</span>']) }));
-    K.paper({ title: 'تقرير الموظفين', sub: L.length + ' موظف نشط', side: '<div class="zl">' + Object.entries(by).map(([k, a]) => '<span>' + esc(k) + '</span>' + a.length).join('') + '</div>', html: () => K.layout(B, ['تقرير الموظفين', 'كسوة قماش']), name: 'تقرير الموظفين ' + K.today(), wa: 'إرسال بالواتساب',
-      note: 'تقرير الموظفين · ' + K.today() + '\n' + Object.entries(by).map(([k, a]) => '\n' + k + ':\n' + a.map(s => '• ' + s.full_name + ' — ' + jobOf(s) + ' — ' + (s.start_date ? 'من ' + sdTxt(s.start_date) + ' (' + sdDur(s.start_date) + ')' : 'تاريخ البداية غير محدد')).join('\n')).join('\n') });
+    const L = st().staff.filter(s => s.active && (isGlobal() || K.worksIn(s, me().branch_id)) && (!ids || ids.includes(s.id))).sort((a, b) => RK[a.role] - RK[b.role] || String(a.start_date || '9').localeCompare(String(b.start_date || '9')) || a.full_name.localeCompare(b.full_name, 'ar'));
+    const grpOf = s => s.wa_only ? 'مبيعات الواتساب' : s.role === 'warehouse' ? 'تجهيز طلبات المتجر الإلكتروني' : branchName(s.branch_id) || 'الإدارة';
+    const by = {}; L.forEach(s => { const k = grpOf(s); (by[k] = by[k] || []).push(s); });
+    const DN = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'], T = new Date(K.today() + 'T12:00');
+    const when = DN[T.getDay()] + ' ' + sdTxt(K.today());
+    const brs = s => s.role === 'warehouse' ? [branchesTxt(s)] : K.branchesOf(s).map(branchName).filter(Boolean);
+    const months = d => { const a = new Date(d + 'T12:00'); return Math.max(0, (T.getFullYear() - a.getFullYear()) * 12 + T.getMonth() - a.getMonth()); };
+    const dated = L.filter(s => s.start_date && s.start_date <= K.today()), avgM = dated.length ? Math.round(dated.reduce((t, s) => t + months(s.start_date), 0) / dated.length) : 0;
+    const avgTxt = !dated.length ? '—' : avgM < 12 ? avgM + ' <small>شهر</small>' : (avgM / 12).toFixed(1).replace(/\.0$/, '') + ' <small>سنة</small>';
+    const oldest = dated.slice().sort((a, b) => a.start_date.localeCompare(b.start_date))[0];
+    const multi = L.filter(s => brs(s).length > 1).length, roleN = {}; L.forEach(s => { const r = s.wa_only ? 'مبيعات الواتساب' : ROLE[s.role]; roleN[r] = (roleN[r] || 0) + 1; });
+    const kc = (l, v, sub, cls) => '<div class="wrk ' + (cls || '') + '"><span>' + l + '</span><b>' + v + '</b>' + (sub ? '<em>' + sub + '</em>' : '') + '</div>';
+    const cover = '<div class="wrc2"><div class="wrh"><img src="img/logo-white.png" alt=""><div class="wrht"><span class="wrhk">مقدم إلى الإدارة</span><h1>تقرير الموظفين</h1><p>' + esc(when) + '</p></div></div>' +
+      '<div class="wrsc"><span>نطاق التقرير</span><b>' + (ids && ids.length !== st().staff.filter(s => s.active).length ? L.length + ' موظف مختار' : 'كل الموظفين النشطين') + '</b></div>' +
+      '<div class="wrks">' + kc('عدد الموظفين', L.length + ' <small>موظف</small>', Object.keys(by).length + ' ' + (Object.keys(by).length === 1 ? 'قسم' : 'أقسام'), 'hero') + kc('متوسط مدة الخدمة', avgTxt, dated.length ? 'محسوب من ' + dated.length + ' موظف' : 'ما فيه تواريخ بداية') + kc('أقدم موظف', oldest ? esc(oldest.full_name) : '—', oldest ? 'من ' + esc(sdTxt(oldest.start_date)) : '') + '</div>' +
+      '<div class="wrmini">' + Object.entries(roleN).map(([r, n]) => '<span>' + esc(r) + ' <b>' + n + '</b></span>').join('') + (multi ? '<span>يداوم بأكثر من فرع <b>' + multi + '</b></span>' : '') + (L.length - dated.length ? '<span>بدون تاريخ بداية <b>' + (L.length - dated.length) + '</b></span>' : '') + '</div></div>';
+    const ini = n => esc(String(n || '؟').trim().charAt(0));
+    const card = s => { const b = brs(s); return '<div class="srk"><div class="srk-t"><span class="srk-av">' + (s.photo_url ? '<img src="' + esc(s.photo_url) + '" alt="">' : ini(s.full_name)) + '</span><div class="srk-n"><b>' + esc(s.full_name) + '</b><span>' + esc(s.wa_only ? 'مبيعات الواتساب' : ROLE[s.role]) + '</span></div>' + (s.start_date ? '<span class="srk-dur">' + esc(sdDur(s.start_date)) + '</span>' : '') + '</div>' +
+      '<dl><div><dt>المهمة</dt><dd>' + esc(jobOf(s)) + '</dd></div><div><dt>بداية العمل</dt><dd>' + (s.start_date ? esc(sdTxt(s.start_date)) : '<i>غير محدد</i>') + '</dd></div>' +
+      '<div class="w"><dt>' + (s.role === 'warehouse' ? 'مكان العمل' : b.length > 1 ? 'يداوم في' : 'الفرع') + '</dt><dd>' + (b.length ? b.map(x => '<span class="srk-b">' + esc(x) + '</span>').join('') : '<i>—</i>') + '</dd></div>' +
+      (s.phone ? '<div><dt>الجوال</dt><dd dir="ltr" class="srk-ph">' + esc(s.phone) + '</dd></div>' : '') + '</dl></div>'; };
+    const B = [{ h: cover }];
+    Object.entries(by).forEach(([k, a]) => B.push({ h: '<div class="srg"><h4><span>' + esc(k) + '</span><small>' + a.length + ' ' + (a.length === 1 ? 'موظف' : 'موظفين') + '</small></h4><div class="srgl">' + a.map(card).join('') + '</div></div>' }));
+    K.paper({ title: 'تقرير الموظفين', sub: L.length + ' موظف · ' + when, side: '<div class="zl">' + Object.entries(by).map(([k, a]) => '<span>' + esc(k) + '</span>' + a.length).join('') + '</div>', html: () => K.layout(B, ['تقرير الموظفين', 'كسوة قماش']), name: 'تقرير الموظفين ' + K.today(), wa: 'إرسال بالواتساب',
+      note: '*تقرير الموظفين — كسوة قماش*\n' + when + '\nعدد الموظفين: ' + L.length + '\n' + Object.entries(by).map(([k, a]) => '\n*' + k + '*\n' + a.map(s => '• ' + s.full_name + ' — ' + jobOf(s) + (brs(s).length > 1 ? ' — يداوم في ' + brs(s).join(' و') : '') + ' — ' + (s.start_date ? 'من ' + sdTxt(s.start_date) + ' (' + sdDur(s.start_date) + ')' : 'تاريخ البداية غير محدد')).join('\n')).join('\n') });
   }
   function teamView(list, rgs) {
     const u = ui, q = (u.tmQ || '').trim(), rf = u.tmR || '', adm = can('admin');
