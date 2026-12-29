@@ -228,34 +228,55 @@
     const l = opts.filter(o => !isPack(o)), n = l.length, at = k => swatch(l[k % n], '', ''), f = [0, 1, 2].map(k => '<i class="mf" style="--k:' + k + '">' + at(k) + (n > 3 ? at(k + 3) : '') + '</i>').join('');
     return '<button class="mcm" id="mcm"><i class="mcm-bg" aria-hidden="true"></i><span class="mcm-t"><b>تشكيل يدوي</b><small>اختر كل سجادة وكل شرشف لحاله</small><span class="mcm-p"><em>' + (+p.kit_choice.qty === 3 ? '3 سجادات' : 'السجاد') + '</em><em>' + (flatKit(p.kit).length === 3 ? '3 شراشف' : 'الشراشف') + '</em></span></span><span class="mcm-f" aria-hidden="true">' + f + '</span></button>';
   }
-  function choiceDialog(p, done, cur) {
-    if (isMulti(p) && /[,|]/.test(cur || '')) return multiChoice(p, done, cur);
+  function choiceDialog(p, done, cur, to) {
+    if (isMulti(p) && /[,|]/.test(cur || '')) return multiChoice(p, done, cur, to);
     const ch = p.kit_choice, opts = (ch.options || []).map(prod).filter(o => o && (o.active !== false || (Array.isArray(o.kit) && o.kit.length)));
     const d = modal('<div class="row between"><div><h2>' + esc(ch.label || 'اختر النوع') + '</h2><span class="mute small">' + esc(p.name) + '</span></div><button class="btn sm ghost" data-close>إغلاق</button></div>' + (isMulti(p) ? mixCard(p, opts) : '') + '<div class="chg">' + opts.map(o => { const n = choiceStock(p, o.id); return '<button class="chc' + (o.id === cur ? ' on' : '') + (n ? '' : ' out') + '" data-o="' + o.id + '">' + swatch(o, '', 'width:100%;height:120px;border-radius:12px') + '<b>' + esc(o.name) + '</b><span class="small ' + (n ? 'mute' : 'bad') + '">' + (n ? 'متوفر ' + n : 'غير متوفر') + '</span></button>'; }).join('') + '</div>', { wide: true, noFocus: true });
     $$('[data-o]', d.el).forEach(b => b.onclick = () => { d.close(); done(b.dataset.o); });
-    const mm = $('#mcm', d.el); if (mm) mm.onclick = () => { d.close(); multiChoice(p, done, cur); };
+    const mm = $('#mcm', d.el); if (mm) mm.onclick = () => { d.close(); multiChoice(p, done, cur, to); };
   }
   // التشكيل اليدوي لبوكس الثلاث: يبدأ فاضي، وكل ضغطة تزيد حبة، وإذا اكتملت الثلاث ما تنضاف رابعة إلا بعد إنقاص وحدة
-  function multiChoice(p, done, cur) {
+  function multiChoice(p, done, cur, to) {
     const ch = p.kit_choice, w = whOf(posBranch()), s = w ? K.avail(w.id) : {}, [rg, rb] = String(cur || '').split('|'), base = flatKit(p.kit);
     const on = l => (l || []).map(prod).filter(o => o && o.id && !isPack(o) && o.active !== false), l0 = rg ? rg.split(',') : [];
     const G = [{ k: 'b', t: 'ألوان الشراشف', N: base.length, opts: on(ch.robes), nm: robeName, pick: rb ? rb.split(',') : l0.length > 1 ? base.slice() : [] },
       { k: 'r', t: 'نقشات السجاد', N: +ch.qty, opts: on(ch.options), nm: id => shortRug(prod(id).name), pick: l0.length > 1 ? l0 : [] }].filter(g => g.opts.length > 1);
-    const left = id => Math.max(0, Math.floor(+s[id] || 0));
-    const d = modal('<div class="row between"><div><h2>تشكيل يدوي</h2><span class="mute small">' + esc(p.name) + '</span></div><button class="btn sm ghost" data-close>إغلاق</button></div>' +
-      G.map(g => '<section class="mcg" data-g="' + g.k + '"><div class="mch"><h3>' + g.t + '</h3><span class="mcc num"></span></div><div class="mcl">' + g.opts.map(o => { const n = left(o.id); return '<div class="mcx' + (n ? '' : ' out') + '" style="--i:' + g.opts.indexOf(o) + '" data-c="' + o.id + '"><button class="mca" data-o="' + o.id + '" aria-label="زيادة ' + esc(o.name) + '">' + swatch(o, '', 'width:100%;height:84px;border-radius:10px') + '<b>' + esc(g.nm(o.id)) + '</b><span class="small ' + (n ? 'mute' : 'bad') + '">' + (n ? 'متوفر ' + n : 'غير متوفر') + '</span></button><div class="mcq"><button data-m="' + o.id + '" aria-label="إنقاص ' + esc(o.name) + '">−</button><span class="num"></span><button data-o="' + o.id + '" aria-label="زيادة ' + esc(o.name) + '">+</button></div></div>'; }).join('') + '</div></section>').join('') +
-      '<div class="mcf"><button class="btn pri" id="mcok">تأكيد</button></div>', { wide: true, noFocus: true });
-    const ok = $('#mcok', d.el);
-    const draw = () => {
-      G.forEach(g => { const e = $('[data-g=' + g.k + ']', d.el), c = $('.mcc', e); c.textContent = g.pick.length + '/' + g.N; c.classList.toggle('ok', g.pick.length === g.N);
-        $$('[data-c]', e).forEach(x => { const n = g.pick.filter(i => i === x.dataset.c).length; x.classList.toggle('on', n > 0); const q = $('.mcq span', x); if (q.textContent !== '' && q.textContent !== String(n)) pop(q); q.textContent = n; $('[data-m]', x).disabled = !n; $('.mcq [data-o]', x).disabled = g.pick.length >= g.N; }); });
-      ok.disabled = G.some(g => g.pick.length !== g.N);
+    const left = id => Math.max(0, Math.floor(+s[id] || 0)), all = G.reduce((x, g) => x + g.N, 0);
+    const lab = to === 'quote' ? 'أضف للعرض' : cur ? 'حفظ التشكيل' : 'أضف للسلة';
+    // الشريط العلوي: خانة لكل حبة، والصورة تطير من البطاقة وتركب في خانتها
+    const tray = '<div class="mxt" id="mxt"><i class="mcm-bg" aria-hidden="true"></i><div class="mxh"><h2>تشكيل يدوي</h2><small>' + esc(p.name) + '</small></div><div class="mxs">' + G.map(g => '<div class="mxg" data-s="' + g.k + '"><div class="mxr">' + Array.from({ length: g.N }, () => '<button type="button" class="mxo" disabled></button>').join('') + '</div><small>' + (g.k === 'r' ? 'السجاد' : 'الشراشف') + '</small></div>').join('') + '</div>' +
+      '<div class="mxd" role="status"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="pr" cx="22" cy="22" r="19" pathLength="100"/><path d="m14 22.5 5.6 5.6L30.5 17" pathLength="100"/></svg><b><span class="mxw">باقي</span> <span class="num mxn"></span></b></div><button class="mxc" data-close aria-label="إغلاق">×</button></div>';
+    const d = modal(tray + G.map(g => '<section class="mcg" data-g="' + g.k + '"><div class="mch"><h3>' + g.t + '</h3><span class="mcc num"></span></div><div class="mcl">' + g.opts.map(o => { const n = left(o.id); return '<div class="mcx' + (n ? '' : ' out') + '" style="--i:' + g.opts.indexOf(o) + '" data-c="' + o.id + '"><button class="mca" data-o="' + o.id + '" aria-label="زيادة ' + esc(o.name) + '">' + swatch(o) + '<b>' + esc(g.nm(o.id)) + '</b><span class="small ' + (n ? 'mute' : 'bad') + '">' + (n ? 'متوفر ' + n : 'غير متوفر') + '</span></button><div class="mcq"><button data-m="' + o.id + '" aria-label="إنقاص ' + esc(o.name) + '">−</button><span class="num"></span><button data-o="' + o.id + '" aria-label="زيادة ' + esc(o.name) + '">+</button></div></div>'; }).join('') + '</div></section>').join('') +
+      '<div class="mcf"><button class="btn pri" id="mcok"></button></div>', { wide: true, noFocus: true });
+    d.el.classList.add('mxm');
+    const ok = $('#mcok', d.el), T = $('#mxt', d.el), EASE = 'cubic-bezier(.3,.9,.3,1)'; let was = false;
+    const fly1 = (src, slot) => {
+      const im = $('.swatch', slot); if (!im || calm() || !im.animate) return; const A = src.getBoundingClientRect(), B = slot.getBoundingClientRect(); if (!A.width || !B.width) return;
+      const c = im.cloneNode(true); c.classList.add('mxf', 'seen'); c.style.cssText += ';left:' + B.left + 'px;top:' + B.top + 'px;width:' + B.width + 'px;height:' + B.height + 'px'; d.el.appendChild(c);
+      const dx = A.left + A.width / 2 - B.left - B.width / 2, dy = A.top + A.height / 2 - B.top - B.height / 2, D = 620;
+      im.animate([{ opacity: 0 }, { opacity: 0 }], { duration: D - 30 });
+      c.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(1.15) rotate(0deg)', opacity: .5, easing: 'cubic-bezier(.35,0,.35,1)' }, { transform: 'translate(' + dx * .45 + 'px,' + (dy * .45 - 26) + 'px) scale(1.5) rotate(-5deg)', opacity: 1, offset: .48, easing: 'cubic-bezier(.3,0,.2,1)' }, { transform: 'none', opacity: 1 }], { duration: D }).onfinish = () => { c.remove(); if (slot.isConnected) slot.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.14)' }, { transform: 'scale(.97)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' }); };
     };
+    const draw = src => {
+      let n = 0;
+      G.forEach(g => { const e = $('[data-g=' + g.k + ']', d.el), c = $('.mcc', e), S = $$('[data-s=' + g.k + '] .mxo', T); n += g.pick.length; c.textContent = g.pick.length + '/' + g.N; c.classList.toggle('ok', g.pick.length === g.N);
+        S.forEach((b, k) => { const id = g.pick[k] || ''; b.classList.toggle('nx', k === g.pick.length); if ((b.dataset.id || '') === id) return; b.dataset.id = id; b.disabled = !id; b.innerHTML = id ? swatch(prod(id)) : ''; if (id) { b.title = g.nm(id); b.setAttribute('aria-label', 'شيل ' + g.nm(id)); const w0 = $('.swatch', b); w0.classList.add('seen'); if (src && src.g === g && k === g.pick.length - 1) fly1(src.el, b); } else { b.removeAttribute('title'); b.removeAttribute('aria-label'); } });
+        $$('[data-c]', e).forEach(x => { const q = $('.mcq span', x), m = g.pick.filter(i => i === x.dataset.c).length; x.classList.toggle('on', m > 0); if (q.textContent !== '' && q.textContent !== String(m)) pop(q); q.textContent = m; $('[data-m]', x).disabled = !m; $('.mcq [data-o]', x).disabled = g.pick.length >= g.N; }); });
+      const full = n === all; ok.disabled = !full; T.classList.toggle('done', full); $('.pr', T).style.strokeDashoffset = 100 - n / all * 100; $('.mxw', T).textContent = full ? 'اكتمل العدد' : 'باقي'; $('.mxn', T).textContent = full ? '' : all - n;
+      if (full !== was || !ok.innerHTML) ok.innerHTML = full ? icon('cart') + '<span>' + lab + '</span>' : '<span>اختر الشراشف والسجاد</span>'; was = full;
+    };
+    const drop = (g, k) => { if (k < 0) return; const b = $$('[data-s=' + g.k + '] .mxo', T)[k], im = b && $('.swatch', b); if (im && im.animate && !calm()) { const B = b.getBoundingClientRect(), c = im.cloneNode(true); c.classList.add('mxf'); c.style.cssText += ';left:' + B.left + 'px;top:' + B.top + 'px;width:' + B.width + 'px;height:' + B.height + 'px'; d.el.appendChild(c); c.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(22px) scale(.6)', opacity: 0 }], { duration: 300, easing: EASE }).onfinish = () => c.remove(); } g.pick.splice(k, 1); draw(); };
     G.forEach(g => { const e = $('[data-g=' + g.k + ']', d.el);
-      $$('[data-o]', e).forEach(b => b.onclick = () => { if (g.pick.length >= g.N) return toast(g.k === 'r' ? 'اكتمل السجاد، نقّص وحدة عشان تغيّر' : 'اكتملت الشراشف، نقّص وحدة عشان تغيّر', true); g.pick.push(b.dataset.o); draw(); });
-      $$('[data-m]', e).forEach(b => b.onclick = () => { const k = g.pick.lastIndexOf(b.dataset.m); if (k >= 0) g.pick.splice(k, 1); draw(); }); });
-    ok.onclick = () => { if (ok.disabled) return; const by = k => (G.find(g => g.k === k) || {}).pick; d.close(); done(chKey(p, by('r'), by('b'))); };
+      $$('[data-o]', e).forEach(b => b.onclick = () => { if (g.pick.length >= g.N) return toast(g.k === 'r' ? 'اكتمل السجاد، نقّص وحدة عشان تغيّر' : 'اكتملت الشراشف، نقّص وحدة عشان تغيّر', true); g.pick.push(b.dataset.o); draw({ g, el: $('.swatch', b.closest('.mcx')) }); });
+      $$('[data-m]', e).forEach(b => b.onclick = () => drop(g, g.pick.lastIndexOf(b.dataset.m)));
+      $$('[data-s=' + g.k + '] .mxo', T).forEach((b, k) => b.onclick = () => { if (g.pick[k]) drop(g, k); }); });
+    ok.onclick = () => { if (ok.disabled) return; const by = k => (G.find(g => g.k === k) || {}).pick; d.close(); done(chKey(p, by('r'), by('b'))); if (to !== 'quote') okBadge(cur ? 'انحفظ التشكيل' : 'انضاف للسلة'); };
     draw();
+  }
+  // علامة صح خفيفة وسط الشاشة، تختفي لحالها وما توقف الشغل
+  function okBadge(txt) {
+    $$('.okb').forEach(x => x.remove()); const e = document.createElement('div'); e.className = 'okb'; e.setAttribute('role', 'status');
+    e.innerHTML = '<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" pathLength="100"/><path d="m14 22.5 5.6 5.6L30.5 17" pathLength="100"/></svg><b>' + esc(txt) + '</b>'; document.body.appendChild(e); setTimeout(() => e.classList.add('bye'), 1250); setTimeout(() => e.remove(), 1650);
   }
   function colorDialog(v) {
     const p = v[0], one = new Set(v.map(x => +x.price)).size === 1; const d = modal('<div class="row between"><div><h2>' + esc(p.model_name) + '</h2>' + (one ? '<span class="mute small"><span class="num">' + money(p.price) + '</span> ر.س لكل ' + esc(p.unit) + '</span>' : '') + '</div><button class="btn sm ghost" data-close>إلغاء</button></div><div class="vpick">' + v.map(x => { const s = stockOf(x.id); return '<button data-v="' + x.id + '" class="' + (s <= 0 ? 'out' : '') + '">' + swatch(x) + '<span><b>' + esc([x.color, x.size].filter(Boolean).join('، ') || x.name) + '</b><span class="small mute">' + (one ? '' : '<b class="num" style="display:inline">' + money(x.price) + '</b>، ') + (s <= 0 ? 'نفد' : '<span class="num">' + qtyf(s) + '</span> ' + esc(x.unit)) + '</span></span></button>'; }).join('') + '</div>', { wide: v.length > 6, noFocus: true });
@@ -390,7 +411,7 @@
       $$('[data-qx]', d.el).forEach(b => b.onclick = () => { items.splice(+b.dataset.qx, 1); drawItems(); });
     };
     const upd = () => { items.forEach((i, k) => { const e = $('[data-qt="' + k + '"]', d.el); if (e) e.textContent = money(lt(i)); }); $d('#qtot').innerHTML = sumH(); };
-    const addP = (p, ch) => { if (p.kit_choice && !ch) return choiceDialog(p, o => addP(p, o)); const ex = items.find(i => i.product_id === p.id && (i.choice || '') === (ch || '')); if (ex) ex.qty = r2(ex.qty + 1); else items.push({ product_id: p.id, choice: ch || '', qty: 1, price: +p.price, discount: 0 }); $d('#qs').value = ''; $d('#qsug').hidden = true; drawItems(); const r = $$('[data-qq]', d.el); const t = r[items.indexOf(ex || items[items.length - 1])]; if (t) { t.focus(); t.select(); } };
+    const addP = (p, ch) => { if (p.kit_choice && !ch) return choiceDialog(p, o => addP(p, o), '', 'quote'); const ex = items.find(i => i.product_id === p.id && (i.choice || '') === (ch || '')); if (ex) ex.qty = r2(ex.qty + 1); else items.push({ product_id: p.id, choice: ch || '', qty: 1, price: +p.price, discount: 0 }); $d('#qs').value = ''; $d('#qsug').hidden = true; drawItems(); const r = $$('[data-qq]', d.el); const t = r[items.indexOf(ex || items[items.length - 1])]; if (t) { t.focus(); t.select(); } };
     let sug = [];
     $d('#qs').oninput = () => { const v = norm($d('#qs').value); if (!v) { $d('#qsug').hidden = true; return; } const ws = v.split(/\s+/); sug = st().products.filter(p => here(p) && ws.every(w => norm(p.name + ' ' + p.sku + ' ' + (p.barcode || '') + ' ' + (p.alt_barcodes || []).join(' ')).includes(w))).slice(0, 8); $d('#qsug').innerHTML = sug.length ? sug.map((p, k) => '<button type="button" data-sg="' + k + '">' + swatch(p) + '<b>' + esc(p.name) + '</b><span class="num">' + money(p.price) + '</span></button>').join('') : '<div class="mute small" style="padding:10px">ما فيه صنف بهذا الاسم</div>'; $d('#qsug').hidden = false; $$('[data-sg]', d.el).forEach(b => b.onclick = () => addP(sug[+b.dataset.sg])); };
     $d('#qs').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const v = digits($d('#qs').value).trim(); const p = st().products.find(x => here(x) && (x.barcode === v || (x.alt_barcodes || []).includes(v))) || sug[0]; if (p) addP(p); } if (e.key === 'Escape') $d('#qsug').hidden = true; };
