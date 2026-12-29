@@ -379,7 +379,7 @@ let g = null;
     const list = allowed(); const want = (location.hash || '').slice(1);
     const v = list.find(n => n[0] === want) ? want : homeView();
     if (App.view && App.view !== v && !App.fromHome) { if (trail[trail.length - 1] === v) trail.pop(); else { trail.push(App.view); if (trail.length > 30) trail.shift(); } } App.fromHome = false;
-    App.view = v; document.body.classList.toggle('posmode', v === 'pos'); const tc = $('meta[name=theme-color]'); if (tc) tc.content = '#4b6d87';
+    App.view = v; document.body.classList.toggle('posmode', v === 'pos'); document.body.classList.toggle('wxpage', /^wa(_|$)/.test(v)); const tc = $('meta[name=theme-color]'); if (tc) tc.content = '#4b6d87';
     $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v)); const na = $('#nav a.on'); if (na) na.scrollIntoView({ block: 'nearest' }); glide();
     $('#side').classList.remove('open');
     render();

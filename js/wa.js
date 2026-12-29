@@ -41,7 +41,7 @@
     const TT = { orders: ['طلباتي', 'كل طلبات الواتساب اللي سجلتها'], today: ['هلا ' + esc(String(me().full_name || '').split(' ')[0]) + ' 👋', 'يومك في مبيعات الواتساب'], cust: ['عملائي', 'كل عميل طلب منك، وكم طلب ومتى آخر مرة'], rep: ['تقاريري', 'مبيعاتك وعملاؤك ومنتجاتك في أي فترة'], com: ['عمولتي', 'كم لك، وكم انصرف، وكم باقي'] }[t] || [];
     const head = K.head(solo() ? TT[0] : 'مبيعات الواتساب', solo() ? TT[1] : boss() ? 'طلبات فريق الواتساب وعمولاتهم' : 'طلباتك وترتيبك بين الفريق',
       (can('admin') ? '<button class="btn" id="waImp">' + icon('up') + 'استيراد من البرنامج القديم</button>' : '') + (t === 'orders' ? '<button class="btn" id="waX">' + icon('down') + 'تصدير إكسل</button>' : '') + (can('admin') ? '<button class="btn" id="waCfg" title="النسبة والهدف">' + icon('settings') + 'النسبة والهدف</button>' : '') + '<button class="btn pri" id="waAdd">' + icon('plus') + 'طلب جديد</button>');
-    return head + '<div class="wxth">' + (solo() ? '' : nav) + (t === 'today' ? todayView() : t === 'cust' ? custView() : t === 'com' ? comView() : t === 'store' ? storeView() : t === 'rep' ? repView() : ordersView()) + '</div>';
+    return head + '<div class="wxth">' + (solo() ? '' : nav) + (t === 'today' ? todayV() : t === 'cust' ? custView() : t === 'com' ? comView() : t === 'store' ? storeView() : t === 'rep' ? repV() : ordersV()) + '</div>';
   };
   function ordersView() {
     const p = per(), key = p.from + '|' + p.to + '|' + ((me() || {}).id || '');
@@ -94,7 +94,11 @@
     $$('[data-wpd]', m).forEach(b => b.onclick = async () => { if (!confirm('إلغاء هذا الصرف؟ المبلغ يرجع مستحق للبائع')) return; try { await run('wa_payout_del', b.dataset.wpd); toast('انلغى الصرف'); loadCO(true); } catch (e) { /* */ } });
     const im = $('#waImp', m); if (im) im.onclick = importDialog;
     const rx = $('#waRX', m); if (rx) rx.onclick = () => exportCsv(RP.cur, perR());
-    if (tab() === 'rep') repBind(m);
+    const tb_ = tab();
+    if (tb_ === 'rep') repB(m);
+    if (tb_ === 'orders') { bindPeriod(m, 'o', np => { ui.waP = np; ui.waN = 0; redraw(); }); bindDash(m, 'o' + C.key); $$('[data-sl]', m).forEach(b => b.onclick = () => { if (!boss() || !b.dataset.sl) return; ui.waS = ui.waS === b.dataset.sl ? '' : b.dataset.sl; ui.waN = 0; redraw(); }); }
+    if (tb_ === 'today') { bindDash(m, 't' + M.key); const a2 = $('#waAdd2', m); if (a2) a2.onclick = () => edit(null); }
+    if (tb_ === 'store') bindPeriod(m, 's', np => { ui.waSP = np; redraw(); });
     const rp = $('#waRP', m); if (rp) rp.onclick = () => window.print();
     $$('[data-sdm]', m).forEach(b => b.onclick = () => storeDayDialog(b.dataset.sdm));
     const x = $('#waX', m); if (x) x.onclick = () => exportCsv();
@@ -225,7 +229,7 @@
   const perS = () => ui.waSP || (ui.waSP = K.periodOf('30d'));
   async function loadSD() { const p = perS(), k = p.from + '|' + p.to; if (SD.busy || SD.key === k && SD.list) return; SD.busy = true; try { const [l, m] = await Promise.all([ask('wa_store_daily', p.from, p.to), ask('wa_store_days_list', p.from, p.to)]); SD.list = l; SD.man = new Map(m.map(x => [x.day, x])); SD.key = k; SD.err = ''; } catch (e) { SD.err = e.userMessage || e.message; } finally { SD.busy = false; } if (onWa()) redraw(); }
   function storeView() {
-    const p = perS(), pc = K.periodChips(p, np => { ui.waSP = np; K.render(); }, 1);
+    const p = perS(), pc = '<div class="wdtop">' + periodBar('s', p) + '</div>';
     if (SD.key !== p.from + '|' + p.to) SD.list = null;
     if (!SD.list) { loadSD(); return pc + (SD.err ? '<div class="card bad">' + esc(SD.err) + '</div>' : '<div class="card"><div class="empty">جاري التحميل…</div></div>'); }
     const L = SD.list, s = k => L.reduce((a, r) => a + +r[k], 0), st0 = s('store_total'), wt = s('wa_total'), unk = s('store_unknown');
@@ -247,8 +251,9 @@
   const QN = ['الربع الأول · يناير – مارس', 'الربع الثاني · أبريل – يونيو', 'الربع الثالث · يوليو – سبتمبر', 'الربع الرابع · أكتوبر – ديسمبر'];
   const MNm = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
   const P2 = x => String(x).padStart(2, '0'), lastDay = (y, m) => new Date(y, m, 0).getDate();
-  const rq = () => { if (!ui.waR) { const t = new Date(); ui.waR = { type: 'month', y: t.getFullYear(), q: Math.floor(t.getMonth() / 3), m: t.getMonth(), from: '', to: '', scope: boss() ? 'all' : me().id, st: '' }; } return ui.waR; };
+  const rq = () => { if (!ui.waR) { const t = new Date(); ui.waR = { pk: 'month', type: 'month', y: t.getFullYear(), q: Math.floor(t.getMonth() / 3), m: t.getMonth(), from: '', to: '', scope: boss() ? 'all' : me().id, st: '' }; } return ui.waR; };
   function rangeOf(r) {
+    if (r.pk) { const pp = r.pk === 'custom' ? { key: 'custom', from: r.from || K.today(), to: r.to || K.today() } : K.periodOf(r.pk), lb = (PRESET().find(x => x[0] === r.pk) || [])[1]; return Object.assign(pp, { label: lb || (pp.from === pp.to ? longDay(pp.from) : 'من ' + longDay(pp.from) + ' إلى ' + longDay(pp.to)) }); }
     const td = K.today(), y = +r.y;
     if (r.type === 'today') return { key: 'today', from: td, to: td, label: 'اليوم ' + DNm[new Date(td + 'T12:00').getDay()] };
     if (r.type === 'yesterday') { const p = K.periodOf('yesterday'); return Object.assign(p, { label: 'أمس ' + DNm[new Date(p.from + 'T12:00').getDay()] }); }
@@ -427,6 +432,197 @@
     $('#smo', d.el).onclick = () => { const v = $('#sma', d.el).value.trim(); if (!v) return toast('اكتب المبلغ', true); save(num(v)); };
     const del = $('#smd', d.el); if (del) del.onclick = () => save(null);
   }
+  // =====================================================================
+  //  واجهة مبيعات الواتساب (لوحة): لون واحد دافئ، بطاقات بخط بياني، رسوم تفاعلية
+  // =====================================================================
+  const WC = ['#6e5045', '#9b7565', '#c4a090', '#ddc3b6', '#ead8ce', '#b98d7a'];
+  const yr0 = () => +K.today().slice(0, 4), qNow = () => Math.floor((+K.today().slice(5, 7) - 1) / 3) + 1;
+  const PRESET = () => [['today', 'اليوم'], ['yesterday', 'أمس'], ['7d', '7 أيام'], ['30d', '30 يوم'], ['month', 'هذا الشهر'], ['last', 'الشهر الماضي'], ['q' + qNow() + '-' + yr0(), 'هذا الربع'], ['y-' + yr0(), 'هذي السنة']];
+  // شريط الفترة: أزرار سريعة + فترة مخصصة في نفس السطر
+  function periodBar(id, cur) {
+    const L = PRESET(), on = L.some(x => x[0] === cur.key) ? cur.key : 'custom';
+    return '<div class="wdp" data-pb="' + id + '"><div class="wdseg">' + L.map(([k, l]) => '<button data-pk="' + k + '"' + (on === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '<button data-pk="custom"' + (on === 'custom' ? ' class="on"' : '') + '>' + icon('cal') + 'مخصص</button></div>' +
+      (on === 'custom' ? '<div class="wdcus"><input type="date" data-pf value="' + cur.from + '" max="' + K.today() + '"><span>إلى</span><input type="date" data-pt value="' + cur.to + '" max="' + K.today() + '"></div>' : '<span class="wdrng">' + icon('cal') + (cur.from === cur.to ? longDay(cur.from) : longDay(cur.from) + ' – ' + longDay(cur.to)) + '</span>') + '</div>';
+  }
+  function bindPeriod(m, id, set) {
+    const box = $('[data-pb="' + id + '"]', m); if (!box) return;
+    $$('[data-pk]', box).forEach(b => b.onclick = () => { const k = b.dataset.pk; if (k === 'custom') { const t = K.today(); set({ key: 'custom', from: t.slice(0, 8) + '01', to: t }); } else set(K.periodOf(k)); });
+    const f = $('[data-pf]', box), t = $('[data-pt]', box); if (f && t) [f, t].forEach(i => i.onchange = () => { if (f.value && t.value) set({ key: 'custom', from: f.value < t.value ? f.value : t.value, to: f.value < t.value ? t.value : f.value }); });
+  }
+  // خط بياني صغير
+  function spark(vals, w, h) { w = w || 120; h = h || 36; if (!vals || vals.length < 2) return ''; const mx = Math.max(1, ...vals), st = w / (vals.length - 1), P = vals.map((v, i) => [i * st, h - 3 - v / mx * (h - 6)]); const d = P.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+    return '<svg class="wdsp" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none"><path d="' + d + ' L' + w + ' ' + h + ' L0 ' + h + ' Z" class="a"/><path d="' + d + '" class="l"/></svg>'; }
+  const dlt = (a, b) => { if (!b) return a ? '<span class="wddl up">جديد</span>' : ''; const d = Math.round((a - b) * 100 / Math.abs(b)); return '<span class="wddl ' + (d >= 0 ? 'up' : 'dn') + '">' + (d >= 0 ? '↑ ' : '↓ ') + Math.abs(d) + '%</span>'; };
+  const cu = (v, dec) => '<b class="num" data-cu="' + (+v || 0) + '"' + (dec ? ' data-dec="1"' : '') + '>' + (dec ? money(v) : big(v)) + '</b>';
+  function kpi(o) { return '<div class="wdk' + (o.hero ? ' hero' : '') + (o.click ? ' clk' : '') + '"' + (o.click ? ' data-go="' + o.click + '"' : '') + (o.tip ? ' data-tip="' + esc(o.tip) + '"' : '') + '><div class="wdkh"><span>' + o.label + '</span><i>' + icon(o.icon) + '</i></div><div class="wdkv">' + cu(o.value, o.dec) + (o.unit ? '<em>' + o.unit + '</em>' : '') + '</div><div class="wdkf">' + (o.delta || '') + '<small>' + (o.sub || '') + '</small></div>' + (o.spark || '') + '</div>'; }
+  const card = (t, ic, body, cls, extra) => '<section class="wdc ' + (cls || '') + '"' + (extra || '') + '><header><h3>' + icon(ic) + t + '</h3></header>' + body + '</section>';
+  const cardH = (t, ic, right, body, cls, extra) => '<section class="wdc ' + (cls || '') + '"' + (extra || '') + '><header><h3>' + icon(ic) + t + '</h3><div class="wdhr">' + right + '</div></header>' + body + '</section>';
+  // رسم مساحة تفاعلي: نقاط [{t: عنوان, v, v2?, x?}]
+  function areaChart(pts, o) {
+    o = o || {}; if (!pts.length) return '<div class="empty">ما فيه بيانات</div>'; const W = 800, H = 230, mx0 = Math.max(1, ...pts.map(p => Math.max(p.v, p.v2 || 0))), e = Math.pow(10, Math.floor(Math.log10(mx0))), mx = Math.ceil(mx0 / e * 2) / 2 * e;
+    const X = i => pts.length === 1 ? W / 2 : 12 + i * (W - 24) / (pts.length - 1), Y = v => H - 8 - v / mx * (H - 24), line = k => pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p[k] || 0).toFixed(1)).join(' ');
+    const sh = v => v >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0).replace('.0', '') + 'k' : Math.round(v), step = Math.max(1, Math.ceil(pts.length / 8));
+    return '<div class="wdac" data-ac=\'' + JSON.stringify(pts.map((p, i) => ({ t: p.t, v: p.v, v2: p.v2, x: X(i) / W, y: Y(p.v) / H, y2: p.v2 != null ? Y(p.v2) / H : null, k: p.k }))).replace(/'/g, '&#39;') + '\' data-unit="' + (o.unit || '') + '"><div class="wdy">' + [1, .75, .5, .25, 0].map(f => '<span>' + sh(mx * f) + '</span>').join('') + '</div><div class="wdpl"><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><defs><linearGradient id="wdg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#9b7565" stop-opacity=".32"/><stop offset="1" stop-color="#9b7565" stop-opacity="0"/></linearGradient></defs>' +
+      [0, .25, .5, .75].map(f => '<line x1="0" x2="' + W + '" y1="' + (8 + f * (H - 24)).toFixed(1) + '" y2="' + (8 + f * (H - 24)).toFixed(1) + '" class="g"/>').join('') +
+      (pts.some(p => p.v2 != null) ? '<path d="' + line('v2') + '" class="cmp"/>' : '') + '<path d="' + line('v') + ' L' + X(pts.length - 1) + ' ' + H + ' L' + X(0) + ' ' + H + ' Z" fill="url(#wdg)"/><path d="' + line('v') + '" class="ln"/></svg><i class="wdx"></i><i class="wddot"></i><div class="wdtt"></div></div><div class="wdxl">' + pts.map((p, i) => '<span style="left:' + (X(i) / W * 100) + '%">' + (i % step === 0 || i === pts.length - 1 ? esc(p.s || p.t) : '') + '</span>').join('') + '</div></div>';
+  }
+  function bindArea(m) {
+    $$('.wdac', m).forEach(c => { const P = JSON.parse(c.dataset.ac), pl = $('.wdpl', c), x = $('.wdx', c), dot = $('.wddot', c), tt = $('.wdtt', c), u = c.dataset.unit;
+      const show = i => { const p = P[i]; c.classList.add('hov'); x.style.left = dot.style.left = (p.x * 100) + '%'; dot.style.top = (p.y * 100) + '%'; tt.innerHTML = '<b>' + esc(p.t) + '</b><span>' + (u === 'n' ? p.v + ' طلب' : money(p.v) + ' ر.س') + '</span>' + (p.v2 != null ? '<small>الفترة اللي قبلها: ' + (u === 'n' ? p.v2 : money(p.v2)) + '</small>' : ''); tt.style.left = Math.min(82, Math.max(18, p.x * 100)) + '%'; c._i = i; };
+      pl.onpointermove = e => { const r = pl.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width; let b = 0, bd = 9; P.forEach((p, i) => { const d = Math.abs(p.x - fx); if (d < bd) { bd = d; b = i; } }); show(b); };
+      pl.onpointerleave = () => c.classList.remove('hov');
+      pl.onclick = () => { const p = P[c._i]; if (p && p.k && c.dataset.go !== 'no') openDay(p.k); };
+    });
+  }
+  function openDay(k) { const [f, t] = k.split('|'); ui.waP = { key: 'custom', from: f, to: t || f }; ui.waT = ''; ui.waN = 0; ui.waTab = 'orders'; if (solo()) location.hash = 'wa'; else K.render(); }
+  // دونات تفاعلي
+  function donut2(parts, center, sub) {
+    const tot = parts.reduce((a, p) => a + p.v, 0) || 1, R = 52, C = 2 * Math.PI * R; let off = 0;
+    return '<div class="wddn"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="' + R + '" class="bg"/>' + parts.map((p, i) => { const l = p.v / tot * C, s = '<circle cx="70" cy="70" r="' + R + '" class="sg" stroke="' + (p.c || WC[i % WC.length]) + '" stroke-dasharray="' + Math.max(0, l - 1.5) + ' ' + (C - l + 1.5) + '" stroke-dashoffset="' + (-off) + '" data-tip="' + esc(p.l + ': ' + (p.fmt || p.v) + ' · ' + Math.round(p.v * 100 / tot) + '%') + '"' + (p.go ? ' data-go="' + p.go + '"' : '') + '/>'; off += l; return s; }).join('') + '</svg><div class="wddc"><b class="num">' + center + '</b><small>' + sub + '</small></div></div>' +
+      '<ul class="wdlg">' + parts.map((p, i) => '<li' + (p.go ? ' data-go="' + p.go + '" class="clk"' : '') + '><i style="background:' + (p.c || WC[i % WC.length]) + '"></i><span>' + esc(p.l) + '</span><b class="num">' + (p.fmt || p.v) + '</b><small>' + Math.round(p.v * 100 / tot) + '%</small></li>').join('') + '</ul>';
+  }
+  const hbar = rows => { const mx = Math.max(1, ...rows.map(r => r.v)); return '<ul class="wdhb">' + rows.map((r, i) => '<li' + (r.go ? ' data-go="' + r.go + '" class="clk"' : '') + (r.tip ? ' data-tip="' + esc(r.tip) + '"' : '') + '><span class="r">' + (i + 1) + '</span><div><div class="t"><strong>' + esc(r.l) + '</strong><b class="num">' + (r.fmt || r.v) + '</b></div><i><u style="--w:' + Math.max(3, r.v * 100 / mx) + '%"></u></i>' + (r.sub ? '<small>' + r.sub + '</small>' : '') + '</div></li>').join('') + '</ul>'; };
+  // خريطة حرارية: أيام الأسبوع × الأسابيع
+  function heat(byDay, from, to) {
+    const s = new Date(from + 'T12:00'), e = new Date(to + 'T12:00'); s.setDate(s.getDate() - s.getDay()); const cols = []; let mx = 1;
+    for (let d = new Date(s), w = 0; d <= e && w < 60; w++) { const c = []; for (let k = 0; k < 7; k++) { const key = K.localDay(d), v = key < from || key > to ? null : (byDay[key] || 0); if (v) mx = Math.max(mx, v); c.push([key, v]); d.setDate(d.getDate() + 1); } cols.push(c); }
+    const lv = v => v == null ? 'x' : !v ? 0 : Math.min(4, Math.ceil(v / mx * 4));
+    return '<div class="wdhm"><div class="wdhd">' + DNm.map((d, i) => '<span>' + (i % 2 ? '' : d) + '</span>').join('') + '</div><div class="wdhg" style="grid-template-columns:repeat(' + cols.length + ',1fr)">' + cols.map(c => '<div>' + c.map(([k, v]) => '<i class="l' + lv(v) + '"' + (v != null ? ' data-tip="' + DNm[new Date(k + 'T12:00').getDay()] + ' ' + longDay(k) + ': ' + money(v) + ' ر.س" data-day="' + k + '"' : '') + '></i>').join('') + '</div>').join('') + '</div><div class="wdhk"><span>أقل</span>' + [0, 1, 2, 3, 4].map(l => '<i class="l' + l + '"></i>').join('') + '<span>أكثر</span></div></div>';
+  }
+  // التلميح والعدّاد: تركيب مرة وحدة
+  (function () { if (window.__wdtip) return; window.__wdtip = 1; const t = document.createElement('div'); t.className = 'wdtip'; document.body.appendChild(t);
+    document.addEventListener('pointerover', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (!el || !el.closest('.wxth')) { t.classList.remove('on'); return; } t.textContent = el.dataset.tip; t.classList.add('on'); });
+    document.addEventListener('pointermove', e => { if (!t.classList.contains('on')) return; t.style.left = Math.min(innerWidth - t.offsetWidth - 8, Math.max(8, e.clientX - t.offsetWidth / 2)) + 'px'; t.style.top = (e.clientY - t.offsetHeight - 14) + 'px'; }); })();
+  let animKey = '';
+  function countUp(m, key) { if (animKey === key || matchMedia('(prefers-reduced-motion: reduce)').matches) return; animKey = key; $$('[data-cu]', m).forEach(b => { const to = +b.dataset.cu, dec = b.dataset.dec, t0 = performance.now(), D = 700; const f = now => { const k = Math.min(1, (now - t0) / D), v = to * (1 - Math.pow(1 - k, 3)); b.textContent = dec ? money(v) : big(v); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }); }
+  function bindDash(m, key) {
+    bindArea(m); countUp(m, key);
+    $$('[data-go]', m).forEach(b => b.onclick = e => { e.stopPropagation(); const g = b.dataset.go.split(':'), p = g[1]; if (g[0] === 'pm') { ui.waM = p; ui.waN = 0; ui.waTab = 'orders'; if (g[2]) ui.waP = { key: 'custom', from: g[2], to: g[3] }; } else if (g[0] === 'st') { ui.waT = p; ui.waN = 0; ui.waTab = 'orders'; if (g[2]) ui.waP = { key: 'custom', from: g[2], to: g[3] }; } else if (g[0] === 'sel') { if (boss()) { rq().scope = p; RP.key = ''; } } else if (g[0] === 'tab') ui.waTab = p; if (solo() && ui.waTab === 'orders') location.hash = 'wa'; else if (solo() && g[0] === 'tab') location.hash = { today: 'wa_today', cust: 'wa_cust', rep: 'wa_rep', com: 'wa_com' }[p] || 'wa'; else K.render(); });
+    $$('[data-day]', m).forEach(b => b.onclick = () => openDay(b.dataset.day));
+  }
+  const dayLbl = d => { const x = new Date(d + 'T12:00'); return x.getDate() + ' ' + MNm[x.getMonth()]; };
+  const daysOf = (f, t) => { const a = []; for (let d = new Date(f + 'T12:00'), e = new Date(t + 'T12:00'), i = 0; d <= e && i < 400; d.setDate(d.getDate() + 1), i++) a.push(K.localDay(d)); return a; };
+  function series(ok, f, t, store) { const D = daysOf(f, t), by = {}; ok.forEach(o => { by[o.day] = (by[o.day] || 0) + +o.amount; }); if (store) store.forEach(s => { by[s.day] = (by[s.day] || 0) + +s.amount; }); return { D, by, vals: D.map(d => by[d] || 0) }; }
+  const hello = () => { const h = new Date().getHours(); return h < 12 ? 'صباح الخير' : 'مساء الخير'; };
+
+  // ---------------- الطلبات ----------------
+  function ordersV() {
+    const p = per(), key = p.from + '|' + p.to + '|' + ((me() || {}).id || '');
+    if (C.key !== key) { C.list = null; load(); }
+    const bar = '<div class="wdtop">' + periodBar('o', p) + '</div>';
+    if (!C.list) return bar + (C.err ? '<div class="wdc bad">' + esc(C.err) + '</div>' : skel());
+    const L = C.list, ok = L.filter(o => !off(o)), tot = ok.reduce((a, o) => a + +o.amount, 0), cnt = ok.length, S = series(ok, p.from, p.to);
+    const nC = new Set(ok.map(o => o.phone || o.customer_name)).size, byPm = {}; ok.forEach(o => { const k = o.pay_method || 'none'; (byPm[k] = byPm[k] || [0, 0])[0] += +o.amount; byPm[k][1]++; });
+    const cn = S.D.map(d => ok.filter(o => o.day === d).length);
+    const kp = '<div class="wdks">' + kpi({ hero: 1, label: boss() ? 'مبيعات الفريق' : 'مبيعاتك', icon: 'wa', value: tot, unit: 'ر.س', sub: 'بعد استبعاد الملغي والمرتجع', spark: spark(S.vals) }) + kpi({ label: 'الطلبات', icon: 'invoices', value: cnt, sub: L.length - cnt ? (L.length - cnt) + ' ملغي أو مرتجع' : 'كلها محتسبة', spark: spark(cn) }) +
+      kpi({ label: 'متوسط الطلب', icon: 'reports', value: cnt ? tot / cnt : 0, unit: 'ر.س', sub: nC + ' عميل' }) + kpi({ label: (boss() ? 'عمولة الفريق ' : 'عمولتك ') + rate() + '%', icon: 'percent', value: tot * rate() / 100, dec: 1, unit: 'ر.س', sub: 'من هالفترة', click: 'tab:com' }) + '</div>';
+    const pm = Object.keys(byPm).length ? '<div class="wdpm">' + Object.entries(byPm).sort((a, b) => b[1][0] - a[1][0]).map(([k, v]) => '<button data-go="pm:' + k + '" class="' + ((ui.waM || '') === k ? 'on' : '') + '"><span>' + (PM[k] || 'غير محددة') + '</span><b class="num">' + big(v[0]) + '</b><small>' + v[1] + ' طلب</small></button>').join('') + (ui.waM ? '<button data-go="pm:" class="clr">' + icon('close') + 'كل طرق الدفع</button>' : '') + '</div>' : '';
+    const T = C.team || [], mx = Math.max(1, ...T.map(t => +t.sales));
+    const team = T.length > 1 || boss() ? card('ترتيب الفريق', 'leaders', '<div class="wdtm">' + T.map((t, i) => '<div class="' + (t.seller_id === me().id ? 'me' : '') + '"' + (boss() && t.seller_id ? ' data-tip="اضغط لعرض طلبات ' + esc(t.seller) + '"' : '') + ' data-sl="' + (t.seller_id || '') + '"><span class="r">' + (i + 1) + '</span>' + K.avatar(st().staff.find(x => x.id === t.seller_id) || { full_name: t.seller }) + '<div><strong>' + esc(t.seller) + '</strong><small>' + t.orders + ' طلب · عمولة ' + money(t.sales * rate() / 100) + '</small><i><u style="--w:' + Math.max(3, t.sales * 100 / mx) + '%"></u></i></div><b class="num">' + big(t.sales) + '</b></div>').join('') + '</div>', 'wdteam') : '';
+    // الجدول
+    const q = (ui.waQ || '').trim().toLowerCase(), sf = ui.waS || '', mf = ui.waM || '', tf = ui.waT || '';
+    let F = L.filter(o => (!sf || o.seller_id === sf) && (!mf || (o.pay_method || 'none') === mf) && (!tf || (tf === 'off' ? off(o) : o.status === tf)) && (!q || [o.no, o.customer_name, o.phone, o.items, o.note].some(v => String(v || '').toLowerCase().includes(q))));
+    const PER = 25, pages = Math.max(1, Math.ceil(F.length / PER)), pg = Math.min(ui.waN || 0, pages - 1), rows = F.slice(pg * PER, pg * PER + PER);
+    const sellers = [...new Map(L.filter(o => o.seller_id).map(o => [o.seller_id, who(o)]))], cnts = {}; L.forEach(o => { cnts[o.status] = (cnts[o.status] || 0) + 1; });
+    const tabs = [['', 'الكل', L.length]].concat(['shipped', 'done', 'processing', 'new', 'unknown'].filter(k => cnts[k]).map(k => [k, ST[k], cnts[k]])).concat(L.some(off) ? [['off', 'ملغي ومرتجع', L.filter(off).length]] : []);
+    const filters = '<div class="wdf"><label class="wdq">' + icon('search') + '<input id="waQ" placeholder="ابحث برقم الطلب أو اسم العميل أو الجوال أو المنتج" value="' + esc(ui.waQ || '') + '" autocomplete="off"></label>' + (boss() && sellers.length > 1 ? '<select id="waS"><option value="">كل البائعين</option>' + sellers.map(([id, nm]) => '<option value="' + id + '"' + (sf === id ? ' selected' : '') + '>' + esc(nm) + '</option>').join('') + '</select>' : '') + '<select id="waM"><option value="">كل طرق الدفع</option>' + Object.entries(PM).concat([['none', 'غير محددة']]).map(([k, l]) => '<option value="' + k + '"' + (mf === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div><div class="wdtabs">' + tabs.map(([k, l, c]) => '<button data-wt="' + k + '"' + (tf === k ? ' class="on"' : '') + '>' + l + '<span>' + c + '</span></button>').join('') + '</div>';
+    const row = o => { const w = waLink(o.phone); return '<tr class="' + (off(o) ? 'wxoff' : '') + '" data-wo="' + o.id + '"><td><b class="wdno">' + esc(o.no) + '</b><small>' + esc(o.day) + '</small></td><td><div class="wdcu">' + K.avatar({ full_name: o.customer_name || '؟' }) + '<div><b>' + esc(o.customer_name || '—') + '</b><small dir="ltr">' + esc(o.phone || '') + '</small></div>' + (w ? '<a class="wdwa" href="' + w + '" target="_blank" rel="noopener" data-tip="كلّمه واتساب">' + icon('wa') + '</a>' : '') + '</div></td><td class="wdit">' + esc(o.items || '—') + '</td><td><b class="num">' + money(o.amount) + '</b></td>' + (boss() ? '<td>' + esc(who(o)) + '</td>' : '') + '<td><span class="wdst s-' + o.status + '">' + ST[o.status] + '</span></td><td>' + (o.pay_method ? PM[o.pay_method] : '<span class="mute">—</span>') + (o.has_receipt ? ' <i class="wdrc" data-tip="فيه إيصال">' + icon('check') + '</i>' : '') + '</td></tr>'; };
+    const table = rows.length ? '<div class="tbl"><table class="wdtb"><thead><tr><th>الطلب</th><th>العميل</th><th>المنتج</th><th>المبلغ</th>' + (boss() ? '<th>البائع</th>' : '') + '<th>الحالة</th><th>الدفع</th></tr></thead><tbody>' + rows.map(row).join('') + '</tbody></table></div>' : '<div class="empty">' + (L.length ? 'ما فيه طلب يطابق البحث' : 'ما فيه طلبات في هالفترة') + '</div>';
+    const pager = pages > 1 ? '<div class="wdpg"><span>' + (pg * PER + 1) + ' إلى ' + Math.min(F.length, pg * PER + PER) + ' من ' + F.length + '</span><span><button class="btn sm" data-wp="' + (pg - 1) + '"' + (pg ? '' : ' disabled') + '>السابق</button><b class="num">' + (pg + 1) + ' / ' + pages + '</b><button class="btn sm" data-wp="' + (pg + 1) + '"' + (pg < pages - 1 ? '' : ' disabled') + '>التالي</button></span></div>' : '';
+    return bar + kp + goalCard(L, p) + '<div class="wdg wdg-o"><div>' + pm + cardH('الطلبات', 'invoices', '<span class="wdtag">' + F.length + ' طلب · ' + big(F.filter(o => !off(o)).reduce((a, o) => a + +o.amount, 0)) + ' ر.س</span>', filters + table + pager, 'wdorders') + '</div>' + team + '</div>';
+  }
+  const skel = () => '<div class="wdks">' + '<div class="wdk sk"></div>'.repeat(4) + '</div><div class="wdc sk" style="height:260px"></div>';
+
+  // ---------------- متابعتي اليوم ----------------
+  function todayV() {
+    if (!M.list) { loadM(); return M.err ? '<div class="wdc bad">' + esc(M.err) + '</div>' : skel(); }
+    const d0 = K.today(), y = new Date(); y.setDate(y.getDate() - 1); const d1 = K.localDay(y), w = new Date(); w.setDate(w.getDate() - 7); const d7 = K.localDay(w);
+    const ok = M.list.filter(o => !off(o)), on = d => ok.filter(o => o.day === d), sum = a => a.reduce((x, o) => x + +o.amount, 0);
+    const T = on(d0), Yd = on(d1), W7 = on(d7), mon = ok.filter(o => o.day >= mStart()), st0 = sum(T), g = boss() ? goalOf() : goalOf(me().id), mS = sum(mon), pc = g ? Math.min(100, Math.round(mS * 100 / g)) : 0;
+    const fn = boss() ? '' : '، ' + esc(String(me().full_name || '').split(' ')[0]), dl = daysLeft(), need = g ? Math.max(0, g - mS) / dl : 0;
+    const motiv = st0 ? (st0 >= sum(Yd) ? 'شغلك اليوم أحسن من أمس، كفو! كمّل بنفس الهمة.' : 'بداية حلوة، وباقي اليوم فيه فرص.') : 'أول طلب اليوم ينتظرك. الرد السريع يبيع.';
+    const hero = '<section class="wdhero"><div class="wdhl"><small>' + new Date().toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' }) + '</small><h2>' + hello() + fn + ' 👋</h2><p>' + motiv + '</p><div class="wdha"><button class="btn wdpri" id="waAdd2">' + icon('plus') + 'طلب جديد</button><button class="btn" data-go="tab:rep">' + icon('reports') + 'تقاريري</button></div></div>' +
+      '<div class="wdhv"><span>' + (boss() ? 'مبيعات الفريق اليوم' : 'مبيعاتك اليوم') + '</span><div class="wdkv">' + cu(st0) + '<em>ر.س</em></div><div class="wdkf">' + dlt(st0, sum(Yd)) + '<small>عن أمس · ' + T.length + ' طلب</small></div></div>' +
+      (g ? '<div class="wdring" data-tip="' + big(mS) + ' من ' + big(g) + ' ر.س"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" class="bg"/><circle cx="60" cy="60" r="50" class="fg" style="--p:' + pc + '"/></svg><div><b class="num">' + pc + '%</b><small>هدف الشهر</small></div></div>' : '') + '</section>';
+    const hrs = Array(24).fill(0); T.forEach(o => { const h = o.created_at ? new Date(o.created_at).getHours() : 12; hrs[h] += +o.amount; }); const hmx = Math.max(1, ...hrs);
+    const hourly = cardH('طلبات اليوم بالساعة', 'hist', '<span class="wdtag">' + T.length + ' طلب</span>', '<div class="wdhr24">' + hrs.map((v, h) => '<div data-tip="الساعة ' + (h % 12 || 12) + (h < 12 ? ' ص' : ' م') + ': ' + money(v) + ' ر.س"><i style="--h:' + (v / hmx * 100) + '%"></i>' + (h % 3 === 0 ? '<span>' + (h % 12 || 12) + '</span>' : '<span></span>') + '</div>').join('') + '</div>');
+    const k4 = '<div class="wdks">' + kpi({ label: 'طلبات اليوم', icon: 'invoices', value: T.length, delta: dlt(T.length, W7.length), sub: 'عن نفس اليوم الأسبوع الماضي' }) + kpi({ label: 'عمولة اليوم', icon: 'percent', value: st0 * rate() / 100, dec: 1, unit: 'ر.س', sub: rate() + '% من المبيعات' }) + kpi({ label: 'هالشهر', icon: 'cal', value: mS, unit: 'ر.س', sub: mon.length + ' طلب', spark: spark(daysOf(mStart(), d0).map(d => sum(on(d)))) }) + kpi({ label: g ? 'تحتاج يومياً للهدف' : 'عمولة الشهر', icon: 'star', value: g ? need : mS * rate() / 100, dec: !g, unit: 'ر.س', sub: g ? 'باقي ' + dl + ' يوم' : 'من مبيعات الشهر', click: g ? '' : 'tab:com' }) + '</div>';
+    const F = M.list.filter(needs);
+    const fcard = o => '<div class="wdfu" data-wo="' + o.id + '"><div class="wdfh">' + K.avatar({ full_name: o.customer_name || '؟' }) + '<div><b>' + esc(o.customer_name || o.phone || o.no) + '</b><small>' + esc(o.no) + ' · ' + dayLbl(o.day) + (boss() ? ' · ' + esc(who(o)) : '') + '</small></div><b class="num">' + money(o.amount) + '</b></div><div class="wdft">' + why(o).map(w => '<span>' + w + '</span>').join('') + '</div><div class="wdfa">' + (waLink(o.phone) ? '<a class="btn sm" href="' + waLink(o.phone) + '" target="_blank" rel="noopener">' + icon('wa') + 'واتساب</a>' : '') + '<button class="btn sm">' + icon('note') + 'فتح الطلب</button></div></div>';
+    const follow = cardH('يحتاج متابعة', 'bell', '<span class="wdtag' + (F.length ? ' hot' : '') + '">' + F.length + ' طلب من آخر 45 يوم</span>', F.length ? '<div class="wdfus">' + F.slice(0, 24).map(fcard).join('') + '</div>' : '<div class="wdok">' + icon('check') + '<b>كل شي تمام</b><span>كل الطلبات مكتملة ومدفوعة وفيها إيصال 👌</span></div>', 'wdfollow');
+    const list = cardH('طلبات اليوم', 'invoices', '<span class="wdtag">' + money(st0) + ' ر.س</span>', T.length ? '<ul class="wdtl">' + T.map(o => '<li data-wo="' + o.id + '"><i></i><div><b>' + esc(o.customer_name || o.phone || '—') + '</b><small>' + esc(o.items || PM[o.pay_method] || '') + '</small></div><b class="num">' + money(o.amount) + '</b></li>').join('') + '</ul>' : '<div class="wdok">' + icon('wa') + '<b>ما فيه طلبات للحين</b><span>اضغط «طلب جديد» أول ما يتأكد طلب</span></div>');
+    const D7 = daysOf(d7, d0).slice(1), week = cardH('آخر 7 أيام', 'reports', '', areaChart(D7.map(d => ({ t: DNm[new Date(d + 'T12:00').getDay()] + ' ' + dayLbl(d), s: DNm[new Date(d + 'T12:00').getDay()], v: sum(on(d)), k: d }))));
+    return hero + k4 + '<div class="wdg wdg-t"><div>' + follow + week + '</div><div>' + hourly + list + '</div></div>';
+  }
+
+  // ---------------- التقارير (لوحة) ----------------
+  function repV() {
+    const r = rq(), p = perR(), scopes = boss() ? [['all', 'الكل: الموظفون والمتجر']].concat([...new Map(((CO.data || {}).sellers || []).map(s => [s.seller_id, s.seller]).concat((RP.team || []).filter(t => t.seller_id).map(t => [t.seller_id, t.seller])))]).concat([['store', 'المتجر الإلكتروني']]) : [];
+    const scope = boss() ? (scopes.some(s => s[0] === r.scope) ? r.scope : 'all') : me().id, pk = { key: r.pk || 'month', from: p.from, to: p.to };
+    const bar = '<div class="wdtop">' + periodBar('r', pk) + '<div class="wdtr">' + (boss() ? '<select id="wrS" class="wdsel">' + scopes.map(([k, l]) => '<option value="' + k + '"' + (scope === k ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select>' : '') + '<select id="wrSt" class="wdsel"><option value="">كل الحالات</option>' + Object.entries(ST).map(([k, l]) => '<option value="' + k + '"' + (r.st === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
+      '<button class="btn" id="waRX" data-tip="ملف إكسل بطلبات الفترة">' + icon('down') + '</button><button class="btn" id="waRP" data-tip="طباعة">' + icon('print') + '</button><button class="btn wdpri" id="waRF">' + icon('invoices') + 'تقرير PDF</button></div></div>';
+    if (RP.key !== p.from + '|' + p.to + '|' + me().id) RP.cur = null;
+    if (!RP.cur) { loadRP(); return bar + (RP.err ? '<div class="wdc bad">' + esc(RP.err) + '</div>' : skel()); }
+    const store = scope === 'all' || scope === 'store', so = scope === 'store', SD = RP.sd || [], sAmt = SD.reduce((a, d) => a + +d.amount, 0);
+    const pick = L => L.filter(o => (scope === 'all' || o.seller_id === scope) && (!r.st || o.status === r.st));
+    const O = so ? [] : pick(RP.cur), ok = O.filter(o => !off(o)), pv = so ? [] : pick(RP.prev).filter(o => !off(o)), sum = a => a.reduce((x, o) => x + +o.amount, 0), q = prevOf(p);
+    const wa = sum(ok), tot = wa + (store ? sAmt : 0), S = series(ok, p.from, p.to, store ? SD : null), Sp = series(pv, q.from, q.to);
+    const ck = o => (digits(String(o.phone || '')).replace(/\D/g, '').slice(-9)) || 'n:' + String(o.customer_name || '').trim().toLowerCase(), first = new Map((CU.list || []).map(c => [c.k, c.first]));
+    const CM = new Map(); ok.forEach(o => { const k = ck(o), c = CM.get(k) || { name: o.customer_name || o.phone || '—', phone: o.phone, n: 0, a: 0, k }; c.n++; c.a += +o.amount; CM.set(k, c); }); const neu = [...CM.keys()].filter(k => first.get(k) >= p.from).length;
+    const ttl = so ? 'المتجر الإلكتروني' : scope === 'all' ? 'كل الفريق والمتجر' : scopeName(scope);
+    const head = '<div class="wdrh"><div><small>تقرير ' + esc(p.label) + '</small><h2>' + esc(ttl) + '</h2></div><div class="wdins">' + insights(ok, pv, S, CM, neu, store ? sAmt : 0).map(t => '<span>' + t + '</span>').join('') + '</div></div>';
+    const k1 = '<div class="wdks">' + kpi({ hero: 1, label: 'إجمالي المبيعات', icon: 'cash', value: tot, unit: 'ر.س', delta: dlt(tot, sum(pv)), sub: 'عن الفترة اللي قبلها', spark: spark(S.vals, 160, 40), tip: store && sAmt ? 'منها المتجر ' + money(sAmt) + ' ر.س' : '' }) +
+      kpi({ label: 'الطلبات', icon: 'invoices', value: ok.length, delta: dlt(ok.length, pv.length), sub: (O.length - ok.length) + ' ملغي أو مرتجع', spark: spark(S.D.map(d => ok.filter(o => o.day === d).length)) }) +
+      kpi({ label: 'متوسط الطلب', icon: 'reports', value: ok.length ? wa / ok.length : 0, unit: 'ر.س', delta: dlt(ok.length ? wa / ok.length : 0, pv.length ? sum(pv) / pv.length : 0), sub: 'للطلب الواحد' }) +
+      kpi({ label: 'العملاء', icon: 'customers', value: CM.size, sub: neu + ' جديد · ' + (CM.size - neu) + ' رجعوا', click: 'tab:cust' }) + '</div>';
+    if (so) return bar + head + k1 + cardH('مبيعات المتجر كل يوم', 'globe', '<span class="wdtag">' + SD.length + ' يوم مسجل</span>', areaChart(S.D.map(d => ({ t: DNm[new Date(d + 'T12:00').getDay()] + ' ' + dayLbl(d), s: dayLbl(d), v: S.by[d] || 0 }))) + '<p class="wdnote">إجماليات يومية بالمبلغ فقط، ما تنحسب عليها عمولة موظف.</p>');
+    const cmp = ui.waCmp !== false, mode = ui.waCM || 's';
+    const pts = S.D.map((d, i) => ({ t: DNm[new Date(d + 'T12:00').getDay()] + ' ' + dayLbl(d), s: dayLbl(d), v: mode === 'n' ? ok.filter(o => o.day === d).length : (S.by[d] || 0), v2: cmp ? (mode === 'n' ? pv.filter(o => o.day === Sp.D[i]).length : (Sp.by[Sp.D[i]] || 0)) : null, k: d }));
+    const big1 = cardH('حركة المبيعات', 'reports', '<div class="wdseg sm"><button data-cm="s"' + (mode === 's' ? ' class="on"' : '') + '>المبيعات</button><button data-cm="n"' + (mode === 'n' ? ' class="on"' : '') + '>الطلبات</button></div><label class="wdchk"><input type="checkbox" id="wrCmp"' + (cmp ? ' checked' : '') + '>مقارنة بالفترة اللي قبلها</label>', areaChart(pts, { unit: mode }) + '<p class="wdnote">اضغط على أي يوم تفتح طلباته.</p>', 'wdmain');
+    const byPm = {}; ok.forEach(o => { const k = o.pay_method || 'none'; (byPm[k] = byPm[k] || [0, 0])[0] += +o.amount; byPm[k][1]++; });
+    const pmParts = Object.entries(byPm).sort((a, b) => b[1][0] - a[1][0]).map(([k, v]) => ({ l: PM[k] || 'غير محددة', v: v[0], fmt: big(v[0]), go: 'pm:' + k + ':' + p.from + ':' + p.to })).concat(store && sAmt ? [{ l: 'المتجر الإلكتروني', v: sAmt, fmt: big(sAmt), c: '#3f2f29' }] : []);
+    const payC = card('طرق الدفع', 'cash', donut2(pmParts, big(tot), 'ر.س'), 'wdpay');
+    const T = (RP.team || []).filter(t => scope === 'all' || t.seller_id === scope || !boss()), t1 = T[0];
+    const teamC = T.length ? cardH('أبطال الفترة', 'leaders', '<span class="wdtag">' + icon('star') + (t1 ? esc(t1.seller.split(' ')[0]) + ' نجم الفترة' : '') + '</span>', '<div class="wdlead">' + T.map((t, i) => '<div class="' + (t.seller_id === me().id ? 'me ' : '') + (i === 0 ? 'first' : '') + '"' + (boss() && t.seller_id ? ' data-go="sel:' + t.seller_id + '" data-tip="عرض تقرير ' + esc(t.seller) + ' لحاله"' : '') + '><span class="r">' + (i === 0 ? icon('star') : i + 1) + '</span>' + K.avatar(st().staff.find(x => x.id === t.seller_id) || { full_name: t.seller }) + '<div><strong>' + esc(t.seller) + '</strong><small>' + esc(cheer(t.seller, i, i ? T[i - 1].sales - t.sales : 0)) + '</small><i><u style="--w:' + Math.max(3, t.sales * 100 / Math.max(1, t1.sales)) + '%"></u></i></div><b class="num">' + big(t.sales) + '<small>' + t.orders + ' طلب</small></b></div>').join('') + '</div>', 'wdteamc') : '';
+    const byD = {}; ok.forEach(o => { byD[o.day] = (byD[o.day] || 0) + +o.amount; });
+    const heatC = cardH('أيام البيع', 'cal', '<span class="wdtag">' + bestDow(ok) + '</span>', heat(byD, p.from, p.to));
+    const it = {}; ok.forEach(o => { const t = normItem(o.items); if (!t) return; (it[t] = it[t] || [0, 0])[0] += +o.amount; it[t][1]++; });
+    const prodC = card('أكثر المنتجات طلباً', 'tag', Object.keys(it).length ? hbar(Object.entries(it).sort((a, b) => b[1][0] - a[1][0]).slice(0, 7).map(([k, v]) => ({ l: k, v: v[0], fmt: big(v[0]), sub: v[1] + ' طلب' }))) : '<div class="empty">ما فيه منتجات مكتوبة</div>');
+    const topC = card('أفضل العملاء', 'customers', '<ul class="wdtc">' + [...CM.values()].sort((a, b) => b.a - a.a).slice(0, 6).map(c => '<li>' + K.avatar({ full_name: c.name }) + '<div><b>' + esc(c.name) + '</b><small>' + c.n + ' طلب' + (first.get(c.k) >= p.from ? ' · <em>عميل جديد</em>' : '') + '</small></div><b class="num">' + big(c.a) + '</b>' + (waLink(c.phone) ? '<a class="wdwa" href="' + waLink(c.phone) + '" target="_blank" rel="noopener" data-tip="واتساب">' + icon('wa') + '</a>' : '') + '</li>').join('') + '</ul>');
+    const stc = {}; O.forEach(o => { stc[o.status] = (stc[o.status] || 0) + 1; });
+    const statC = card('حالات الشحن', 'check', donut2(Object.entries(stc).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ l: ST[k], v, go: 'st:' + k + ':' + p.from + ':' + p.to })), O.length, 'طلب'));
+    const ct = {}; ok.forEach(o => { const k = o.country || 'غير محددة'; (ct[k] = ct[k] || [0, 0])[0] += +o.amount; ct[k][1]++; });
+    const ctryC = card('الدول', 'globe', hbar(Object.entries(ct).sort((a, b) => b[1][0] - a[1][0]).slice(0, 6).map(([k, v]) => ({ l: (k === 'السعودية' ? '🇸🇦 ' : k === 'غير محددة' ? '🌐 ' : '') + k, v: v[0], fmt: big(v[0]), sub: v[1] + ' طلب' }))));
+    const per2 = {}; ok.forEach(o => { const k = o.seller_id || o.seller_name || '—', x = per2[k] = per2[k] || { name: who(o), n: 0, s: 0, paid: 0, ship: 0 }; x.n++; x.s += +o.amount; if (o.pay_status === 'paid') x.paid += +o.amount; if (o.status === 'shipped' || o.status === 'done') x.ship++; });
+    const PR = Object.values(per2).sort((a, b) => b.s - a.s);
+    const comC = cardH('العمولة', 'percent', '<span class="wdtag">' + rate() + '% من المبيعات</span>', '<div class="wdcomt"><div><small>المبيعات المحتسبة</small><b class="num">' + money(wa) + '</b></div><div><small>العمولة</small><b class="num">' + money(wa * rate() / 100) + '</b></div></div><div class="tbl"><table class="wdtb sm"><thead><tr><th>الموظف</th><th>الطلبات</th><th>المبيعات</th><th>مدفوع بالكامل</th><th>متوسط الطلب</th><th>الشحن</th><th>العمولة</th></tr></thead><tbody>' + PR.map(x => '<tr><td><b>' + esc(x.name) + '</b></td><td class="num">' + x.n + '</td><td class="num"><b>' + money(x.s) + '</b></td><td class="num">' + money(x.paid) + '</td><td class="num">' + money(x.s / x.n) + '</td><td><span class="wdpc" style="--p:' + Math.round(x.ship * 100 / x.n) + '">' + Math.round(x.ship * 100 / x.n) + '%</span></td><td class="num"><b>' + money(x.s * rate() / 100) + '</b></td></tr>').join('') + '</tbody></table></div>');
+    const dd = S.D.filter(d => S.by[d]).reverse(), dayC = '<section class="wdc"><details' + (ui.waDD ? ' open' : '') + ' id="wdDD"><summary><h3>' + icon('cal') + 'التفصيل اليومي</h3><span class="wdtag">' + dd.length + ' يوم فيه مبيعات</span></summary><div class="tbl"><table class="wdtb sm"><thead><tr><th>اليوم</th><th>الطلبات</th><th>الواتساب</th>' + (store ? '<th>المتجر</th>' : '') + '<th>المجموع</th><th>مدفوع بالكامل</th></tr></thead><tbody>' + dd.map(d => { const L = ok.filter(o => o.day === d), s2 = store ? (SD.find(x => x.day === d) || {}).amount || 0 : 0; return '<tr data-day="' + d + '"><td><b>' + DNm[new Date(d + 'T12:00').getDay()] + '</b> <small class="mute">' + longDay(d) + '</small></td><td class="num">' + L.length + '</td><td class="num">' + money(sum(L)) + '</td>' + (store ? '<td class="num">' + (s2 ? money(s2) : '—') + '</td>' : '') + '<td class="num"><b>' + money(sum(L) + +s2) + '</b></td><td class="num">' + money(sum(L.filter(o => o.pay_status === 'paid'))) + '</td></tr>'; }).join('') + '</tbody></table></div></details></section>';
+    const storeC = store && scope === 'all' ? '<section class="wdc wdstore" data-go="sel:store" data-tip="عرض تقرير المتجر لحاله"><div><small>ضمن الإجمالي</small><b>مبيعات المتجر الإلكتروني</b><span>قناة مستقلة، ما عليها عمولة</span></div><div><b class="num">' + money(sAmt) + '</b><small>ر.س · ' + SD.length + ' يوم</small></div></section>' : '';
+    return bar + head + k1 + '<div class="wdg wdg-a">' + big1 + '<div>' + payC + storeC + '</div></div><div class="wdg wdg-b">' + teamC + heatC + '</div><div class="wdg wdg-c">' + prodC + topC + '</div><div class="wdg wdg-d">' + statC + ctryC + '</div>' + comC + dayC;
+  }
+  function bestDow(ok) { const a = Array(7).fill(0); ok.forEach(o => { a[new Date(o.day + 'T12:00').getDay()] += +o.amount; }); const i = a.indexOf(Math.max(...a)); return Math.max(...a) ? 'أقوى يوم: ' + DNm[i] : ''; }
+  function insights(ok, pv, S, CM, neu, sAmt) {
+    const sum = a => a.reduce((x, o) => x + +o.amount, 0), out = [], best = S.D.slice().sort((a, b) => (S.by[b] || 0) - (S.by[a] || 0))[0];
+    if (pv.length) { const d = Math.round((sum(ok) - sum(pv)) * 100 / Math.max(1, sum(pv))); out.push((d >= 0 ? '↑ ' : '↓ ') + Math.abs(d) + '% عن الفترة اللي قبلها'); }
+    if (best && S.by[best]) out.push('أفضل يوم ' + dayLbl(best) + ' بـ ' + big(S.by[best]) + ' ر.س');
+    if (CM.size) out.push(Math.round((CM.size - neu) * 100 / CM.size) + '% من العملاء رجعوا يطلبون');
+    const tb = ok.filter(o => o.pay_method === 'tamara' || o.pay_method === 'tabby'); if (tb.length) out.push('تمارا وتابي ' + big(sum(tb)) + ' ر.س');
+    return out.slice(0, 4);
+  }
+  function repB(m) {
+    const r = rq();
+    bindPeriod(m, 'r', np => { r.pk = np.key; r.from = np.from; r.to = np.to; RP.key = ''; RP.cur = null; redraw(); });
+    const s = $('#wrS', m); if (s) s.onchange = () => { r.scope = s.value; redraw(); };
+    const t = $('#wrSt', m); if (t) t.onchange = () => { r.st = t.value; redraw(); };
+    const c = $('#wrCmp', m); if (c) c.onchange = () => { ui.waCmp = c.checked; redraw(); };
+    $$('[data-cm]', m).forEach(b => b.onclick = () => { ui.waCM = b.dataset.cm; redraw(); });
+    const dd = $('#wdDD', m); if (dd) dd.ontoggle = () => { ui.waDD = dd.open; };
+    const rf = $('#waRF', m); if (rf) rf.onclick = async () => { rf.disabled = true; try { await openReport(perR(), boss() ? (rq().scope || 'all') : me().id, rq().st); } finally { rf.disabled = false; } };
+    const rx = $('#waRX', m); if (rx) rx.onclick = () => exportCsv(RP.cur, perR());
+    const rp = $('#waRP', m); if (rp) rp.onclick = () => window.print();
+    bindDash(m, 'r' + RP.key + (rq().scope || '') + (rq().st || ''));
+  }
+
   // ---------- النسبة والهدف ----------
   function cfgDialog() {
     const o = opt(), sp = [...new Map(((CO.data || {}).sellers || []).map(s => [s.seller_id, s.seller]).concat((C.team || []).filter(t => t.seller_id).map(t => [t.seller_id, t.seller])))], G = o.wa_goals || {};
