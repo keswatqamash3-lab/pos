@@ -887,9 +887,16 @@
   // إيصالات البرنامج القديم: من ملف «النسخة الشاملة» (ZIP) فيه data.json ومجلد receipts
   const loadZip = () => window.JSZip ? Promise.resolve(window.JSZip) : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; sc.onload = () => ok(window.JSZip); sc.onerror = () => no(new Error('تعذر تحميل أداة فك الملف')); document.head.appendChild(sc); });
   function receiptsDialog() {
-    const d = modal('<div class="row between"><h2>إيصالات البرنامج القديم</h2><button class="btn sm ghost" data-close>إغلاق</button></div><p class="mute">اختر ملف «النسخة الشاملة» اللي نزّلته من إعدادات البرنامج القديم (wasl-backup….zip). كل إيصال ينربط بطلبه برقم الطلب.</p><label class="btn pri" style="align-self:flex-start">' + icon('up') + 'اختيار ملف النسخة<input type="file" id="rzf" accept=".zip,application/zip" hidden></label><div id="rzp"></div>', { sticky: true });
+    const d = modal('<div class="row between"><h2>إيصالات البرنامج القديم</h2><button class="btn sm ghost" data-close>إغلاق</button></div><p class="mute">اختر ملف «النسخة الشاملة» اللي نزّلته من إعدادات البرنامج القديم (wasl-backup….zip). كل إيصال ينربط بطلبه برقم الطلب.</p><label class="btn pri" style="align-self:flex-start">' + icon('up') + 'اختيار ملف النسخة<input type="file" id="rzf" accept=".zip,application/zip,image/*" multiple hidden></label><div id="rzi" class="small"></div><div id="rzp"></div>', { sticky: true });
+    let LST = null, ok_ = 0, sk = 0, bd = [];
     $('#rzf', d.el).onchange = async e => {
-      const f = e.target.files[0]; if (!f) return; const out = $('#rzp', d.el); out.innerHTML = '<p>جاري فتح الملف…</p>';
+      const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
+      if (!/zip/i.test(fs[0].type + fs[0].name)) { // صور مسماة برقم الطلب
+        const info = $('#rzi', d.el); if (!LST) LST = new Map((await ask('wa_list', '2000-01-01', K.today())).map(o => [o.no, o]));
+        for (const im of fs) { const o = LST.get(im.name.replace(/\.[a-z]+$/i, '')); if (!o) { bd.push(im.name); continue; } if (o.receipt) { sk++; continue; } try { const path = await upReceipt(im); await ask('wa_receipt', o.id, path); o.receipt = path; ok_++; } catch (er) { bd.push(o.no); } info.textContent = 'انرفع ' + ok_ + ' · مرفوع من قبل ' + sk + (bd.length ? ' · تعذر ' + bd.length + ': ' + bd.slice(-5).join('، ') : ''); }
+        load(true); M.key = ''; return;
+      }
+      const f = fs[0]; const out = $('#rzp', d.el); out.innerHTML = '<p>جاري فتح الملف…</p>';
       try {
         const JZ = await loadZip(), z = await JZ.loadAsync(f), dj = z.file('data.json'); if (!dj) throw new Error('هذا مو ملف النسخة الشاملة');
         const data = JSON.parse(await dj.async('string')), src = (data.orders || []).filter(x => x.backup_receipt_path && z.file(x.backup_receipt_path));
