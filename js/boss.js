@@ -129,7 +129,7 @@
     const vsTxt = D.k === 'today' ? 'عن نفس الوقت الأسبوع الماضي' : D.k === 'yday' ? 'عن نفس اليوم الأسبوع الماضي' : 'عن الفترة اللي قبلها';
     return '<div class="bx' + (ui.bxIn ? '' : ' bx-in') + '" id="bx">' +
       '<header class="bx-top"><div class="bx-brand"><span class="bx-mark"><img src="img/logo-white.png" alt=""></span><div><h1>لوحة الشركاء</h1><p>' + esc(new Date().toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', Object.assign({ weekday: 'long', day: 'numeric', month: 'long' }, TZ))) + ' · <span id="bxAgo">محدثة الحين</span></p></div><span class="bx-live"><i></i>مباشر</span></div>' +
-      '<div class="bx-seg" role="tablist" aria-label="الفترة"><span class="bx-thumb" aria-hidden="true"></span>' + PER.map(([k, l]) => '<button role="tab" aria-selected="' + (D.k === k) + '" data-bp="' + k + '"' + (D.k === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div></header>' +
+      '<div class="bx-seg" role="tablist" aria-label="الفترة"><span class="bx-thumb" aria-hidden="true"' + (ui.bxTC ? ' style="transform:translateX(' + ui.bxTC.x + 'px);width:' + ui.bxTC.w + 'px;opacity:1"' : '') + '></span>' + PER.map(([k, l]) => '<button role="tab" aria-selected="' + (D.k === k) + '" data-bp="' + k + '"' + (D.k === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div></header>' +
 
       '<section class="bx-hero"><div class="bx-card bx-total"><i class="bx-sheen"></i><div class="bx-k">إجمالي المبيعات ' + pl + ' · المحلات والواتساب والمتجر</div>' +
       '<div class="bx-big">' + N('tot', D.tot) + '<small>ر.س</small></div>' + (D.totP ? '<span class="bx-vs">' + delta((D.tot - D.totP) / Math.abs(D.totP) * 100, 'lt') + ' ' + vsTxt + '</span>' : '') +
@@ -158,11 +158,20 @@
       const t0 = performance.now(), dur = /^b/.test(k) ? 2400 : 1000; el.textContent = big(fr); const step = now => { const p = Math.min(1, (now - t0) / dur); el.textContent = big(fr + (to - fr) * ease(p)); if (p < 1 && el.isConnected) requestAnimationFrame(step); }; requestAnimationFrame(step); });
     $$('[data-ring]', m).forEach(el => { const k = 'r' + el.dataset.ring, c = +el.dataset.c, p = +el.dataset.p, fr = last[k] == null ? 0 : last[k]; last[k] = p; if (reduce || fr === p) return; el.style.transition = 'none'; el.style.strokeDashoffset = (c * (1 - fr / 100)).toFixed(1); el.getBoundingClientRect(); requestAnimationFrame(() => { el.style.transition = ''; el.style.strokeDashoffset = (c * (1 - p / 100)).toFixed(1); }); });
   }
+  // مؤشر الفترة: حركة واحدة بـ JS تكمل حتى لو انرسمت الصفحة من جديد أثناءها، فما فيه قفز ولا اهتزاز
+  let thRun = null;
+  const thSet = (el, v) => { if (!el) return; el.style.transition = 'none'; el.style.transform = 'translateX(' + v.x + 'px)'; el.style.width = v.w + 'px'; el.style.opacity = 1; };
   function thumb(m, animate) {
     const seg = $('.bx-seg', m), on = seg && $('button.on', seg), th = seg && $('.bx-thumb', seg); if (!on || !th) return;
-    const r = on.getBoundingClientRect(), sr = seg.getBoundingClientRect(), x = r.left - sr.left;
-    if (animate && ui.bxThumb) { th.style.transition = 'none'; th.style.transform = 'translateX(' + ui.bxThumb.x + 'px)'; th.style.width = ui.bxThumb.w + 'px'; th.getBoundingClientRect(); th.style.transition = ''; }
-    th.style.transform = 'translateX(' + x + 'px)'; th.style.width = r.width + 'px'; th.style.opacity = 1; ui.bxThumb = { x, w: r.width };
+    const r = on.getBoundingClientRect(), sr = seg.getBoundingClientRect(), to = { x: Math.round((r.left - sr.left) * 10) / 10, w: Math.round(r.width * 10) / 10 };
+    ui.bxThumb = to;
+    if (thRun) { thRun.to = to; return; }
+    const fr = ui.bxTC;
+    if (!animate || !fr || RM() || (Math.abs(fr.x - to.x) < 0.5 && Math.abs(fr.w - to.w) < 0.5)) { ui.bxTC = to; thSet(th, to); return; }
+    thRun = { fr, to, t0: performance.now(), dur: 520 };
+    const step = now => { const R = thRun; if (!R) return; const p = Math.min(1, (now - R.t0) / R.dur), e = 1 - Math.pow(1 - p, 3), v = { x: R.fr.x + (R.to.x - R.fr.x) * e, w: R.fr.w + (R.to.w - R.fr.w) * e };
+      ui.bxTC = v; thSet(document.querySelector('.bx-seg .bx-thumb'), v); if (p < 1) requestAnimationFrame(step); else { thRun = null; ui.bxTC = R.to; } };
+    requestAnimationFrame(step);
   }
   function branchSheet(id) {
     const k = ui.bsP || 'today', [f, t] = range(k), b = st().branches.find(x => x.id === id); if (!b) return;

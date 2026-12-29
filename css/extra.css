@@ -2250,3 +2250,4 @@ html{touch-action:manipulation}
 .bx-seg button:active{transform:none;opacity:.85}
 .bx-seg button.on{letter-spacing:0}
 .bx-thumb{transition:transform .55s cubic-bezier(.22,1,.36,1),width .55s cubic-bezier(.22,1,.36,1)!important;will-change:transform,width}
+.bx-thumb{transition:none!important}
