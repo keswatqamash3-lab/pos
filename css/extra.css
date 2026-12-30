@@ -2825,3 +2825,4 @@ html[data-theme=night] .pqs{--sb:color-mix(in srgb,var(--sc) 13%,var(--card))}ht
 .pra-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pra-2 .btn{min-height:44px}
 .pra-rs{margin:0;font-size:13px;padding:6px 10px;border-radius:9px;background:#faf7fc}
 .pra-top.adm{background:#2d3b4f}
+.zsok{display:inline-flex;align-items:center;gap:3px;color:var(--ok);font-weight:600;font-size:12px;margin-inline-start:6px}.zsok .i{width:13px;height:13px}.zsman{margin-top:12px}.zsman summary{cursor:pointer;padding:4px 0}

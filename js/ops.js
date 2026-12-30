@@ -364,11 +364,14 @@
     const state = on ? '<div class="zsst on">' + icon('check') + '<div><b>زد مربوط</b><span>الرمز ينتهي بـ <span class="num" dir="ltr">…' + esc(d.tail || '') + '</span> · انحفظ ' + esc(dtt(d.set_at)) + (d.last_ok_at ? ' · آخر اتصال ناجح ' + esc(dtt(d.last_ok_at)) : ' · ما انجرب للحين') + '</span></div></div>' + (d.last_err ? '<div class="zsst bad">' + icon('bell') + '<div><b>آخر محاولة فشلت</b><span>' + esc(d.last_err) + '</span></div></div>' : '')
       : '<div class="zsst">' + icon('globe') + '<div><b>زد غير مربوط</b><span>البرنامج للحين يعرف طلبات زد من الإيميلات بس</span></div></div>';
     return '<h2 style="margin-top:0">ربط زد المباشر</h2><p class="mute" style="margin-top:-4px">لما يربط، شاشة تجهيز الطلبات تقرا حالة الطلب الحين من زد، وبعد ما يخلص الموظف التجهيز تتحول حالته في زد لـ«جاري التجهيز» بنفسها.</p>' + state +
-      '<section class="zsbox"><h3>' + (on ? 'تغيير الرمز' : 'خطوات الربط') + '</h3>' +
-      (on ? '' : '<ol class="zsol"><li>من لوحة زد: <b>الإعدادات ← التكاملات مع واجهات البرمجة (API)</b>.</li><li>اضغط <b>«إنشاء رمز المدير»</b> وانسخ الرمز.</li><li>الصقه هنا تحت واضغط «حفظ وتجربة». الرمز ما يطلع لأحد بعد الحفظ، ولا ينقرا من المتصفح.</li></ol>') +
+      '<section class="zsbox"><h3>' + (on ? 'إعادة الربط' : 'اربط عن طريق تطبيق زد الخاص') + '</h3>' +
+      '<ol class="zsol"><li>من <b>partners.zid.sa ← التطبيقات ← مخزون كسوة قماش ← الإعدادات العامة</b>: انسخ <b>Client Secret</b>.</li><li>الصقه هنا واحفظه. ما يطلع لأحد بعد الحفظ، ولا ينقرا من المتصفح.</li><li>اضغط <b>«اربط بزد»</b> ووافق في صفحة زد. الرمزين يوصلون للبرنامج بنفسهم.</li></ol>' +
+      '<form id="zsS" class="stack" autocomplete="off"><label class="f">Client Secret ' + (d.has_secret ? '<small class="zsok">' + icon('check') + 'محفوظ</small>' : '') + '<input id="zsSec" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="' + (d.has_secret ? 'محفوظ، الصق جديد لو تبي تغيره' : '') + '"></label>' +
+      '<div class="row"><button class="btn" type="submit">' + icon('check') + 'حفظ</button><button class="btn pri" type="button" id="zsGo"' + (d.has_secret ? '' : ' disabled') + '>' + icon('globe') + 'اربط بزد</button>' + (on ? '<button class="btn" type="button" id="zsT">' + icon('sync') + 'جرّب الاتصال</button><button class="btn ghost" type="button" id="zsX">فك الربط</button>' : '') + '</div></form>' +
+      '<details class="zsman"><summary class="small mute">عندي الرمزين جاهزين وأبي ألصقهم بيدي</summary>' +
       '<form id="zsF" class="stack" autocomplete="off"><label class="f">رمز المدير (X-Manager-Token)<input id="zsM" type="password" dir="ltr" autocomplete="off" spellcheck="false"></label>' +
-      '<details><summary class="small mute">عندي كمان رمز تفويض (Authorization) من تطبيق شريك</summary><label class="f">رمز التفويض<input id="zsA" type="password" dir="ltr" autocomplete="off" spellcheck="false"></label></details>' +
-      '<div class="row"><button class="btn pri" type="submit">' + icon('check') + 'حفظ وتجربة</button>' + (on ? '<button class="btn" type="button" id="zsT">' + icon('sync') + 'جرّب الاتصال</button><button class="btn ghost" type="button" id="zsX">فك الربط</button>' : '') + '</div></form>' +
+      '<label class="f">رمز التفويض (Authorization)<input id="zsA" type="password" dir="ltr" autocomplete="off" spellcheck="false"></label>' +
+      '<div class="row"><button class="btn" type="submit">' + icon('check') + 'حفظ وتجربة</button></div></form></details>' +
       (ZS.test ? '<p class="zst ' + (ZS.test.ok ? 'ok' : 'bad') + '">' + esc(ZS.test.msg) + '</p>' : '') + '</section>' +
       '<section class="zsbox"><h3>بعد ما يخلص الموظف تجهيز الطلب</h3><label class="zsr"><input type="radio" name="zsAP" value="preparing"' + (d.after_prep !== 'none' ? ' checked' : '') + '><span><b>حوّل حالته في زد لـ«جاري التجهيز»</b><small>بس إذا كانت حالته «جديد». إذا انغيرت قبل (جاهز، جاري التوصيل…) ما يلمسها</small></span></label>' +
       '<label class="zsr"><input type="radio" name="zsAP" value="none"' + (d.after_prep === 'none' ? ' checked' : '') + '><span><b>لا تغير شي في زد</b><small>يقرا الحالة بس</small></span></label></section>';
@@ -378,9 +381,18 @@
     const test = async () => { ZS.test = { ok: true, msg: 'جاري التجربة…' }; K.render(); try { const r = await ask('zid_api', { action: 'test' }); ZS.test = r && r.ok ? { ok: true, msg: 'الاتصال ناجح ✓' + (r.store ? ' · ' + r.store : '') } : { ok: false, msg: 'الرمز ما انحفظ' }; } catch (e) { ZS.test = { ok: false, msg: e.userMessage || e.message }; } await zsLoad(); };
     f.onsubmit = async e => { e.preventDefault(); const mv = $('#zsM', m).value.trim(), av = ($('#zsA', m) || {}).value || ''; if (mv.length < 20) return toast('الصق رمز المدير كامل', true);
       try { await ask('zid_conf_set', mv, av.trim()); $('#zsM', m).value = ''; if ($('#zsA', m)) $('#zsA', m).value = ''; toast('انحفظ الرمز'); ZC.d = null; await zsLoad(); await test(); } catch (err) { toast(err.userMessage || err.message, true); } };
+    const sf = $('#zsS', m); if (sf) sf.onsubmit = async e => { e.preventDefault(); const v = $('#zsSec', m).value.trim(); if (v.length < 10) return toast('الصق Client Secret كامل', true);
+      try { await ask('zid_conf_secret', v); $('#zsSec', m).value = ''; toast('انحفظ Client Secret'); await zsLoad(); } catch (err) { toast(err.userMessage || err.message, true); } };
+    const go = $('#zsGo', m); if (go) go.onclick = async () => { try { const st = await ask('zid_oauth_begin'); location.href = 'https://qwtnibntzxvhwmssyljx.supabase.co/functions/v1/zid-oauth/connect?state=' + encodeURIComponent(st); } catch (err) { toast(err.userMessage || err.message, true); } };
     const t = $('#zsT', m); if (t) t.onclick = test;
     const x = $('#zsX', m); if (x) x.onclick = async () => { if (!confirm('فك ربط زد؟ شاشة التجهيز ترجع تشتغل بدون قراءة الحالة من زد')) return; try { await ask('zid_conf_clear'); ZS.test = null; ZC.d = null; toast('انفك الربط'); await zsLoad(); } catch (e) { toast(e.userMessage || e.message, true); } };
     $$('[name=zsAP]', m).forEach(r => r.onchange = async () => { try { await ask('zid_conf_after', r.value); toast('انحفظ'); ZC.d = null; await zsLoad(); } catch (e) { toast(e.userMessage || e.message, true); } });
   };
+  // رجوع من زد بعد الربط: ?zid=ok|err&zt=..&zm=..
+  (() => { const q = new URLSearchParams(location.search), r = q.get('zid'); if (!r) return;
+    const t = q.get('zt') || '', mm = q.get('zm') || ''; ['zid', 'zt', 'zm'].forEach(k => q.delete(k));
+    history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + '#settings');
+    ui.seTab = 'zid'; ZS.d = null; ZC.d = null;
+    setTimeout(async () => { toast(t + (mm ? ' · ' + mm : ''), r !== 'ok'); if (r === 'ok' && API.live && (me() || {}).role === 'admin') { try { const x = await ask('zid_api', { action: 'test' }); ZS.test = x && x.ok ? { ok: true, msg: 'الاتصال ناجح ✓' + (x.store ? ' · ' + x.store : '') } : { ok: false, msg: 'ما انحفظ الربط' }; } catch (e) { ZS.test = { ok: false, msg: e.userMessage || e.message }; } zsLoad(); } }, 1500); })();
   K.stockWatchCount = () => { if (!SW.d) return null; const R = swRows(); return R.filter(p => (p.q <= 0 && p.s > 0) || (p.q > 0 && p.left <= 7)).length; };
 })();
