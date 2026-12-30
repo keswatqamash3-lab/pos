@@ -2769,3 +2769,4 @@ html[data-theme=night] .pqs{--sb:color-mix(in srgb,var(--sc) 13%,var(--card))}ht
 .ppfl{border-radius:16px}
 @media (max-width:760px){.pphi{grid-template-columns:auto minmax(0,1fr)}.ppzst{grid-column:1/3}.ppzst .pqtr{width:100%}.pphi h2{font-size:22px}.ppln>header{grid-template-columns:auto minmax(0,1fr);padding:12px}.ppln>header img,.ppln>header .ppni{width:52px;height:52px}.pplc{grid-column:1/3;justify-self:start}.pppt{padding:10px 12px}.pppt img,.pppt .ppni{width:40px;height:40px}}
 @media (prefers-reduced-motion:reduce){.ppwrap.anim>*,.ppwrap.anim .ppln,.ppsg i.on,.ppck,.pppb i::after,.ppscan:focus-within .ppsi{animation:none!important}}
+.pqr.back{animation:pqBack 1.4s cubic-bezier(.23,1,.32,1)}@keyframes pqBack{0%{box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 45%,transparent)}100%{box-shadow:0 0 0 0 transparent}}

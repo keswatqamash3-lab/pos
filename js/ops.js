@@ -170,7 +170,7 @@
       (S.length ? '<div class="pql' + (anim ? ' anim' : '') + '">' + S.map(row).join('') + '</div>' : '<div class="opdone">' + icon('check') + '<b>' + (f === 'all' ? 'ما فيه طلبات في هالفترة' : f !== 'done' ? (ch === 'all' ? 'كل الطلبات تجهزت' : 'كل ' + (ch === 'wa' ? 'طلبات الواتساب' : 'طلبات المتجر') + ' تجهزت') : 'ما تجهز شي في هالفترة') + '</b></div>') + '</section>';
   }
   Views.prep = () => {
-    const head = K.head('تجهيز الطلبات', 'امسح كل قطعة قبل التغليف، والبرنامج يوقفك لو فيه غلط', PR.o ? '<button class="btn" id="ppX">' + icon('close') + 'طلب ثاني</button>' : '');
+    const head = K.head('تجهيز الطلبات', 'امسح كل قطعة قبل التغليف، والبرنامج يوقفك لو فيه غلط', PR.o ? '<button class="btn" id="ppX">' + icon('close') + 'طلب ثاني</button><button id="bk" hidden aria-hidden="true"></button>' : '');
     if (!PR.o) {
       if (!PR.list) loadPL();
       const L = PR.list || [], pcs = L.reduce((a, x) => a + (+x.n || 0), 0), wr = L.reduce((a, x) => a + (x.wrong || []).length, 0);
@@ -258,7 +258,9 @@
     const pr = $('#pqR', m); if (pr) pr.onclick = () => { PQ.at = 0; loadPQ(true); };
     const sf = $('#ppSF', m); if (sf) { sf.onsubmit = e => { e.preventDefault(); const i = $('#ppS', m), v = i.value; i.value = ''; scan(v); }; focusScan(); }
     const cam2 = $('#ppCam2', m); if (cam2) cam2.onclick = () => camScan(c => scan(c));
-    const x = $('#ppX', m); if (x) x.onclick = () => { if (PR.o && !allDone() && need().some(z => z.g > 0) && !confirm('الطلب ما خلص تجهيزه. تتركه؟')) return; prepReset(); redraw('prep'); };
+    const x = $('#ppX', m); if (x) x.onclick = () => { if (PR.o && !allDone() && need().some(z => z.g > 0) && !confirm('الطلب ما خلص تجهيزه. تتركه؟')) return; const c0 = PR.o && PR.o.code; prepReset(); redraw('prep'); setTimeout(() => { const r = c0 && document.querySelector('.pqr[data-pq="' + c0 + '"]'); if (r) { r.scrollIntoView({ block: 'center' }); r.classList.add('back'); } }, 60); };
+    // زر «رجوع» فوق: لو فيه طلب مفتوح يرجعك لقائمة الطلبات بدل الصفحة اللي قبل
+    const bk = $('#bk', m); if (bk) bk.onclick = () => { const x2 = $('#ppX', m); if (x2) x2.click(); };
     const fx = $('#ppFX', m); if (fx) fx.onclick = () => { PR.flash = null; redraw('prep'); focusScan(); };
     $$('[data-ppm]', m).forEach(b => b.onclick = () => { const k = b.dataset.ppm, it = need().find(z => z.k === k); if (!it) return; if (it.it.product && !confirm('تضيفها بدون مسح؟ المسح أضمن لأنه يكشف اللون والمقاس الغلط')) return; PR.manual[k] = (PR.manual[k] || 0) + 1; PR.done = allDone(); redraw('prep'); focusScan(); });
     $$('[data-ppu]', m).forEach(b => b.onclick = () => { const k = b.dataset.ppu; PR.manual[k] = PR.manual[k] ? 0 : 1; PR.done = allDone(); redraw('prep'); focusScan(); });
