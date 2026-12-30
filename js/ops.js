@@ -84,7 +84,7 @@
     PQ.syncAt = Date.now();
     try { const r = await ask('zid_api', { action: 'sync' }); PQ.zerr = ''; PQ.zsync = r; } catch (e) { PQ.zerr = e.userMessage || e.message; }
   }
-  async function loadPQ(force) { if (PQ.busy || (!force && PQ.list && Date.now() - PQ.at < 60000)) return; PQ.busy = true; try { await zSync(force); PQ.list = await ask('prep_queue', ui.pqD || 3); PQ.at = Date.now(); PQ.err = ''; } catch (e) { PQ.err = e.userMessage || e.message; PQ.list = PQ.list || []; } PQ.busy = false; redraw('prep'); }
+  async function loadPQ(force) { if (PQ.busy || (!force && PQ.list && Date.now() - PQ.at < 60000)) return; PQ.busy = true; try { await zSync(force); PQ.list = await ask('prep_queue', ui.pqD || 3); PQ.at = Date.now(); PQ.err = ''; try { PQ.team = await ask('prep_team'); } catch (e) { PQ.team = PQ.team || []; } } catch (e) { PQ.err = e.userMessage || e.message; PQ.list = PQ.list || []; } PQ.busy = false; redraw('prep'); }
   document.addEventListener('kiswa:zid', () => { PQ.at = 0; if (App.view === 'prep' && !PR.o) loadPQ(true); });
   const PR = { o: null, busy: false, err: '', got: {}, manual: {}, wrong: [], flash: null, start: null, done: false, list: null, lkey: '', saving: false };
   const camOK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
@@ -105,6 +105,7 @@
     try {
       const o = await ask('prep_get', code);
       if (!o || !o.found) { PR.busy = false; PR.err = 'ما لقيت طلب زد برقم ' + code + '. البرنامج يسجّل طلبات زد من مساء الخميس 24 ديسمبر، فالطلب الأقدم من كذا ما يكون موجود هنا. تأكد من الرقم، أو جهّزه من زد مباشرة'; K.beep && K.beep(false); return redraw('prep'); }
+      const me = API.me() || {}; if (o.owner_id && o.owner && o.owner_id !== me.id && me.role !== 'admin' && !(o.preps || []).length && !confirm('هذا الطلب على ' + o.owner + '. تجهزه بداله؟ بينكتب إنك جهّزته بداله')) { PR.busy = false; return redraw('prep'); }
       prepReset(); PR.o = o; PR.start = new Date().toISOString();
       if (o.cancelled) K.beep && K.beep(false);
       zLive(o.code);
@@ -144,9 +145,15 @@
   const STG = { 'جديد': [1, 'new'], 'جاري التجهيز': [2, 'prep'], 'جاهز': [3, 'ready'], 'جاري التوصيل': [4, 'ship'], 'تم التوصيل': [5, 'done'] };
   const track = n => '<span class="pqtr">' + [1, 2, 3, 4, 5].map(i => '<i' + (i <= n ? ' class="on"' : '') + '></i>').join('') + '</span>';
   K.pqTrack = track; K.pqStage = st => STG[st] || null;
+  // توزيع طلبات المتجر: لوحة اليوم لكل واحد من فريق التجهيز
+  function teamBoard(meId, inTeam) {
+    const T = PQ.team || []; if (!T.length) return '';
+    return '<div class="pqtm"><span class="pqtml">' + icon('staff') + 'طلبات المتجر اليوم</span>' + T.map(t => '<span class="pqtmc' + (t.id === meId ? ' me' : '') + '"><b>' + esc(t.name) + '</b><span><i class="num">' + (+t.assigned || 0) + '</i> عليه</span><span><i class="num">' + (+t.done || 0) + '</i> تجهزت</span>' + (+t.covered ? '<span class="cv"><i class="num">' + t.covered + '</i> بدال غيره</span>' : '') + '</span>').join('') +
+      (inTeam ? '<button class="pqmine' + (ui.pqMine ? ' on' : '') + '" id="pqMine">' + icon('check') + 'طلباتي بس</button>' : '') + '</div>';
+  }
   function queue() {
     if (!PQ.list) { loadPQ(); return '<section class="card pq"><div class="empty">جاري تحميل طلبات المتجر…</div></section>'; }
-    const f = ui.pqF || 'all', ch = ui.pqC || 'store', A = PQ.list, L = ch === 'all' ? A : A.filter(x => x.channel === ch), W = L.filter(x => !x.prepped), D = L.filter(x => x.prepped), S = f === 'all' ? L.slice().sort((a, b) => (a.prepped - b.prepped) || (a.at < b.at ? 1 : -1)) : f === 'done' ? D : W;
+    const meId = (API.me() || {}).id, inTeam = (PQ.team || []).some(t => t.id === meId), mine = inTeam && ui.pqMine, f = ui.pqF || 'all', ch = ui.pqC || 'store', A = mine ? PQ.list.filter(x => x.owner_id === meId) : PQ.list, L = ch === 'all' ? A : A.filter(x => x.channel === ch), W = L.filter(x => !x.prepped), D = L.filter(x => x.prepped), S = f === 'all' ? L.slice().sort((a, b) => (a.prepped - b.prepped) || (a.at < b.at ? 1 : -1)) : f === 'done' ? D : W;
     const DY = [[1, 'اليوم وأمس'], [3, '3 أيام'], [7, 'أسبوع']];
     // حالة كل طلب في عمود مستقل: كلمة الحالة وتحتها مسار مراحل الطلب (جديد ← تجهيز ← جاهز ← توصيل ← وصل)
     const pill = x => {
@@ -157,7 +164,7 @@
     const src = x => x.channel === 'wa' ? '<span class="pqsrc wa" title="طلب واتساب مسجّل يدوي في زد">' + icon('wa') + '</span>' : '<span class="pqsrc st" title="طلب من متجر زد مباشرة">' + icon('cart') + '</span>';
     const row = (x, i) => '<div class="pqr' + (x.prepped ? ' ok' : '') + (x.customer ? '' : ' nn') + '" role="button" tabindex="0" data-pq="' + esc(x.code) + '" style="--d:' + Math.min(i, 14) * 40 + 'ms">' + src(x) +
       '<span class="pqc"><b class="num">#' + esc(x.code) + '</b><small>' + esc(shortDay(x.at)) + ' · ' + esc(hm(x.at)) + '</small></span>' +
-      '<span class="pqn"><b>' + esc(x.customer || 'الاسم ما وصل — افتحه في زد') + '</b><small>' + (x.channel === 'wa' ? 'واتساب' : 'متجر زد') + (x.method ? ' · ' + esc(x.method) : '') + '</small></span>' +
+      '<span class="pqn"><b>' + esc(x.customer || 'الاسم ما وصل — افتحه في زد') + '</b><small>' + (x.channel === 'wa' ? 'واتساب' : 'متجر زد') + (x.method ? ' · ' + esc(x.method) : '') + '</small>' + (x.owner ? '<i class="pqow' + (x.owner_id === meId ? ' me' : '') + '">' + icon('staff') + (x.owner_id === meId ? 'عليك' : 'على ' + esc(x.owner)) + (x.by_id && x.by_id !== x.owner_id && x.by ? ' · جهّزه ' + esc(x.by) + ' بداله' : '') + '</i>' : '') + '</span>' +
       pill(x) +
       '<span class="pqp"><b class="num">' + (+x.pcs || 0) + '</b><small>قطعة</small></span><span class="pqm"><b class="num">' + (x.total != null ? money(x.total) : '') + '</b></span>' +
       (x.prepped ? '<span class="pqgo ghost">فتح' + icon('back') + '</span>' : '<span class="pqgo">' + icon('scan') + 'جهّزه</span>') + '</div>';
@@ -165,7 +172,7 @@
     return '<section class="card pq"><div class="pqh"><h3>طلبات المتجر</h3><div class="opf">' + [['all', 'الكل', L.length], ['wait', 'بانتظار التجهيز', W.length], ['done', 'تجهزت', D.length]].map(([k, l, c]) => '<button data-pqf="' + k + '"' + (f === k ? ' class="on"' : '') + '>' + l + ' <span class="num">' + c + '</span></button>').join('') + '</div>' +
       '<div class="opf pqch">' + [['all', 'كل المصادر', A.length, ''], ['store', 'متجر زد', A.filter(x => x.channel === 'store').length, 'cart'], ['wa', 'واتساب', A.filter(x => x.channel === 'wa').length, 'wa']].map(([k, l, c, ic]) => '<button data-pqc="' + k + '" class="' + (ch === k ? 'on ' : '') + 'c-' + k + '">' + (ic ? icon(ic) : '') + l + ' <span class="num">' + c + '</span></button>').join('') + '</div>' +
       '<div class="opf pqdays">' + DY.map(([d, l]) => '<button data-pqd="' + d + '"' + ((ui.pqD || 3) === d ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div><button class="btn sm ghost" id="pqR" title="تحديث">' + icon('sync') + '</button></div>' +
-      (PQ.err ? '<p class="ppbad">' + esc(PQ.err) + '</p>' : '') +
+      (PQ.err ? '<p class="ppbad">' + esc(PQ.err) + '</p>' : '') + teamBoard(meId, inTeam) +
       (PQ.zc === false ? '<p class="pqzn">' + icon('globe') + '<span>الحالات هنا من إيميلات زد بس. عشان أي طلب يصير «جاهز» في زد ينتقل هنا لـ«تجهزت» تلقائياً، اربط زد من <b>الإعدادات ← ربط زد</b>' + ((API.me() || {}).role === 'admin' ? '' : ' (عند المالك)') + '.</span></p>' : PQ.zerr ? '<p class="ppbad">ما قدرت أحدّث الحالات من زد: ' + esc(PQ.zerr) + '</p>' : '') +
       (S.length ? '<div class="pql' + (anim ? ' anim' : '') + '">' + S.map(row).join('') + '</div>' : '<div class="opdone">' + icon('check') + '<b>' + (f === 'all' ? 'ما فيه طلبات في هالفترة' : f !== 'done' ? (ch === 'all' ? 'كل الطلبات تجهزت' : 'كل ' + (ch === 'wa' ? 'طلبات الواتساب' : 'طلبات المتجر') + ' تجهزت') : 'ما تجهز شي في هالفترة') + '</b></div>') + '</section>';
   }
@@ -205,6 +212,7 @@
     const zs = o.live && o.live.label ? o.live : null, stg = K.pqStage ? K.pqStage(zs ? zs.label : o.status) : null;
     const prog = '<div class="pphd' + (done ? ' ok' : '') + '"><div class="pphi"><span class="pqsrc ' + (o.channel === 'wa' ? 'wa' : 'st') + '">' + icon(o.channel === 'wa' ? 'wa' : 'cart') + '</span><div><small>' + (o.channel === 'wa' ? 'طلب واتساب في زد' : 'طلب من متجر زد') + '</small><h2 class="num">#' + esc(o.code) + '</h2><span>' + esc(o.customer || 'بدون اسم') + (o.method ? '<em>·</em>' + esc(o.method) : '') + (o.total != null ? '<em>·</em><span class="num">' + money(o.total) + '</span>' : '') + '</span></div>' +
       '<div class="ppzst">' + (zs ? '<small>حالته في زد الحين</small><b class="' + (zs.status === 'cancelled' ? 'bad' : '') + '">' + esc(zs.label) + '</b>' : '<small>حالته</small><b>' + esc(o.status || 'جديد') + '</b>') + (stg && K.pqTrack ? K.pqTrack(stg[0]) : '') + (o.live && o.live.err ? '<small class="bad">ما قدرت أقرا حالته من زد</small>' : '') + '</div></div>' +
+      (o.owner || o.channel === 'store' ? '<div class="ppown">' + icon('staff') + '<span>' + (o.owner ? 'المسؤول عن تجهيزه: <b>' + esc(o.owner) + '</b>' : 'ما انوزع على أحد') + '</span>' + ((API.me() || {}).role === 'admin' && (PQ.team || []).length ? '<label class="ppre">تحويل لـ<select id="ppRe"><option value="">—</option>' + PQ.team.filter(t => t.id !== o.owner_id).map(t => '<option value="' + esc(t.id) + '">' + esc(t.name) + '</option>').join('') + '</select></label>' : '') + '</div>' : '') +
       '<div class="pppg"><div class="pppn"><b class="num">' + tg + '</b><span>من <span class="num">' + tq + '</span> قطعة انمسحت</span><i class="num">' + pc + '%</i></div><div class="pppb"><i style="width:' + pc + '%"></i></div></div></div>';
     const scanBox = '<form id="ppSF" class="ppscan' + (done ? ' dn' : '') + '"><span class="ppsi">' + icon('scan') + '</span><input id="ppS" autocomplete="off" placeholder="' + (done ? 'كل القطع انمسحت ✓' : 'امسح باركود القطعة هنا') + '" dir="ltr" enterkeyhint="done">' + (camOK ? '<button class="btn pri" type="button" id="ppCam2" aria-label="امسح بالكاميرا">' + icon('camera') + '<span>كاميرا</span></button>' : '') + '</form>';
     const foot = done ? '<div class="ppdone">' + icon('check') + '<div><b>الطلب كامل ومطابق</b><span>جاهز للتغليف' + (PR.wrong.length ? '، وانمسك ' + PR.wrong.length + ' غلط قبل التغليف' : '') + '</span></div><button class="btn pri" id="ppOK"' + (PR.saving ? ' disabled' : '') + '>' + icon('check') + 'تم التجهيز</button></div>'
@@ -254,6 +262,8 @@
     const pl = $('.pql', m); if (pl && matchMedia('(hover:hover)').matches) pl.onpointermove = e => { const r = e.target.closest && e.target.closest('.pqr'); if (!r) return; const b = r.getBoundingClientRect(); r.style.setProperty('--mx', (e.clientX - b.left) + 'px'); r.style.setProperty('--my', (e.clientY - b.top) + 'px'); };
     $$('[data-pqf]', m).forEach(b => b.onclick = () => { ui.pqF = b.dataset.pqf; redraw('prep'); });
     $$('[data-pqc]', m).forEach(b => b.onclick = () => { ui.pqC = b.dataset.pqc; redraw('prep'); });
+    const re = $('#ppRe', m); if (re) re.onchange = async () => { const id = re.value; if (!id || !PR.o) return; try { await ask('prep_reassign', PR.o.code, id); const t = (PQ.team || []).find(x => x.id === id); PR.o.owner_id = id; PR.o.owner = t ? t.name : ''; PQ.at = 0; PQ.list = null; toast('تحوّل الطلب على ' + (t ? t.name : '')); redraw('prep'); } catch (e) { toast(e.userMessage || e.message, true); re.value = ''; } };
+    const pm = $('#pqMine', m); if (pm) pm.onclick = () => { ui.pqMine = !ui.pqMine; redraw('prep'); };
     $$('[data-pqd]', m).forEach(b => b.onclick = () => { ui.pqD = +b.dataset.pqd; PQ.at = 0; loadPQ(true); });
     const pr = $('#pqR', m); if (pr) pr.onclick = () => { PQ.at = 0; loadPQ(true); };
     const sf = $('#ppSF', m); if (sf) { sf.onsubmit = e => { e.preventDefault(); const i = $('#ppS', m), v = i.value; i.value = ''; scan(v); }; focusScan(); }
