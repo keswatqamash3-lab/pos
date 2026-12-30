@@ -58,10 +58,26 @@
     (w, br) => 'يا زين ما سوّيت! تصدّرت مبيعات ' + w + ' هالشهر، ورفعت راسنا بسنعك وطيب تعاملك مع العميل؛ تعرف تاخذ وتعطي معه، وتخلّيه يطلع من عندك مبسوط ويرجع لنا. الله يعطيك العافية، وتراك ذيب.',
     (w, br) => 'ما شاء الله تبارك الله! جيت ثاني المبيعات في ' + w + ' هالشهر، وبيّنت ذربك وحلاة أسلوبك مع العميل. الصدارة قريبة منك، شد حيلك وحنا وراك.',
     (w, br) => 'عساك عالقوة! جيت ثالث المبيعات في ' + w + ' هالشهر، وعميلك يطلع من عندك راضي ومبسوط. تستاهل التقدير، والجاية أحلى بإذن الله.'];
-  const cornerG = (x, y, r) => '<g transform="translate(' + x + ' ' + y + ') rotate(' + r + ')" fill="none" stroke="#b8892f" stroke-width="1.6"><path d="M0 104V0h104"/><path d="M8 104V8h96" stroke-width="1"/><path d="M0 46c22 0 44-22 44-44"/><path d="M0 28c12 0 26-14 26-26" stroke-width="1"/><circle cx="26" cy="26" r="6" fill="#b8892f" stroke="none"/><path d="M26 10l4 11 11 5-11 4-4 11-4-11-11-4 11-5z" fill="#e3c477" stroke="#b8892f" stroke-width=".8"/><circle cx="0" cy="0" r="4" fill="#b8892f" stroke="none"/></g>';
+  // زاوية فخمة: إطاران متوازيان، وردة ربعية ببتلات، وغصن ملتف على الضلعين، ونجمة ثمانية
+  const cornerG = (x, y, r) => {
+    const G = '#b8892f', L = '#e3c477';
+    const pet = [0, 18, 36, 54, 72, 90].map(a => '<ellipse cx="0" cy="-30" rx="7" ry="22" fill="' + L + '" stroke="' + G + '" stroke-width=".9" transform="rotate(' + (90 + a) + ')"/>').join('');
+    const vine = d => '<path d="' + d + '" fill="none" stroke="' + G + '" stroke-width="1.2"/>';
+    const leaf = (cx, cy, rot) => '<path d="M0 0c6-6 14-6 18 0c-6 6-14 6-18 0z" fill="' + L + '" stroke="' + G + '" stroke-width=".7" transform="translate(' + cx + ' ' + cy + ') rotate(' + rot + ')"/>';
+    return '<g transform="translate(' + x + ' ' + y + ') rotate(' + r + ')">' +
+      '<path d="M0 150V0h150" fill="none" stroke="' + G + '" stroke-width="2.2"/><path d="M9 150V9h141" fill="none" stroke="' + G + '" stroke-width=".8"/>' +
+      '<g transform="translate(9 9)">' + pet + '<circle r="13" fill="' + G + '"/><circle r="8" fill="' + L + '"/><circle r="3.5" fill="' + G + '"/></g>' +
+      '<path d="M9 62a53 53 0 0 0 53-53" fill="none" stroke="' + G + '" stroke-width="1.4"/><path d="M9 70a61 61 0 0 0 61-61" fill="none" stroke="' + G + '" stroke-width=".7"/>' +
+      vine('M70 12c14 10 26 10 40 0s26-10 40 0') + vine('M12 70c10 14 10 26 0 40s-10 26 0 40') +
+      leaf(88, 9, -20) + leaf(122, 6, 20) + leaf(9, 88, 70) + leaf(6, 122, 110) +
+      '<path d="M150 0l5 5-5 5-5-5z" fill="' + G + '"/><path d="M0 150l5 5-5 5-5-5z" fill="' + G + '"/>' +
+      '<g transform="translate(40 40)"><path d="M0-9L2.6-2.6 9 0 2.6 2.6 0 9-2.6 2.6-9 0-2.6-2.6Z" fill="' + G + '"/><path d="M0-9L2.6-2.6 9 0 2.6 2.6 0 9-2.6 2.6-9 0-2.6-2.6Z" fill="' + G + '" transform="rotate(45)" opacity=".55"/></g></g>';
+  };
+  // زخرفة وسط الضلعين الجانبيين
+  const sideG = (x, y, r) => '<g transform="translate(' + x + ' ' + y + ') rotate(' + r + ')"><path d="M0-60C10-40 10-20 0 0S-10 40 0 60" fill="none" stroke="#c9a043" stroke-width="1"/><path d="M0-14l8 14-8 14-8-14z" fill="#e3c477" stroke="#b8892f"/><circle cy="-34" r="2.5" fill="#b8892f"/><circle cy="34" r="2.5" fill="#b8892f"/></g>';
   const W0 = 1083, H0 = 754;
-  const bg = '<svg class="ce-bg" viewBox="0 0 ' + W0 + ' ' + H0 + '" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="cep" width="70" height="70" patternUnits="userSpaceOnUse"><path d="M35 5l8 22 22 8-22 8-8 22-8-22-22-8 22-8z" fill="none" stroke="#efe3c4" stroke-width="1"/><circle cx="35" cy="35" r="3" fill="#f1e7cd"/></pattern></defs><rect width="' + W0 + '" height="' + H0 + '" fill="#fbf6ea"/><rect width="' + W0 + '" height="' + H0 + '" fill="url(#cep)"/>' +
-    cornerG(8, 8, 0) + cornerG(W0 - 8, 8, 90) + cornerG(W0 - 8, H0 - 8, 180) + cornerG(8, H0 - 8, 270) + '</svg>';
+  const bg = '<svg class="ce-bg" viewBox="0 0 ' + W0 + ' ' + H0 + '" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="cep" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M15 4l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="none" stroke="#f2e9d4" stroke-width=".6"/></pattern></defs><rect width="' + W0 + '" height="' + H0 + '" fill="#fbf6ea"/><rect width="' + W0 + '" height="' + H0 + '" fill="url(#cep)"/>' +
+    cornerG(10, 10, 0) + cornerG(W0 - 10, 10, 90) + cornerG(W0 - 10, H0 - 10, 180) + cornerG(10, H0 - 10, 270) + sideG(26, H0 / 2, 0) + sideG(W0 - 26, H0 / 2, 0) + '</svg>';
   const medal = i => '<svg class="ce-md" viewBox="0 0 160 190" aria-hidden="true"><path d="M52 112l-22 70 26-14 16 22 14-66z" fill="#1f3346"/><path d="M108 112l22 70-26-14-16 22-14-66z" fill="#2c4a66"/><g transform="translate(80 78)">' +
     Array.from({ length: 24 }, (_, k) => '<path d="M0 -70L6 -54L-6 -54Z" fill="' + GOLD[i] + '" transform="rotate(' + k * 15 + ')"/>').join('') + '</g><circle cx="80" cy="78" r="56" fill="' + GOLD[i] + '"/><circle cx="80" cy="78" r="49" fill="' + GOLD2[i] + '"/><circle cx="80" cy="78" r="44" fill="none" stroke="' + GOLD[i] + '" stroke-width="2" stroke-dasharray="2 4"/></svg>';
   const swash = '<svg class="ce-swl" viewBox="0 0 150 22" aria-hidden="true"><path d="M146 8C110 20 60 18 30 10S4 6 10 14" fill="none" stroke="#22364d" stroke-width="1.4" stroke-linecap="round"/><path d="M120 15c-8 3-22 4-34 2" fill="none" stroke="#22364d" stroke-width=".8" stroke-linecap="round"/></svg>';
@@ -72,23 +88,29 @@
     return '<div class="cert"><div class="ce-fr"><div class="ce-pp">' + bg +
       '<div class="ce-in">' +
       '<div class="ce-hd"><div class="ce-org"><b>مؤسسة كسوة قماش التجارية</b><span>الإدارة العامة</span></div><img class="ce-logo" src="img/logo.png" alt=""><div class="ce-mdw">' + medal(i) + '<span class="ce-mdt"><b>' + (i + 1) + '</b><small>' + ORD[i] + '</small></span></div></div>' +
-      '<div class="ce-t">شهادة شكر وتقدير</div>' +
+      '<div class="ce-t">شهاده شكر وتقدير<i class="ce-td"></i><i class="ce-td"></i></div>' +
       '<div class="ce-sub"><i></i><span>' + (i === 0 ? 'الأول في المبيعات' : ORD[i] + ' في المبيعات') + ' · ' + esc(monthName(ym)) + '</span><i></i></div>' +
       '<div class="ce-p">تتشرّف إدارة مؤسسة كسوة قماش التجارية بمنح هذه الشهادة للبائع المتميّز</div>' +
       '<div class="ce-nm">' + esc(x.name) + '</div>' +
       '<div class="ce-br">' + esc(branchName(x.branch_id)) + '</div>' +
       '<div class="ce-pr">' + PRAISE[Math.min(i, 2)](where) + '</div>' +
       '<div class="ce-st"><div><b>' + big(x.net) + '</b><span>صافي مبيعاته (ر.س)</span></div><div><b>' + x.invoices + '</b><span>فاتورة</span></div><div><b>' + big(x.invoices ? x.net / x.invoices : 0) + '</b><span>متوسط الفاتورة (ر.س)</span></div></div>' +
-      '<div class="ce-sg"><div class="ce-sgn"><span class="ce-sgl">الشريك</span><b>ريان</b>' + swash + '<i></i></div><div class="ce-dt">' + stamp + '<span>حُررت في ' + esc(day) + '</span></div><div class="ce-sgn"><span class="ce-sgl">الشريك</span><b>سليمان</b>' + swash + '<i></i></div></div>' +
+      '<div class="ce-sg"><div class="ce-sgn"><span class="ce-sgl">الشريك</span><b>ريان</b><i></i></div><div class="ce-dt">' + stamp + '<span>حُررت في ' + esc(day) + '</span></div><div class="ce-sgn"><span class="ce-sgl">الشريك</span><b>سليمان</b><i></i></div></div>' +
       '</div></div></div></div>';
   }
   K.certFor = (x, i, ym, one) => cert(x, i, ym, one);
+  // نقطتين التاء المربوطة فوق هاء «شهاده»، بمكانها بالضبط
+  function dotsTaa(h) {
+    const t = h.querySelector('.ce-t'); if (!t) return; const n = t.firstChild, k = n.data.indexOf('ه', 2); const rg = document.createRange(); rg.setStart(n, k); rg.setEnd(n, k + 1);
+    const r = rg.getBoundingClientRect(), b = t.getBoundingClientRect(), D = t.querySelectorAll('.ce-td'), cx = r.left - b.left + r.width / 2, top = r.top - b.top + r.height * 0.24;
+    D.forEach((d, j) => { d.style.left = (cx - 9 + j * 12) + 'px'; d.style.top = top + 'px'; });
+  }
   async function cert(x, i, ym, oneBranch) {
     if (!x) return;
     const name = (RANK[i] + ' ' + monthName(ym) + ' ' + x.name).replace(/[^\p{L}\p{N} _.-]/gu, '').replace(/\s+/g, ' ').trim();
     const d = modal('<div class="row between"><div><h2>' + RANK[i] + '</h2><span class="mute small">' + esc(x.name) + ' · ' + esc(monthName(ym)) + '</span></div><button class="btn sm ghost" data-close>إغلاق</button></div><div class="cpv" id="cpv"><p class="mute">جاري تجهيز الشهادة…</p></div><div class="row end" id="ca" hidden><button class="btn" id="cpr">' + icon('print') + 'طباعة</button><button class="btn" id="cpd">' + icon('down') + 'PDF</button><button class="btn pri" id="cim">' + icon('down') + 'صورة للنشر</button></div>', { wide: true, noFocus: true });
     let page;
-    try { await Promise.all(['700 30px Readex', '500 40px Nastaliq', '400 40px Vibes', '400 20px Amiri', '700 20px Amiri'].map(f => document.fonts.load(f, 'شهادة شكر وتقدير 0123').catch(() => 0))); page = (await K.snap(certHTML(x, i, ym, oneBranch), 2))[0]; }
+    try { await Promise.all(['700 30px Readex', '400 40px Ruqaa', '700 40px Ruqaa', '400 20px Amiri', '700 20px Amiri'].map(f => document.fonts.load(f, 'شهادة شكر وتقدير 0123').catch(() => 0))); page = (await K.snap(certHTML(x, i, ym, oneBranch), 2, dotsTaa))[0]; }
     catch (e) { $('#cpv', d.el).innerHTML = '<p class="bad">تعذر تجهيز الشهادة، جرّب مرة ثانية</p>'; return; }
     if (!d.el.isConnected) return;
     const url = page.cv.toDataURL('image/png'); $('#cpv', d.el).innerHTML = '<img src="' + url + '" alt="' + esc(RANK[i]) + '">'; $('#ca', d.el).hidden = false;
