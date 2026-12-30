@@ -167,15 +167,30 @@
   // مسح بالكاميرا (أندرويد وكروم): BarcodeDetector
   async function camScan(onCode) {
     let stream = null, stop = false;
-    const d = modal('<div class="row between"><h2>امسح بالكاميرا</h2><button class="btn sm ghost" data-close>إغلاق</button></div><video id="ppV" playsinline muted style="width:100%;border-radius:14px;background:#000;max-height:60vh"></video><p class="mute small">وجّه الكاميرا على الباركود</p>');
+    const d = modal('<div class="row between"><h2>امسح بالكاميرا</h2><button class="btn sm ghost" data-close>إغلاق</button></div><video id="ppV" playsinline muted style="width:100%;border-radius:14px;background:#000;max-height:60vh"></video><p class="mute small" id="ppVm">وجّه الكاميرا على الباركود</p>');
     const end = () => { stop = true; if (stream) stream.getTracks().forEach(t => t.stop()); };
+    const say = (h, bad) => { const v = $('#ppV', d.el); if (v && bad) v.style.display = 'none'; const m = $('#ppVm', d.el); if (m) { m.className = bad ? 'ppcamerr' : 'mute small'; m.innerHTML = h; } };
     const ob = new MutationObserver(() => { if (!document.body.contains(d.el)) { end(); ob.disconnect(); } }); ob.observe(document.body, { childList: true, subtree: true });
+    // قارئ الباركود من المتصفح نفسه، ولازم يدعم صيغ الباركود
+    let det = null;
+    try { const F = window.BarcodeDetector && BarcodeDetector.getSupportedFormats ? await BarcodeDetector.getSupportedFormats() : []; if (F.length) det = new BarcodeDetector({ formats: F }); } catch (e) { det = null; }
+    if (!det) return say('<b>المتصفح هذا ما يقرأ الباركود بالكاميرا.</b><br>استخدم قارئ الباركود (المسدس) أو اكتب الرقم بيدك. على جوالات أندرويد تشتغل الكاميرا من متصفح كروم.', true);
+    const ask1 = c => navigator.mediaDevices.getUserMedia({ video: c, audio: false });
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); const v = $('#ppV', d.el); v.srcObject = stream; await v.play();
-      const det = new window.BarcodeDetector();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw { name: 'NoMedia' };
+      try { stream = await ask1({ facingMode: { ideal: 'environment' } }); } catch (e) { if (e && (e.name === 'OverconstrainedError' || e.name === 'NotFoundError')) stream = await ask1(true); else throw e; }
+      if (stop) return end();
+      const v = $('#ppV', d.el); v.srcObject = stream; await v.play();
       const tick = async () => { if (stop) return; try { const r = await det.detect(v); if (r && r[0]) { const c = r[0].rawValue; d.close(); end(); onCode(c); return; } } catch (e) { /* */ } requestAnimationFrame(tick); };
       tick();
-    } catch (e) { d.close(); end(); toast('ما قدرت أفتح الكاميرا', true); }
+    } catch (e) {
+      end(); const n = e && e.name;
+      say(n === 'NotAllowedError' || n === 'SecurityError' ? '<b>الكاميرا ممنوعة على البرنامج.</b><br>اضغط القفل جنب رابط الموقع فوق ← «الكاميرا» ← «سماح»، وأعد المحاولة. وعلى الماك تأكد كمان من: إعدادات النظام ← الخصوصية والأمان ← الكاميرا ← فعّل المتصفح.'
+        : n === 'NotFoundError' ? '<b>ما لقيت كاميرا في هذا الجهاز.</b><br>استخدم قارئ الباركود أو اكتب الرقم.'
+        : n === 'NotReadableError' ? '<b>الكاميرا مفتوحة في برنامج ثاني.</b><br>سكّر البرنامج الثاني (زوم، فيس تايم…) وأعد المحاولة.'
+        : n === 'NoMedia' ? '<b>الكاميرا ما تشتغل هنا.</b><br>افتح البرنامج من المتصفح على رابطه، أو استخدم قارئ الباركود.'
+        : '<b>ما قدرت أفتح الكاميرا</b> (' + esc(n || 'خطأ') + ').<br>استخدم قارئ الباركود أو اكتب الرقم.', true);
+    }
   }
   Views.prep_bind = m => {
     const f = $('#ppF', m); if (f) { f.onsubmit = e => { e.preventDefault(); PR.err = ''; prepOpen($('#ppC', m).value); }; setTimeout(() => { const c = $('#ppC'); if (c && !document.querySelector('.modal')) c.focus(); }, 40); }

@@ -2660,3 +2660,4 @@ button.opkc{cursor:pointer}button.opkc:focus-visible{outline:2px solid var(--bra
 .ce-dt{display:flex;flex-direction:column;align-items:center;gap:4px}
 .ce-stp{width:74px;height:74px}
 .ce-dt span{font-family:Amiri;font-size:15px;color:#141414}
+.ppcamerr{background:var(--bad-soft);color:var(--bad);padding:12px 14px;border-radius:12px;line-height:1.8;font-size:14px;margin:6px 0 0}
