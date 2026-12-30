@@ -149,11 +149,11 @@
   function teamBoard(meId, inTeam) {
     const T = PQ.team || []; if (!T.length) return '';
     return '<div class="pqtm"><span class="pqtml">' + icon('staff') + 'طلبات المتجر اليوم</span>' + T.map(t => '<span class="pqtmc' + (t.id === meId ? ' me' : '') + '"><b>' + esc(t.name) + '</b><span><i class="num">' + (+t.assigned || 0) + '</i> عليه</span><span><i class="num">' + (+t.done || 0) + '</i> تجهزت</span>' + (+t.covered ? '<span class="cv"><i class="num">' + t.covered + '</i> بدال غيره</span>' : '') + '</span>').join('') +
-      (inTeam ? '<button class="pqmine' + (ui.pqMine ? ' on' : '') + '" id="pqMine">' + icon('check') + 'طلباتي بس</button>' : '') + '</div>';
+      (inTeam ? '<button class="pqmine' + ((ui.pqMine != null ? ui.pqMine : (API.me() || {}).role !== 'admin') ? ' on' : '') + '" id="pqMine">' + icon('check') + 'طلباتي بس</button>' : '') + '</div>';
   }
   function queue() {
     if (!PQ.list) { loadPQ(); return '<section class="card pq"><div class="empty">جاري تحميل طلبات المتجر…</div></section>'; }
-    const meId = (API.me() || {}).id, inTeam = (PQ.team || []).some(t => t.id === meId), mine = inTeam && ui.pqMine, f = ui.pqF || 'all', ch = ui.pqC || 'store', A = mine ? PQ.list.filter(x => x.owner_id === meId) : PQ.list, L = ch === 'all' ? A : A.filter(x => x.channel === ch), W = L.filter(x => !x.prepped), D = L.filter(x => x.prepped), S = f === 'all' ? L.slice().sort((a, b) => (a.prepped - b.prepped) || (a.at < b.at ? 1 : -1)) : f === 'done' ? D : W;
+    const meId = (API.me() || {}).id, inTeam = (PQ.team || []).some(t => t.id === meId), mine = inTeam && (ui.pqMine != null ? ui.pqMine : (API.me() || {}).role !== 'admin'), f = ui.pqF || 'all', ch = ui.pqC || 'store', A = mine ? PQ.list.filter(x => x.owner_id === meId) : PQ.list, L = ch === 'all' ? A : A.filter(x => x.channel === ch), W = L.filter(x => !x.prepped), D = L.filter(x => x.prepped), S = f === 'all' ? L.slice().sort((a, b) => (a.prepped - b.prepped) || (a.at < b.at ? 1 : -1)) : f === 'done' ? D : W;
     const DY = [[1, 'اليوم وأمس'], [3, '3 أيام'], [7, 'أسبوع']];
     // حالة كل طلب في عمود مستقل: كلمة الحالة وتحتها مسار مراحل الطلب (جديد ← تجهيز ← جاهز ← توصيل ← وصل)
     const pill = x => {
@@ -164,7 +164,7 @@
     const src = x => x.channel === 'wa' ? '<span class="pqsrc wa" title="طلب واتساب مسجّل يدوي في زد">' + icon('wa') + '</span>' : '<span class="pqsrc st" title="طلب من متجر زد مباشرة">' + icon('cart') + '</span>';
     const row = (x, i) => '<div class="pqr' + (x.prepped ? ' ok' : '') + (x.customer ? '' : ' nn') + '" role="button" tabindex="0" data-pq="' + esc(x.code) + '" style="--d:' + Math.min(i, 14) * 40 + 'ms">' + src(x) +
       '<span class="pqc"><b class="num">#' + esc(x.code) + '</b><small>' + esc(shortDay(x.at)) + ' · ' + esc(hm(x.at)) + '</small></span>' +
-      '<span class="pqn"><b>' + esc(x.customer || 'الاسم ما وصل — افتحه في زد') + '</b><small>' + (x.channel === 'wa' ? 'واتساب' : 'متجر زد') + (x.method ? ' · ' + esc(x.method) : '') + '</small>' + (x.owner ? '<i class="pqow' + (x.owner_id === meId ? ' me' : '') + '">' + icon('staff') + (x.owner_id === meId ? 'عليك' : 'على ' + esc(x.owner)) + (x.by_id && x.by_id !== x.owner_id && x.by ? ' · جهّزه ' + esc(x.by) + ' بداله' : '') + '</i>' : '') + '</span>' +
+      '<span class="pqn"><b>' + esc(x.customer || 'الاسم ما وصل — افتحه في زد') + '</b><small>' + (x.channel === 'wa' ? 'واتساب' : 'متجر زد') + (x.method ? ' · ' + esc(x.method) : '') + '</small>' + (x.kind === 'fabric' || x.kind === 'mixed' ? '<i class="pqkd ' + x.kind + '">' + (x.kind === 'fabric' ? 'أقمشة · بدون باركود' : 'أطقم + أقمشة') + '</i>' : '') + (x.owner ? '<i class="pqow' + (x.owner_id === meId ? ' me' : '') + '">' + icon('staff') + (x.owner_id === meId ? 'عليك' : 'على ' + esc(x.owner)) + (x.by_id && x.by_id !== x.owner_id && x.by ? ' · جهّزه ' + esc(x.by) + ' بداله' : '') + '</i>' : '') + '</span>' +
       pill(x) +
       '<span class="pqp"><b class="num">' + (+x.pcs || 0) + '</b><small>قطعة</small></span><span class="pqm"><b class="num">' + (x.total != null ? money(x.total) : '') + '</b></span>' +
       (x.prepped ? '<span class="pqgo ghost">فتح' + icon('back') + '</span>' : '<span class="pqgo">' + icon('scan') + 'جهّزه</span>') + '</div>';
@@ -187,7 +187,7 @@
         '<div class="ppday"><h3>اليوم</h3><div class="ppdk"><div><b class="num">' + L.length + '</b><small>طلب تجهز</small></div><div><b class="num">' + pcs + '</b><small>قطعة انمسحت</small></div><div class="' + (wr ? 'w' : '') + '"><b class="num">' + wr + '</b><small>غلط انمسك قبل التغليف</small></div></div>' +
         (L.length ? '<div class="ppdl">' + L.slice(0, 12).map(x => '<div class="ppdr"><span class="num">#' + esc(x.code) + '</span><span>' + esc(x.by || '') + '</span><span class="num mute">' + esc(hm(x.at)) + '</span>' + ((x.wrong || []).length ? '<span class="ppw">' + (x.wrong || []).length + ' غلط انمسك</span>' : '<span class="ppok">' + icon('check') + '</span>') + (x.complete ? '' : '<span class="ppw">ناقص</span>') + '</div>').join('') + '</div>' : '<p class="mute small">ما تجهز شي اليوم للحين</p>') + '</div></section>' + queue();
     }
-    const o = PR.o, N = need(), U = unm(), tq = N.reduce((a, x) => a + x.q, 0), tg = N.reduce((a, x) => a + Math.min(x.g, x.q), 0), done = allDone(), pc = tq ? Math.round(tg / tq * 100) : 0;
+    const o = PR.o, N = need(), U = unm(), fab = !N.length && U.length > 0, tq = fab ? U.length : N.reduce((a, x) => a + x.q, 0), tg = fab ? U.filter(x => PR.manual[x.k]).length : N.reduce((a, x) => a + Math.min(x.g, x.q), 0), done = allDone(), pc = tq ? Math.round(tg / tq * 100) : 0;
     const warn = (o.cancelled ? '<div class="ppal bad">' + icon('close') + '<b>الطلب ملغي في زد! لا تجهزه ولا تشحنه</b></div>' : '') +
       ((o.preps || []).length ? '<div class="ppal">' + icon('bell') + '<b>هذا الطلب تجهز قبل</b><span>' + esc(o.preps[0].by || '') + ' · ' + esc(shortDay(o.preps[0].at)) + ' ' + esc(hm(o.preps[0].at)) + '. تأكد إنه مو مكرر</span></div>' : '') +
       (N.some(x => !x.it.product) ? '<div class="ppal">' + icon('bell') + '<b>فيه صنف ما له باركود في البرنامج</b><span>تأكد منه بعينك واضغط «تأكدت»</span></div>' : '');
@@ -197,7 +197,7 @@
     const part = x => { const p = x.it.product, ok = x.g >= x.q;
       return '<div class="pppt' + (ok ? ' ok' : x.g ? ' part' : '') + '">' + thumb(p) + '<div class="ppt"><b>' + esc(p ? p.name : x.it.sku || 'صنف') + '</b><small>' + [p && p.color ? '<i class="sw" style="background:' + esc(p.color_hex || '#ccc') + '"></i>' + esc(p.color) : '', p && p.size ? 'مقاس ' + esc(p.size) : '', p && p.barcode ? '<span class="num" dir="ltr">' + esc(p.barcode) + '</span>' : ''].filter(Boolean).join('<em>·</em>') + '</small>' + pcsBar(x) + '</div>' +
         '<div class="ppq">' + (ok ? '<span class="ppck">' + icon('check') + '</span>' : '<b class="num">' + x.g + '</b><span>من ' + x.q + '</span>') + '</div>' +
-        (x.g < x.q ? (p ? '<button class="btn sm ghost ppman" data-ppm="' + esc(x.k) + '" title="بدون مسح">+ يدوي</button>' : '<button class="btn sm" data-ppm="' + esc(x.k) + '">تأكدت</button>') : '') +
+        (x.g < x.q ? (p && p.barcode && (API.me() || {}).role !== 'admin' ? '<span class="ppneed">' + icon('scan') + 'لازم تنمسح</span>' : p ? '<button class="btn sm ghost ppman" data-ppm="' + esc(x.k) + '" title="بدون مسح">+ يدوي</button>' : '<button class="btn sm" data-ppm="' + esc(x.k) + '">تأكدت</button>') : '') +
         (PR.manual[x.k] ? '<span class="ppmn">' + PR.manual[x.k] + ' يدوي</span>' : '') + '</div>'; };
     // نفس سطور الطلب في زد بالضبط (اسم المنتج والكمية والسعر)، وتحت كل سطر القطع اللي تنمسح
     const LN = (o.lines && o.lines.length ? o.lines : [...new Set(N.map(x => x.it.line))].map(l => ({ line: l, name: (N.find(x => x.it.line === l) || {}).it.title, qty: 1 })));
@@ -207,16 +207,16 @@
         '<div><small>المنتج في زد</small><b>' + esc(ln.name || 'منتج') + '</b><span><span class="num">' + (+ln.qty || 1) + '</span> × ' + (ln.price != null ? '<span class="num">' + money(ln.price) + '</span>' : '') + '<em>·</em><span class="num">' + lq + '</span> قطعة</span></div>' +
         '<span class="pplc' + (ok ? ' ok' : '') + '">' + (ok ? icon('check') + 'اكتمل' : '<b class="num">' + lg + '</b> من <span class="num">' + lq + '</span>') + '</span></header>' +
         '<div class="ppps">' + P.map(part).join('') + '</div></article>'; }).join('') +
-      (U.length ? '<article class="ppln un"><header><span class="ppni">' + icon('stock') + '</span><div><small>بدون باركود</small><b>أصناف ما لها رمز في البرنامج</b><span>تأكد منها بعينك</span></div></header><div class="ppps">' +
-        U.map(x => '<div class="pppt' + (PR.manual[x.k] ? ' ok' : '') + '"><span class="ppni">' + icon('stock') + '</span><div class="ppt"><b>' + esc(x.u.name || 'صنف') + '</b><small>' + (x.u.qty ? 'الكمية ' + esc(x.u.qty) : '') + '</small></div><button class="btn sm' + (PR.manual[x.k] ? ' pri' : '') + '" data-ppu="' + x.k + '">' + (PR.manual[x.k] ? icon('check') + 'تأكدت' : 'تأكدت منه') + '</button></div>').join('') + '</div></article>' : '');
+      (U.length ? '<article class="ppln un"><header><span class="ppni">' + icon('stock') + '</span><div><small>' + (N.length ? 'بدون باركود' : 'طلب أقمشة') + '</small><b>' + (N.length ? 'أصناف ما لها باركود (أقمشة)' : 'الأقمشة ما لها باركود') + '</b><span>طابق كل صنف بعينك (النوع واللون والكمية) واضغط «جهزته»</span></div></header><div class="ppps">' +
+        U.map(x => '<div class="pppt' + (PR.manual[x.k] ? ' ok' : '') + '"><span class="ppni">' + icon('stock') + '</span><div class="ppt"><b>' + esc(x.u.name || 'صنف') + '</b><small>' + (x.u.qty ? 'الكمية ' + esc(x.u.qty) : '') + '</small></div><button class="btn sm' + (PR.manual[x.k] ? ' pri' : '') + '" data-ppu="' + x.k + '">' + (PR.manual[x.k] ? icon('check') + 'جهزته' : 'جهزته') + '</button></div>').join('') + '</div></article>' : '');
     const zs = o.live && o.live.label ? o.live : null, stg = K.pqStage ? K.pqStage(zs ? zs.label : o.status) : null;
     const prog = '<div class="pphd' + (done ? ' ok' : '') + '"><div class="pphi"><span class="pqsrc ' + (o.channel === 'wa' ? 'wa' : 'st') + '">' + icon(o.channel === 'wa' ? 'wa' : 'cart') + '</span><div><small>' + (o.channel === 'wa' ? 'طلب واتساب في زد' : 'طلب من متجر زد') + '</small><h2 class="num">#' + esc(o.code) + '</h2><span>' + esc(o.customer || 'بدون اسم') + (o.method ? '<em>·</em>' + esc(o.method) : '') + (o.total != null ? '<em>·</em><span class="num">' + money(o.total) + '</span>' : '') + '</span></div>' +
       '<div class="ppzst">' + (zs ? '<small>حالته في زد الحين</small><b class="' + (zs.status === 'cancelled' ? 'bad' : '') + '">' + esc(zs.label) + '</b>' : '<small>حالته</small><b>' + esc(o.status || 'جديد') + '</b>') + (stg && K.pqTrack ? K.pqTrack(stg[0]) : '') + (o.live && o.live.err ? '<small class="bad">ما قدرت أقرا حالته من زد</small>' : '') + '</div></div>' +
       (o.owner || o.channel === 'store' ? '<div class="ppown">' + icon('staff') + '<span>' + (o.owner ? 'المسؤول عن تجهيزه: <b>' + esc(o.owner) + '</b>' : 'ما انوزع على أحد') + '</span>' + ((API.me() || {}).role === 'admin' && (PQ.team || []).length ? '<label class="ppre">تحويل لـ<select id="ppRe"><option value="">—</option>' + PQ.team.filter(t => t.id !== o.owner_id).map(t => '<option value="' + esc(t.id) + '">' + esc(t.name) + '</option>').join('') + '</select></label>' : '') + '</div>' : '') +
-      '<div class="pppg"><div class="pppn"><b class="num">' + tg + '</b><span>من <span class="num">' + tq + '</span> قطعة انمسحت</span><i class="num">' + pc + '%</i></div><div class="pppb"><i style="width:' + pc + '%"></i></div></div></div>';
-    const scanBox = '<form id="ppSF" class="ppscan' + (done ? ' dn' : '') + '"><span class="ppsi">' + icon('scan') + '</span><input id="ppS" autocomplete="off" placeholder="' + (done ? 'كل القطع انمسحت ✓' : 'امسح باركود القطعة هنا') + '" dir="ltr" enterkeyhint="done">' + (camOK ? '<button class="btn pri" type="button" id="ppCam2" aria-label="امسح بالكاميرا">' + icon('camera') + '<span>كاميرا</span></button>' : '') + '</form>';
-    const foot = done ? '<div class="ppdone">' + icon('check') + '<div><b>الطلب كامل ومطابق</b><span>جاهز للتغليف' + (PR.wrong.length ? '، وانمسك ' + PR.wrong.length + ' غلط قبل التغليف' : '') + '</span></div><button class="btn pri" id="ppOK"' + (PR.saving ? ' disabled' : '') + '>' + icon('check') + 'تم التجهيز</button></div>'
-      : '<div class="ppfoot"><span>باقي <b class="num">' + (tq - tg) + '</b> قطعة' + (U.filter(x => !PR.manual[x.k]).length ? ' و' + U.filter(x => !PR.manual[x.k]).length + ' صنف يحتاج تأكيد' : '') + '</span><button class="btn ghost sm" id="ppPart">إنهاء وهو ناقص</button></div>';
+      '<div class="pppg"><div class="pppn"><b class="num">' + tg + '</b><span>من <span class="num">' + tq + '</span> ' + (fab ? 'صنف تأكد' : 'قطعة انمسحت') + '</span><i class="num">' + pc + '%</i></div><div class="pppb"><i style="width:' + pc + '%"></i></div></div></div>';
+    const scanBox = fab ? '' : '<form id="ppSF" class="ppscan' + (done ? ' dn' : '') + '"><span class="ppsi">' + icon('scan') + '</span><input id="ppS" autocomplete="off" placeholder="' + (done ? 'كل القطع انمسحت ✓' : 'امسح باركود القطعة هنا') + '" dir="ltr" enterkeyhint="done">' + (camOK ? '<button class="btn pri" type="button" id="ppCam2" aria-label="امسح بالكاميرا">' + icon('camera') + '<span>كاميرا</span></button>' : '') + '</form>';
+    const foot = done ? '<div class="ppdone">' + icon('check') + '<div><b>' + (fab ? 'تأكدت من كل الأقمشة' : 'الطلب كامل ومطابق') + '</b><span>جاهز للتغليف' + (PR.wrong.length ? '، وانمسك ' + PR.wrong.length + ' غلط قبل التغليف' : '') + '</span></div><button class="btn pri" id="ppOK"' + (PR.saving ? ' disabled' : '') + '>' + icon('check') + 'تم التجهيز</button></div>'
+      : '<div class="ppfoot"><span>باقي <b class="num">' + (tq - tg) + '</b> ' + (fab ? 'صنف' : 'قطعة') + (!fab && U.filter(x => !PR.manual[x.k]).length ? ' و' + U.filter(x => !PR.manual[x.k]).length + ' صنف يحتاج تأكيد' : '') + '</span><button class="btn ghost sm" id="ppPart">إنهاء وهو ناقص</button></div>';
     const pa = PR.ak !== o.code; PR.ak = o.code;
     return head + '<div class="ppwrap' + (pa ? ' anim' : '') + (PR.flash && PR.flash.bad && !PR.flash.sh && (PR.flash.sh = 1) ? ' shake' : '') + '">' + warn + prog + fl + scanBox + '<div class="ppl">' + rows + '</div>' + foot + '</div>';
   };
@@ -225,7 +225,7 @@
     const N = need(), items = N.map(x => ({ sku: x.it.sku, name: x.it.product ? x.it.product.name : x.it.title, qty: x.q, scanned: PR.got[x.k] || 0, manual: PR.manual[x.k] || 0 }));
     const code = PR.o.code;
     try { const pid = await ask('prep_save', { code, started_at: PR.start, complete, items, wrong: PR.wrong, note: note || '' }); toast(complete ? 'انحفظ: الطلب #' + code + ' تجهز ✓' : 'انحفظ الطلب ناقص');
-      if (complete) zConf().then(c => c && c.connected && c.after_prep !== 'none' ? ask('zid_api', { action: 'prepared', code, prep_id: pid }) : null).then(r => { if (r && r.result) toast('زد: ' + r.result, /ما تغيرت الحالة/.test(r.result)); }).catch(e => toast('زد: ' + (e.userMessage || e.message), true)); prepReset(); PR.lkey = ''; PR.list = null; PQ.at = 0; PQ.list = null; redraw('prep'); setTimeout(() => { const c = $('#ppC'); if (c) c.focus(); }, 60); }
+      if (complete) zConf().then(c => c && c.connected && c.after_prep !== 'none' ? ask('zid_api', { action: 'prepared', code, prep_id: pid }) : null).then(r => { if (r && r.result) toast('زد: ' + r.result, /ما تغيرت الحالة/.test(r.result)); }).catch(e => toast('زد: ' + (e.userMessage || e.message), true)); prepReset(); PR.lkey = ''; PR.list = null; PQ.at = 0; PQ.list = null; document.dispatchEvent(new Event('kiswa:prep')); redraw('prep'); setTimeout(() => { const c = $('#ppC'); if (c) c.focus(); }, 60); }
     catch (e) { PR.saving = false; toast(e.userMessage || e.message, true); redraw('prep'); }
   }
   // مسح بالكاميرا على كل الأجهزة: قارئ المتصفح، وإلا المكتبة المشتركة (K.detector) للآيفون وسفاري
@@ -255,7 +255,9 @@
         : '<b>ما قدرت أفتح الكاميرا</b> (' + esc(n || 'خطأ') + ').<br>استخدم قارئ الباركود أو اكتب الرقم.', true);
     }
   }
+  K.prepOpen = c => { PR.err = ''; prepOpen(c); };
   Views.prep_bind = m => {
+    if (ui.pqOpen) { const c = ui.pqOpen; ui.pqOpen = null; setTimeout(() => prepOpen(c), 0); }
     const f = $('#ppF', m); if (f) { f.onsubmit = e => { e.preventDefault(); PR.err = ''; prepOpen($('#ppC', m).value); }; setTimeout(() => { const c = $('#ppC'); if (c && !document.querySelector('.modal')) c.focus(); }, 40); }
     const cam = $('#ppCam', m); if (cam) cam.onclick = () => camScan(c => prepOpen(c));
     $$('[data-pq]', m).forEach(b => { b.onclick = () => { PR.err = ''; prepOpen(b.dataset.pq); }; b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); b.click(); } }; });
@@ -263,7 +265,7 @@
     $$('[data-pqf]', m).forEach(b => b.onclick = () => { ui.pqF = b.dataset.pqf; redraw('prep'); });
     $$('[data-pqc]', m).forEach(b => b.onclick = () => { ui.pqC = b.dataset.pqc; redraw('prep'); });
     const re = $('#ppRe', m); if (re) re.onchange = async () => { const id = re.value; if (!id || !PR.o) return; try { await ask('prep_reassign', PR.o.code, id); const t = (PQ.team || []).find(x => x.id === id); PR.o.owner_id = id; PR.o.owner = t ? t.name : ''; PQ.at = 0; PQ.list = null; toast('تحوّل الطلب على ' + (t ? t.name : '')); redraw('prep'); } catch (e) { toast(e.userMessage || e.message, true); re.value = ''; } };
-    const pm = $('#pqMine', m); if (pm) pm.onclick = () => { ui.pqMine = !ui.pqMine; redraw('prep'); };
+    const pm = $('#pqMine', m); if (pm) pm.onclick = () => { ui.pqMine = !pm.classList.contains('on'); redraw('prep'); };
     $$('[data-pqd]', m).forEach(b => b.onclick = () => { ui.pqD = +b.dataset.pqd; PQ.at = 0; loadPQ(true); });
     const pr = $('#pqR', m); if (pr) pr.onclick = () => { PQ.at = 0; loadPQ(true); };
     const sf = $('#ppSF', m); if (sf) { sf.onsubmit = e => { e.preventDefault(); const i = $('#ppS', m), v = i.value; i.value = ''; scan(v); }; focusScan(); }

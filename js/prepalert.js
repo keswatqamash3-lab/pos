@@ -1,0 +1,97 @@
+// تنبيه الموظف بطلبات المتجر المسندة له: رقم على «تجهيز الطلبات» في القائمة وعلى زر القائمة بالجوال،
+// ونافذة بصوت أول ما ينسند له طلب جديد، فيها نوع الطلب (أطقم صلاة تنمسح بالباركود، أو أقمشة تتأكد منها بعينك) وزر «جهّزه الحين»
+(function () {
+  const SK = 'kiswa-prep-seen';
+  let uid = null, busy = false, list = [], fresh = [], first = true;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const num = n => String(+(+n).toFixed(2));
+  const seen = () => { try { const o = JSON.parse(localStorage.getItem(SK) || '{}'); return o[uid] || null; } catch (e) { return null; } };
+  const keep = codes => { try { const o = JSON.parse(localStorage.getItem(SK) || '{}'); o[uid] = codes.slice(-200); localStorage.setItem(SK, JSON.stringify(o)); } catch (e) { /* */ } };
+  const me = () => window.API && API.me && API.me();
+  // اللي يشوف «تجهيز الطلبات»: موظفين الواتساب والمدراء والمستودع (الدالة ترجع فاضي لغير المسند لهم)
+  const ok = () => { const m = me(); return !!(m && m.id && !m.partner && (m.wa_only || ['admin', 'branch_manager', 'warehouse'].includes(m.role))); };
+  const call = () => window.API && API.live ? API.ask('prep_mine') : Promise.resolve().then(() => DemoEngine.call('prep_mine'));
+  const KIND = { prayer: ['أطقم صلاة', 'امسح كل قطعة بالباركود', 'pr'], fabric: ['أقمشة', 'بدون باركود: طابقها بعينك وأكّد', 'fb'], mixed: ['أطقم صلاة + أقمشة', 'امسح الأطقم، والأقمشة أكّدها بعينك', 'mx'], none: ['طلب متجر', 'افتحه وشوف التفاصيل', 'fb'] };
+
+  async function check() {
+    if (busy || !ok()) return; busy = true;
+    try {
+      const m = me(); if (uid !== m.id) { uid = m.id; first = true; }
+      const r = await call(); list = Array.isArray(r) ? r : [];
+      const old = seen(), codes = list.map(x => x.code);
+      // أول مرة على هالجهاز: ما نزعجه بالقديم، بس نحط الرقم
+      const nw = old ? list.filter(x => !old.includes(x.code)) : [];
+      keep((old || []).filter(c => codes.includes(c)).concat(codes.filter(c => !(old || []).includes(c))));
+      nw.forEach(x => { if (!fresh.some(f => f.code === x.code)) fresh.push(x); });
+      fresh = fresh.filter(f => codes.includes(f.code));
+      badge(); if (nw.length) pop(true); else if (fresh.length && !document.getElementById('prA')) pop(false); else if (!fresh.length) shut();
+      first = false;
+    } catch (e) { /* يحاول بالدورة الجاية */ } finally { busy = false; }
+  }
+
+  function badge() {
+    const n = list.length;
+    document.querySelectorAll('[data-v=prep]').forEach(a => { let b = a.querySelector('.prbg'); if (!n) { if (b) b.remove(); return; } if (!b) { b = document.createElement('b'); b.className = 'prbg num'; a.appendChild(b); } b.textContent = n > 9 ? '9+' : n; });
+    const mb = document.getElementById('menuBtn'); if (mb) { let d = mb.querySelector('.prbg'); if (!n) { if (d) d.remove(); } else { if (!d) { d = document.createElement('b'); d.className = 'prbg dot num'; mb.appendChild(d); } d.textContent = n > 9 ? '9+' : n; } }
+    try { if (n && navigator.setAppBadge) navigator.setAppBadge(n).catch(() => { }); } catch (e) { /* */ }
+    document.title = (n ? '(' + n + ') ' : '') + document.title.replace(/^\(\d+\+?\) /, '');
+    if (window.K) K.prepMine = list;
+  }
+
+  function beep() {
+    try {
+      const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = new A();
+      [[660, 0], [990, .16], [1320, .32], [660, .8], [990, .96], [1320, 1.12]].forEach(([f, t]) => {
+        const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = f; o.connect(g); g.connect(c.destination);
+        g.gain.setValueAtTime(0, c.currentTime + t); g.gain.linearRampToValueAtTime(.4, c.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + t + .28);
+        o.start(c.currentTime + t); o.stop(c.currentTime + t + .3);
+      });
+      setTimeout(() => c.close(), 2000);
+    } catch (e) { /* */ }
+    try { if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 600]); } catch (e) { /* */ }
+  }
+  function sysNote(x) {
+    try {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return; const k = KIND[x.kind] || KIND.none;
+      const n = new Notification('طلب متجر عليك يحتاج تجهيز #' + x.code, { body: k[0] + ' · ' + (x.items || []).map(i => i.name + ' ×' + num(i.qty)).join('، '), tag: 'prep-' + x.code, requireInteraction: true, icon: 'img/icon-192.png' });
+      n.onclick = () => { window.focus(); go(x.code); n.close(); };
+    } catch (e) { /* */ }
+  }
+  function go(code) {
+    shut(true);
+    const open = () => { if (window.K && K.prepOpen) K.prepOpen(code); };
+    if (location.hash === '#prep') open(); else { if (window.K && K.App) K.App.ui.pqOpen = code; location.hash = 'prep'; }
+  }
+  function shut(all) { const b = document.getElementById('prA'); if (b) b.remove(); if (all !== false) fresh = []; }
+  function card(x) {
+    const k = KIND[x.kind] || KIND.none;
+    return '<div class="pra-c"><div class="pra-h"><span class="pra-no num">#' + esc(x.code) + '</span><span class="pra-k ' + k[2] + '">' + k[0] + '</span></div>' +
+      (x.customer ? '<p class="pra-cu">' + esc(x.customer) + (x.total != null ? ' · <span class="num">' + num(x.total) + '</span> ر.س' : '') + '</p>' : '') +
+      '<ul>' + (x.items || []).map(i => '<li><span>' + esc(i.name) + '</span><b class="num">×' + num(i.qty) + '</b></li>').join('') + '</ul>' +
+      '<p class="pra-how">' + k[1] + '</p><button class="btn pri" data-prgo="' + esc(x.code) + '">جهّزه الحين</button></div>';
+  }
+  function pop(isNew) {
+    if (!fresh.length) return shut();
+    let b = document.getElementById('prA');
+    if (!b) { b = document.createElement('div'); b.id = 'prA'; b.className = 'pra'; b.setAttribute('role', 'alertdialog'); b.setAttribute('aria-live', 'assertive'); document.body.appendChild(b); }
+    const n = fresh.length, perm = 'Notification' in window && Notification.permission === 'default';
+    b.innerHTML = '<div class="pra-box"><div class="pra-top"><span class="pra-bell" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><div><h3>' + (n === 1 ? 'طلب من المتجر الإلكتروني عليك' : n + ' طلبات من المتجر الإلكتروني عليك') + '</h3><p>انسند لك تلقائياً. جهّزه وأكّد عليه لما يخلص.</p></div></div>' +
+      '<div class="pra-list">' + fresh.map(card).join('') + '</div>' +
+      '<div class="pra-act"><button class="btn ghost" id="praLater">بعدين</button>' + (perm ? '<button class="btn ghost" id="praPerm">فعّل إشعارات الجهاز</button>' : '') + '</div></div>';
+    b.querySelectorAll('[data-prgo]').forEach(x => { x.onclick = () => go(x.dataset.prgo); });
+    b.querySelector('#praLater').onclick = () => shut();
+    const pb = b.querySelector('#praPerm'); if (pb) pb.onclick = async () => { try { await Notification.requestPermission(); } catch (e) { /* */ } pop(false); };
+    if (isNew) { beep(); fresh.slice(-3).forEach(sysNote); b.classList.remove('pra-in'); void b.offsetWidth; b.classList.add('pra-in'); }
+  }
+
+  function boot() {
+    document.addEventListener('kiswa:zid', () => setTimeout(check, 1500));
+    document.addEventListener('kiswa:prep', () => setTimeout(check, 300));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+    window.addEventListener('hashchange', () => setTimeout(badge, 50));
+    setInterval(() => { if (ok()) check(); else if (uid && !me()) { uid = null; list = []; fresh = []; shut(); badge(); } }, 45000);
+    let was = false; setInterval(() => { const on = ok(); if (on && !was) check(); if (on && list.length && (!document.querySelector('[data-v=prep] .prbg') || (document.getElementById('menuBtn') && !document.querySelector('#menuBtn .prbg')))) badge(); was = on; }, 2000);
+  }
+  if (window.K) K.prepCheck = check;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 0)); else boot();
+})();

@@ -423,7 +423,7 @@ document.body.className = ''; const art = artHTML();
     const m = me(), wa = k => k === 'wa' || k.startsWith('wa_');
     // موظف «واتساب فقط»: برنامج خاص فيه، صفحاته في القائمة: متابعتي اليوم، الطلبات، العملاء، التقارير، عمولتي
     if (m.partner) return [['boss', 'لوحة الشركاء', [m.role], '']];
-    if (m.wa_only) { const GR = { wa_today: 'مبيعات الواتساب', wa: 'مبيعات الواتساب', wa_follow: 'مبيعات الواتساب', wa_cust: 'مبيعات الواتساب', wa_reply: 'أدوات البيع', wa_calc: 'أدوات البيع', wa_rep: 'أدائي', wa_goal: 'أدائي', wa_com: 'أدائي', zmatch: 'أدوات البيع', prep: 'أدوات البيع', mist: 'أدوات البيع' }; return Object.keys(GR).map(k => NAV.find(n => n[0] === k)).filter(Boolean).map(n => [n[0], n[0] === 'wa' ? 'الطلبات' : n[1], n[2], GR[n[0]]]); }
+    if (m.wa_only) { const GR = { wa_today: 'مبيعات الواتساب', prep: 'مبيعات الواتساب', wa: 'مبيعات الواتساب', wa_follow: 'مبيعات الواتساب', wa_cust: 'مبيعات الواتساب', wa_reply: 'أدوات البيع', wa_calc: 'أدوات البيع', wa_rep: 'أدائي', wa_goal: 'أدائي', wa_com: 'أدائي', zmatch: 'أدوات البيع', mist: 'أدوات البيع' }; return Object.keys(GR).map(k => NAV.find(n => n[0] === k)).filter(Boolean).map(n => [n[0], n[0] === 'wa' ? 'الطلبات' : n[0] === 'prep' ? 'تجهيز طلبات المتجر' : n[1], n[2], GR[n[0]]]); }
     return NAV.filter(n => n[2].includes(m.role) && (n[0] === 'wa' || !wa(n[0])));
   }
   function shell() {

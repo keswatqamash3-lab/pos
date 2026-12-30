@@ -2782,3 +2782,29 @@ html[data-theme=night] .pqs{--sb:color-mix(in srgb,var(--sc) 13%,var(--card))}ht
 .pqmine.on{background:#6e3a8f;color:#fff}.pqmine.on .i{opacity:1}
 .ppown{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px;color:var(--mute);padding-top:2px}.ppown .i{width:16px;height:16px;color:#6e3a8f}.ppown b{color:var(--ink)}
 .ppre{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap}.ppre select{padding:5px 8px;border-radius:9px;font-size:13px;min-width:150px;width:auto}
+/* تنبيه طلبات المتجر المسندة للموظف */
+.prbg{margin-inline-start:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#d93025;color:#fff;font-size:11.5px;font-weight:700;display:inline-grid;place-items:center;line-height:1;box-shadow:0 0 0 2px var(--shell,#fff);animation:prbgP 1.8s cubic-bezier(.23,1,.32,1) infinite}
+.prbg.dot{position:absolute;top:-5px;inset-inline-end:-5px;margin:0;min-width:18px;height:18px;font-size:10.5px}
+.menu-btn{position:relative}
+@keyframes prbgP{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+@media (prefers-reduced-motion:reduce){.prbg{animation:none}}
+.pra{position:fixed;inset:0;z-index:9990;display:grid;place-items:start center;padding:max(14px,env(safe-area-inset-top)) 12px 12px;background:rgba(20,16,28,.38);backdrop-filter:blur(3px)}
+.pra-box{width:min(460px,100%);max-height:calc(100dvh - 28px);display:flex;flex-direction:column;background:var(--card,#fff);border-radius:20px;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 24px 60px -12px rgba(30,10,50,.35);overflow:hidden}
+.pra.pra-in .pra-box{animation:praIn .42s cubic-bezier(.23,1,.32,1)}
+@keyframes praIn{from{opacity:0;transform:translateY(-16px) scale(.97)}to{opacity:1;transform:none}}
+.pra-top{display:flex;gap:12px;align-items:center;padding:16px 18px;background:#6e3a8f;color:#fff}
+.pra-top h3{margin:0;font-size:17px}.pra-top p{margin:2px 0 0;font-size:13px;opacity:.85}
+.pra-bell{width:44px;height:44px;border-radius:14px;background:#ffffff26;display:grid;place-items:center;flex:none;animation:praRing 1.2s ease-in-out 2}
+@keyframes praRing{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(5deg)}}
+.pra-list{overflow:auto;padding:12px;display:grid;gap:10px}
+.pra-c{border-radius:14px;padding:12px 14px;box-shadow:inset 0 0 0 1px var(--line,#e6e2ea);display:grid;gap:6px}
+.pra-h{display:flex;justify-content:space-between;align-items:center;gap:8px}.pra-no{font-weight:700;font-size:16px}
+.pra-k{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:#f3ecf8;color:#6e3a8f}.pra-k.fb{background:#fbf1e3;color:#8a5a14}.pra-k.mx{background:#e8f2ee;color:#1f6b4f}
+.pra-cu{margin:0;font-size:13px;color:var(--mute)}
+.pra-c ul{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:14px}.pra-c li{display:flex;justify-content:space-between;gap:10px}
+.pra-how{margin:2px 0 0;font-size:12.5px;color:var(--mute)}
+.pra-c .btn{justify-self:stretch;min-height:44px}
+.pra-act{display:flex;gap:8px;padding:10px 12px 14px;justify-content:flex-start;flex-wrap:wrap}
+.pqkd{display:inline-flex;font-style:normal;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:8px;margin-top:3px;margin-inline-end:4px;background:#fbf1e3;color:#8a5a14;width:fit-content}
+.pqkd.mixed{background:#e8f2ee;color:#1f6b4f}
+.ppneed{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#6e3a8f;font-weight:600;white-space:nowrap}.ppneed .i{width:14px;height:14px}
