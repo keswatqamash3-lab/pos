@@ -77,7 +77,14 @@
   // يفتح طلب زد بأصنافه، والموظف يمسح كل قطعة قبل التغليف: الغلط ينمسك قبل ما يطلع للعميل
   // =====================================================================
   const PQ = { list: null, busy: false, at: 0, err: '' };
-  async function loadPQ(force) { if (PQ.busy || (!force && PQ.list && Date.now() - PQ.at < 60000)) return; PQ.busy = true; try { PQ.list = await ask('prep_queue', ui.pqD || 3); PQ.at = Date.now(); PQ.err = ''; } catch (e) { PQ.err = e.userMessage || e.message; PQ.list = PQ.list || []; } PQ.busy = false; redraw('prep'); }
+  // قبل ما نعرض القائمة نسحب حالات الطلبات من زد (لو مربوط): اللي صار «جاهز» أو أبعد في زد ينحسب متجهز، والملغي يختفي
+  async function zSync(force) {
+    if (!force && PQ.syncAt && Date.now() - PQ.syncAt < 90000) return;
+    const c = await zConf(); PQ.zc = !!(c && c.connected); if (!PQ.zc) return;
+    PQ.syncAt = Date.now();
+    try { const r = await ask('zid_api', { action: 'sync' }); PQ.zerr = ''; PQ.zsync = r; } catch (e) { PQ.zerr = e.userMessage || e.message; }
+  }
+  async function loadPQ(force) { if (PQ.busy || (!force && PQ.list && Date.now() - PQ.at < 60000)) return; PQ.busy = true; try { await zSync(force); PQ.list = await ask('prep_queue', ui.pqD || 3); PQ.at = Date.now(); PQ.err = ''; } catch (e) { PQ.err = e.userMessage || e.message; PQ.list = PQ.list || []; } PQ.busy = false; redraw('prep'); }
   document.addEventListener('kiswa:zid', () => { PQ.at = 0; if (App.view === 'prep' && !PR.o) loadPQ(true); });
   const PR = { o: null, busy: false, err: '', got: {}, manual: {}, wrong: [], flash: null, start: null, done: false, list: null, lkey: '', saving: false };
   const camOK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
@@ -137,13 +144,14 @@
     if (!PQ.list) { loadPQ(); return '<section class="card pq"><div class="empty">جاري تحميل طلبات المتجر…</div></section>'; }
     const f = ui.pqF || 'wait', L = PQ.list, W = L.filter(x => !x.prepped), D = L.filter(x => x.prepped), S = f === 'done' ? D : W;
     const DY = [[1, 'اليوم وأمس'], [3, '3 أيام'], [7, 'أسبوع']];
-    const row = x => '<div class="pqr' + (x.prepped ? ' ok' : '') + '"><span class="pqc"><b class="num">#' + esc(x.code) + '</b><small>' + esc(shortDay(x.at)) + ' · ' + esc(hm(x.at)) + '</small></span>' +
-      '<span class="pqn"><b>' + esc(x.customer || 'بدون اسم') + '</b><small>' + (x.channel === 'wa' ? '<i class="pqt wa">واتساب</i>' : x.channel === 'store' ? '<i class="pqt st">المتجر</i>' : '') + esc(x.method || '') + (x.status ? ' · ' + esc(x.status) : '') + '</small></span>' +
+    const row = x => '<div class="pqr' + (x.prepped ? ' ok' : '') + (x.customer ? '' : ' nn') + '"><span class="pqc"><b class="num">#' + esc(x.code) + '</b><small>' + esc(shortDay(x.at)) + ' · ' + esc(hm(x.at)) + '</small></span>' +
+      '<span class="pqn"><b>' + esc(x.customer || 'الاسم ما وصل — افتحه في زد') + '</b><small>' + (x.channel === 'wa' ? '<i class="pqt wa">واتساب</i>' : x.channel === 'store' ? '<i class="pqt st">المتجر</i>' : '') + esc(x.method || '') + (x.status ? ' · ' + esc(x.status) : '') + '</small></span>' +
       '<span class="pqp"><b class="num">' + (+x.pcs || 0) + '</b><small>قطعة</small></span><span class="pqm num">' + (x.total != null ? money(x.total) : '') + '</span>' +
-      (x.prepped ? '<span class="pqd">' + icon('check') + '<span>' + esc(x.by || '') + '<small>' + esc(hm(x.pat)) + '</small></span></span><button class="btn sm ghost" data-pq="' + esc(x.code) + '">فتح</button>' : '<button class="btn sm pri" data-pq="' + esc(x.code) + '">' + icon('scan') + 'تجهيز</button>') + '</div>';
+      (x.prepped ? '<span class="pqd">' + icon('check') + '<span>' + (x.by ? esc(x.by) + '<small>' + esc(hm(x.pat)) + '</small>' : x.zid_done ? 'جاهز في زد' + (x.status && x.status !== 'جاهز' ? '<small>' + esc(x.status) + '</small>' : '') : '') + '</span></span><button class="btn sm ghost" data-pq="' + esc(x.code) + '">فتح</button>' : '<button class="btn sm pri" data-pq="' + esc(x.code) + '">' + icon('scan') + 'تجهيز</button>') + '</div>';
     return '<section class="card pq"><div class="pqh"><h3>طلبات المتجر</h3><div class="opf">' + [['wait', 'بانتظار التجهيز', W.length], ['done', 'تجهزت', D.length]].map(([k, l, c]) => '<button data-pqf="' + k + '"' + (f === k ? ' class="on"' : '') + '>' + l + ' <span class="num">' + c + '</span></button>').join('') + '</div>' +
       '<div class="opf pqdays">' + DY.map(([d, l]) => '<button data-pqd="' + d + '"' + ((ui.pqD || 3) === d ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div><button class="btn sm ghost" id="pqR" title="تحديث">' + icon('sync') + '</button></div>' +
       (PQ.err ? '<p class="ppbad">' + esc(PQ.err) + '</p>' : '') +
+      (PQ.zc === false ? '<p class="pqzn">' + icon('globe') + '<span>الحالات هنا من إيميلات زد بس. عشان أي طلب يصير «جاهز» في زد ينتقل هنا لـ«تجهزت» تلقائياً، اربط زد من <b>الإعدادات ← ربط زد</b>' + ((API.me() || {}).role === 'admin' ? '' : ' (عند المالك)') + '.</span></p>' : PQ.zerr ? '<p class="ppbad">ما قدرت أحدّث الحالات من زد: ' + esc(PQ.zerr) + '</p>' : '') +
       (S.length ? '<div class="pql">' + S.map(row).join('') + '</div>' : '<div class="opdone">' + icon('check') + '<b>' + (f === 'wait' ? 'كل طلبات المتجر تجهزت' : 'ما تجهز شي في هالفترة') + '</b></div>') + '</section>';
   }
   Views.prep = () => {
