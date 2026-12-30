@@ -76,6 +76,9 @@
   // 2) تجهيز الطلب بالباركود
   // يفتح طلب زد بأصنافه، والموظف يمسح كل قطعة قبل التغليف: الغلط ينمسك قبل ما يطلع للعميل
   // =====================================================================
+  const PQ = { list: null, busy: false, at: 0, err: '' };
+  async function loadPQ(force) { if (PQ.busy || (!force && PQ.list && Date.now() - PQ.at < 60000)) return; PQ.busy = true; try { PQ.list = await ask('prep_queue', ui.pqD || 3); PQ.at = Date.now(); PQ.err = ''; } catch (e) { PQ.err = e.userMessage || e.message; PQ.list = PQ.list || []; } PQ.busy = false; redraw('prep'); }
+  document.addEventListener('kiswa:zid', () => { PQ.at = 0; if (App.view === 'prep' && !PR.o) loadPQ(true); });
   const PR = { o: null, busy: false, err: '', got: {}, manual: {}, wrong: [], flash: null, start: null, done: false, list: null, lkey: '', saving: false };
   const camOK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   const norm = s => String(s || '').trim().toUpperCase().replace(/\s+/g, '');
@@ -129,6 +132,20 @@
     redraw('prep');
   }
   const thumb = p => p && p.image ? '<img src="' + esc(p.image) + '" alt="" loading="lazy">' : '<span class="ppni">' + icon('stock') + '</span>';
+  // طلبات المتجر (زد) اللي تنتظر التجهيز: زر «تجهيز» يفتح الطلب على طول بدون كتابة الرقم
+  function queue() {
+    if (!PQ.list) { loadPQ(); return '<section class="card pq"><div class="empty">جاري تحميل طلبات المتجر…</div></section>'; }
+    const f = ui.pqF || 'wait', L = PQ.list, W = L.filter(x => !x.prepped), D = L.filter(x => x.prepped), S = f === 'done' ? D : W;
+    const DY = [[1, 'اليوم وأمس'], [3, '3 أيام'], [7, 'أسبوع']];
+    const row = x => '<div class="pqr' + (x.prepped ? ' ok' : '') + '"><span class="pqc"><b class="num">#' + esc(x.code) + '</b><small>' + esc(shortDay(x.at)) + ' · ' + esc(hm(x.at)) + '</small></span>' +
+      '<span class="pqn"><b>' + esc(x.customer || 'بدون اسم') + '</b><small>' + (x.channel === 'wa' ? '<i class="pqt wa">واتساب</i>' : x.channel === 'store' ? '<i class="pqt st">المتجر</i>' : '') + esc(x.method || '') + (x.status ? ' · ' + esc(x.status) : '') + '</small></span>' +
+      '<span class="pqp"><b class="num">' + (+x.pcs || 0) + '</b><small>قطعة</small></span><span class="pqm num">' + (x.total != null ? money(x.total) : '') + '</span>' +
+      (x.prepped ? '<span class="pqd">' + icon('check') + '<span>' + esc(x.by || '') + '<small>' + esc(hm(x.pat)) + '</small></span></span><button class="btn sm ghost" data-pq="' + esc(x.code) + '">فتح</button>' : '<button class="btn sm pri" data-pq="' + esc(x.code) + '">' + icon('scan') + 'تجهيز</button>') + '</div>';
+    return '<section class="card pq"><div class="pqh"><h3>طلبات المتجر</h3><div class="opf">' + [['wait', 'بانتظار التجهيز', W.length], ['done', 'تجهزت', D.length]].map(([k, l, c]) => '<button data-pqf="' + k + '"' + (f === k ? ' class="on"' : '') + '>' + l + ' <span class="num">' + c + '</span></button>').join('') + '</div>' +
+      '<div class="opf pqdays">' + DY.map(([d, l]) => '<button data-pqd="' + d + '"' + ((ui.pqD || 3) === d ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div><button class="btn sm ghost" id="pqR" title="تحديث">' + icon('sync') + '</button></div>' +
+      (PQ.err ? '<p class="ppbad">' + esc(PQ.err) + '</p>' : '') +
+      (S.length ? '<div class="pql">' + S.map(row).join('') + '</div>' : '<div class="opdone">' + icon('check') + '<b>' + (f === 'wait' ? 'كل طلبات المتجر تجهزت' : 'ما تجهز شي في هالفترة') + '</b></div>') + '</section>';
+  }
   Views.prep = () => {
     const head = K.head('تجهيز الطلبات', 'امسح كل قطعة قبل التغليف، والبرنامج يوقفك لو فيه غلط', PR.o ? '<button class="btn" id="ppX">' + icon('close') + 'طلب ثاني</button>' : '');
     if (!PR.o) {
@@ -138,7 +155,7 @@
         '<form id="ppF" class="ppin"><input id="ppC" inputmode="numeric" autocomplete="off" placeholder="مثال: 504086809" dir="ltr" autofocus><button class="btn pri" type="submit">' + (PR.busy ? 'جاري الفتح…' : 'افتح الطلب') + '</button></form>' +
         (camOK ? '<button class="btn ghost" id="ppCam" type="button">' + icon('camera') + 'امسح بالكاميرا</button>' : '') + (PR.err ? '<p class="ppbad">' + esc(PR.err) + '</p>' : '') + '</div>' +
         '<div class="ppday"><h3>اليوم</h3><div class="ppdk"><div><b class="num">' + L.length + '</b><small>طلب تجهز</small></div><div><b class="num">' + pcs + '</b><small>قطعة انمسحت</small></div><div class="' + (wr ? 'w' : '') + '"><b class="num">' + wr + '</b><small>غلط انمسك قبل التغليف</small></div></div>' +
-        (L.length ? '<div class="ppdl">' + L.slice(0, 12).map(x => '<div class="ppdr"><span class="num">#' + esc(x.code) + '</span><span>' + esc(x.by || '') + '</span><span class="num mute">' + esc(hm(x.at)) + '</span>' + ((x.wrong || []).length ? '<span class="ppw">' + (x.wrong || []).length + ' غلط انمسك</span>' : '<span class="ppok">' + icon('check') + '</span>') + (x.complete ? '' : '<span class="ppw">ناقص</span>') + '</div>').join('') + '</div>' : '<p class="mute small">ما تجهز شي اليوم للحين</p>') + '</div></section>';
+        (L.length ? '<div class="ppdl">' + L.slice(0, 12).map(x => '<div class="ppdr"><span class="num">#' + esc(x.code) + '</span><span>' + esc(x.by || '') + '</span><span class="num mute">' + esc(hm(x.at)) + '</span>' + ((x.wrong || []).length ? '<span class="ppw">' + (x.wrong || []).length + ' غلط انمسك</span>' : '<span class="ppok">' + icon('check') + '</span>') + (x.complete ? '' : '<span class="ppw">ناقص</span>') + '</div>').join('') + '</div>' : '<p class="mute small">ما تجهز شي اليوم للحين</p>') + '</div></section>' + queue();
     }
     const o = PR.o, N = need(), U = unm(), tq = N.reduce((a, x) => a + x.q, 0), tg = N.reduce((a, x) => a + Math.min(x.g, x.q), 0), done = allDone();
     const warn = (o.cancelled ? '<div class="ppal bad">' + icon('close') + '<b>الطلب ملغي في زد! لا تجهزه ولا تشحنه</b></div>' : '') +
@@ -162,7 +179,7 @@
     const N = need(), items = N.map(x => ({ sku: x.it.sku, name: x.it.product ? x.it.product.name : x.it.title, qty: x.q, scanned: PR.got[x.k] || 0, manual: PR.manual[x.k] || 0 }));
     const code = PR.o.code;
     try { const pid = await ask('prep_save', { code, started_at: PR.start, complete, items, wrong: PR.wrong, note: note || '' }); toast(complete ? 'انحفظ: الطلب #' + code + ' تجهز ✓' : 'انحفظ الطلب ناقص');
-      if (complete) zConf().then(c => c && c.connected && c.after_prep !== 'none' ? ask('zid_api', { action: 'prepared', code, prep_id: pid }) : null).then(r => { if (r && r.result) toast('زد: ' + r.result, /ما تغيرت الحالة/.test(r.result)); }).catch(e => toast('زد: ' + (e.userMessage || e.message), true)); prepReset(); PR.lkey = ''; PR.list = null; redraw('prep'); setTimeout(() => { const c = $('#ppC'); if (c) c.focus(); }, 60); }
+      if (complete) zConf().then(c => c && c.connected && c.after_prep !== 'none' ? ask('zid_api', { action: 'prepared', code, prep_id: pid }) : null).then(r => { if (r && r.result) toast('زد: ' + r.result, /ما تغيرت الحالة/.test(r.result)); }).catch(e => toast('زد: ' + (e.userMessage || e.message), true)); prepReset(); PR.lkey = ''; PR.list = null; PQ.at = 0; PQ.list = null; redraw('prep'); setTimeout(() => { const c = $('#ppC'); if (c) c.focus(); }, 60); }
     catch (e) { PR.saving = false; toast(e.userMessage || e.message, true); redraw('prep'); }
   }
   // مسح بالكاميرا على كل الأجهزة: قارئ المتصفح، وإلا المكتبة المشتركة (K.detector) للآيفون وسفاري
@@ -195,6 +212,10 @@
   Views.prep_bind = m => {
     const f = $('#ppF', m); if (f) { f.onsubmit = e => { e.preventDefault(); PR.err = ''; prepOpen($('#ppC', m).value); }; setTimeout(() => { const c = $('#ppC'); if (c && !document.querySelector('.modal')) c.focus(); }, 40); }
     const cam = $('#ppCam', m); if (cam) cam.onclick = () => camScan(c => prepOpen(c));
+    $$('[data-pq]', m).forEach(b => b.onclick = () => { PR.err = ''; prepOpen(b.dataset.pq); });
+    $$('[data-pqf]', m).forEach(b => b.onclick = () => { ui.pqF = b.dataset.pqf; redraw('prep'); });
+    $$('[data-pqd]', m).forEach(b => b.onclick = () => { ui.pqD = +b.dataset.pqd; PQ.at = 0; loadPQ(true); });
+    const pr = $('#pqR', m); if (pr) pr.onclick = () => { PQ.at = 0; loadPQ(true); };
     const sf = $('#ppSF', m); if (sf) { sf.onsubmit = e => { e.preventDefault(); const i = $('#ppS', m), v = i.value; i.value = ''; scan(v); }; focusScan(); }
     const cam2 = $('#ppCam2', m); if (cam2) cam2.onclick = () => camScan(c => scan(c));
     const x = $('#ppX', m); if (x) x.onclick = () => { if (PR.o && !allDone() && need().some(z => z.g > 0) && !confirm('الطلب ما خلص تجهيزه. تتركه؟')) return; prepReset(); redraw('prep'); };
