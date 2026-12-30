@@ -77,6 +77,7 @@
   // يفتح طلب زد بأصنافه، والموظف يمسح كل قطعة قبل التغليف: الغلط ينمسك قبل ما يطلع للعميل
   // =====================================================================
   const PR = { o: null, busy: false, err: '', got: {}, manual: {}, wrong: [], flash: null, start: null, done: false, list: null, lkey: '', saving: false };
+  const camOK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   const norm = s => String(s || '').trim().toUpperCase().replace(/\s+/g, '');
   const lineKey = (it, i) => i + ':' + (it.sku || '');
   function prepReset() { Object.assign(PR, { o: null, err: '', got: {}, manual: {}, wrong: [], flash: null, start: null, done: false, saving: false }); }
@@ -135,7 +136,7 @@
       const L = PR.list || [], pcs = L.reduce((a, x) => a + (+x.n || 0), 0), wr = L.reduce((a, x) => a + (x.wrong || []).length, 0);
       return head + '<section class="ppstart"><div class="ppbig">' + icon('scan') + '<h2>امسح رقم الطلب</h2><p>رقم طلب زد من البوليصة أو من الفاتورة</p>' +
         '<form id="ppF" class="ppin"><input id="ppC" inputmode="numeric" autocomplete="off" placeholder="مثال: 504086809" dir="ltr" autofocus><button class="btn pri" type="submit">' + (PR.busy ? 'جاري الفتح…' : 'افتح الطلب') + '</button></form>' +
-        ('BarcodeDetector' in window ? '<button class="btn ghost" id="ppCam" type="button">' + icon('camera') + 'امسح بالكاميرا</button>' : '') + (PR.err ? '<p class="ppbad">' + esc(PR.err) + '</p>' : '') + '</div>' +
+        (camOK ? '<button class="btn ghost" id="ppCam" type="button">' + icon('camera') + 'امسح بالكاميرا</button>' : '') + (PR.err ? '<p class="ppbad">' + esc(PR.err) + '</p>' : '') + '</div>' +
         '<div class="ppday"><h3>اليوم</h3><div class="ppdk"><div><b class="num">' + L.length + '</b><small>طلب تجهز</small></div><div><b class="num">' + pcs + '</b><small>قطعة انمسحت</small></div><div class="' + (wr ? 'w' : '') + '"><b class="num">' + wr + '</b><small>غلط انمسك قبل التغليف</small></div></div>' +
         (L.length ? '<div class="ppdl">' + L.slice(0, 12).map(x => '<div class="ppdr"><span class="num">#' + esc(x.code) + '</span><span>' + esc(x.by || '') + '</span><span class="num mute">' + esc(hm(x.at)) + '</span>' + ((x.wrong || []).length ? '<span class="ppw">' + (x.wrong || []).length + ' غلط انمسك</span>' : '<span class="ppok">' + icon('check') + '</span>') + (x.complete ? '' : '<span class="ppw">ناقص</span>') + '</div>').join('') + '</div>' : '<p class="mute small">ما تجهز شي اليوم للحين</p>') + '</div></section>';
     }
@@ -151,7 +152,7 @@
         (PR.manual[x.k] ? '<span class="ppmn">' + PR.manual[x.k] + ' يدوي</span>' : '') + '</article>'; }).join('') +
       U.map(x => '<article class="ppit' + (PR.manual[x.k] ? ' ok' : '') + '"><span class="ppni">' + icon('stock') + '</span><div class="ppt"><b>' + esc(x.u.name || 'صنف') + '</b><small>ما له رمز في البرنامج: تأكد منه بعينك' + (x.u.qty ? ' · الكمية ' + esc(x.u.qty) : '') + '</small></div><button class="btn sm' + (PR.manual[x.k] ? ' pri' : '') + '" data-ppu="' + x.k + '">' + (PR.manual[x.k] ? icon('check') + 'تأكدت' : 'تأكدت منه') + '</button></article>').join('');
     const prog = '<div class="pphd"><div><span class="mute small">طلب زد</span><h2 class="num">#' + esc(o.code) + '</h2><span>' + esc(o.customer || '') + (o.method ? ' · ' + esc(o.method) : '') + '</span>' + (o.live && o.live.label ? '<span class="ppzs s-' + esc(o.live.status) + '">حالته في زد الحين: <b>' + esc(o.live.label) + '</b></span>' : o.live && o.live.err ? '<span class="ppzs">ما قدرت أقرا حالته من زد</span>' : '') + '</div><div class="ppring' + (done ? ' ok' : '') + '" style="--p:' + (tq ? Math.round(tg / tq * 100) : 0) + '"><b class="num">' + tg + '/' + tq + '</b><small>قطعة</small></div></div>';
-    const scanBox = '<form id="ppSF" class="ppscan' + (done ? ' dn' : '') + '"><span>' + icon('scan') + '</span><input id="ppS" autocomplete="off" placeholder="امسح باركود القطعة" dir="ltr" enterkeyhint="done">' + ('BarcodeDetector' in window ? '<button class="btn" type="button" id="ppCam2">' + icon('camera') + '</button>' : '') + '</form>';
+    const scanBox = '<form id="ppSF" class="ppscan' + (done ? ' dn' : '') + '"><span>' + icon('scan') + '</span><input id="ppS" autocomplete="off" placeholder="امسح باركود القطعة" dir="ltr" enterkeyhint="done">' + (camOK ? '<button class="btn pri" type="button" id="ppCam2" aria-label="امسح بالكاميرا">' + icon('camera') + '<span>كاميرا</span></button>' : '') + '</form>';
     const foot = done ? '<div class="ppdone">' + icon('check') + '<div><b>الطلب كامل ومطابق ✓</b><span>جاهز للتغليف' + (PR.wrong.length ? '، وانمسك ' + PR.wrong.length + ' غلط قبل التغليف' : '') + '</span></div><button class="btn pri" id="ppOK"' + (PR.saving ? ' disabled' : '') + '>' + icon('check') + 'تم التجهيز</button></div>'
       : '<div class="ppfoot"><span class="mute small">باقي ' + (tq - tg) + ' قطعة' + (U.filter(x => !PR.manual[x.k]).length ? ' و' + U.filter(x => !PR.manual[x.k]).length + ' صنف يحتاج تأكيد' : '') + '</span><button class="btn ghost sm" id="ppPart">إنهاء وهو ناقص</button></div>';
     return head + '<div class="ppwrap' + (PR.flash && PR.flash.bad && !PR.flash.sh && (PR.flash.sh = 1) ? ' shake' : '') + '">' + warn + prog + fl + scanBox + '<div class="ppl">' + rows + '</div>' + foot + '</div>';
@@ -164,28 +165,27 @@
       if (complete) zConf().then(c => c && c.connected && c.after_prep !== 'none' ? ask('zid_api', { action: 'prepared', code, prep_id: pid }) : null).then(r => { if (r && r.result) toast('زد: ' + r.result, /ما تغيرت الحالة/.test(r.result)); }).catch(e => toast('زد: ' + (e.userMessage || e.message), true)); prepReset(); PR.lkey = ''; PR.list = null; redraw('prep'); setTimeout(() => { const c = $('#ppC'); if (c) c.focus(); }, 60); }
     catch (e) { PR.saving = false; toast(e.userMessage || e.message, true); redraw('prep'); }
   }
-  // مسح بالكاميرا (أندرويد وكروم): BarcodeDetector
+  // مسح بالكاميرا على كل الأجهزة: قارئ المتصفح، وإلا المكتبة المشتركة (K.detector) للآيفون وسفاري
   async function camScan(onCode) {
     let stream = null, stop = false;
     const d = modal('<div class="row between"><h2>امسح بالكاميرا</h2><button class="btn sm ghost" data-close>إغلاق</button></div><video id="ppV" playsinline muted style="width:100%;border-radius:14px;background:#000;max-height:60vh"></video><p class="mute small" id="ppVm">وجّه الكاميرا على الباركود</p>');
     const end = () => { stop = true; if (stream) stream.getTracks().forEach(t => t.stop()); };
     const say = (h, bad) => { const v = $('#ppV', d.el); if (v && bad) v.style.display = 'none'; const m = $('#ppVm', d.el); if (m) { m.className = bad ? 'ppcamerr' : 'mute small'; m.innerHTML = h; } };
     const ob = new MutationObserver(() => { if (!document.body.contains(d.el)) { end(); ob.disconnect(); } }); ob.observe(document.body, { childList: true, subtree: true });
-    // قارئ الباركود من المتصفح نفسه، ولازم يدعم صيغ الباركود
-    let det = null;
-    try { const F = window.BarcodeDetector && BarcodeDetector.getSupportedFormats ? await BarcodeDetector.getSupportedFormats() : []; if (F.length) det = new BarcodeDetector({ formats: F }); } catch (e) { det = null; }
-    if (!det) return say('<b>المتصفح هذا ما يقرأ الباركود بالكاميرا.</b><br>استخدم قارئ الباركود (المسدس) أو اكتب الرقم بيدك. على جوالات أندرويد تشتغل الكاميرا من متصفح كروم.', true);
+    const detP = K.detector(); detP.catch(() => { });
     const ask1 = c => navigator.mediaDevices.getUserMedia({ video: c, audio: false });
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw { name: 'NoMedia' };
-      try { stream = await ask1({ facingMode: { ideal: 'environment' } }); } catch (e) { if (e && (e.name === 'OverconstrainedError' || e.name === 'NotFoundError')) stream = await ask1(true); else throw e; }
+      try { stream = await ask1({ facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }); } catch (e) { if (e && (e.name === 'OverconstrainedError' || e.name === 'NotFoundError')) stream = await ask1(true); else throw e; }
       if (stop) return end();
       const v = $('#ppV', d.el); v.srcObject = stream; await v.play();
-      const tick = async () => { if (stop) return; try { const r = await det.detect(v); if (r && r[0]) { const c = r[0].rawValue; d.close(); end(); onCode(c); return; } } catch (e) { /* */ } requestAnimationFrame(tick); };
+      let det; try { det = await detP; } catch (e) { throw { name: 'NoReader' }; }
+      const tick = async () => { if (stop) return; try { const r = await det.detect(v); if (r && r[0]) { const c = r[0].rawValue; if (stop) return; d.close(); end(); onCode(c); return; } } catch (e) { /* */ } setTimeout(tick, 120); };
       tick();
     } catch (e) {
       end(); const n = e && e.name;
-      say(n === 'NotAllowedError' || n === 'SecurityError' ? '<b>الكاميرا ممنوعة على البرنامج.</b><br>اضغط القفل جنب رابط الموقع فوق ← «الكاميرا» ← «سماح»، وأعد المحاولة. وعلى الماك تأكد كمان من: إعدادات النظام ← الخصوصية والأمان ← الكاميرا ← فعّل المتصفح.'
+      say(n === 'NotAllowedError' || n === 'SecurityError' ? '<b>الكاميرا ممنوعة على البرنامج.</b><br>' + (/iP(hone|ad)/.test(navigator.userAgent) ? 'من الآيفون: الإعدادات ← التطبيقات ← سفاري ← الكاميرا ← «سماح» أو «اسأل»، وارجع أعد المحاولة.' : 'اضغط القفل جنب رابط الموقع فوق ← «الكاميرا» ← «سماح»، وأعد المحاولة. وعلى الماك تأكد كمان من: إعدادات النظام ← الخصوصية والأمان ← الكاميرا ← فعّل المتصفح.')
+        : n === 'NoReader' ? '<b>قارئ الباركود ما تحمّل.</b><br>تأكد من الإنترنت وأعد المحاولة.'
         : n === 'NotFoundError' ? '<b>ما لقيت كاميرا في هذا الجهاز.</b><br>استخدم قارئ الباركود أو اكتب الرقم.'
         : n === 'NotReadableError' ? '<b>الكاميرا مفتوحة في برنامج ثاني.</b><br>سكّر البرنامج الثاني (زوم، فيس تايم…) وأعد المحاولة.'
         : n === 'NoMedia' ? '<b>الكاميرا ما تشتغل هنا.</b><br>افتح البرنامج من المتصفح على رابطه، أو استخدم قارئ الباركود.'

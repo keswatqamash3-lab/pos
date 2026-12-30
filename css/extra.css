@@ -2556,6 +2556,8 @@ button.opkc{cursor:pointer}button.opkc:focus-visible{outline:2px solid var(--bra
 .ppscan{display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--brand);border-radius:14px;padding:6px 6px 6px 12px}
 .ppscan>span{color:var(--brand);display:grid;padding-inline-start:6px}.ppscan>span .i{width:22px;height:22px}
 .ppscan input{flex:1;border:0;background:transparent;font-size:18px;padding:10px 4px;outline:0;box-shadow:none}
+.ppscan .btn{flex:none;min-height:46px;gap:7px}
+@media (max-width:360px){.ppscan input{font-size:16px}.ppscan .btn span{display:none}}
 .ppscan.dn{border-color:var(--ok);opacity:.7}
 .ppl{display:grid;gap:8px}
 .ppit{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;transition:border-color .2s,background-color .2s}
