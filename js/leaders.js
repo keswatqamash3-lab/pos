@@ -75,7 +75,7 @@
   };
   // زخرفة وسط الضلعين الجانبيين
   const sideG = (x, y, r) => '<g transform="translate(' + x + ' ' + y + ') rotate(' + r + ')"><path d="M0-60C10-40 10-20 0 0S-10 40 0 60" fill="none" stroke="#c9a043" stroke-width="1"/><path d="M0-14l8 14-8 14-8-14z" fill="#e3c477" stroke="#b8892f"/><circle cy="-34" r="2.5" fill="#b8892f"/><circle cy="34" r="2.5" fill="#b8892f"/></g>';
-  const W0 = 1083, H0 = 754;
+  const W0 = 1119, H0 = 790;
   const bg = '<svg class="ce-bg" viewBox="0 0 ' + W0 + ' ' + H0 + '" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="cep" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M15 4l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="none" stroke="#f2e9d4" stroke-width=".6"/></pattern></defs><rect width="' + W0 + '" height="' + H0 + '" fill="#fbf6ea"/><rect width="' + W0 + '" height="' + H0 + '" fill="url(#cep)"/>' +
     cornerG(10, 10, 0) + cornerG(W0 - 10, 10, 90) + cornerG(W0 - 10, H0 - 10, 180) + cornerG(10, H0 - 10, 270) + sideG(26, H0 / 2, 0) + sideG(W0 - 26, H0 / 2, 0) + '</svg>';
   const medal = i => '<svg class="ce-md" viewBox="0 0 160 190" aria-hidden="true"><path d="M52 112l-22 70 26-14 16 22 14-66z" fill="#1f3346"/><path d="M108 112l22 70-26-14-16 22-14-66z" fill="#2c4a66"/><g transform="translate(80 78)">' +
