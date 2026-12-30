@@ -2265,7 +2265,7 @@ $('#apEye').onclick=()=>{const i=$('#ap'),show=i.type==='password';i.type=show?'
 const INVIS=/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF\u00AD]/g;
 const cleanEmail=v=>String(v||'').replace(INVIS,'').replace(/[\s\u00A0]+/g,'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/＠/g,'@').toLowerCase();
 const amsg=(t,k='')=>{const e=$('#amsg');e.textContent=t;e.className='amsg '+k};
-function showAuth(){$('#auth').hidden=false;try{$('#af').hidden=true;if(!$('#posGo')){const a=document.createElement('a');a.id='posGo';a.href=POS_URL;a.className='btn pri';a.style.cssText='display:block;text-align:center;margin-top:14px';a.textContent='ادخل من نظام الكاشير';$('#af').after(a)}if(!$('#amsg').textContent)amsg('افتح المخزون من نظام الكاشير بعد تسجيل الدخول')}catch{}document.body.classList.add('locked');setAMode(aMode);try{const le=localStorage.getItem('inv-last-email');if(le&&!$('#ae').value)$('#ae').value=le}catch{}}
+function showAuth(){$('#auth').hidden=false;try{/* دخول مباشر من الجوال بحساب الكاشير نفسه (المالك أو أمين المستودع)، بدون إنشاء حسابات جديدة */$('#af').hidden=false;aMode='in';const sw=$('#aswitch');if(sw)sw.hidden=true;const sub=$('.asub');if(sub)sub.textContent='مخزون منتجات الصلاة';if(!$('#posGo')){const a=document.createElement('a');a.id='posGo';a.href=POS_URL;a.className='btn';a.style.cssText='display:flex;align-items:center;justify-content:center;min-height:46px;margin:12px auto 0;width:100%';a.textContent='فتح نظام الكاشير';$('#authLang').before(a)}}catch{}document.body.classList.add('locked');setAMode('in');try{const le=localStorage.getItem('inv-last-email');if(le&&!$('#ae').value)$('#ae').value=le}catch{}}
 function setAMode(m){aMode=m;$('#ago').textContent=m==='in'?'تسجيل الدخول':'إنشاء الحساب';$('#aswitch').textContent=m==='in'?'ليس لديك حساب؟ إنشاء حساب جديد':'لديك حساب؟ تسجيل الدخول';$('#ap').autocomplete=m==='in'?'current-password':'new-password';$('#atitle').textContent=m==='in'?'تسجيل الدخول':'إنشاء حساب'}
 $('#aswitch').onclick=()=>{setAMode(aMode==='in'?'up':'in');amsg('')};
 $('#af').addEventListener('submit',async e=>{
@@ -2281,10 +2281,10 @@ $('#af').addEventListener('submit',async e=>{
 });
 $('#areset').onclick=async()=>{const email=cleanEmail($('#ae').value);if(!email){amsg('اكتب بريدك أولاً','err');return}
  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});amsg(error?'تعذر الإرسال: '+error.message:'أرسلنا رابط تعيين كلمة المرور إلى بريدك','ok'+(error?' err':''))};
-$('#outBtn').onclick=()=>{$('#backPos').click()};let navN=0;setTimeout(()=>{navN=0},1500);addEventListener('hashchange',()=>{navN++});const toPos=()=>{if(window.parent!==window)window.parent.postMessage({kiswa:'inv-close'},location.origin);else location.href=POS_URL+'#stock'};$('#backPos').onclick=()=>{if(navN>0&&history.length>1){navN-=2;history.back()}else toPos()};
+$('#outBtn').onclick=async()=>{if(window.parent!==window){$('#backPos').click();return}/* مفتوح لحاله على الجوال: الزر يسجّل الخروج */if(!confirm('تسجّل الخروج من المخزون على هذا الجهاز؟ (يطلع كمان من نظام الكاشير في نفس المتصفح)'))return;try{await sb.auth.signOut()}catch{}try{localStorage.removeItem('inv-me')}catch{}location.replace(location.pathname)};let navN=0;setTimeout(()=>{navN=0},1500);addEventListener('hashchange',()=>{navN++});const toPos=()=>{if(window.parent!==window)window.parent.postMessage({kiswa:'inv-close'},location.origin);else location.href=POS_URL+'#stock'};$('#backPos').onclick=()=>{if(navN>0&&history.length>1){navN-=2;history.back()}else toPos()};
 async function onSession(session){
  if(!session){started=false;showAuth();return}
- me=session.user.email||'';$('#outBtn').title='رجوع للكاشير';
+ me=session.user.email||'';$('#outBtn').title=window.parent!==window?'رجوع للكاشير':'تسجيل الخروج';
  try{const c=JSON.parse(localStorage.getItem('inv-me')||'null');if(c&&c.email===me.toLowerCase()&&!started){ME={role:c.role||'',branch:c.branch||''};isAdmin=ME.role==='admin';if(isBranchUser())setLoc(ME.branch,!!c.ro);else setLoc('',!!c.ro)}}catch{}
  $('#auth').hidden=true;document.body.classList.remove('locked');
  if(started)return;started=true;db=true;
