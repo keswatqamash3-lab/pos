@@ -163,6 +163,9 @@
   const CO = { data: null, err: '' };
   async function loadCO(force) { if (CO.busy || (CO.data && !force)) return; CO.busy = true; try { CO.data = await ask('wa_commissions'); CO.err = ''; } catch (e) { CO.err = e.userMessage || e.message; } finally { CO.busy = false; } if (onWa()) redraw(); }
   const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'], mname = m => MN[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4);
+  // العمولة ربع سنوية: نجمع الأشهر في أرباع (يناير–مارس، أبريل–يونيو…)
+  const qOf = ms => { const g = {}; ms.forEach(m => { const k = m.mon.slice(0, 4) + '-Q' + (Math.floor((+m.mon.slice(5, 7) - 1) / 3) + 1); g[k] = (g[k] || 0) + +m.sales; }); return Object.keys(g).sort().reverse().map(k => ({ mon: k, sales: Math.round(g[k] * 100) / 100 })); };
+  const QL = ['الأول · يناير – مارس', 'الثاني · أبريل – يونيو', 'الثالث · يوليو – سبتمبر', 'الرابع · أكتوبر – ديسمبر'], qname = k => 'الربع ' + QL[+k.slice(-1) - 1] + ' ' + k.slice(0, 4);
   function comView() {
     if (!CO.data) { loadCO(); return CO.err ? '<div class="card bad">' + esc(CO.err) + '</div>' : '<div class="card"><div class="empty">جاري التحميل…</div></div>'; }
     const D = CO.data, R = rate(), S = (D.sellers || []).map(s => Object.assign({}, s, { earned: Math.round(s.sales * R) / 100 })).map(s => Object.assign(s, { due: Math.round((s.earned - s.paid) * 100) / 100 }));
@@ -170,21 +173,23 @@
     const tiles = '<section class="wxs wxs3"><div class="wxk hero"><span class="wxki">' + icon('percent') + '</span><small>' + (boss() ? 'مستحق للفريق ولا انصرف' : 'عمولتك المستحقة') + '</small><b class="num">' + money(due) + ' <i>ر.س</i></b><em>النسبة ' + n(R) + '% من المبيعات بعد المرتجع</em></div>' +
       '<div class="wxk"><span class="wxki">' + icon('cash') + '</span><small>انصرف</small><b class="num">' + money(paid) + ' <i>ر.س</i></b><em>' + n((D.payouts || []).length) + ' صرفية</em></div>' +
       '<div class="wxk"><span class="wxki">' + icon('reports') + '</span><small>العمولة من البداية</small><b class="num">' + money(earned) + ' <i>ر.س</i></b><em>من ' + n(big(S.reduce((a, s) => a + +s.sales, 0))) + ' ر.س مبيعات</em></div></section>';
-    const card = s => { const open = ui.waCO === s.seller_id, P = s.paid, months = (s.months || []); let left = P;
+    const card = s => { const open = ui.waCO === s.seller_id, P = s.paid, months = qOf(s.months || []); let left = P;
       const mrows = months.slice().reverse().map(m => { const c = Math.round(m.sales * R) / 100, p2 = Math.min(c, Math.max(0, left)); left -= p2; return { mon: m.mon, sales: m.sales, c, p: p2 }; }).reverse();
       return '<article class="wxcm' + (s.due > 0.009 ? ' due' : '') + '"><div class="wxcmh">' + K.avatar(st().staff.find(x => x.id === s.seller_id) || { full_name: s.seller }) + '<span><b>' + esc(s.seller) + '</b><small>' + n(s.orders) + ' طلب · ' + n(big(s.sales)) + ' ر.س' + (s.last_paid ? ' · آخر صرف ' + n(s.last_paid) : '') + '</small></span></div>' +
         '<div class="wxcmn"><div><small>العمولة</small><b class="num">' + money(s.earned) + '</b></div><div><small>انصرف</small><b class="num">' + money(s.paid) + '</b></div><div class="d"><small>' + (s.due < 0 ? 'مصروف زيادة' : 'باقي له') + '</small><b class="num">' + money(Math.abs(s.due)) + '</b></div></div>' +
-        '<div class="row between"><button class="btn sm ghost" data-wcm="' + s.seller_id + '">' + (open ? 'إخفاء الأشهر' : 'تفاصيل كل شهر') + '</button>' + (boss() ? '<button class="btn sm pri" data-wpay="' + s.seller_id + '">' + icon('cash') + 'صرف' + '</button>' : '') + '</div>' +
-        (open ? '<table class="wxmt"><thead><tr><th>الشهر</th><th>المبيعات</th><th>العمولة</th><th>الحالة</th></tr></thead><tbody>' + mrows.map(m => '<tr><td>' + mname(m.mon) + '</td><td class="num">' + big(m.sales) + '</td><td class="num">' + money(m.c) + '</td><td>' + (m.p >= m.c - 0.009 ? '<span class="wxst s-done">انصرفت</span>' : m.p > 0 ? '<span class="wxst s-processing">انصرف ' + money(m.p) + '</span>' : '<span class="wxst">ما انصرفت</span>') + '</td></tr>').join('') + '</tbody></table>' : '') + '</article>'; };
+        '<div class="row between"><button class="btn sm ghost" data-wcm="' + s.seller_id + '">' + (open ? 'إخفاء الأرباع' : 'تفاصيل كل ربع') + '</button>' + (boss() ? '<button class="btn sm pri" data-wpay="' + s.seller_id + '">' + icon('cash') + 'صرف' + '</button>' : '') + '</div>' +
+        (open ? '<table class="wxmt"><thead><tr><th>الربع</th><th>المبيعات</th><th>العمولة</th><th>الحالة</th></tr></thead><tbody>' + mrows.map(m => '<tr><td>' + qname(m.mon) + '</td><td class="num">' + big(m.sales) + '</td><td class="num">' + money(m.c) + '</td><td>' + (m.p >= m.c - 0.009 ? '<span class="wxst s-done">انصرفت</span>' : m.p > 0 ? '<span class="wxst s-processing">انصرف ' + money(m.p) + '</span>' : '<span class="wxst">ما انصرفت</span>') + '</td></tr>').join('') + '</tbody></table>' : '') + '</article>'; };
     const P = D.payouts || [], hist = '<section class="card wxo"><h3>' + icon('cash') + 'سجل الصرف <small class="mute">' + n(P.length) + '</small></h3>' + (P.length ? '<div class="tbl"><table class="wxtb"><thead><tr><th>التاريخ</th><th>البائع</th><th>المبلغ</th><th>عن فترة</th><th>الطريقة</th><th>ملاحظة</th><th>سجلها</th>' + (can('admin') ? '<th></th>' : '') + '</tr></thead><tbody>' + P.map(p => '<tr><td class="num">' + esc(p.day) + '</td><td>' + esc(p.seller) + '</td><td class="num"><b>' + money(p.amount) + '</b></td><td class="num small">' + (p.period_from ? esc(p.period_from) + ' ← ' + esc(p.period_to || '') : '—') + '</td><td>' + esc(p.method || '') + '</td><td>' + esc(p.note || '') + '</td><td class="small mute">' + esc(p.by || '') + '</td>' + (can('admin') ? '<td><button class="btn sm ghost danger" data-wpd="' + p.id + '">إلغاء</button></td>' : '') + '</tr>').join('') + '</tbody></table></div>' : '<div class="empty">ما فيه صرف مسجل للحين</div>') + '</section>';
     const un = D.unassigned && +D.unassigned.orders ? '<div class="card wxwarn">' + icon('bell') + '<span>فيه ' + n(D.unassigned.orders) + ' طلب (' + n(big(D.unassigned.sales)) + ' ر.س) ما لها بائع، فما تدخل في العمولات. افتح الطلب واختر البائع.</span></div>' : '';
     return tiles + un + (S.length ? '<div class="wxcms">' + S.map(card).join('') + '</div>' : '<div class="card"><div class="empty">ما فيه مبيعات واتساب مسجلة للحين</div></div>') + hist;
   }
+  // آخر ربع مقفول (العمولات ربع سنوية)
+  function qPrev() { const t = K.today(); let y = +t.slice(0, 4), q = Math.floor((+t.slice(5, 7) - 1) / 3); if (q === 0) { q = 4; y--; } const P = x => String(x).padStart(2, '0'); return { from: y + '-' + P(q * 3 - 2) + '-01', to: y + '-' + P(q * 3) + '-' + P(new Date(y, q * 3, 0).getDate()) }; }
   function payDialog(sid) {
     const s = (CO.data.sellers || []).find(x => x.seller_id === sid); if (!s) return; const due = Math.max(0, Math.round((s.sales * rate() / 100 - s.paid) * 100) / 100);
     const d = modal('<div class="row between"><h2>صرف عمولة ' + esc(s.seller) + '</h2><button class="btn sm ghost" data-close>إغلاق</button></div><p class="mute">الباقي له ' + n(money(due)) + ' ر.س. سجّل اللي صرفته فعلاً.</p>' +
       '<div class="grid g2"><label class="f">المبلغ (ر.س)<input id="pa" inputmode="decimal" dir="ltr" value="' + (due || '') + '"></label><label class="f">تاريخ الصرف<input id="pd" type="date" value="' + K.today() + '" max="' + K.today() + '"></label></div>' +
-      '<div class="grid g2"><label class="f">عن فترة من<input id="pf" type="date"></label><label class="f">إلى<input id="pt" type="date"></label></div>' +
+      '<div class="grid g2"><label class="f">عن فترة من<input id="pf" type="date" value="' + qPrev().from + '"></label><label class="f">إلى<input id="pt" type="date" value="' + qPrev().to + '"></label></div><p class="small mute">العمولة تنصرف كل 3 شهور، والفترة محطوطة على آخر ربع مقفول</p>' +
       '<div class="grid g2"><label class="f">الطريقة<select id="pm"><option>تحويل</option><option>نقد</option><option>مع الراتب</option></select></label><label class="f">ملاحظة<input id="pn"></label></div><div class="row end"><button class="btn pri" id="pok">' + icon('check') + 'تسجيل الصرف</button></div>');
     const v = id => $('#' + id, d.el).value;
     $('#pok', d.el).onclick = async () => { const a = num(v('pa')); if (!a) return toast('اكتب المبلغ', true); const b = $('#pok', d.el); b.disabled = true;
@@ -199,6 +204,7 @@
   const perS = () => ui.waSP || (ui.waSP = K.periodOf('today'));
   async function loadSD(force) { const p = perS(), k = p.from + '|' + p.to; if (SD.busy || (!force && SD.key === k && SD.list)) return; SD.busy = true; try { SD.list = await ask('zid_split', p.from, p.to); SD.key = k; SD.err = ''; } catch (e) { SD.err = e.userMessage || e.message; } finally { SD.busy = false; } if (onWa()) redraw(); }
   document.addEventListener('kiswa:zid', () => K.storeReload());
+  K.waNew = pre => edit(null, pre || {});
   K.storeReload = () => { SD.key = ''; if (onWa() && tab() === 'store') loadSD(true); };
   function storeView() {
     const p = perS(), pc = '<div class="wdtop">' + periodBar('s', p) + '</div>';

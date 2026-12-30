@@ -66,6 +66,13 @@
 
   // ================= الموظفون والعمولات =================
   // البائع على مبيعاته هو، ومدير الفرع على مبيعات الفرع كلها (ومنها مبيعاته، محسوبة مرة وحدة)
+  // العمولات تنصرف كل 3 شهور: الفترة الافتراضية هي الربع الحالي
+  function qNowP() {
+    const t = K.today(), p = periodOf('q' + (Math.floor((+t.slice(5, 7) - 1) / 3) + 1) + '-' + t.slice(0, 4));
+    if (API.ensure) API.ensure(p.from).then(x => { if (x) render(); }).catch(() => {});
+    return p;
+  }
+  const qEnd = p => { const m = /^q([1-4])-(\d{4})$/.exec(p.key); if (!m) return null; const y = +m[2], e = new Date(y, +m[1] * 3, 0); return localDay(e); };
   const netOf = l => r2(l.reduce((a, x) => a + (x.kind === 'invoice' ? +x.subtotal : -x.subtotal), 0));
   function commissions(p, bid) {
     const sales = K.salesIn(p, bid);
@@ -113,12 +120,17 @@
   // ---------- شكل صفحة العمولات ----------
   const pct = v => '<span class="num" dir="ltr">' + (+v || 0) + '%</span>';
   const moneyB = v => '<b class="num">' + K.money(v) + '</b><i>ر.س</i>';
+  function qNote(p) {
+    const e = qEnd(p); if (!e) return '<span class="cmq">العمولات تنصرف كل 3 شهور، اختر الربع من الأرباع تحت</span>';
+    const d = Math.round((new Date(e + 'T12:00') - new Date(K.today() + 'T12:00')) / 864e5);
+    return '<span class="cmq">' + icon('cal') + (d > 0 ? 'الربع يقفل بعد <b class="num">' + d + '</b> يوم، يوم ' + esc(K.dshort ? K.dshort(e) : e) + '، والصرف بعده' : 'الربع مقفول، العمولة جاهزة للصرف') + '</span>';
+  }
   function commView(rows, p, zr) {
     const all = netOf(K.salesIn(p)), tot = r2(rows.reduce((a, r) => a + r.com, 0)), cnt = K.salesIn(p).filter(x => x.kind === 'invoice').length;
     const boss = rows.filter(r => r.boss), sell = rows.filter(r => !r.boss), top = sell.slice().sort((a, b) => b.net - a.net)[0], mx = Math.max(1, ...sell.map(r => r.net));
     const earn = rows.filter(r => r.com > 0).length, pn = p.key === 'custom' ? p.from + ' إلى ' + p.to : K.periodName(p), adm = can('admin');
     const who = (r, sub) => '<span class="cmw">' + K.avatar(r.s) + '<span><b>' + esc(r.s.full_name) + '</b><small>' + sub + '</small></span></span>';
-    const hero = '<section class="cmhero"><div class="cmh1"><span class="cml">إجمالي العمولات، ' + esc(pn) + '</span><div class="cmbig">' + moneyB(tot) + '</div><span class="cms">من مبيعات <b class="num">' + K.money(all) + '</b> ر.س في <b class="num">' + cnt + '</b> فاتورة، قبل الضريبة وبعد المرتجعات</span></div>' +
+    const hero = '<section class="cmhero"><div class="cmh1"><span class="cml">إجمالي العمولات، ' + esc(pn) + '</span><div class="cmbig">' + moneyB(tot) + '</div><span class="cms">من مبيعات <b class="num">' + K.money(all) + '</b> ر.س في <b class="num">' + cnt + '</b> فاتورة، قبل الضريبة وبعد المرتجعات</span>' + qNote(p) + '</div>' +
       '<div class="cmh2"><div><span class="cml">يستحقون عمولة</span><div class="cmv"><b class="num">' + earn + '</b><i>من ' + rows.length + ' موظف</i></div></div>' +
       '<div><span class="cml">أعلى بائع</span>' + (top && top.net > 0 ? '<div class="cmv"><b>' + esc(K.shortName(top.s.full_name)) + '</b><i><span class="num">' + K.money(top.net) + '</span> ر.س</i></div>' : '<div class="cmv"><i>ما فيه مبيعات</i></div>') + '</div>' +
       '<div><span class="cml">عمولات المدراء</span><div class="cmv"><b class="num">' + K.money(r2(boss.reduce((a, r) => a + r.com, 0))) + '</b><i>ر.س</i></div></div></div></section>';
@@ -226,7 +238,7 @@
       (grp.length ? grp.map(sec).join('') : '<div class="card empty">ما فيه موظف يطابق البحث</div>') + '</div>';
   }
   Views.staff = () => {
-    const p = ui.comP || (ui.comP = periodOf('month')); const tab = ui.sfTab || 'com';
+    const p = ui.comP || (ui.comP = qNowP()); const tab = ui.sfTab || 'com';
     let body;
     if (tab === 'com') {
       const rows = commissions(p), H = ['الموظف', 'الفرع', 'فواتيره', 'مبيعاته', 'العمولة على', 'النسبة', 'العمولة'];
@@ -271,7 +283,7 @@
   K.staffDialog = staffDialog;
   Views.staff_bind = m => { const srp = $('#stRep', m); if (srp) srp.onclick = staffReportPick; const tq = $('#tmQ', m); if (tq) tq.oninput = () => { ui.tmQ = tq.value; clearTimeout(ui.tmT); ui.tmT = setTimeout(() => { App.keepScroll = true; render(); const x = $('#tmQ'); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } }, 220); }; $$('#tmF [data-v]', m).forEach(b => b.onclick = () => { ui.tmR = b.dataset.v; App.keepScroll = true; render(); }); $$('.tmph', m).forEach(a => a.onclick = e => e.stopPropagation()); $$('.tmc[data-st]', m).forEach(c => c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } }); $$('[data-t]', m).forEach(b => b.onclick = () => { ui.sfTab = b.dataset.t; render(); }); $$('[data-st]', m).forEach(r => r.onclick = () => staffDialog(st().staff.find(s => s.id === r.dataset.st))); const n = $('#newSt', m); if (n) n.onclick = () => staffDialog(); const rt = $('#rates', m); if (rt) rt.onclick = ratesDialog; const lg = $('#logins', m); if (lg) lg.onclick = loginsDialog;  const r2_ = $('#rates2', m); if (r2_) r2_.onclick = () => $('#rates', m).click(); };
   Views.mine = () => {
-    const p = ui.mineP || (ui.mineP = periodOf('month'));
+    const p = ui.mineP || (ui.mineP = qNowP());
     const own = st().sales.filter(s => s.salesperson_id === me().id && K.inPeriod(s.at, p)), net = netOf(own), r = { count: own.filter(x => x.kind === 'invoice').length, net, com: r2(net * (+me().commission_rate || 0) / 100) };
     const list = own.slice().sort((a, b) => b.at < a.at ? -1 : 1).slice(0, 50);
     return K.head('مبيعاتي وعمولتي', esc(branchName(me().branch_id)), '<a class="btn pri" href="#leaders">' + icon('leaders') + 'ترتيبي بين البائعين</a>') + periodChips(p, np => { ui.mineP = np; render(); }) +

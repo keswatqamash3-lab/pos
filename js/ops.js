@@ -1,0 +1,245 @@
+// أدوات التشغيل: مطابقة الواتساب مع زد، تجهيز الطلب بالباركود، تنبيهات المخزون (قرب النفاد والراكد)
+(function () {
+  'use strict';
+  const { $, $$, esc, money, st, me, can, toast, modal, icon, App, Views } = K;
+  const ui = App.ui;
+  const ask = (name, ...a) => API.live ? API.ask(name, ...a) : Promise.resolve().then(() => DemoEngine.call(name, ...a)).catch(e => { throw { userMessage: e.userMessage || e.message }; });
+  const n = x => String(x == null ? '' : x);
+  const big = v => K.money(v);
+  const shortDay = d => { if (!d) return ''; const x = new Date(String(d).slice(0, 10) + 'T12:00:00'); return x.toLocaleDateString('ar-SA-u-nu-latn-ca-gregory', { weekday: 'short', day: 'numeric', month: 'short' }); };
+  const hm = t => t ? new Date(t).toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh' }) : '';
+  const PM = { transfer: 'تحويل', tamara: 'تمارا', tabby: 'تابي', applepay: 'أبل باي', mada: 'مدى', visa: 'فيزا', link: 'رابط دفع', cash: 'نقد', cod: 'عند الاستلام' };
+  const redraw = v => { if (App.view === v) { App.keepScroll = true; K.render(); } };
+
+  // =====================================================================
+  // 1) مطابقة طلبات الواتساب مع زد
+  // كل طلب زد مدفوع برابط دفع أو تحويل = طلب واتساب، لازم يكون مسجل في الواتساب بنفس المبلغ
+  // =====================================================================
+  const MT = { key: '', list: null, busy: false, err: '' };
+  const mP = () => ui.zmP || (ui.zmP = K.periodOf('7d'));
+  async function loadMT(force) {
+    const p = mP(), k = p.from + '|' + p.to; if (MT.busy || (!force && MT.key === k && MT.list)) return;
+    MT.busy = true; try { MT.list = await ask('wa_zid_match', p.from, p.to); MT.key = k; MT.err = ''; } catch (e) { MT.err = e.userMessage || e.message; MT.list = MT.list || []; }
+    MT.busy = false; redraw('zmatch');
+  }
+  document.addEventListener('kiswa:zid', () => { MT.key = ''; if (App.view === 'zmatch') loadMT(true); });
+  const ST = { ok: ['مسجل صح', 'ok', 'check'], diff: ['المبلغ مختلف', 'df', 'bell'], missing: ['ما انسجل في الواتساب', 'ms', 'close'], dup: ['طلب زد مكرر', 'dp', 'odd'], wa_only: ['بالواتساب بدون طلب زد', 'wo', 'wa'] };
+
+  Views.zmatch = () => {
+    const p = mP(), head = K.head('مطابقة الواتساب وزد', 'كل طلب في زد برابط دفع أو تحويل لازم يكون مسجل في الواتساب بنفس المبلغ', '<button class="btn" id="zmR">' + icon('sync') + 'تحديث</button>');
+    const per = '<div class="opper">' + K.periodChips(p, np => { ui.zmP = np; MT.key = ''; K.render(); }) + '</div>';
+    if (MT.key !== p.from + '|' + p.to) MT.list = null;
+    if (!MT.list) { loadMT(); return head + per + (MT.err ? '<div class="card bad">' + esc(MT.err) + '</div>' : '<div class="card"><div class="empty">جاري المطابقة…</div></div>'); }
+    const L = MT.list, by = k => L.filter(x => x.st === k), sum = a => a.reduce((s, x) => s + (+x.total || 0), 0);
+    const ok = by('ok'), df = by('diff'), ms = by('missing'), dp = by('dup'), wo = by('wa_only');
+    const gap = df.reduce((s, x) => s + ((+x.total || 0) - (x.wa || []).reduce((a, w) => a + +w.full, 0)), 0);
+    const tiles = '<section class="opk">' +
+      '<div class="opkc ms' + (ms.length ? ' on' : '') + '"><span>' + icon('close') + '</span><small>ما انسجل في الواتساب</small><b class="num">' + ms.length + '</b><em><span class="num">' + big(sum(ms)) + '</span> ر.س</em></div>' +
+      '<div class="opkc df' + (df.length ? ' on' : '') + '"><span>' + icon('bell') + '</span><small>المبلغ مختلف</small><b class="num">' + df.length + '</b><em>' + (df.length ? 'الفرق <span class="num">' + big(Math.abs(gap)) + '</span> ر.س' : 'ما فيه فروق') + '</em></div>' +
+      '<div class="opkc ok"><span>' + icon('check') + '</span><small>مسجل صح</small><b class="num">' + ok.length + '</b><em><span class="num">' + big(sum(ok)) + '</span> ر.س</em></div>' +
+      '<div class="opkc dp"><span>' + icon('odd') + '</span><small>مكرر في زد</small><b class="num">' + dp.length + '</b><em>' + (dp.length ? 'ما ينحسب مرتين' : 'ما فيه تكرار') + '</em></div></section>';
+    const f = ui.zmF || 'bad', FL = [['bad', 'اللي يحتاج تصحيح', ms.length + df.length], ['all', 'كل طلبات زد', L.length - wo.length], ['ok', 'مسجل صح', ok.length], ['wo', 'بالواتساب بدون زد', wo.length]];
+    const list = f === 'bad' ? ms.concat(df) : f === 'ok' ? ok : f === 'wo' ? wo : L.filter(x => x.st !== 'wa_only');
+    list.sort((a, b) => String(b.at || b.day).localeCompare(String(a.at || a.day)));
+    const waSide = x => { const W = x.wa || []; if (!W.length) return '<div class="opws none">' + icon('close') + '<b>ما له طلب في الواتساب</b><small>لازم يتسجل عشان ينحسب للبائع وفي التقارير</small></div>';
+      const t = W.reduce((a, w) => a + +w.full, 0);
+      return '<div class="opws">' + W.map(w => '<div class="opwr"><b>' + esc(w.customer || '—') + '</b><span class="num">' + esc(w.no || '') + '</span><small>' + esc(w.seller || 'بدون بائع') + ' · ' + esc(shortDay(w.day)) + ' · ' + esc(PM[w.pay] || w.pay || '') + '</small><i class="num">' + money(w.full) + '</i></div>').join('') +
+        (W.length > 1 ? '<div class="opwt">مسجل على ' + W.length + ' طلبات مجموعها <b class="num">' + money(t) + '</b></div>' : '') + '</div>'; };
+    const card = x => {
+      if (x.st === 'wa_only') return '<article class="opm wo"><div class="opmh"><span class="opst wo">' + icon('wa') + ST.wa_only[0] + '</span><span class="mute small">' + esc(shortDay(x.day)) + '</span></div>' + waSide(x) + '<p class="small mute">للعلم: ممكن يكون مدفوع بتمارا أو تابي مباشرة، أو ما انعمل له طلب في زد ولا بوليصة.</p></article>';
+      const s = ST[x.st] || ST.missing, d = (+x.total || 0) - (x.wa || []).reduce((a, w) => a + +w.full, 0);
+      return '<article class="opm ' + s[1] + '"><div class="opmh"><span class="opst ' + s[1] + '">' + icon(s[2]) + s[0] + '</span>' + (x.st === 'diff' ? '<span class="opdf">' + (d > 0 ? 'ناقص' : 'زايد') + ' <b class="num">' + money(Math.abs(d)) + '</b> ر.س</span>' : '') + '<span class="mute small">' + esc(shortDay(x.day)) + ' · ' + esc(hm(x.at)) + '</span></div>' +
+        '<div class="opmb"><div class="opzs"><span class="opz">زد</span><b>' + esc(x.customer || 'بدون اسم') + '</b><span class="num mute">#' + esc(x.code) + '</span><small>' + esc(x.method || '') + (x.paid === false ? ' · غير مدفوع' : '') + '</small><i class="num">' + (x.total != null ? money(x.total) : '—') + '</i></div>' +
+        '<span class="oparr">' + icon('back') + '</span>' + (x.st === 'dup' ? '<div class="opws none">' + icon('odd') + '<b>نفس العميل ونفس المبلغ خلال يومين</b><small>غالباً طلب مكرر في زد، تأكد وألغه من زد</small></div>' : waSide(x)) + '</div>' +
+        '<div class="opma">' + (x.st === 'missing' ? '<button class="btn sm pri" data-zmn="' + esc(x.code) + '">' + icon('plus') + 'سجّله في الواتساب</button>' : '') +
+        ((x.st === 'ok' || x.st === 'diff') && (x.wa || []).length === 1 && !x.linked ? '<button class="btn sm" data-zml="' + esc(x.wa[0].id) + '|' + esc(x.code) + '">' + icon('check') + 'تأكيد إنه نفس الطلب</button>' : '') +
+        (x.linked ? '<span class="oplk">' + icon('check') + 'مربوط برقم الطلب</span>' : '') + '<button class="btn sm ghost" data-zmc="' + esc(x.code) + '">نسخ رقم الطلب</button></div></article>';
+    };
+    const tabs = '<div class="opf">' + FL.map(([k, l, c]) => '<button data-zmf="' + k + '"' + (f === k ? ' class="on"' : '') + '>' + l + ' <span class="num">' + c + '</span></button>').join('') + '</div>';
+    const empty = f === 'bad' ? '<div class="card opdone">' + icon('check') + '<b>كل طلبات زد مسجلة في الواتساب بنفس المبلغ</b><span>ما فيه شي يحتاج تصحيح في هالفترة</span></div>' : '<div class="card"><div class="empty">ما فيه طلبات</div></div>';
+    const rule = '<p class="small mute opnote">المطابقة: نفس رقم الطلب إذا كان مربوط، وإلا نفس المبلغ والاسم خلال 3 أيام، أو نفس العميل مسجل على أكثر من طلب مجموعها نفس المبلغ. الطلبات الملغية في زد ما تدخل.</p>';
+    return head + per + tiles + tabs + (list.length ? '<div class="opml">' + list.map(card).join('') + '</div>' : empty) + rule;
+  };
+  Views.zmatch_bind = m => {
+    const r = $('#zmR', m); if (r) r.onclick = () => { MT.key = ''; loadMT(true); toast('جاري التحديث…'); };
+    $$('[data-zmf]', m).forEach(b => b.onclick = () => { ui.zmF = b.dataset.zmf; redraw('zmatch'); });
+    $$('[data-zmc]', m).forEach(b => b.onclick = () => { try { navigator.clipboard.writeText(b.dataset.zmc); toast('انسخ ' + b.dataset.zmc); } catch (e) { toast(b.dataset.zmc); } });
+    $$('[data-zml]', m).forEach(b => b.onclick = async () => { const [id, code] = b.dataset.zml.split('|'); b.disabled = true; try { await ask('wa_link_zid', id, code); toast('انربط طلب الواتساب برقم ' + code); MT.key = ''; loadMT(true); } catch (e) { b.disabled = false; toast(e.userMessage || e.message, true); } });
+    $$('[data-zmn]', m).forEach(b => b.onclick = () => {
+      const x = (MT.list || []).find(z => z.code === b.dataset.zmn); if (!x) return;
+      if (!K.waNew) return toast('افتح مبيعات الواتساب وسجّله من هناك', true);
+      K.waNew({ customer_name: x.customer || '', amount: x.total || '', items: 'طلب زد #' + x.code });
+    });
+  };
+
+  // =====================================================================
+  // 2) تجهيز الطلب بالباركود
+  // يفتح طلب زد بأصنافه، والموظف يمسح كل قطعة قبل التغليف: الغلط ينمسك قبل ما يطلع للعميل
+  // =====================================================================
+  const PR = { o: null, busy: false, err: '', got: {}, manual: {}, wrong: [], flash: null, start: null, done: false, list: null, lkey: '', saving: false };
+  const norm = s => String(s || '').trim().toUpperCase().replace(/\s+/g, '');
+  const lineKey = (it, i) => i + ':' + (it.sku || '');
+  function prepReset() { Object.assign(PR, { o: null, err: '', got: {}, manual: {}, wrong: [], flash: null, start: null, done: false, saving: false }); }
+  async function prepOpen(code) {
+    code = String(code || '').replace(/\D/g, ''); if (code.length < 3) return toast('اكتب أو امسح رقم طلب زد', true);
+    PR.busy = true; redraw('prep');
+    try {
+      const o = await ask('prep_get', code);
+      if (!o || !o.found) { PR.busy = false; PR.err = 'ما لقيت طلب زد برقم ' + code + '. تأكد إن إيميل الطلب وصل للبرنامج'; K.beep && K.beep(false); return redraw('prep'); }
+      prepReset(); PR.o = o; PR.start = new Date().toISOString();
+      if (o.cancelled) K.beep && K.beep(false);
+    } catch (e) { PR.err = e.userMessage || e.message; }
+    PR.busy = false; redraw('prep'); focusScan();
+  }
+  const need = () => { const L = (PR.o && PR.o.items) || []; return L.map((it, i) => ({ it, i, k: lineKey(it, i), q: +it.qty || 1, g: (PR.got[lineKey(it, i)] || 0) + (PR.manual[lineKey(it, i)] || 0) })); };
+  const unm = () => ((PR.o && PR.o.unmatched) || []).map((u, i) => ({ u, k: 'u' + i }));
+  const allDone = () => { if (!PR.o) return false; const N = need(); return N.every(x => x.g >= x.q) && unm().every(x => PR.manual[x.k]); };
+  function codesOf(p) { if (!p) return []; return [p.barcode, p.sku].concat(p.alt || []).filter(Boolean).map(norm); }
+  function scan(raw) {
+    const c = norm(raw); if (!c || !PR.o) return;
+    if (/^\d{9}$/.test(c) && c !== norm((PR.o || {}).code) && !need().some(x => codesOf(x.it.product).includes(c))) { if (allDone() || confirm('هذا رقم طلب زد. تفتح الطلب ' + c + ' بدل الحالي؟')) return prepOpen(c); return; }
+    const N = need(), hit = N.filter(x => codesOf(x.it.product).includes(c));
+    if (!hit.length) {
+      const p = (st().products || []).find(x => [x.barcode, x.sku].concat(x.alt_barcodes || []).filter(Boolean).map(norm).includes(c));
+      PR.wrong.push({ code: c, name: p ? p.name : null, at: new Date().toISOString(), why: 'wrong' });
+      PR.flash = { bad: true, t: 'قطعة غلط! هذي مو في الطلب', s: p ? p.name + (p.color ? ' · ' + p.color : '') + (p.size ? ' · مقاس ' + p.size : '') : 'باركود ' + c + ' (غير معروف)' };
+      K.beep && K.beep(false); if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+    } else {
+      const x = hit.find(h => h.g < h.q);
+      if (!x) { const h = hit[0]; PR.wrong.push({ code: c, name: h.it.product.name, at: new Date().toISOString(), why: 'extra' }); PR.flash = { bad: true, t: 'زيادة! المطلوب ' + h.q + ' بس', s: h.it.product.name + (h.it.product.color ? ' · ' + h.it.product.color : '') }; K.beep && K.beep(false); if (navigator.vibrate) navigator.vibrate([120, 60, 120]); }
+      else { PR.got[x.k] = (PR.got[x.k] || 0) + 1; PR.flash = { bad: false, t: '✓ ' + x.it.product.name, s: (x.g + 1) + ' من ' + x.q }; K.beep && K.beep(true); }
+    }
+    PR.done = allDone(); redraw('prep'); focusScan();
+    clearTimeout(PR._ft); PR._ft = setTimeout(() => { if (PR.flash && !PR.flash.bad) { PR.flash = null; redraw('prep'); focusScan(); } }, 1600);
+  }
+  function focusScan() { setTimeout(() => { const i = $('#ppS'); if (i && document.activeElement !== i && !document.querySelector('.modal')) i.focus({ preventScroll: true }); }, 30); }
+  async function loadPL(force) {
+    const t = K.today(); if (!force && PR.lkey === t && PR.list) return; PR.lkey = t;
+    try { PR.list = await ask('prep_list', t, t); } catch (e) { PR.list = []; }
+    redraw('prep');
+  }
+  const thumb = p => p && p.image ? '<img src="' + esc(p.image) + '" alt="" loading="lazy">' : '<span class="ppni">' + icon('stock') + '</span>';
+  Views.prep = () => {
+    const head = K.head('تجهيز الطلبات', 'امسح كل قطعة قبل التغليف، والبرنامج يوقفك لو فيه غلط', PR.o ? '<button class="btn" id="ppX">' + icon('close') + 'طلب ثاني</button>' : '');
+    if (!PR.o) {
+      if (!PR.list) loadPL();
+      const L = PR.list || [], pcs = L.reduce((a, x) => a + (+x.n || 0), 0), wr = L.reduce((a, x) => a + (x.wrong || []).length, 0);
+      return head + '<section class="ppstart"><div class="ppbig">' + icon('scan') + '<h2>امسح رقم الطلب</h2><p>رقم طلب زد من البوليصة أو من الفاتورة</p>' +
+        '<form id="ppF" class="ppin"><input id="ppC" inputmode="numeric" autocomplete="off" placeholder="مثال: 504086809" dir="ltr" autofocus><button class="btn pri" type="submit">' + (PR.busy ? 'جاري الفتح…' : 'افتح الطلب') + '</button></form>' +
+        ('BarcodeDetector' in window ? '<button class="btn ghost" id="ppCam" type="button">' + icon('camera') + 'امسح بالكاميرا</button>' : '') + (PR.err ? '<p class="ppbad">' + esc(PR.err) + '</p>' : '') + '</div>' +
+        '<div class="ppday"><h3>اليوم</h3><div class="ppdk"><div><b class="num">' + L.length + '</b><small>طلب تجهز</small></div><div><b class="num">' + pcs + '</b><small>قطعة انمسحت</small></div><div class="' + (wr ? 'w' : '') + '"><b class="num">' + wr + '</b><small>غلط انمسك قبل التغليف</small></div></div>' +
+        (L.length ? '<div class="ppdl">' + L.slice(0, 12).map(x => '<div class="ppdr"><span class="num">#' + esc(x.code) + '</span><span>' + esc(x.by || '') + '</span><span class="num mute">' + esc(hm(x.at)) + '</span>' + ((x.wrong || []).length ? '<span class="ppw">' + (x.wrong || []).length + ' غلط انمسك</span>' : '<span class="ppok">' + icon('check') + '</span>') + (x.complete ? '' : '<span class="ppw">ناقص</span>') + '</div>').join('') + '</div>' : '<p class="mute small">ما تجهز شي اليوم للحين</p>') + '</div></section>';
+    }
+    const o = PR.o, N = need(), U = unm(), tq = N.reduce((a, x) => a + x.q, 0), tg = N.reduce((a, x) => a + Math.min(x.g, x.q), 0), done = allDone();
+    const warn = (o.cancelled ? '<div class="ppal bad">' + icon('close') + '<b>الطلب ملغي في زد! لا تجهزه ولا تشحنه</b></div>' : '') +
+      ((o.preps || []).length ? '<div class="ppal">' + icon('bell') + '<b>هذا الطلب تجهز قبل</b><span>' + esc(o.preps[0].by || '') + ' · ' + esc(shortDay(o.preps[0].at)) + ' ' + esc(hm(o.preps[0].at)) + '. تأكد إنه مو مكرر</span></div>' : '') +
+      (N.some(x => !x.it.product) ? '<div class="ppal">' + icon('bell') + '<b>فيه صنف ما له باركود في البرنامج</b><span>تأكد منه بعينك واضغط «تأكدت»</span></div>' : '');
+    const fl = PR.flash ? '<div class="ppfl ' + (PR.flash.bad ? 'bad' : 'ok') + '" role="alert"><b>' + esc(PR.flash.t) + '</b><span>' + esc(PR.flash.s) + '</span>' + (PR.flash.bad ? '<button class="btn sm" id="ppFX">فهمت، شلتها</button>' : '') + '</div>' : '';
+    const rows = N.map(x => { const p = x.it.product, ok = x.g >= x.q, pc = Math.min(100, Math.round(x.g / x.q * 100));
+      return '<article class="ppit' + (ok ? ' ok' : x.g ? ' part' : '') + '">' + thumb(p) + '<div class="ppt"><b>' + esc(p ? p.name : x.it.sku || 'صنف') + '</b><small>' + [p && p.color ? '<i class="sw" style="background:' + esc(p.color_hex || '#ccc') + '"></i>' + esc(p.color) : '', p && p.size ? 'مقاس ' + esc(p.size) : '', x.it.title && (!p || x.it.title !== p.name) ? 'من «' + esc(x.it.title) + '»' : ''].filter(Boolean).join(' · ') + '</small>' +
+        '<span class="ppbar"><i style="width:' + pc + '%"></i></span></div><div class="ppq"><b class="num">' + x.g + '</b><span>/ ' + x.q + '</span></div>' +
+        (p ? (x.g < x.q ? '<button class="btn sm ghost ppman" data-ppm="' + esc(x.k) + '" title="بدون مسح">+ يدوي</button>' : '') : (x.g < x.q ? '<button class="btn sm" data-ppm="' + esc(x.k) + '">تأكدت</button>' : '')) +
+        (PR.manual[x.k] ? '<span class="ppmn">' + PR.manual[x.k] + ' يدوي</span>' : '') + '</article>'; }).join('') +
+      U.map(x => '<article class="ppit' + (PR.manual[x.k] ? ' ok' : '') + '"><span class="ppni">' + icon('stock') + '</span><div class="ppt"><b>' + esc(x.u.name || 'صنف') + '</b><small>ما له رمز في البرنامج: تأكد منه بعينك' + (x.u.qty ? ' · الكمية ' + esc(x.u.qty) : '') + '</small></div><button class="btn sm' + (PR.manual[x.k] ? ' pri' : '') + '" data-ppu="' + x.k + '">' + (PR.manual[x.k] ? icon('check') + 'تأكدت' : 'تأكدت منه') + '</button></article>').join('');
+    const prog = '<div class="pphd"><div><span class="mute small">طلب زد</span><h2 class="num">#' + esc(o.code) + '</h2><span>' + esc(o.customer || '') + (o.method ? ' · ' + esc(o.method) : '') + '</span></div><div class="ppring' + (done ? ' ok' : '') + '" style="--p:' + (tq ? Math.round(tg / tq * 100) : 0) + '"><b class="num">' + tg + '/' + tq + '</b><small>قطعة</small></div></div>';
+    const scanBox = '<form id="ppSF" class="ppscan' + (done ? ' dn' : '') + '"><span>' + icon('scan') + '</span><input id="ppS" autocomplete="off" placeholder="امسح باركود القطعة" dir="ltr" enterkeyhint="done">' + ('BarcodeDetector' in window ? '<button class="btn" type="button" id="ppCam2">' + icon('camera') + '</button>' : '') + '</form>';
+    const foot = done ? '<div class="ppdone">' + icon('check') + '<div><b>الطلب كامل ومطابق ✓</b><span>جاهز للتغليف' + (PR.wrong.length ? '، وانمسك ' + PR.wrong.length + ' غلط قبل التغليف' : '') + '</span></div><button class="btn pri" id="ppOK"' + (PR.saving ? ' disabled' : '') + '>' + icon('check') + 'تم التجهيز</button></div>'
+      : '<div class="ppfoot"><span class="mute small">باقي ' + (tq - tg) + ' قطعة' + (U.filter(x => !PR.manual[x.k]).length ? ' و' + U.filter(x => !PR.manual[x.k]).length + ' صنف يحتاج تأكيد' : '') + '</span><button class="btn ghost sm" id="ppPart">إنهاء وهو ناقص</button></div>';
+    return head + '<div class="ppwrap' + (PR.flash && PR.flash.bad && !PR.flash.sh && (PR.flash.sh = 1) ? ' shake' : '') + '">' + warn + prog + fl + scanBox + '<div class="ppl">' + rows + '</div>' + foot + '</div>';
+  };
+  async function prepSave(complete, note) {
+    if (PR.saving) return; PR.saving = true; redraw('prep');
+    const N = need(), items = N.map(x => ({ sku: x.it.sku, name: x.it.product ? x.it.product.name : x.it.title, qty: x.q, scanned: PR.got[x.k] || 0, manual: PR.manual[x.k] || 0 }));
+    try { await ask('prep_save', { code: PR.o.code, started_at: PR.start, complete, items, wrong: PR.wrong, note: note || '' }); toast(complete ? 'انحفظ: الطلب #' + PR.o.code + ' تجهز ✓' : 'انحفظ الطلب ناقص'); prepReset(); PR.lkey = ''; PR.list = null; redraw('prep'); setTimeout(() => { const c = $('#ppC'); if (c) c.focus(); }, 60); }
+    catch (e) { PR.saving = false; toast(e.userMessage || e.message, true); redraw('prep'); }
+  }
+  // مسح بالكاميرا (أندرويد وكروم): BarcodeDetector
+  async function camScan(onCode) {
+    let stream = null, stop = false;
+    const d = modal('<div class="row between"><h2>امسح بالكاميرا</h2><button class="btn sm ghost" data-close>إغلاق</button></div><video id="ppV" playsinline muted style="width:100%;border-radius:14px;background:#000;max-height:60vh"></video><p class="mute small">وجّه الكاميرا على الباركود</p>');
+    const end = () => { stop = true; if (stream) stream.getTracks().forEach(t => t.stop()); };
+    const ob = new MutationObserver(() => { if (!document.body.contains(d.el)) { end(); ob.disconnect(); } }); ob.observe(document.body, { childList: true, subtree: true });
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); const v = $('#ppV', d.el); v.srcObject = stream; await v.play();
+      const det = new window.BarcodeDetector();
+      const tick = async () => { if (stop) return; try { const r = await det.detect(v); if (r && r[0]) { const c = r[0].rawValue; d.close(); end(); onCode(c); return; } } catch (e) { /* */ } requestAnimationFrame(tick); };
+      tick();
+    } catch (e) { d.close(); end(); toast('ما قدرت أفتح الكاميرا', true); }
+  }
+  Views.prep_bind = m => {
+    const f = $('#ppF', m); if (f) { f.onsubmit = e => { e.preventDefault(); PR.err = ''; prepOpen($('#ppC', m).value); }; setTimeout(() => { const c = $('#ppC'); if (c && !document.querySelector('.modal')) c.focus(); }, 40); }
+    const cam = $('#ppCam', m); if (cam) cam.onclick = () => camScan(c => prepOpen(c));
+    const sf = $('#ppSF', m); if (sf) { sf.onsubmit = e => { e.preventDefault(); const i = $('#ppS', m), v = i.value; i.value = ''; scan(v); }; focusScan(); }
+    const cam2 = $('#ppCam2', m); if (cam2) cam2.onclick = () => camScan(c => scan(c));
+    const x = $('#ppX', m); if (x) x.onclick = () => { if (PR.o && !allDone() && need().some(z => z.g > 0) && !confirm('الطلب ما خلص تجهيزه. تتركه؟')) return; prepReset(); redraw('prep'); };
+    const fx = $('#ppFX', m); if (fx) fx.onclick = () => { PR.flash = null; redraw('prep'); focusScan(); };
+    $$('[data-ppm]', m).forEach(b => b.onclick = () => { const k = b.dataset.ppm, it = need().find(z => z.k === k); if (!it) return; if (it.it.product && !confirm('تضيفها بدون مسح؟ المسح أضمن لأنه يكشف اللون والمقاس الغلط')) return; PR.manual[k] = (PR.manual[k] || 0) + 1; PR.done = allDone(); redraw('prep'); focusScan(); });
+    $$('[data-ppu]', m).forEach(b => b.onclick = () => { const k = b.dataset.ppu; PR.manual[k] = PR.manual[k] ? 0 : 1; PR.done = allDone(); redraw('prep'); focusScan(); });
+    const ok = $('#ppOK', m); if (ok) ok.onclick = () => prepSave(true);
+    const pt = $('#ppPart', m); if (pt) pt.onclick = () => { const why = prompt('ليش بتنهيه وهو ناقص؟ (مثال: صنف خالص)'); if (why == null) return; prepSave(false, why); };
+  };
+
+  // =====================================================================
+  // 3) تنبيهات المخزون: قرب يخلص (من سرعة البيع الفعلية) والراكد (ما انباع)
+  // =====================================================================
+  const SW = { d: null, busy: false, err: '', at: 0 };
+  async function loadSW(force) {
+    if (SW.busy || (!force && SW.d && Date.now() - SW.at < 120000)) return; SW.busy = true;
+    try { SW.d = await ask('stock_watch'); SW.at = Date.now(); SW.err = ''; } catch (e) { SW.err = e.userMessage || e.message; }
+    SW.busy = false; redraw('stockwatch');
+  }
+  const whs = () => (K.visibleWarehouses ? K.visibleWarehouses() : st().warehouses || []);
+  function swRows() {
+    const D = SW.d, w = ui.swW || '', days = +D.days || 1, W = whs().map(x => x.id);
+    return (D.items || []).map(p => {
+      const qty = w ? +(p.wh[w] || 0) : W.reduce((a, id) => a + +(p.wh[id] || 0), 0);
+      const sold = w ? +((p.sold_wh || {})[w] || 0) : (can('admin', 'accountant') ? +p.sold : W.reduce((a, id) => a + +((p.sold_wh || {})[id] || 0), 0));
+      const daily = sold > 0 ? sold / days : 0, left = daily > 0 ? qty / daily : Infinity;
+      return Object.assign({}, p, { q: qty, s: sold, daily, left, need30: daily > 0 ? Math.max(0, Math.ceil(daily * 30 - qty)) : 0 });
+    });
+  }
+  const pName = p => esc(p.name) + (p.color && !String(p.name).includes(p.color) ? ' <span class="mute">· ' + esc(p.color) + '</span>' : '') + (p.size ? ' <span class="mute">· ' + esc(p.size) + '</span>' : '');
+  const qf = v => (Math.round(v * 10) / 10).toLocaleString('en');
+  Views.stockwatch = () => {
+    const head = K.head('تنبيهات المخزون', 'وش قرب يخلص ووش راكد، من المبيعات الفعلية', '<button class="btn" id="swR">' + icon('sync') + 'تحديث</button><button class="btn" id="swX">' + icon('down') + 'تصدير</button>');
+    if (!SW.d) { loadSW(); return head + (SW.err ? '<div class="card bad">' + esc(SW.err) + '</div>' : '<div class="card"><div class="empty">جاري الحساب…</div></div>'); }
+    const D = SW.d, R = swRows(), t = ui.swT || 'low';
+    const out = R.filter(p => p.q <= 0 && p.s > 0).sort((a, b) => b.daily - a.daily);
+    const low = R.filter(p => p.q > 0 && p.left <= 14).sort((a, b) => a.left - b.left);
+    const minHit = R.filter(p => p.q > 0 && +p.min > 0 && p.q <= +p.min && !(p.left <= 14));
+    const slow = R.filter(p => p.q > 0 && p.s <= 0).sort((a, b) => (b.q * (+b.cost || 0)) - (a.q * (+a.cost || 0)) || b.q - a.q);
+    const slowVal = slow.reduce((a, p) => a + p.q * (+p.cost || 0), 0);
+    const wsel = '<label class="swws">' + icon('stock') + '<select id="swW"><option value="">كل المستودعات</option>' + whs().map(w => '<option value="' + w.id + '"' + (ui.swW === w.id ? ' selected' : '') + '>' + esc(w.name) + '</option>').join('') + '</select></label>';
+    const tiles = '<section class="opk">' +
+      '<button class="opkc ms' + (t === 'low' ? ' sel' : '') + '" data-swt="low"><span>' + icon('bell') + '</span><small>خلص أو يخلص خلال أسبوعين</small><b class="num">' + (out.length + low.length) + '</b><em>' + out.length + ' خلص فعلاً</em></button>' +
+      '<button class="opkc df' + (t === 'min' ? ' sel' : '') + '" data-swt="min"><span>' + icon('minus') + '</span><small>تحت الحد الأدنى</small><b class="num">' + minHit.length + '</b><em>الحد محطوط في بطاقة الصنف</em></button>' +
+      '<button class="opkc dp' + (t === 'slow' ? ' sel' : '') + '" data-swt="slow"><span>' + icon('hist') + '</span><small>راكد ما انباع</small><b class="num">' + slow.length + '</b><em>قيمته <span class="num">' + big(slowVal) + '</span> ر.س بالتكلفة</em></button></section>';
+    const note = '<p class="small mute opnote">' + icon('cal') + ' سرعة البيع محسوبة من مبيعات آخر <b class="num">' + D.days + '</b> يوم (الفروع والمتجر)، من ' + esc(shortDay(D.since)) + '.' + (+D.days < 30 ? ' البرنامج بدأ يسجل المبيعات من ' + esc(shortDay(D.since)) + '، فالأرقام تصير أدق كل ما مرت الأيام.' : '') + '</p>';
+    const lowRow = p => '<article class="swr' + (p.q <= 0 ? ' out' : p.left <= 7 ? ' hot' : '') + '">' + (p.image ? '<img src="' + esc(p.image) + '" alt="" loading="lazy">' : '<span class="ppni">' + icon('stock') + '</span>') +
+      '<div class="swt"><b>' + pName(p) + '</b><small>' + esc(p.cat || '') + (p.sku ? ' · <span class="num">' + esc(p.sku) + '</span>' : '') + '</small></div>' +
+      '<div class="swn"><span><small>الموجود</small><b class="num">' + qf(p.q) + '</b></span><span><small>يبيع يومياً</small><b class="num">' + qf(p.daily) + '</b></span><span class="swl"><small>' + (p.q <= 0 ? 'الحالة' : 'يكفي') + '</small><b>' + (p.q <= 0 ? 'خلص' : '<span class="num">' + Math.max(0, Math.floor(p.left)) + '</span> يوم') + '</b></span><span class="swo"><small>اطلب عشان يكفي شهر</small><b class="num">' + p.need30 + '</b></span></div></article>';
+    const slowRow = p => '<article class="swr">' + (p.image ? '<img src="' + esc(p.image) + '" alt="" loading="lazy">' : '<span class="ppni">' + icon('stock') + '</span>') +
+      '<div class="swt"><b>' + pName(p) + '</b><small>' + esc(p.cat || '') + (p.sku ? ' · <span class="num">' + esc(p.sku) + '</span>' : '') + '</small></div>' +
+      '<div class="swn"><span><small>الموجود</small><b class="num">' + qf(p.q) + '</b></span><span><small>قيمته بالتكلفة</small><b class="num">' + big(p.q * (+p.cost || 0)) + '</b></span><span class="swl"><small>آخر بيع</small><b>' + (p.last_sale ? esc(shortDay(p.last_sale)) : 'ما انباع') + '</b></span>' +
+      '<span class="swo"><small>وين موجود</small><b class="small">' + Object.keys(p.wh || {}).filter(w => +p.wh[w] > 0 && (!ui.swW || w === ui.swW)).map(w => esc(K.whName ? K.whName(w) : '') + ' <span class="num">' + qf(+p.wh[w]) + '</span>').join('، ') + '</b></span></div></article>';
+    const L = t === 'slow' ? slow : t === 'min' ? minHit : out.concat(low), lim = ui.swN || 60;
+    const body = L.length ? '<div class="swl0">' + L.slice(0, lim).map(t === 'slow' ? slowRow : lowRow).join('') + '</div>' + (L.length > lim ? '<button class="btn wide" id="swM">عرض ' + Math.min(60, L.length - lim) + ' زيادة من ' + (L.length - lim) + '</button>' : '')
+      : '<div class="card opdone">' + icon('check') + '<b>' + (t === 'slow' ? 'كل الأصناف الموجودة انباع منها' : 'ما فيه صنف قرب يخلص') + '</b><span>' + (t === 'slow' ? 'في آخر ' + D.days + ' يوم' : 'كل الأصناف تكفي أكثر من أسبوعين') + '</span></div>';
+    const exp = t === 'slow' ? '<p class="small mute opnote">الأصناف الراكدة تقدر تسوي عليها عرض، أو تنقلها لفرع يبيعها، أو توقف طلبها من المورد.</p>' : '';
+    return head + '<div class="swtop">' + wsel + '</div>' + tiles + note + body + exp;
+  };
+  Views.stockwatch_bind = m => {
+    const r = $('#swR', m); if (r) r.onclick = () => { loadSW(true); toast('جاري التحديث…'); };
+    const w = $('#swW', m); if (w) w.onchange = () => { ui.swW = w.value; ui.swN = 60; redraw('stockwatch'); };
+    $$('[data-swt]', m).forEach(b => b.onclick = () => { ui.swT = b.dataset.swt; ui.swN = 60; redraw('stockwatch'); });
+    const mo = $('#swM', m); if (mo) mo.onclick = () => { ui.swN = (ui.swN || 60) + 60; redraw('stockwatch'); };
+    const x = $('#swX', m); if (x) x.onclick = () => {
+      if (!SW.d) return; const R = swRows(), t = ui.swT || 'low';
+      const L = t === 'slow' ? R.filter(p => p.q > 0 && p.s <= 0) : t === 'min' ? R.filter(p => p.q > 0 && +p.min > 0 && p.q <= +p.min) : R.filter(p => (p.q <= 0 && p.s > 0) || (p.q > 0 && p.left <= 14));
+      const H = ['الصنف', 'اللون', 'المقاس', 'الرمز', 'الموجود', 'انباع آخر ' + SW.d.days + ' يوم', 'يبيع يومياً', 'يكفي (يوم)', 'اطلب لشهر', 'قيمته بالتكلفة'];
+      const rows = L.map(p => [p.name, p.color || '', p.size || '', p.sku || '', qf(p.q), qf(p.s), qf(p.daily), p.left === Infinity ? '' : Math.floor(p.left), p.need30, Math.round(p.q * (+p.cost || 0) * 100) / 100]);
+      K.csv('تنبيهات المخزون - ' + (t === 'slow' ? 'راكد' : t === 'min' ? 'تحت الحد' : 'قرب يخلص'), [H].concat(rows));
+    };
+  };
+  K.stockWatchCount = () => { if (!SW.d) return null; const R = swRows(); return R.filter(p => (p.q <= 0 && p.s > 0) || (p.q > 0 && p.left <= 7)).length; };
+})();

@@ -108,7 +108,7 @@
     loyal: '<path d="M12 20.500S3.500 15.700 3.500 9.700A4.700 4.700 0 0 1 12 7a4.700 4.700 0 0 1 8.500 2.700c0 6-8.500 10.800-8.500 10.800z"/>',
     acc: '<path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/>',
   };
-  const IA = { wa_today: 'bell', wa_cust: 'customers', wa_com: 'percent', wa_rep: 'reports', wa_store: 'globe', wa_follow: 'clip', wa_reply: 'quote', wa_goal: 'star', wa_calc: 'price' };
+  const IA = { wa_today: 'bell', wa_cust: 'customers', wa_com: 'percent', wa_rep: 'reports', wa_store: 'globe', wa_follow: 'clip', wa_reply: 'quote', wa_goal: 'star', wa_calc: 'price', zmatch: 'check', prep: 'scan', stockwatch: 'bell' };
   const icon = k => '<svg class="i i-' + k + '" aria-hidden="true" viewBox="0 0 24 24">' + (I[k] || I[IA[k]] || '') + '</svg>';
   // [الشاشة، الاسم، الصلاحيات، المجموعة]
   const NAV = [
@@ -125,11 +125,14 @@
     ['wa', 'مبيعات الواتساب', ['admin', 'accountant', 'branch_manager', 'salesperson'], 'المبيعات'],
     ['wa_follow', 'المتابعة', ['admin', 'accountant', 'branch_manager', 'salesperson'], 'المبيعات'], ['wa_reply', 'الردود الجاهزة', ['admin', 'accountant', 'branch_manager', 'salesperson'], 'المبيعات'], ['wa_calc', 'حاسبة الطلب', ['admin', 'accountant', 'branch_manager', 'salesperson'], 'المبيعات'], ['wa_goal', 'أهدافي', ['admin', 'accountant', 'branch_manager', 'salesperson'], 'المبيعات'],
     ['wa_today', 'متابعتي اليوم', ['admin', 'accountant', 'branch_manager', 'salesperson'], 'المبيعات'], ['wa_cust', 'العملاء', ['admin', 'accountant', 'branch_manager', 'salesperson'], 'المبيعات'], ['wa_rep', 'التقارير', ['admin', 'accountant', 'branch_manager', 'salesperson'], 'المبيعات'], ['wa_com', 'عمولتي', ['admin', 'accountant', 'branch_manager', 'salesperson'], 'المبيعات'],
+    ['zmatch', 'مطابقة الواتساب وزد', ['admin', 'accountant', 'branch_manager'], 'المبيعات'],
+    ['prep', 'تجهيز الطلبات', ['admin', 'branch_manager', 'warehouse'], 'المبيعات'],
     ['wait', 'قائمة الانتظار', ['admin', 'accountant', 'branch_manager', 'cashier', 'salesperson'], 'المبيعات'],
     ['loyal', 'الولاء والرصيد', ['admin', 'accountant'], 'المبيعات'],
     ['shifts', 'الكاشيرات', ['admin', 'accountant', 'branch_manager', 'cashier'], 'المبيعات'],
     ['reports', 'التقارير', ['admin', 'accountant', 'branch_manager', 'cashier'], 'المبيعات'],
     ['stock', 'المنتجات', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المنتجات والمخزون'],
+    ['stockwatch', 'تنبيهات المخزون', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المنتجات والمخزون'],
     ['cats', 'إدارة الفئات', ['admin'], 'المنتجات والمخزون'],
     ['moves', 'السندات المخزنية', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المنتجات والمخزون'],
     ['count', 'جرد مخزون', ['admin', 'branch_manager', 'warehouse'], 'المنتجات والمخزون'],
@@ -419,7 +422,7 @@ document.body.className = ''; const art = artHTML();
     const m = me(), wa = k => k === 'wa' || k.startsWith('wa_');
     // موظف «واتساب فقط»: برنامج خاص فيه، صفحاته في القائمة: متابعتي اليوم، الطلبات، العملاء، التقارير، عمولتي
     if (m.partner) return [['boss', 'لوحة الشركاء', [m.role], '']];
-    if (m.wa_only) { const GR = { wa_today: 'مبيعات الواتساب', wa: 'مبيعات الواتساب', wa_follow: 'مبيعات الواتساب', wa_cust: 'مبيعات الواتساب', wa_reply: 'أدوات البيع', wa_calc: 'أدوات البيع', wa_rep: 'أدائي', wa_goal: 'أدائي', wa_com: 'أدائي', mist: 'أدوات البيع' }; return Object.keys(GR).map(k => NAV.find(n => n[0] === k)).filter(Boolean).map(n => [n[0], n[0] === 'wa' ? 'الطلبات' : n[1], n[2], GR[n[0]]]); }
+    if (m.wa_only) { const GR = { wa_today: 'مبيعات الواتساب', wa: 'مبيعات الواتساب', wa_follow: 'مبيعات الواتساب', wa_cust: 'مبيعات الواتساب', wa_reply: 'أدوات البيع', wa_calc: 'أدوات البيع', wa_rep: 'أدائي', wa_goal: 'أدائي', wa_com: 'أدائي', zmatch: 'أدوات البيع', prep: 'أدوات البيع', mist: 'أدوات البيع' }; return Object.keys(GR).map(k => NAV.find(n => n[0] === k)).filter(Boolean).map(n => [n[0], n[0] === 'wa' ? 'الطلبات' : n[1], n[2], GR[n[0]]]); }
     return NAV.filter(n => n[2].includes(m.role) && (n[0] === 'wa' || !wa(n[0])));
   }
   function shell() {

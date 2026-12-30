@@ -102,6 +102,9 @@
         (its.length ? '<small class="mis-oq">المنتج اللي صار فيه الخطأ؟</small><div class="mis-its">' + its.map((t, i) => '<button type="button" data-it="' + i + '" style="--i:' + i + '">' + esc(t) + '</button>').join('') + '</div>' : '');
       $$('[data-it]', box).forEach(b => b.onclick = () => { b.classList.toggle('on'); $d('msO').value = $$('[data-it].on', box).map(x => its[+x.dataset.it]).join('، '); });
       if (its.length === 1) { const b = $('[data-it]', box); b.classList.add('on'); $d('msO').value = its[0]; }
+      // جهّزه من شاشة تجهيز الطلبات؟ نختار الموظف تلقائياً
+      if (r.prep && r.prep.staff_id) { const pb = $('.mspb[data-sid="' + r.prep.staff_id + '"]', d.el); if (pb) pb.click(); else { const sel = $d('msS2'); if ([...sel.options].some(o => o.value === r.prep.staff_id)) { $d('msOther').click(); sel.value = r.prep.staff_id; $d('msS').value = sel.value; sum(); } }
+        box.insertAdjacentHTML('beforeend', '<div class="mis-prep">' + icon('scan') + '<span>جهّزه <b>' + esc(r.prep.by || '') + '</b> من شاشة التجهيز' + (r.prep.complete ? '' : ' (انتهى وهو ناقص)') + '</span></div>'); }
     };
     const PMx = k => ({ transfer: 'تحويل', link: 'رابط دفع', applepay: 'أبل باي', tamara: 'تمارا', tabby: 'تابي', mada: 'مدى', cash: 'نقد' }[k] || k || '');
     let tmr; $d('msR').addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(() => { if (v('msR').replace(/\D/g, '').length >= 6) fetchO(); }, 500); });
