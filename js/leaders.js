@@ -95,7 +95,7 @@
       '<div class="ce-br">' + esc(branchName(x.branch_id)) + '</div>' +
       '<div class="ce-pr">' + PRAISE[Math.min(i, 2)](where) + '</div>' +
       '<div class="ce-st"><div><b>' + big(x.net) + '</b><span>صافي مبيعاته (ر.س)</span></div><div><b>' + x.invoices + '</b><span>فاتورة</span></div><div><b>' + big(x.invoices ? x.net / x.invoices : 0) + '</b><span>متوسط الفاتورة (ر.س)</span></div></div>' +
-      '<div class="ce-sg"><div class="ce-sgn"><span class="ce-sgl">الشريك</span><b>ريان</b><i></i></div><div class="ce-dt">' + stamp + '<span>حُررت في ' + esc(day) + '</span></div><div class="ce-sgn"><span class="ce-sgl">الشريك</span><b>سليمان</b><i></i></div></div>' +
+      '<div class="ce-sg"><div class="ce-sgn"><span class="ce-sgl">الإدارة</span><b>ريان</b><i></i></div><div class="ce-dt">' + stamp + '<span>حُررت في ' + esc(day) + '</span></div><div class="ce-sgn"><span class="ce-sgl">الإدارة</span><b>سليمان</b><i></i></div></div>' +
       '</div></div></div></div>';
   }
   K.certFor = (x, i, ym, one) => cert(x, i, ym, one);
