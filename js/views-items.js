@@ -19,7 +19,7 @@
       }
       if (!rows.length) return toast('ما فيه أصناف لها باركود هنا', true); labelsDialog(rows);
     };
-    const miss = l.filter(p => !p.barcode);
+    const miss = l.filter(p => !p.barcode && !(p.kit_choice && (p.kit_choice.options || []).length));
     if (!miss.length) return go();
     if (!can('admin', 'branch_manager', 'warehouse')) return l.some(p => p.barcode) ? go() : toast('الصنف ما له باركود. اطلب من المدير يولّد له', true);
     const d = modal('<h2>' + (miss.length === 1 ? 'الصنف هذا ما له باركود' : '<span class="num">' + miss.length + '</span> أصناف ما لها باركود') + '</h2><p class="mute" style="margin:0">' + miss.slice(0, 6).map(p => esc(p.name)).join('، ') + (miss.length > 6 ? '…' : '') + '</p><p style="margin:0">أولّد ' + (miss.length === 1 ? 'له باركود' : 'لها باركود') + ' جديد الحين وتطبعه؟ الباركود يبقى ثابت للصنف، والكاشير يقراه على طول.</p><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">' + icon('print') + 'ولّد واطبع</button></div>');
