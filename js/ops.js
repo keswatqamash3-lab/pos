@@ -142,18 +142,29 @@
   // طلبات المتجر (زد) اللي تنتظر التجهيز: زر «تجهيز» يفتح الطلب على طول بدون كتابة الرقم
   function queue() {
     if (!PQ.list) { loadPQ(); return '<section class="card pq"><div class="empty">جاري تحميل طلبات المتجر…</div></section>'; }
-    const f = ui.pqF || 'wait', ch = ui.pqC || 'all', A = PQ.list, L = ch === 'all' ? A : A.filter(x => x.channel === ch), W = L.filter(x => !x.prepped), D = L.filter(x => x.prepped), S = f === 'done' ? D : W;
+    const f = ui.pqF || 'wait', ch = ui.pqC || 'all', A = PQ.list, L = ch === 'all' ? A : A.filter(x => x.channel === ch), W = L.filter(x => !x.prepped), D = L.filter(x => x.prepped), S = f === 'all' ? L.slice().sort((a, b) => (a.prepped - b.prepped) || (a.at < b.at ? 1 : -1)) : f === 'done' ? D : W;
     const DY = [[1, 'اليوم وأمس'], [3, '3 أيام'], [7, 'أسبوع']];
-    const row = x => '<div class="pqr' + (x.prepped ? ' ok' : '') + (x.customer ? '' : ' nn') + '"><span class="pqc"><b class="num">#' + esc(x.code) + '</b><small>' + esc(shortDay(x.at)) + ' · ' + esc(hm(x.at)) + '</small></span>' +
-      '<span class="pqn"><b>' + esc(x.customer || 'الاسم ما وصل — افتحه في زد') + '</b><small>' + (x.channel === 'wa' ? '<i class="pqt wa">واتساب</i>' : x.channel === 'store' ? '<i class="pqt st">المتجر</i>' : '') + esc(x.method || '') + (x.status ? ' · ' + esc(x.status) : '') + '</small></span>' +
+    // حالة كل طلب في عمود مستقل: من شاشة التجهيز عندنا، أو حالته في زد
+    const ST = { 'جديد': ['new', 'dot', 'جديد'], 'جاري التجهيز': ['prep', 'scan', 'جاري التجهيز'], 'جاهز': ['ready', 'check', 'جاهز'], 'جاري التوصيل': ['ship', 'truck', 'جاري التوصيل'], 'تم التوصيل': ['done', 'check', 'تم التوصيل'] };
+    const pill = x => {
+      if (x.by) return '<span class="pqs s-ok"><i>' + icon('check') + '</i><span><b>تم التجهيز</b><small>' + esc(x.by) + ' · ' + esc(hm(x.pat)) + '</small></span></span>';
+      const t = ST[x.status || 'جديد'] || ['other', 'dot', x.status];
+      return '<span class="pqs s-' + t[0] + '"><i>' + (t[1] === 'dot' ? '<em></em>' : icon(t[1])) + '</i><span><b>' + esc(t[2]) + '</b>' + (x.zid_done ? '<small>حسب زد</small>' : '') + '</span></span>';
+    };
+    const src = x => x.channel === 'wa' ? '<span class="pqsrc wa" title="طلب واتساب (مسجّل يدوي في زد)">' + icon('wa') + '</span>' : '<span class="pqsrc st" title="طلب من متجر زد مباشرة">' + icon('cart') + '</span>';
+    const row = (x, i) => '<div class="pqr' + (x.prepped ? ' ok' : '') + (x.customer ? '' : ' nn') + '" style="--d:' + Math.min(i, 14) * 35 + 'ms">' + src(x) +
+      '<span class="pqc"><b class="num">#' + esc(x.code) + '</b><small>' + esc(shortDay(x.at)) + ' · ' + esc(hm(x.at)) + '</small></span>' +
+      '<span class="pqn"><b>' + esc(x.customer || 'الاسم ما وصل — افتحه في زد') + '</b><small>' + (x.channel === 'wa' ? '<i class="pqt wa">واتساب</i>' : '<i class="pqt st">متجر زد</i>') + esc(x.method || '') + '</small></span>' +
+      pill(x) +
       '<span class="pqp"><b class="num">' + (+x.pcs || 0) + '</b><small>قطعة</small></span><span class="pqm num">' + (x.total != null ? money(x.total) : '') + '</span>' +
-      (x.prepped ? '<span class="pqd">' + icon('check') + '<span>' + (x.by ? esc(x.by) + '<small>' + esc(hm(x.pat)) + '</small>' : x.zid_done ? 'جاهز في زد' + (x.status && x.status !== 'جاهز' ? '<small>' + esc(x.status) + '</small>' : '') : '') + '</span></span><button class="btn sm ghost" data-pq="' + esc(x.code) + '">فتح</button>' : '<button class="btn sm pri" data-pq="' + esc(x.code) + '">' + icon('scan') + 'تجهيز</button>') + '</div>';
-    return '<section class="card pq"><div class="pqh"><h3>طلبات المتجر</h3><div class="opf">' + [['wait', 'بانتظار التجهيز', W.length], ['done', 'تجهزت', D.length]].map(([k, l, c]) => '<button data-pqf="' + k + '"' + (f === k ? ' class="on"' : '') + '>' + l + ' <span class="num">' + c + '</span></button>').join('') + '</div>' +
-      '<div class="opf pqch">' + [['all', 'الكل', A.length], ['store', 'من المتجر', A.filter(x => x.channel === 'store').length], ['wa', 'واتساب (يدوي)', A.filter(x => x.channel === 'wa').length]].map(([k, l, c]) => '<button data-pqc="' + k + '"' + (ch === k ? ' class="on"' : '') + '>' + l + ' <span class="num">' + c + '</span></button>').join('') + '</div>' +
+      (x.prepped ? '<button class="btn sm ghost" data-pq="' + esc(x.code) + '">فتح</button>' : '<button class="btn sm pri" data-pq="' + esc(x.code) + '">' + icon('scan') + 'تجهيز</button>') + '</div>';
+    const ak = f + ch + (ui.pqD || 3) + PQ.at, anim = PQ.ak !== ak; PQ.ak = ak;
+    return '<section class="card pq"><div class="pqh"><h3>طلبات المتجر</h3><div class="opf">' + [['all', 'الكل', L.length], ['wait', 'بانتظار التجهيز', W.length], ['done', 'تجهزت', D.length]].map(([k, l, c]) => '<button data-pqf="' + k + '"' + (f === k ? ' class="on"' : '') + '>' + l + ' <span class="num">' + c + '</span></button>').join('') + '</div>' +
+      '<div class="opf pqch">' + [['all', 'كل المصادر', A.length, ''], ['store', 'متجر زد', A.filter(x => x.channel === 'store').length, 'cart'], ['wa', 'واتساب', A.filter(x => x.channel === 'wa').length, 'wa']].map(([k, l, c, ic]) => '<button data-pqc="' + k + '" class="' + (ch === k ? 'on ' : '') + 'c-' + k + '">' + (ic ? icon(ic) : '') + l + ' <span class="num">' + c + '</span></button>').join('') + '</div>' +
       '<div class="opf pqdays">' + DY.map(([d, l]) => '<button data-pqd="' + d + '"' + ((ui.pqD || 3) === d ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div><button class="btn sm ghost" id="pqR" title="تحديث">' + icon('sync') + '</button></div>' +
       (PQ.err ? '<p class="ppbad">' + esc(PQ.err) + '</p>' : '') +
       (PQ.zc === false ? '<p class="pqzn">' + icon('globe') + '<span>الحالات هنا من إيميلات زد بس. عشان أي طلب يصير «جاهز» في زد ينتقل هنا لـ«تجهزت» تلقائياً، اربط زد من <b>الإعدادات ← ربط زد</b>' + ((API.me() || {}).role === 'admin' ? '' : ' (عند المالك)') + '.</span></p>' : PQ.zerr ? '<p class="ppbad">ما قدرت أحدّث الحالات من زد: ' + esc(PQ.zerr) + '</p>' : '') +
-      (S.length ? '<div class="pql">' + S.map(row).join('') + '</div>' : '<div class="opdone">' + icon('check') + '<b>' + (f === 'wait' ? (ch === 'all' ? 'كل الطلبات تجهزت' : 'كل ' + (ch === 'wa' ? 'طلبات الواتساب' : 'طلبات المتجر') + ' تجهزت') : 'ما تجهز شي في هالفترة') + '</b></div>') + '</section>';
+      (S.length ? '<div class="pql' + (anim ? ' anim' : '') + '">' + S.map(row).join('') + '</div>' : '<div class="opdone">' + icon('check') + '<b>' + (f !== 'done' ? (ch === 'all' ? 'كل الطلبات تجهزت' : 'كل ' + (ch === 'wa' ? 'طلبات الواتساب' : 'طلبات المتجر') + ' تجهزت') : 'ما تجهز شي في هالفترة') + '</b></div>') + '</section>';
   }
   Views.prep = () => {
     const head = K.head('تجهيز الطلبات', 'امسح كل قطعة قبل التغليف، والبرنامج يوقفك لو فيه غلط', PR.o ? '<button class="btn" id="ppX">' + icon('close') + 'طلب ثاني</button>' : '');
