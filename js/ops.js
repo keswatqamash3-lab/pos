@@ -85,6 +85,7 @@
     try { const r = await ask('zid_api', { action: 'sync' }); PQ.zerr = ''; PQ.zsync = r; } catch (e) { PQ.zerr = e.userMessage || e.message; }
   }
   async function loadPQ(force) { if (PQ.busy || (!force && PQ.list && Date.now() - PQ.at < 60000)) return; PQ.busy = true; try { await zSync(force); PQ.list = await ask('prep_queue', ui.pqD || 3); PQ.at = Date.now(); PQ.err = ''; try { PQ.team = await ask('prep_team'); } catch (e) { PQ.team = PQ.team || []; } } catch (e) { PQ.err = e.userMessage || e.message; PQ.list = PQ.list || []; } PQ.busy = false; redraw('prep'); }
+  document.addEventListener('kiswa:prep', () => { PQ.at = 0; setTimeout(() => { if (App.view === 'prep' && !document.querySelector('.modal')) { if (PR.o) { App.keepScroll = true; redraw('prep'); } else loadPQ(true); } }, 900); });
   document.addEventListener('kiswa:zid', () => { PQ.at = 0; if (App.view === 'prep' && !PR.o) loadPQ(true); });
   const PR = { o: null, busy: false, err: '', got: {}, manual: {}, wrong: [], flash: null, start: null, done: false, list: null, lkey: '', saving: false };
   const camOK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
@@ -212,7 +213,7 @@
     const zs = o.live && o.live.label ? o.live : null, stg = K.pqStage ? K.pqStage(zs ? zs.label : o.status) : null;
     const prog = '<div class="pphd' + (done ? ' ok' : '') + '"><div class="pphi"><span class="pqsrc ' + (o.channel === 'wa' ? 'wa' : 'st') + '">' + icon(o.channel === 'wa' ? 'wa' : 'cart') + '</span><div><small>' + (o.channel === 'wa' ? 'طلب واتساب في زد' : 'طلب من متجر زد') + '</small><h2 class="num">#' + esc(o.code) + '</h2><span>' + esc(o.customer || 'بدون اسم') + (o.method ? '<em>·</em>' + esc(o.method) : '') + (o.total != null ? '<em>·</em><span class="num">' + money(o.total) + '</span>' : '') + '</span></div>' +
       '<div class="ppzst">' + (zs ? '<small>حالته في زد الحين</small><b class="' + (zs.status === 'cancelled' ? 'bad' : '') + '">' + esc(zs.label) + '</b>' : '<small>حالته</small><b>' + esc(o.status || 'جديد') + '</b>') + (stg && K.pqTrack ? K.pqTrack(stg[0]) : '') + (o.live && o.live.err ? '<small class="bad">ما قدرت أقرا حالته من زد</small>' : '') + '</div></div>' +
-      (o.owner || o.channel === 'store' ? '<div class="ppown">' + icon('staff') + '<span>' + (o.owner ? 'المسؤول عن تجهيزه: <b>' + esc(o.owner) + '</b>' : 'ما انوزع على أحد') + '</span>' + ((API.me() || {}).role === 'admin' && (PQ.team || []).length ? '<label class="ppre">تحويل لـ<select id="ppRe"><option value="">—</option>' + PQ.team.filter(t => t.id !== o.owner_id).map(t => '<option value="' + esc(t.id) + '">' + esc(t.name) + '</option>').join('') + '</select></label>' : '') + '</div>' : '') +
+      (o.owner || o.channel === 'store' ? '<div class="ppown">' + icon('staff') + '<span>' + (o.owner ? 'المسؤول عن تجهيزه: <b>' + esc(o.owner) + '</b>' : 'ما انوزع على أحد') + '</span>' + hoBox(o) + ((API.me() || {}).role === 'admin' && (PQ.team || []).length ? '<label class="ppre">تحويل لـ<select id="ppRe"><option value="">—</option>' + PQ.team.filter(t => t.id !== o.owner_id).map(t => '<option value="' + esc(t.id) + '">' + esc(t.name) + '</option>').join('') + '</select></label>' : '') + '</div>' : '') +
       '<div class="pppg"><div class="pppn"><b class="num">' + tg + '</b><span>من <span class="num">' + tq + '</span> ' + (fab ? 'صنف تأكد' : 'قطعة انمسحت') + '</span><i class="num">' + pc + '%</i></div><div class="pppb"><i style="width:' + pc + '%"></i></div></div></div>';
     const scanBox = fab ? '' : '<form id="ppSF" class="ppscan' + (done ? ' dn' : '') + '"><span class="ppsi">' + icon('scan') + '</span><input id="ppS" autocomplete="off" placeholder="' + (done ? 'كل القطع انمسحت ✓' : 'امسح باركود القطعة هنا') + '" dir="ltr" enterkeyhint="done">' + (camOK ? '<button class="btn pri" type="button" id="ppCam2" aria-label="امسح بالكاميرا">' + icon('camera') + '<span>كاميرا</span></button>' : '') + '</form>';
     const foot = done ? '<div class="ppdone">' + icon('check') + '<div><b>' + (fab ? 'تأكدت من كل الأقمشة' : 'الطلب كامل ومطابق') + '</b><span>جاهز للتغليف' + (PR.wrong.length ? '، وانمسك ' + PR.wrong.length + ' غلط قبل التغليف' : '') + '</span></div><button class="btn pri" id="ppOK"' + (PR.saving ? ' disabled' : '') + '>' + icon('check') + 'تم التجهيز</button></div>'
@@ -255,6 +256,15 @@
         : '<b>ما قدرت أفتح الكاميرا</b> (' + esc(n || 'خطأ') + ').<br>استخدم قارئ الباركود أو اكتب الرقم.', true);
     }
   }
+  // تحويل الطلب لزميل (صاحب الطلب بس): يطلب، والزميل يوافق، ولو رفض أو ما رد خلال الوقت تقرر الإدارة
+  function hoBox(o) {
+    const m = API.me() || {}, H = (K.prepInbox || []).filter(h => h.code === o.code && h.role === 'out'), p = H.find(h => h.status === 'pending');
+    if (p) return '<span class="ppho wait">' + icon('wait') + (p.late ? '<span>' + esc(p.to) + ' ما رد، الطلب عند الإدارة تقرر</span>' : '<span>طلبت تحويله لـ<b>' + esc(p.to) + '</b>، ينتظر موافقته</span><button class="btn sm ghost" data-hoc="' + esc(p.id) + '">إلغاء الطلب</button>') + '</span>';
+    const r = H.find(h => h.status === 'rejected');
+    if (r) return '<span class="ppho bad">' + icon('close') + '<span>' + esc(r.to) + ' ما وافق' + (r.note ? ' (' + esc(r.note) + ')' : '') + '، والإدارة بتقرر</span></span>';
+    if (!o.owner_id || o.owner_id !== m.id || m.role === 'admin' || (o.preps || []).some(x => x.complete) || o.cancelled) return '';
+    return '<button class="btn sm ghost ppho-ask" id="ppHo">' + icon('handover') + 'ما أقدر أجهزه؟ حوّله لزميلي</button>';
+  }
   K.prepOpen = c => { PR.err = ''; prepOpen(c); };
   Views.prep_bind = m => {
     if (ui.pqOpen) { const c = ui.pqOpen; ui.pqOpen = null; setTimeout(() => prepOpen(c), 0); }
@@ -265,6 +275,8 @@
     $$('[data-pqf]', m).forEach(b => b.onclick = () => { ui.pqF = b.dataset.pqf; redraw('prep'); });
     $$('[data-pqc]', m).forEach(b => b.onclick = () => { ui.pqC = b.dataset.pqc; redraw('prep'); });
     const re = $('#ppRe', m); if (re) re.onchange = async () => { const id = re.value; if (!id || !PR.o) return; try { await ask('prep_reassign', PR.o.code, id); const t = (PQ.team || []).find(x => x.id === id); PR.o.owner_id = id; PR.o.owner = t ? t.name : ''; PQ.at = 0; PQ.list = null; toast('تحوّل الطلب على ' + (t ? t.name : '')); redraw('prep'); } catch (e) { toast(e.userMessage || e.message, true); re.value = ''; } };
+    const ho = $('#ppHo', m); if (ho) ho.onclick = async () => { const r = prompt('ليش تبغى تحوّله؟ (مثلاً: إجازة، مريض، ظرف)'); if (r === null) return; ho.disabled = true; try { await K.prepAsk(PR.o.code, r); toast('انرسل لزميلك، أول ما يوافق يصير عليه'); } catch (e) { toast(e.userMessage || e.message, true); } redraw('prep'); };
+    $$('[data-hoc]', m).forEach(b => b.onclick = async () => { try { await K.prepHoCancel(b.dataset.hoc); toast('انلغى طلب التحويل'); } catch (e) { toast(e.userMessage || e.message, true); } redraw('prep'); });
     const pm = $('#pqMine', m); if (pm) pm.onclick = () => { ui.pqMine = !pm.classList.contains('on'); redraw('prep'); };
     $$('[data-pqd]', m).forEach(b => b.onclick = () => { ui.pqD = +b.dataset.pqd; PQ.at = 0; loadPQ(true); });
     const pr = $('#pqR', m); if (pr) pr.onclick = () => { PQ.at = 0; loadPQ(true); };

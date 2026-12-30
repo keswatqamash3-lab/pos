@@ -2818,3 +2818,10 @@ html[data-theme=night] .pqs{--sb:color-mix(in srgb,var(--sc) 13%,var(--card))}ht
 .pqbal{flex-basis:100%;font-size:11.5px;color:var(--mute)}.pqbal i{font-style:normal;font-weight:700;color:var(--ink)}.pqbal em{font-style:normal;margin:0 5px;opacity:.5}
 .pqtmc{flex-wrap:wrap;row-gap:3px}
 @media (prefers-reduced-motion:reduce){.prchip,.prchip-b{animation:none}}
+/* تحويل الطلب لزميل */
+.ppho{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;padding:6px 10px;border-radius:10px;background:#f3ecf8;color:#4e2a66}.ppho .i{width:15px;height:15px}
+.ppho.bad{background:#fdeceb;color:#a3261c}
+.ppho-ask{margin-inline-start:auto}
+.pra-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pra-2 .btn{min-height:44px}
+.pra-rs{margin:0;font-size:13px;padding:6px 10px;border-radius:9px;background:#faf7fc}
+.pra-top.adm{background:#2d3b4f}
