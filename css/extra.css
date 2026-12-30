@@ -2679,3 +2679,4 @@ button.opkc{cursor:pointer}button.opkc:focus-visible{outline:2px solid var(--bra
 @media (max-width:760px){.pqr,.pqr:has(.pqd){grid-template-columns:1fr auto;row-gap:6px}.pqp,.pqm,.pqd{display:none!important}.pqc{grid-column:1}.pqn{grid-column:1}.pqr>.btn{grid-column:2;grid-row:1/3}.pqdays{margin-inline-start:0}}
 .pqzn{display:flex;gap:8px;align-items:flex-start;margin:0 0 10px;padding:9px 12px;border-radius:10px;background:var(--soft,rgba(0,0,0,.04));font-size:13px;color:var(--muted)}.pqzn .i{width:16px;height:16px;flex:none;margin-top:2px}
 .pqr.nn .pqn b{color:var(--warn,#b26b00);font-weight:500}
+.pqch button{padding:6px 11px;font-size:12.5px}@media (max-width:760px){.pqch{order:3;width:100%}}

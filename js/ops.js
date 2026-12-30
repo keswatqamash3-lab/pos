@@ -142,17 +142,18 @@
   // طلبات المتجر (زد) اللي تنتظر التجهيز: زر «تجهيز» يفتح الطلب على طول بدون كتابة الرقم
   function queue() {
     if (!PQ.list) { loadPQ(); return '<section class="card pq"><div class="empty">جاري تحميل طلبات المتجر…</div></section>'; }
-    const f = ui.pqF || 'wait', L = PQ.list, W = L.filter(x => !x.prepped), D = L.filter(x => x.prepped), S = f === 'done' ? D : W;
+    const f = ui.pqF || 'wait', ch = ui.pqC || 'all', A = PQ.list, L = ch === 'all' ? A : A.filter(x => x.channel === ch), W = L.filter(x => !x.prepped), D = L.filter(x => x.prepped), S = f === 'done' ? D : W;
     const DY = [[1, 'اليوم وأمس'], [3, '3 أيام'], [7, 'أسبوع']];
     const row = x => '<div class="pqr' + (x.prepped ? ' ok' : '') + (x.customer ? '' : ' nn') + '"><span class="pqc"><b class="num">#' + esc(x.code) + '</b><small>' + esc(shortDay(x.at)) + ' · ' + esc(hm(x.at)) + '</small></span>' +
       '<span class="pqn"><b>' + esc(x.customer || 'الاسم ما وصل — افتحه في زد') + '</b><small>' + (x.channel === 'wa' ? '<i class="pqt wa">واتساب</i>' : x.channel === 'store' ? '<i class="pqt st">المتجر</i>' : '') + esc(x.method || '') + (x.status ? ' · ' + esc(x.status) : '') + '</small></span>' +
       '<span class="pqp"><b class="num">' + (+x.pcs || 0) + '</b><small>قطعة</small></span><span class="pqm num">' + (x.total != null ? money(x.total) : '') + '</span>' +
       (x.prepped ? '<span class="pqd">' + icon('check') + '<span>' + (x.by ? esc(x.by) + '<small>' + esc(hm(x.pat)) + '</small>' : x.zid_done ? 'جاهز في زد' + (x.status && x.status !== 'جاهز' ? '<small>' + esc(x.status) + '</small>' : '') : '') + '</span></span><button class="btn sm ghost" data-pq="' + esc(x.code) + '">فتح</button>' : '<button class="btn sm pri" data-pq="' + esc(x.code) + '">' + icon('scan') + 'تجهيز</button>') + '</div>';
     return '<section class="card pq"><div class="pqh"><h3>طلبات المتجر</h3><div class="opf">' + [['wait', 'بانتظار التجهيز', W.length], ['done', 'تجهزت', D.length]].map(([k, l, c]) => '<button data-pqf="' + k + '"' + (f === k ? ' class="on"' : '') + '>' + l + ' <span class="num">' + c + '</span></button>').join('') + '</div>' +
+      '<div class="opf pqch">' + [['all', 'الكل', A.length], ['store', 'من المتجر', A.filter(x => x.channel === 'store').length], ['wa', 'واتساب (يدوي)', A.filter(x => x.channel === 'wa').length]].map(([k, l, c]) => '<button data-pqc="' + k + '"' + (ch === k ? ' class="on"' : '') + '>' + l + ' <span class="num">' + c + '</span></button>').join('') + '</div>' +
       '<div class="opf pqdays">' + DY.map(([d, l]) => '<button data-pqd="' + d + '"' + ((ui.pqD || 3) === d ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div><button class="btn sm ghost" id="pqR" title="تحديث">' + icon('sync') + '</button></div>' +
       (PQ.err ? '<p class="ppbad">' + esc(PQ.err) + '</p>' : '') +
       (PQ.zc === false ? '<p class="pqzn">' + icon('globe') + '<span>الحالات هنا من إيميلات زد بس. عشان أي طلب يصير «جاهز» في زد ينتقل هنا لـ«تجهزت» تلقائياً، اربط زد من <b>الإعدادات ← ربط زد</b>' + ((API.me() || {}).role === 'admin' ? '' : ' (عند المالك)') + '.</span></p>' : PQ.zerr ? '<p class="ppbad">ما قدرت أحدّث الحالات من زد: ' + esc(PQ.zerr) + '</p>' : '') +
-      (S.length ? '<div class="pql">' + S.map(row).join('') + '</div>' : '<div class="opdone">' + icon('check') + '<b>' + (f === 'wait' ? 'كل طلبات المتجر تجهزت' : 'ما تجهز شي في هالفترة') + '</b></div>') + '</section>';
+      (S.length ? '<div class="pql">' + S.map(row).join('') + '</div>' : '<div class="opdone">' + icon('check') + '<b>' + (f === 'wait' ? (ch === 'all' ? 'كل الطلبات تجهزت' : 'كل ' + (ch === 'wa' ? 'طلبات الواتساب' : 'طلبات المتجر') + ' تجهزت') : 'ما تجهز شي في هالفترة') + '</b></div>') + '</section>';
   }
   Views.prep = () => {
     const head = K.head('تجهيز الطلبات', 'امسح كل قطعة قبل التغليف، والبرنامج يوقفك لو فيه غلط', PR.o ? '<button class="btn" id="ppX">' + icon('close') + 'طلب ثاني</button>' : '');
@@ -222,6 +223,7 @@
     const cam = $('#ppCam', m); if (cam) cam.onclick = () => camScan(c => prepOpen(c));
     $$('[data-pq]', m).forEach(b => b.onclick = () => { PR.err = ''; prepOpen(b.dataset.pq); });
     $$('[data-pqf]', m).forEach(b => b.onclick = () => { ui.pqF = b.dataset.pqf; redraw('prep'); });
+    $$('[data-pqc]', m).forEach(b => b.onclick = () => { ui.pqC = b.dataset.pqc; redraw('prep'); });
     $$('[data-pqd]', m).forEach(b => b.onclick = () => { ui.pqD = +b.dataset.pqd; PQ.at = 0; loadPQ(true); });
     const pr = $('#pqR', m); if (pr) pr.onclick = () => { PQ.at = 0; loadPQ(true); };
     const sf = $('#ppSF', m); if (sf) { sf.onsubmit = e => { e.preventDefault(); const i = $('#ppS', m), v = i.value; i.value = ''; scan(v); }; focusScan(); }
