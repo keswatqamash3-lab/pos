@@ -104,7 +104,7 @@
     PR.busy = true; redraw('prep');
     try {
       const o = await ask('prep_get', code);
-      if (!o || !o.found) { PR.busy = false; PR.err = 'ما لقيت طلب زد برقم ' + code + '. تأكد إن إيميل الطلب وصل للبرنامج'; K.beep && K.beep(false); return redraw('prep'); }
+      if (!o || !o.found) { PR.busy = false; PR.err = 'ما لقيت طلب زد برقم ' + code + '. البرنامج يسجّل طلبات زد من مساء الخميس 24 ديسمبر، فالطلب الأقدم من كذا ما يكون موجود هنا. تأكد من الرقم، أو جهّزه من زد مباشرة'; K.beep && K.beep(false); return redraw('prep'); }
       prepReset(); PR.o = o; PR.start = new Date().toISOString();
       if (o.cancelled) K.beep && K.beep(false);
       zLive(o.code);
