@@ -148,7 +148,7 @@
   // توزيع طلبات المتجر: لوحة اليوم لكل واحد من فريق التجهيز
   function teamBoard(meId, inTeam) {
     const T = PQ.team || []; if (!T.length) return '';
-    return '<div class="pqtm"><span class="pqtml">' + icon('staff') + 'طلبات المتجر اليوم</span>' + T.map(t => '<span class="pqtmc' + (t.id === meId ? ' me' : '') + '"><b>' + esc(t.name) + '</b><span><i class="num">' + (+t.assigned || 0) + '</i> عليه</span><span><i class="num">' + (+t.done || 0) + '</i> تجهزت</span>' + (+t.covered ? '<span class="cv"><i class="num">' + t.covered + '</i> بدال غيره</span>' : '') + '</span>').join('') +
+    return '<div class="pqtm"><span class="pqtml">' + icon('staff') + 'طلبات المتجر اليوم</span>' + T.map(t => '<span class="pqtmc' + (t.id === meId ? ' me' : '') + '"><b>' + esc(t.name) + '</b><span><i class="num">' + (+t.assigned || 0) + '</i> عليه</span><span><i class="num">' + (+t.done || 0) + '</i> تجهزت</span>' + (+t.covered ? '<span class="cv"><i class="num">' + t.covered + '</i> بدال غيره</span>' : '') + (t.big != null ? '<span class="pqbal" title="الرصيد من بداية التوزيع: الطلب الجاي من كل نوع يروح للي رصيده أقل"><i class="num">' + (+t.big || 0) + '</i> بوكس كبير<em>·</em><i class="num">' + (+t.small || 0) + '</i> صغير<em>·</em><i class="num">' + (+t.fab || 0) + '</i> أقمشة</span>' : '') + '</span>').join('') +
       (inTeam ? '<button class="pqmine' + ((ui.pqMine != null ? ui.pqMine : (API.me() || {}).role !== 'admin') ? ' on' : '') + '" id="pqMine">' + icon('check') + 'طلباتي بس</button>' : '') + '</div>';
   }
   function queue() {

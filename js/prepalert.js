@@ -36,6 +36,15 @@
     try { if (n && navigator.setAppBadge) navigator.setAppBadge(n).catch(() => { }); } catch (e) { /* */ }
     document.title = (n ? '(' + n + ') ' : '') + document.title.replace(/^\(\d+\+?\) /, '');
     if (window.K) K.prepMine = list;
+    chip();
+  }
+  // شريط ثابت داخل البرنامج في كل الصفحات: «عندك X طلب متجر يحتاج تجهيز» لين يخلص
+  function chip() {
+    let c = document.getElementById('prChip'); const n = list.length, onPrep = location.hash === '#prep';
+    if (!n || onPrep || !ok()) { if (c) c.remove(); return; }
+    if (!c) { c = document.createElement('button'); c.id = 'prChip'; c.type = 'button'; c.className = 'prchip'; document.body.appendChild(c); c.onclick = () => { if (list.length === 1) go(list[0].code); else { shut(); location.hash = 'prep'; } }; }
+    const k = list.map(x => x.kind), big = list.reduce((a, x) => a + (x.kind === 'fabric' ? 0 : 1), 0);
+    c.innerHTML = '<span class="prchip-b" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b class="num">' + n + '</b></span><span><b>' + (n === 1 ? 'عندك طلب متجر يحتاج تجهيز' : 'عندك ' + n + ' طلبات متجر تحتاج تجهيز') + '</b><small>' + (big && k.includes('fabric') ? 'أطقم صلاة وأقمشة' : big ? 'أطقم صلاة: بالباركود' : 'أقمشة: تأكيد بعينك') + ' · اضغط وجهّزه</small></span>';
   }
 
   function beep() {
