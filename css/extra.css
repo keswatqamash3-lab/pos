@@ -2641,7 +2641,7 @@ button.opkc{cursor:pointer}button.opkc:focus-visible{outline:2px solid var(--bra
 .ce-md{width:96px;height:114px;margin-top:-6px}
 .ce-mdt{position:absolute;left:0;top:-2px;width:96px;height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .ce-mdt b{font-family:Readex;font-weight:700;font-size:30px;line-height:1.05;color:#1f3346}.ce-mdt small{font-family:Amiri;font-weight:700;font-size:15px;color:#1f3346;margin-top:2px}
-.ce-t{position:relative;font-family:Ruqaa;font-weight:400;font-size:68px;line-height:1.2;color:#141414;margin-top:-8px}
+.ce-t{position:relative;font-family:Ruqaa;font-weight:400;font-size:58px;line-height:1.2;color:#141414;margin-top:-8px}
 .ce-td{position:absolute;width:7px;height:7px;border-radius:50%;background:#141414}
 .ce-sub{display:flex;align-items:center;gap:14px;margin-top:2px}.ce-sub i{display:block;width:70px;height:0;border-top:1.5px solid #c9a043}.ce-sub span{font-family:Amiri;font-weight:700;font-size:21px;color:#9a7128}
 .ce-p{font-family:Amiri;font-size:21px;color:#141414;margin-top:14px}
@@ -2654,7 +2654,7 @@ button.opkc{cursor:pointer}button.opkc:focus-visible{outline:2px solid var(--bra
 .ce-sg{margin-top:auto;width:100%;display:flex;justify-content:space-between;align-items:flex-end}
 .ce-sgn{display:flex;flex-direction:column;align-items:center;width:220px}
 .ce-sgl{font-family:Amiri;font-weight:700;font-size:15px;color:#8a6a2c}
-.ce-sgn b{font-family:Ruqaa;font-weight:400;font-size:46px;line-height:1.35;color:#141414}
+.ce-sgn b{font-family:Ruqaa;font-weight:400;font-size:36px;line-height:1.35;color:#141414}
 .ce-swl{width:150px;height:22px;margin:-10px 0 2px}
 .ce-sgn i{display:block;width:100%;height:0;border-top:1.2px solid #b8892f}
 .ce-dt{display:flex;flex-direction:column;align-items:center;gap:4px}
