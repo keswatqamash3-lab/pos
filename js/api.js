@@ -321,6 +321,8 @@
     const [, { data, error }] = await Promise.all([clockCheck(), sb.from('staff').select('*').eq('id', user.id).maybeSingle()]);
     if (error) throw fail(error);
     if (!data || !data.active) { await sb.auth.signOut(); throw fail('حسابك غير مفعّل في النظام، راجع المالك'); }
+    // أمين مخزون منتجات الصلاة: حسابه للمخزون بس، يفتح له على طول
+    if (data.role === 'inv_keeper') { location.replace('inv/'); throw fail('جاري فتح مخزون منتجات الصلاة…'); }
     meRow = data; lazy = {}; await loadAll(); listen(); return meRow;
   }
   function leave() { gen++; clearTimeout(saveT); meRow = null; st = null; marks = {}; lazy = {}; custAt = 0; unlisten(); }

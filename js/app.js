@@ -14,7 +14,7 @@
   const localDay = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
   const today = () => localDay(new Date());
 
-  const ROLE = { admin: 'المالك (أدمن)', accountant: 'محاسب', branch_manager: 'مدير فرع', cashier: 'كاشير', salesperson: 'بائع', warehouse: 'تجهيز طلبات المتجر الإلكتروني' };
+  const ROLE = { admin: 'المالك (أدمن)', accountant: 'محاسب', branch_manager: 'مدير فرع', cashier: 'كاشير', salesperson: 'بائع', warehouse: 'تجهيز طلبات المتجر الإلكتروني', inv_keeper: 'أمين مخزون منتجات الصلاة' };
   const PAY = { cash: 'نقداً', mada: 'مدى', visa: 'فيزا', mastercard: 'ماستركارد', transfer: 'تحويل بنكي', bank: 'بنك', credit: 'آجل' };
   // أيقونات Lucide (ترخيص ISC)
   const I = {
