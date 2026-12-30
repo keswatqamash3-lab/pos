@@ -299,3 +299,29 @@ html[data-theme=night] .sy:not(.done,.off,.new){--b1:#4a525d;--b2:#1c2127}
 .mvg+.mvr:not(.mvg){box-shadow:none}
 .mvg:before{opacity:.55}
 .mvg:hover{background:color-mix(in srgb,var(--k) 7%,var(--card))}
+
+/* ===== حركة الكاشير (pos-motion.js) ===== */
+@property --ga{syntax:'<number>';inherits:false;initial-value:0}
+#pg .prod .hit{background:radial-gradient(220px circle at var(--mx,50%) var(--my,30%),rgb(255 255 255/calc(var(--ga) * .24)),transparent 60%);transition:--ga .25s}
+@media (hover:hover){#pg .prod:hover .hit{--ga:1}}
+.pm-plus{position:absolute;inset-inline-end:12px;top:10px;z-index:5;pointer-events:none;font-weight:800;font-size:14px;color:#fff;background:#1f9d68;padding:3px 10px;border-radius:99px;box-shadow:0 6px 14px -6px #1f9d68;animation:pmPlus .85s cubic-bezier(.16,1,.3,1) both}
+@keyframes pmPlus{0%{opacity:0;transform:translateY(8px) scale(.7)}25%{opacity:1;transform:translateY(-2px) scale(1.08)}70%{opacity:1;transform:translateY(-10px) scale(1)}100%{opacity:0;transform:translateY(-22px)}}
+.pm-ring{position:absolute;width:56px;height:56px;border-radius:50%;border:2px solid var(--ok,#1f9d68);pointer-events:none;z-index:0}
+.pm-dot{position:absolute;width:7px;height:7px;border-radius:2px;pointer-events:none;z-index:0}
+.done .tick{position:relative;z-index:1}
+.done .tick svg path{stroke-dasharray:30;animation:pmDraw .5s .18s cubic-bezier(.65,0,.35,1) both}
+@keyframes pmDraw{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
+/* الشريط اللي يمشي: لمعة تعبر، والأسماء تلمع */
+.mqv{position:relative}
+.mqv::after{content:"";position:absolute;top:0;bottom:0;width:90px;left:-120px;pointer-events:none;background:linear-gradient(100deg,transparent,#ffffff2e,transparent);transform:skewX(-18deg);animation:pmSweep 5.5s 1s cubic-bezier(.45,0,.2,1) infinite}
+@keyframes pmSweep{0%{left:-120px}45%,100%{left:calc(100% + 120px)}}
+.mqi b{background:linear-gradient(90deg,#f3dfaf,#fff8e6,#e6cf9a,#f3dfaf);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:pmName 3.2s linear infinite}
+@keyframes pmName{to{background-position:-300% 0}}
+.mqr.in .mqi{animation:pmTxt .9s .15s cubic-bezier(.16,1,.3,1) both}
+@keyframes pmTxt{from{filter:blur(6px);opacity:0}}
+/* أزرار الدفع وطرقه: ضغطة محسوسة */
+.paybtn:not(:disabled):active,.meth button:active,.pad button:active,.notes button:active{transform:scale(.97)}
+.paybtn{transition:transform .12s ease-out,box-shadow .25s}
+.paybtn:not(:disabled){position:relative;overflow:hidden}
+.paybtn:not(:disabled)::after{content:"";position:absolute;top:0;bottom:0;width:70px;left:-100px;background:linear-gradient(100deg,transparent,#ffffff40,transparent);transform:skewX(-18deg);animation:pmSweep 4.5s 2s cubic-bezier(.45,0,.2,1) infinite;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.pm-plus,.pm-ring,.pm-dot{display:none}.done .tick svg path,.mqv::after,.mqi b,.mqr.in .mqi,.paybtn::after{animation:none!important}.mqi b{color:inherit;background:none}}
