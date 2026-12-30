@@ -260,7 +260,7 @@
     customer_profile: id => ({ p_customer_id: id }),
     report_share_new: (n, p) => ({ p_name: n, p_pages: p }), report_share_seen: t => ({ p_token: t }),
     invoice_opened: id => ({ p_sale: id }), register_qr_reset: id => ({ p_register: id }), sign_send: (id, r) => ({ p_sale: id, p_register: r || null }),
-    wa_zid_match: (f, t) => ({ p_from: f, p_to: t }), wa_link_zid: (id, c) => ({ p_id: id, p_code: c }), prep_get: c => ({ p_code: c }), prep_save: p => ({ p }), prep_list: (f, t) => ({ p_from: f, p_to: t }), stock_watch: () => ({}),
+    wa_zid_match: (f, t) => ({ p_from: f, p_to: t }), wa_link_zid: (id, c) => ({ p_id: id, p_code: c }), prep_get: c => ({ p_code: c }), prep_save: p => ({ p }), prep_list: (f, t) => ({ p_from: f, p_to: t }), stock_watch: () => ({}), zid_conf_set: (m, a) => ({ p_manager: m, p_auth: a || null }), zid_conf_clear: () => ({}), zid_conf_status: () => ({}), zid_conf_after: p => ({ p }),
     wa_list: (f, t) => ({ p_from: f, p_to: t }), mistake_staff: () => ({}), mistake_add: p => ({ p }), mistake_list: (f, t) => ({ p_from: f, p_to: t }), mistake_del: id => ({ p_id: id }), mistake_lookup: r => ({ p_ref: r }), wa_team_list: (f, t) => ({ p_from: f, p_to: t }), wa_team: (f, t) => ({ p_from: f, p_to: t }), wa_save: p => ({ p }), wa_set: (id, s) => ({ p_id: id, p_status: s }), wa_return_part: (id, a, n) => ({ p_id: id, p_amount: a, p_note: n || null }), wa_import: p => ({ p }), wa_receipt: (id, path) => ({ p_id: id, p_path: path || null }), wa_customers: () => ({}), wa_customer_orders: k => ({ p_key: k }), wa_commissions: () => ({}), wa_payout: p => ({ p }), wa_payout_del: id => ({ p_id: id }), wa_store_daily: (f, t) => ({ p_from: f, p_to: t }), wa_store_set: (d, a, n) => ({ p_day: d, p_amount: a === '' || a == null ? null : a, p_note: n || null }), zid_split: (f, t) => ({ p_from: f, p_to: t }), zid_cancel: c => ({ p_code: c }), wa_store_days_list: (f, t) => ({ p_from: f, p_to: t }),
     my_waitlist: () => ({}), waitlist_add: p => ({ p }), waitlist_set: (id, s) => ({ p_id: id, p_status: s }),
     my_remnants: () => ({}), remnant_add: p => ({ p }), remnant_remove: id => ({ p_id: id }), post_sale_remnants: p => ({ p_payload: p }),
@@ -371,7 +371,7 @@
     // سجل تعديلات الأسعار (آخر 400)
     async priceLog() { const r = await sb.from('price_changes').select('*').order('at', { ascending: false }).limit(400); if (r.error) throw fail(r.error); return r.data; },
     // قراءة فقط من القاعدة بدون مزامنة بعدها
-    async ask(name, ...args) { const r = await sb.rpc(name, RPC[name](...args)); if (r.error) throw fail(r.error); return r.data; },
+    async ask(name, ...args) { if (name === 'zid_api') return fn(args[0].action, args[0], 'zid-api'); const r = await sb.rpc(name, RPC[name](...args)); if (r.error) throw fail(r.error); return r.data; },
     async zidNew(since) { const r = await sb.from('zid_orders').select('code, status, at, created_at, cancelled, lines, unmatched').gt('created_at', since).order('created_at', { ascending: true }).limit(20); if (r.error) throw fail(r.error); return r.data; },
     async zidLast() { const r = await sb.from('zid_orders').select('created_at').order('created_at', { ascending: false }).limit(1); if (r.error) throw fail(r.error); return r.data[0] ? r.data[0].created_at : null; },
     setupOwner: v => fn('setup_owner', v),

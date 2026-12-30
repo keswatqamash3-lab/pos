@@ -80,6 +80,14 @@
   const norm = s => String(s || '').trim().toUpperCase().replace(/\s+/g, '');
   const lineKey = (it, i) => i + ':' + (it.sku || '');
   function prepReset() { Object.assign(PR, { o: null, err: '', got: {}, manual: {}, wrong: [], flash: null, start: null, done: false, saving: false }); }
+  // ربط زد المباشر (لو المالك ربطه من الإعدادات)
+  const ZC = { d: null, at: 0 };
+  async function zConf(force) { if (!force && ZC.d && Date.now() - ZC.at < 300000) return ZC.d; try { ZC.d = await ask('zid_conf_status'); ZC.at = Date.now(); } catch (e) { ZC.d = { connected: false }; } return ZC.d; }
+  async function zLive(code) {
+    const c = await zConf(); if (!c || !c.connected || !PR.o || PR.o.code !== code) return;
+    try { const r = await ask('zid_api', { action: 'status', code }); if (!PR.o || PR.o.code !== code || !r || !r.connected) return; PR.o.live = r; if (r.status === 'cancelled') { PR.o.cancelled = true; K.beep && K.beep(false); } redraw('prep'); focusScan(); }
+    catch (e) { if (PR.o && PR.o.code === code) { PR.o.live = { err: e.userMessage || e.message }; redraw('prep'); } }
+  }
   async function prepOpen(code) {
     code = String(code || '').replace(/\D/g, ''); if (code.length < 3) return toast('اكتب أو امسح رقم طلب زد', true);
     PR.busy = true; redraw('prep');
@@ -88,6 +96,7 @@
       if (!o || !o.found) { PR.busy = false; PR.err = 'ما لقيت طلب زد برقم ' + code + '. تأكد إن إيميل الطلب وصل للبرنامج'; K.beep && K.beep(false); return redraw('prep'); }
       prepReset(); PR.o = o; PR.start = new Date().toISOString();
       if (o.cancelled) K.beep && K.beep(false);
+      zLive(o.code);
     } catch (e) { PR.err = e.userMessage || e.message; }
     PR.busy = false; redraw('prep'); focusScan();
   }
@@ -141,7 +150,7 @@
         (p ? (x.g < x.q ? '<button class="btn sm ghost ppman" data-ppm="' + esc(x.k) + '" title="بدون مسح">+ يدوي</button>' : '') : (x.g < x.q ? '<button class="btn sm" data-ppm="' + esc(x.k) + '">تأكدت</button>' : '')) +
         (PR.manual[x.k] ? '<span class="ppmn">' + PR.manual[x.k] + ' يدوي</span>' : '') + '</article>'; }).join('') +
       U.map(x => '<article class="ppit' + (PR.manual[x.k] ? ' ok' : '') + '"><span class="ppni">' + icon('stock') + '</span><div class="ppt"><b>' + esc(x.u.name || 'صنف') + '</b><small>ما له رمز في البرنامج: تأكد منه بعينك' + (x.u.qty ? ' · الكمية ' + esc(x.u.qty) : '') + '</small></div><button class="btn sm' + (PR.manual[x.k] ? ' pri' : '') + '" data-ppu="' + x.k + '">' + (PR.manual[x.k] ? icon('check') + 'تأكدت' : 'تأكدت منه') + '</button></article>').join('');
-    const prog = '<div class="pphd"><div><span class="mute small">طلب زد</span><h2 class="num">#' + esc(o.code) + '</h2><span>' + esc(o.customer || '') + (o.method ? ' · ' + esc(o.method) : '') + '</span></div><div class="ppring' + (done ? ' ok' : '') + '" style="--p:' + (tq ? Math.round(tg / tq * 100) : 0) + '"><b class="num">' + tg + '/' + tq + '</b><small>قطعة</small></div></div>';
+    const prog = '<div class="pphd"><div><span class="mute small">طلب زد</span><h2 class="num">#' + esc(o.code) + '</h2><span>' + esc(o.customer || '') + (o.method ? ' · ' + esc(o.method) : '') + '</span>' + (o.live && o.live.label ? '<span class="ppzs s-' + esc(o.live.status) + '">حالته في زد الحين: <b>' + esc(o.live.label) + '</b></span>' : o.live && o.live.err ? '<span class="ppzs">ما قدرت أقرا حالته من زد</span>' : '') + '</div><div class="ppring' + (done ? ' ok' : '') + '" style="--p:' + (tq ? Math.round(tg / tq * 100) : 0) + '"><b class="num">' + tg + '/' + tq + '</b><small>قطعة</small></div></div>';
     const scanBox = '<form id="ppSF" class="ppscan' + (done ? ' dn' : '') + '"><span>' + icon('scan') + '</span><input id="ppS" autocomplete="off" placeholder="امسح باركود القطعة" dir="ltr" enterkeyhint="done">' + ('BarcodeDetector' in window ? '<button class="btn" type="button" id="ppCam2">' + icon('camera') + '</button>' : '') + '</form>';
     const foot = done ? '<div class="ppdone">' + icon('check') + '<div><b>الطلب كامل ومطابق ✓</b><span>جاهز للتغليف' + (PR.wrong.length ? '، وانمسك ' + PR.wrong.length + ' غلط قبل التغليف' : '') + '</span></div><button class="btn pri" id="ppOK"' + (PR.saving ? ' disabled' : '') + '>' + icon('check') + 'تم التجهيز</button></div>'
       : '<div class="ppfoot"><span class="mute small">باقي ' + (tq - tg) + ' قطعة' + (U.filter(x => !PR.manual[x.k]).length ? ' و' + U.filter(x => !PR.manual[x.k]).length + ' صنف يحتاج تأكيد' : '') + '</span><button class="btn ghost sm" id="ppPart">إنهاء وهو ناقص</button></div>';
@@ -150,7 +159,9 @@
   async function prepSave(complete, note) {
     if (PR.saving) return; PR.saving = true; redraw('prep');
     const N = need(), items = N.map(x => ({ sku: x.it.sku, name: x.it.product ? x.it.product.name : x.it.title, qty: x.q, scanned: PR.got[x.k] || 0, manual: PR.manual[x.k] || 0 }));
-    try { await ask('prep_save', { code: PR.o.code, started_at: PR.start, complete, items, wrong: PR.wrong, note: note || '' }); toast(complete ? 'انحفظ: الطلب #' + PR.o.code + ' تجهز ✓' : 'انحفظ الطلب ناقص'); prepReset(); PR.lkey = ''; PR.list = null; redraw('prep'); setTimeout(() => { const c = $('#ppC'); if (c) c.focus(); }, 60); }
+    const code = PR.o.code;
+    try { const pid = await ask('prep_save', { code, started_at: PR.start, complete, items, wrong: PR.wrong, note: note || '' }); toast(complete ? 'انحفظ: الطلب #' + code + ' تجهز ✓' : 'انحفظ الطلب ناقص');
+      if (complete) zConf().then(c => c && c.connected && c.after_prep !== 'none' ? ask('zid_api', { action: 'prepared', code, prep_id: pid }) : null).then(r => { if (r && r.result) toast('زد: ' + r.result, /ما تغيرت الحالة/.test(r.result)); }).catch(e => toast('زد: ' + (e.userMessage || e.message), true)); prepReset(); PR.lkey = ''; PR.list = null; redraw('prep'); setTimeout(() => { const c = $('#ppC'); if (c) c.focus(); }, 60); }
     catch (e) { PR.saving = false; toast(e.userMessage || e.message, true); redraw('prep'); }
   }
   // مسح بالكاميرا (أندرويد وكروم): BarcodeDetector
@@ -240,6 +251,34 @@
       const rows = L.map(p => [p.name, p.color || '', p.size || '', p.sku || '', qf(p.q), qf(p.s), qf(p.daily), p.left === Infinity ? '' : Math.floor(p.left), p.need30, Math.round(p.q * (+p.cost || 0) * 100) / 100]);
       K.csv('تنبيهات المخزون - ' + (t === 'slow' ? 'راكد' : t === 'min' ? 'تحت الحد' : 'قرب يخلص'), [H].concat(rows));
     };
+  };
+  // ---------- الإعدادات: ربط زد المباشر ----------
+  const ZS = { d: null, busy: false, test: null };
+  async function zsLoad() { ZS.busy = true; ZS.d = await zConf(true); ZS.busy = false; if (App.view === 'settings') { App.keepScroll = true; K.render(); } }
+  const dtt = t => t ? new Date(t).toLocaleString('ar-SA-u-nu-latn-ca-gregory', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh' }) : '';
+  K.zidSettings = () => {
+    if (!ZS.d) { if (!ZS.busy) zsLoad(); return '<div class="empty">جاري التحميل…</div>'; }
+    const d = ZS.d, on = d.connected;
+    const state = on ? '<div class="zsst on">' + icon('check') + '<div><b>زد مربوط</b><span>الرمز ينتهي بـ <span class="num" dir="ltr">…' + esc(d.tail || '') + '</span> · انحفظ ' + esc(dtt(d.set_at)) + (d.last_ok_at ? ' · آخر اتصال ناجح ' + esc(dtt(d.last_ok_at)) : ' · ما انجرب للحين') + '</span></div></div>' + (d.last_err ? '<div class="zsst bad">' + icon('bell') + '<div><b>آخر محاولة فشلت</b><span>' + esc(d.last_err) + '</span></div></div>' : '')
+      : '<div class="zsst">' + icon('globe') + '<div><b>زد غير مربوط</b><span>البرنامج للحين يعرف طلبات زد من الإيميلات بس</span></div></div>';
+    return '<h2 style="margin-top:0">ربط زد المباشر</h2><p class="mute" style="margin-top:-4px">لما يربط، شاشة تجهيز الطلبات تقرا حالة الطلب الحين من زد، وبعد ما يخلص الموظف التجهيز تتحول حالته في زد لـ«جاري التجهيز» بنفسها.</p>' + state +
+      '<section class="zsbox"><h3>' + (on ? 'تغيير الرمز' : 'خطوات الربط') + '</h3>' +
+      (on ? '' : '<ol class="zsol"><li>من لوحة زد: <b>الإعدادات ← التكاملات مع واجهات البرمجة (API)</b>.</li><li>اضغط <b>«إنشاء رمز المدير»</b> وانسخ الرمز.</li><li>الصقه هنا تحت واضغط «حفظ وتجربة». الرمز ما يطلع لأحد بعد الحفظ، ولا ينقرا من المتصفح.</li></ol>') +
+      '<form id="zsF" class="stack" autocomplete="off"><label class="f">رمز المدير (X-Manager-Token)<input id="zsM" type="password" dir="ltr" autocomplete="off" spellcheck="false"></label>' +
+      '<details><summary class="small mute">عندي كمان رمز تفويض (Authorization) من تطبيق شريك</summary><label class="f">رمز التفويض<input id="zsA" type="password" dir="ltr" autocomplete="off" spellcheck="false"></label></details>' +
+      '<div class="row"><button class="btn pri" type="submit">' + icon('check') + 'حفظ وتجربة</button>' + (on ? '<button class="btn" type="button" id="zsT">' + icon('sync') + 'جرّب الاتصال</button><button class="btn ghost" type="button" id="zsX">فك الربط</button>' : '') + '</div></form>' +
+      (ZS.test ? '<p class="zst ' + (ZS.test.ok ? 'ok' : 'bad') + '">' + esc(ZS.test.msg) + '</p>' : '') + '</section>' +
+      '<section class="zsbox"><h3>بعد ما يخلص الموظف تجهيز الطلب</h3><label class="zsr"><input type="radio" name="zsAP" value="preparing"' + (d.after_prep !== 'none' ? ' checked' : '') + '><span><b>حوّل حالته في زد لـ«جاري التجهيز»</b><small>بس إذا كانت حالته «جديد». إذا انغيرت قبل (جاهز، جاري التوصيل…) ما يلمسها</small></span></label>' +
+      '<label class="zsr"><input type="radio" name="zsAP" value="none"' + (d.after_prep === 'none' ? ' checked' : '') + '><span><b>لا تغير شي في زد</b><small>يقرا الحالة بس</small></span></label></section>';
+  };
+  K.zidSettingsBind = m => {
+    const f = $('#zsF', m); if (!f) return;
+    const test = async () => { ZS.test = { ok: true, msg: 'جاري التجربة…' }; K.render(); try { const r = await ask('zid_api', { action: 'test' }); ZS.test = r && r.ok ? { ok: true, msg: 'الاتصال ناجح ✓' + (r.store ? ' · ' + r.store : '') } : { ok: false, msg: 'الرمز ما انحفظ' }; } catch (e) { ZS.test = { ok: false, msg: e.userMessage || e.message }; } await zsLoad(); };
+    f.onsubmit = async e => { e.preventDefault(); const mv = $('#zsM', m).value.trim(), av = ($('#zsA', m) || {}).value || ''; if (mv.length < 20) return toast('الصق رمز المدير كامل', true);
+      try { await ask('zid_conf_set', mv, av.trim()); $('#zsM', m).value = ''; if ($('#zsA', m)) $('#zsA', m).value = ''; toast('انحفظ الرمز'); ZC.d = null; await zsLoad(); await test(); } catch (err) { toast(err.userMessage || err.message, true); } };
+    const t = $('#zsT', m); if (t) t.onclick = test;
+    const x = $('#zsX', m); if (x) x.onclick = async () => { if (!confirm('فك ربط زد؟ شاشة التجهيز ترجع تشتغل بدون قراءة الحالة من زد')) return; try { await ask('zid_conf_clear'); ZS.test = null; ZC.d = null; toast('انفك الربط'); await zsLoad(); } catch (e) { toast(e.userMessage || e.message, true); } };
+    $$('[name=zsAP]', m).forEach(r => r.onchange = async () => { try { await ask('zid_conf_after', r.value); toast('انحفظ'); ZC.d = null; await zsLoad(); } catch (e) { toast(e.userMessage || e.message, true); } });
   };
   K.stockWatchCount = () => { if (!SW.d) return null; const R = swRows(); return R.filter(p => (p.q <= 0 && p.s > 0) || (p.q > 0 && p.left <= 7)).length; };
 })();
