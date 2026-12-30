@@ -64,6 +64,7 @@
     cornerG(8, 8, 0) + cornerG(W0 - 8, 8, 90) + cornerG(W0 - 8, H0 - 8, 180) + cornerG(8, H0 - 8, 270) + '</svg>';
   const medal = i => '<svg class="ce-md" viewBox="0 0 160 190" aria-hidden="true"><path d="M52 112l-22 70 26-14 16 22 14-66z" fill="#1f3346"/><path d="M108 112l22 70-26-14-16 22-14-66z" fill="#2c4a66"/><g transform="translate(80 78)">' +
     Array.from({ length: 24 }, (_, k) => '<path d="M0 -70L6 -54L-6 -54Z" fill="' + GOLD[i] + '" transform="rotate(' + k * 15 + ')"/>').join('') + '</g><circle cx="80" cy="78" r="56" fill="' + GOLD[i] + '"/><circle cx="80" cy="78" r="49" fill="' + GOLD2[i] + '"/><circle cx="80" cy="78" r="44" fill="none" stroke="' + GOLD[i] + '" stroke-width="2" stroke-dasharray="2 4"/></svg>';
+  const swash = '<svg class="ce-swl" viewBox="0 0 150 22" aria-hidden="true"><path d="M146 8C110 20 60 18 30 10S4 6 10 14" fill="none" stroke="#22364d" stroke-width="1.4" stroke-linecap="round"/><path d="M120 15c-8 3-22 4-34 2" fill="none" stroke="#22364d" stroke-width=".8" stroke-linecap="round"/></svg>';
   const stamp = '<svg class="ce-stp" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="64" fill="none" stroke="#b8892f" stroke-width="2.5"/><circle cx="70" cy="70" r="56" fill="none" stroke="#b8892f" stroke-width="1"/><circle cx="70" cy="70" r="40" fill="none" stroke="#b8892f" stroke-width="1" stroke-dasharray="3 3"/><path d="M70 44l7 19 19 7-19 7-7 19-7-19-19-7 19-7z" fill="#e3c477" stroke="#b8892f"/></svg>';
   function certHTML(x, i, ym, oneBranch) {
     const day = new Date().toLocaleDateString('ar-SA-u-nu-latn-ca-gregory', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'long', year: 'numeric' });
@@ -78,7 +79,7 @@
       '<div class="ce-br">' + esc(branchName(x.branch_id)) + '</div>' +
       '<div class="ce-pr">' + PRAISE[Math.min(i, 2)](where) + '</div>' +
       '<div class="ce-st"><div><b>' + big(x.net) + '</b><span>صافي مبيعاته (ر.س)</span></div><div><b>' + x.invoices + '</b><span>فاتورة</span></div><div><b>' + big(x.invoices ? x.net / x.invoices : 0) + '</b><span>متوسط الفاتورة (ر.س)</span></div></div>' +
-      '<div class="ce-sg"><div class="ce-sgn"><span class="ce-sgl">الشريك</span><b>ريان</b><i></i></div><div class="ce-dt">' + stamp + '<span>حُررت في ' + esc(day) + '</span></div><div class="ce-sgn"><span class="ce-sgl">الشريك</span><b>سليمان</b><i></i></div></div>' +
+      '<div class="ce-sg"><div class="ce-sgn"><span class="ce-sgl">الشريك</span><b>ريان</b>' + swash + '<i></i></div><div class="ce-dt">' + stamp + '<span>حُررت في ' + esc(day) + '</span></div><div class="ce-sgn"><span class="ce-sgl">الشريك</span><b>سليمان</b>' + swash + '<i></i></div></div>' +
       '</div></div></div></div>';
   }
   K.certFor = (x, i, ym, one) => cert(x, i, ym, one);
@@ -87,7 +88,7 @@
     const name = (RANK[i] + ' ' + monthName(ym) + ' ' + x.name).replace(/[^\p{L}\p{N} _.-]/gu, '').replace(/\s+/g, ' ').trim();
     const d = modal('<div class="row between"><div><h2>' + RANK[i] + '</h2><span class="mute small">' + esc(x.name) + ' · ' + esc(monthName(ym)) + '</span></div><button class="btn sm ghost" data-close>إغلاق</button></div><div class="cpv" id="cpv"><p class="mute">جاري تجهيز الشهادة…</p></div><div class="row end" id="ca" hidden><button class="btn" id="cpr">' + icon('print') + 'طباعة</button><button class="btn" id="cpd">' + icon('down') + 'PDF</button><button class="btn pri" id="cim">' + icon('down') + 'صورة للنشر</button></div>', { wide: true, noFocus: true });
     let page;
-    try { await Promise.all(['700 30px Readex', '700 40px Ruqaa', '400 20px Amiri', '700 20px Amiri'].map(f => document.fonts.load(f, 'شهادة شكر وتقدير 0123').catch(() => 0))); page = (await K.snap(certHTML(x, i, ym, oneBranch), 2))[0]; }
+    try { await Promise.all(['700 30px Readex', '500 40px Nastaliq', '400 40px Vibes', '400 20px Amiri', '700 20px Amiri'].map(f => document.fonts.load(f, 'شهادة شكر وتقدير 0123').catch(() => 0))); page = (await K.snap(certHTML(x, i, ym, oneBranch), 2))[0]; }
     catch (e) { $('#cpv', d.el).innerHTML = '<p class="bad">تعذر تجهيز الشهادة، جرّب مرة ثانية</p>'; return; }
     if (!d.el.isConnected) return;
     const url = page.cv.toDataURL('image/png'); $('#cpv', d.el).innerHTML = '<img src="' + url + '" alt="' + esc(RANK[i]) + '">'; $('#ca', d.el).hidden = false;
