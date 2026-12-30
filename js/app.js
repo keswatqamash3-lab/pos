@@ -163,6 +163,10 @@
   // فهرس للأصناف: مع آلاف الأصناف البحث الخطي يبطّئ التقارير
   let pix = new Map(), pixA = null, pixN = -1;
   const prod = id => { const a = st().products; if (a !== pixA || a.length !== pixN) { pixA = a; pixN = a.length; pix = new Map(a.map((p, i) => [p.id, i])); } const p = a[pix.get(id)]; return p && p.id === id ? p : a.find(x => x.id === id) || {}; };
+  // البحث بالباركود: باركود الصنف أو رمزه أو باركوداته الإضافية، أو باركود «طقم + نقش سجادة» (يرجع الاختيار معه)
+  const codeHit = (v, ok) => { const s = String(v || '').trim(), sl = s.toLowerCase(); if (!s) return null; const L = st().products.filter(p => !ok || ok(p));
+    let p = L.find(x => x.barcode === s || (x.sku || '').toLowerCase() === sl) || L.find(x => (x.alt_barcodes || []).includes(s)); if (p) return { p, ch: '' };
+    for (const x of L) { const c = x.kit_choice && x.kit_choice.codes; if (c) for (const o in c) if (c[o] === s) return { p: x, ch: o }; } return null; };
   const visibleBranches = () => isGlobal() ? st().branches : st().branches.filter(b => b.id === me().branch_id);
   const seesBranch = bid => isGlobal() || bid === me().branch_id;
   const visibleWarehouses = () => {
@@ -568,7 +572,7 @@ let g = null;
   const normNo = raw => { const v = String(raw || '').trim().toUpperCase(), m = v.match(/^([A-Z][A-Z0-9]*)-0*(\d+)$/); if (!m) return v; const b = (st().branches || []).find(x => x.code === m[1]); return b && b.num ? String(b.num) + String(m[2]).padStart(4, '0') : v; };
   // ترتيب الفئات اللي يحدده المالك (الإعدادات)، والباقي بعدها
   const catRank = c => { const l = (opt().cats || []), i = l.indexOf(c); return i < 0 ? 1e6 : i; };
-  window.K = { rangePicker, datePicker, dateField, payLogo, catTone, catRank, normNo, applyTheme, navBtns, $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, viewOnly, inPeriod, periodOf, periodName, periodChips, branchSelect, toast, modal, run, head, syncBtn, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, hue, catIcon, PAL, beep, csv, exportBtn, drawer, render, Views, langBtn };
+  window.K = { codeHit, rangePicker, datePicker, dateField, payLogo, catTone, catRank, normNo, applyTheme, navBtns, $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, viewOnly, inPeriod, periodOf, periodName, periodChips, branchSelect, toast, modal, run, head, syncBtn, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, hue, catIcon, PAL, beep, csv, exportBtn, drawer, render, Views, langBtn };
 
   document.addEventListener('DOMContentLoaded', async () => {
     API.onSignedOut = () => { $$('.modal').forEach(m => m.remove()); loginView(); };

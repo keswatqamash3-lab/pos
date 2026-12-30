@@ -224,7 +224,7 @@
     const on = (id, f) => { const b = $(id, m); if (b) b.onclick = f; }; on('#newPr', () => K.stock.edit()); on('#stIm', () => K.stock.importDialog()); on('#stBp', () => K.stock.bulkPrice()); on('#stBuy', () => newPurchase()); on('#stPl', () => K.priceLog()); on('#stLb', () => labelsDialog(st().products.filter(p => p.active && p.barcode && K.inGroup(p) && (!ui.stC || p.category === ui.stC) && (!ui.stQ || hit(p, ui.stQ))).map(p => ({ p, n: 1 }))));
     if (ui.stTab === 'count') bindCount(m);
   };
-  const byCode = v => { const s = digits(v).trim().toLowerCase(); return s && st().products.find(p => (p.barcode || '').toLowerCase() === s || p.sku.toLowerCase() === s) || s && st().products.find(p => (p.alt_barcodes || []).includes(s)); };
+  const byCode = v => { const h = K.codeHit(digits(v).trim()); return h ? h.p : null; };
 
   function qtyDialog(p, wid, done) {
     const cur = qAt(wid, p.id); let mode = 'add';

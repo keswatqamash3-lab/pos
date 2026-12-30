@@ -414,7 +414,7 @@
     const addP = (p, ch) => { if (p.kit_choice && !ch) return choiceDialog(p, o => addP(p, o), '', 'quote'); const ex = items.find(i => i.product_id === p.id && (i.choice || '') === (ch || '')); if (ex) ex.qty = r2(ex.qty + 1); else items.push({ product_id: p.id, choice: ch || '', qty: 1, price: +p.price, discount: 0 }); $d('#qs').value = ''; $d('#qsug').hidden = true; drawItems(); const r = $$('[data-qq]', d.el); const t = r[items.indexOf(ex || items[items.length - 1])]; if (t) { t.focus(); t.select(); } };
     let sug = [];
     $d('#qs').oninput = () => { const v = norm($d('#qs').value); if (!v) { $d('#qsug').hidden = true; return; } const ws = v.split(/\s+/); sug = st().products.filter(p => here(p) && ws.every(w => norm(p.name + ' ' + p.sku + ' ' + (p.barcode || '') + ' ' + (p.alt_barcodes || []).join(' ')).includes(w))).slice(0, 8); $d('#qsug').innerHTML = sug.length ? sug.map((p, k) => '<button type="button" data-sg="' + k + '">' + swatch(p) + '<b>' + esc(p.name) + '</b><span class="num">' + money(p.price) + '</span></button>').join('') : '<div class="mute small" style="padding:10px">ما فيه صنف بهذا الاسم</div>'; $d('#qsug').hidden = false; $$('[data-sg]', d.el).forEach(b => b.onclick = () => addP(sug[+b.dataset.sg])); };
-    $d('#qs').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const v = digits($d('#qs').value).trim(); const p = st().products.find(x => here(x) && (x.barcode === v || (x.alt_barcodes || []).includes(v))) || sug[0]; if (p) addP(p); } if (e.key === 'Escape') $d('#qsug').hidden = true; };
+    $d('#qs').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const v = digits($d('#qs').value).trim(); const h = K.codeHit(v, here); const p = h ? h.p : sug[0]; if (p) addP(p, h && h.ch || undefined); } if (e.key === 'Escape') $d('#qsug').hidden = true; };
     drawItems();
     let busy = false;
     $d('#qok').onclick = async () => {
@@ -643,7 +643,7 @@
         '<button data-kw="type"><span>' + icon('pen') + '</span><b>اكتب الاسم</b><small>ابحث عن الصنف من الخانة اللي تحت</small></button></div><p class="kvat">الأسعار شاملة ضريبة القيمة المضافة</p></div>';
       $$('[data-kw]', main).forEach(b => b.onclick = () => b.dataset.kw === 'cam' ? cam() : inp.focus());
     };
-    const byCode = v => { const s = digits(v).trim(); return s ? P().find(x => x.barcode === s || (x.sku || '').toLowerCase() === s.toLowerCase() || (x.alt_barcodes || []).includes(s)) : null; };
+    const byCode = v => { const s = digits(v).trim(); if (!s) return null; const ids = new Set(P().map(x => x.id)), h = K.codeHit(s, x => ids.has(x.id)); return h ? h.p : null; };
     const byName = v => { const ws = norm(v).split(/\s+/).filter(Boolean); return ws.length ? P().filter(x => ws.every(w => norm(x.name).includes(w))).slice(0, 8) : []; };
     const arm = ms => { clearTimeout(tmr); const bar = $('#kBar', k); bar.classList.remove('run'); void bar.offsetWidth; bar.style.animationDuration = ms / 1000 + 's'; bar.classList.add('run'); tmr = setTimeout(() => { inp.value = ''; idle(); }, ms); };
     const nf = () => { main.innerHTML = '<div class="kidle kno"><h1>ما لقينا هذا الصنف</h1><p>اسأل الموظف وبيساعدك</p></div>'; arm(6000); };
@@ -740,7 +740,7 @@
   }
   function scan(v) {
     tap = null;
-    const s = digits(v).trim(); const p = st().products.find(x => here(x) && (x.barcode === s || x.sku.toLowerCase() === s.toLowerCase())) || st().products.find(x => here(x) && (x.alt_barcodes || []).includes(s)); if (p) { ui.posQ = ''; $('#posQ').value = ''; drawGrid(); add(p, 1); return true; }
+    const s = digits(v).trim(); const h = K.codeHit(s, here); if (h) { ui.posQ = ''; $('#posQ').value = ''; drawGrid(); add(h.p, 1, h.ch || undefined); return true; }
     const sale = st().sales.find(x => x.no === K.normNo(s)); if (sale) { ui.posQ = ''; $('#posQ').value = ''; drawGrid(); K.openSale(sale.id); return true; } return false;
   }
   // قطع البواقي والأصناف اللي تجي من شاشات ثانية
