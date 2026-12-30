@@ -60,7 +60,7 @@
     (w, br) => 'عساك عالقوة! جيت ثالث المبيعات في ' + w + ' هالشهر، وعميلك يطلع من عندك راضي ومبسوط. تستاهل التقدير، والجاية أحلى بإذن الله.'];
   // زاوية فخمة: إطاران متوازيان، وردة ربعية ببتلات، وغصن ملتف على الضلعين، ونجمة ثمانية
   const cornerG = (x, y, r) => {
-    const G = '#b8892f', L = '#e3c477';
+    const G = '#6e5848', L = '#e2cfbd'; // بني هادي متناسق مع البيج، بدل الذهبي اللامع
     const pet = [0, 18, 36, 54, 72, 90].map(a => '<ellipse cx="0" cy="-30" rx="7" ry="22" fill="' + L + '" stroke="' + G + '" stroke-width=".9" transform="rotate(' + (90 + a) + ')"/>').join('');
     const vine = d => '<path d="' + d + '" fill="none" stroke="' + G + '" stroke-width="1.2"/>';
     const leaf = (cx, cy, rot) => '<path d="M0 0c6-6 14-6 18 0c-6 6-14 6-18 0z" fill="' + L + '" stroke="' + G + '" stroke-width=".7" transform="translate(' + cx + ' ' + cy + ') rotate(' + rot + ')"/>';
@@ -74,7 +74,7 @@
       '<g transform="translate(40 40)"><path d="M0-9L2.6-2.6 9 0 2.6 2.6 0 9-2.6 2.6-9 0-2.6-2.6Z" fill="' + G + '"/><path d="M0-9L2.6-2.6 9 0 2.6 2.6 0 9-2.6 2.6-9 0-2.6-2.6Z" fill="' + G + '" transform="rotate(45)" opacity=".55"/></g></g>';
   };
   // زخرفة وسط الضلعين الجانبيين
-  const sideG = (x, y, r) => '<g transform="translate(' + x + ' ' + y + ') rotate(' + r + ')"><path d="M0-60C10-40 10-20 0 0S-10 40 0 60" fill="none" stroke="#c9a043" stroke-width="1"/><path d="M0-14l8 14-8 14-8-14z" fill="#e3c477" stroke="#b8892f"/><circle cy="-34" r="2.5" fill="#b8892f"/><circle cy="34" r="2.5" fill="#b8892f"/></g>';
+  const sideG = (x, y, r) => '<g transform="translate(' + x + ' ' + y + ') rotate(' + r + ')"><path d="M0-60C10-40 10-20 0 0S-10 40 0 60" fill="none" stroke="#6e5848" stroke-width="1"/><path d="M0-14l8 14-8 14-8-14z" fill="#e2cfbd" stroke="#6e5848"/><circle cy="-34" r="2.5" fill="#6e5848"/><circle cy="34" r="2.5" fill="#6e5848"/></g>';
   const W0 = 1119, H0 = 790;
   const bg = '<svg class="ce-bg" viewBox="0 0 ' + W0 + ' ' + H0 + '" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="cep" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M15 4l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="none" stroke="#e6d4c3" stroke-width=".6"/></pattern></defs><rect width="' + W0 + '" height="' + H0 + '" fill="#efe2d5"/><rect width="' + W0 + '" height="' + H0 + '" fill="url(#cep)"/>' +
     cornerG(10, 10, 0) + cornerG(W0 - 10, 10, 90) + cornerG(W0 - 10, H0 - 10, 180) + cornerG(10, H0 - 10, 270) + sideG(26, H0 / 2, 0) + sideG(W0 - 26, H0 / 2, 0) + '</svg>';
