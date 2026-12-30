@@ -113,9 +113,9 @@
       return '<details class="bx-cday"' + (di === 0 || (ui.bxOpen || {})[d] ? ' open' : '') + ' data-day="' + d + '"><summary class="bx-cdh"><b>' + esc(DN(d)) + '</b><span class="bx-cdn"><span class="num">' + L.length + '</span> إقفال' + (w ? ' + واتساب' : '') + (z ? ' + المتجر' : '') + '</span><span class="sp"></span><span>المجموع <b class="num">' + big(dTot) + '</b></span><i class="bx-chev"></i></summary><div class="bx-cdb">' +
         L.map(r => '<button class="bx-cr" data-sh="' + r.x.id + '"><span class="bx-ci">' + SHOP + '</span><span class="bx-ct"><b>' + esc(branchName(r.x.branch_id)) + '</b><small>' + esc(r.x.register_name || '') + ' · ' + (r.x.status === 'open' ? 'فتح ' + tm(r.x.opened_at) : 'قفل ' + tm(r.x.closed_at)) + ' · <span class="num">' + r.s.n + '</span> فاتورة</small><span class="bx-ccs">' + chips(r.s.pay) + '</span></span><span class="bx-cv"><b class="num">' + big(r.s.sales) + '</b>' + diffTag(r.s) + '</span></button>').join('') +
         (w ? '<div class="bx-cr wa"><span class="bx-ci wa">' + icon('wa') + '</span><span class="bx-ct"><b>مبيعات الواتساب</b><small><span class="num">' + w.n + '</span> طلب</small><span class="bx-ccs">' + chips(w.pay) + '</span></span><span class="bx-cv"><b class="num">' + big(w.v) + '</b></span></div>' : '') + (z ? '<div class="bx-cr wa st"><span class="bx-ci zid">زد</span><span class="bx-ct"><b>المتجر الإلكتروني</b><small><span class="num">' + z.n + '</span> طلب</small><span class="bx-ccs">' + chips(z.pay) + '</span></span><span class="bx-cv"><b class="num">' + big(z.v) + '</b></span></div>' : '') + '</div></details>'; }).join('');
-    return '<div class="bx-card bx-cl" id="bxCl"><h3>الإقفال<span class="bx-h3s">' + PL[k] + '</span></h3><div class="bx-clx"><div class="bx-clt"><small>مجموع الإقفالات</small><b class="num">' + big(gSales + gWa) + '<em>ر.س</em></b><span><span class="num">' + gN + '</span> إقفال كاشير · <span class="num">' + dayList.length + '</span> يوم</span></div>' +
-      '<div class="bx-clm"><div><i class="c1">' + SHOP + '</i><span><small>الكاشيرات</small><b class="num">' + big(gSales) + '</b></span><em style="--w:' + Math.round(gSales / Math.max(1, gSales + gWa) * 100) + '%"></em></div>' +
-      '<div><i class="c2">' + icon('wa') + '</i><span><small>الواتساب والمتجر</small><b class="num">' + big(gWa) + '</b></span><em style="--w:' + Math.round(gWa / Math.max(1, gSales + gWa) * 100) + '%"></em></div>' +
+    return '<div class="bx-card bx-cl" id="bxCl"><h3>الإقفال<span class="bx-h3s">' + PL[k] + '</span></h3><div class="bx-clx"><div class="bx-clt"><small>مجموع الإقفالات</small><b>' + N('ct', gSales + gWa) + '<em>ر.س</em></b><span><span class="num">' + gN + '</span> إقفال كاشير · <span class="num">' + dayList.length + '</span> يوم</span></div>' +
+      '<div class="bx-clm"><div><i class="c1">' + SHOP + '</i><span><small>الكاشيرات</small><b>' + N('cs', gSales) + '</b></span><em style="--w:' + Math.round(gSales / Math.max(1, gSales + gWa) * 100) + '%"></em></div>' +
+      '<div><i class="c2">' + icon('wa') + '</i><span><small>الواتساب والمتجر</small><b>' + N('cw', gWa) + '</b></span><em style="--w:' + Math.round(gWa / Math.max(1, gSales + gWa) * 100) + '%"></em></div>' +
       '<div class="' + (Math.abs(gDiff) < 0.5 ? 'ok' : gDiff < 0 ? 'neg' : 'pos') + '"><i class="c3">' + (Math.abs(gDiff) < 0.5 ? '✓' : gDiff < 0 ? '−' : '+') + '</i><span><small>فروقات النقد</small><b class="num">' + (Math.abs(gDiff) < 0.5 ? 'مطابق' : (gDiff < 0 ? 'عجز ' : 'زيادة ') + big(Math.abs(gDiff))) + '</b></span></div></div></div>' + blocks + '</div>';
   }
   const storeBox = D => '<div class="bx-store"><span class="bx-fi zid">زد</span><span class="bx-ft"><b>المتجر الإلكتروني</b><small>طلبات العملاء من المتجر (تمارا، تابي، أبل باي، مدى...) · <span class="num">' + D.storeN + '</span> طلب' + (D.zUnk ? ' · <span class="num">' + D.zUnk + '</span> طلب زد ما انقرت بياناته' : '') + '</small></span><b class="num">' + (D.zLoading ? '…' : big(D.store)) + '</b></div>';
@@ -138,7 +138,7 @@
       '<button class="bx-card bx-mini" data-go="wa"><span class="bx-row"><span class="bx-k"><span class="bx-ic wa">' + icon('wa') + '</span>طلبات الواتساب</span>' + delta(D.dOn) + '</span><span class="bx-row"><span><span class="bx-v">' + (D.onLoading ? '…' : N('m2', D.online)) + '</span><span class="bx-s"><span class="num">' + D.onN + '</span> طلب' + (D.onSellers.length ? ' · ' + esc(D.onSellers.slice(0, 2).map(x => K.shortName(x.name || '')).join(' و')) : '') + '</span></span>' + bars(D.waBars, 1) + '</span></button></div></section>' +
 
       '<section class="bx-wasec">' + '<div class="bx-card bx-wa" id="bxWa"><h3>طلبات الواتساب<span class="bx-h3s">' + pl + '</span></h3>' + (D.onLoading ? '<p class="bx-empty">جاري التحميل…</p>' : D.onN ? '<div class="bx-watop"><span class="bx-dw">' + donut + '<span class="bx-dc"><b class="num">' + D.onN + '</b><small>طلب</small></span></span><div class="bx-legend">' + opRows.map(([m, x]) => '<div class="bx-lg"><i style="background:' + (PMC[m] || PMC.other) + '"></i><span>' + esc(PM[m] || m) + ' <small class="num">' + x.n + '</small></span><b class="num">' + big(x.v) + '</b></div>').join('') + '</div><div class="bx-legend bx-sl">' + D.onSellers.map(x => '<div class="bx-p">' + av(x, 9) + '<span class="bx-pt"><b>' + esc(K.shortName(x.name || '')) + '</b><small><span class="num">' + x.n + '</span> طلب</small></span><b class="bx-pv num">' + big(x.total) + '</b></div>').join('') + '</div></div>' +
-        '<div class="bx-chips"><div><small>متوسط الطلب</small><b class="num">' + big(D.online / D.onN) + '</b></div><div><small>العملاء</small><b class="num">' + cust + '</b></div><div><small>أكبر طلب</small><b class="num">' + big(maxO) + '</b></div><div><small>قيد التجهيز</small><b class="num">' + proc + '</b></div></div>' + storeBox(D) : '<p class="bx-empty">ما فيه طلبات واتساب في هالفترة</p>' + storeBox(D)) + '</div>' + '</section>' +
+        '<div class="bx-chips"><div><small>متوسط الطلب</small><b>' + N('wavg', D.online / D.onN) + '</b></div><div><small>العملاء</small><b>' + N('wcu', cust) + '</b></div><div><small>أكبر طلب</small><b>' + N('wmx', maxO) + '</b></div><div><small>قيد التجهيز</small><b class="num">' + proc + '</b></div></div>' + storeBox(D) : '<p class="bx-empty">ما فيه طلبات واتساب في هالفترة</p>' + storeBox(D)) + '</div>' + '</section>' +
 
       '<section class="bx-branches" id="bxBr">' + D.brs.map((x, i) => { const L1 = i === 0 && x.v > 0, nx = D.brs[1], gap = L1 && nx ? x.v - nx.v : 0; return '<button class="bx-card bx-br' + (L1 ? ' lead' : '') + '" data-br="' + x.b.id + '" style="--i:' + i + '">' + (L1 ? '<span class="bx-crown"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18l-1.6-9.5-4.9 3.9L12 5.5 9.5 12.4 4.6 8.5z" fill="currentColor"/></svg>الصدارة · الأكثر مبيعاً ' + esc(PL[D.k] || 'اليوم') + '</span>' : x.v > 0 ? '<span class="bx-rank num">#' + (i + 1) + '</span>' : '') + '<span class="bx-rw">' + ring('b' + x.b.id, x.pct, 96) + '<span class="bx-rc"><b>' + N('b' + x.b.id, x.v) + '</b><small class="bx-rp"><b class="num">' + Math.round(x.pct) + '%</b>' + (x.byTarget ? '<i>من الهدف</i>' : '<i>من المبيعات</i>') + '</small></span></span><span class="bx-bn">' + esc(x.b.name) + '</span><span class="bx-bm"><i class="bx-dot' + (x.open ? '' : ' off') + '"></i><span class="num">' + x.n + '</span> فاتورة · ' + (x.open ? (x.last ? 'آخر بيع ' + ago(x.last) : 'مفتوح') : 'مقفل') + '</span>' + (L1 && nx && gap > 0 ? '<span class="bx-lead-gap">متقدم بـ <b class="num">' + Math.round(gap).toLocaleString('en') + '</b> ر.س على ' + esc(nx.b.name) + '</span>' : '') + '</button>'; }).join('') + '</section>' + closingsCard(D.k) + (K.mistCard ? (() => { const [mf, mt] = range(D.k); return K.mistCard(K.mistCache(mf, mt, 'boss'), { cls: 'bx-card bx-mis', when: PL[D.k] }); })() : '') +
 
@@ -155,10 +155,41 @@
 
   // ---------- الحركة: عدّ الأرقام، الحلقات، مؤشر الفترة ----------
   const last = ui.bxLast || (ui.bxLast = {}), ease = t => 1 - Math.pow(1 - t, 4), RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // عدّاد دوّار (مثل عداد السيارة): كل خانة عمود أرقام يلف لين يوقف على الرقم الجديد، الخانات تتبع بعض بفرق بسيط
+  function odo(el, from, to, dur, delay, t0) {
+    const el0 = t0 ? (performance.now() - t0) / 1000 : 0;
+    el.setAttribute('aria-label', to); const F = String(from), T = String(to), pad = Math.max(0, T.length - F.length), FP = ' '.repeat(pad) + F.slice(Math.max(0, F.length - T.length));
+    const cols = []; let html = '';
+    for (let i = 0; i < T.length; i++) {
+      const c = T[i];
+      if (!/\d/.test(c)) { html += '<span class="ods' + (FP[i] === ' ' && el0 < delay + 0.3 ? ' od odn' : '') + '" aria-hidden="true">' + esc(c) + '</span>'; continue; }
+      const f = /\d/.test(FP[i]) ? +FP[i] : -1, fromRight = T.length - 1 - i;
+      const dl0 = delay + fromRight * 0.045, run = Math.max(0, el0 - dl0), pr = Math.min(1, run / dur), cur = f + (+c - f) * (1 - Math.pow(1 - pr, 4));
+      cols.push({ i, to: +c, f, dl: Math.max(0, dl0 - el0), d: Math.max(0.05, dur - run) });
+      html += '<span class="od" aria-hidden="true"><span class="odr" style="transform:translateY(' + (-(cur + 1) * 100 / 11).toFixed(3) + '%)"><i></i>' + '0123456789'.split('').map(d => '<i>' + d + '</i>').join('') + '</span></span>';
+    }
+    el.classList.add('odo'); el.innerHTML = html;
+    const R = el.querySelectorAll('.odr'); el.getBoundingClientRect();
+    const endMs = Math.max(0, ...cols.map(c => (c.dl + c.d) * 1000)) + 120;
+    clearTimeout(el._odoT); el._odoT = setTimeout(() => { if (el.isConnected && el.classList.contains('odo')) { el.classList.remove('odo'); el.textContent = to; } }, endMs); // بعد ما يوقف يرجع نص عادي بنفس المسافات
+    requestAnimationFrame(() => { el.querySelectorAll('.odn').forEach(x => x.classList.add('in')); }); requestAnimationFrame(() => cols.forEach((c, j) => { const r = R[j]; if (!r) return; r.style.transition = 'transform ' + c.d.toFixed(3) + 's cubic-bezier(' + (el0 > 0 ? '.25,.8,.35,1' : '.16,1,.3,1') + ') ' + c.dl.toFixed(3) + 's'; r.style.transform = 'translateY(' + (-(c.to + 1) * 100 / 11).toFixed(3) + '%)'; }));
+  }
+  // لما يزيد الرقم وهي مفتوحة (بيع جديد): «+المبلغ» يطلع ويختفي، والبطاقة تنبض بلون أخضر خفيف
+  function plus(el, d) {
+    const b = document.createElement('span'); b.className = 'bx-plus'; b.setAttribute('aria-hidden', 'true'); b.textContent = '+' + big(d); (el.parentElement || el).style.position = 'relative'; (el.parentElement || el).appendChild(b); setTimeout(() => b.remove(), 2200);
+    const card = el.closest('.bx-card,.bx-br,.bx-mini,.bx-cl,.bx-wasec'); if (card) { card.classList.remove('bx-ping'); void card.offsetWidth; card.classList.add('bx-ping'); }
+  }
   function countUp(m) {
     const reduce = RM();
-    $$('[data-n]', m).forEach(el => { const k = el.dataset.n, to = +el.dataset.v, fr = last[k] == null ? 0 : last[k]; last[k] = to; if (reduce || fr === to) { el.textContent = big(to); return; }
-      const t0 = performance.now(), dur = /^b/.test(k) ? 2400 : 1000; el.textContent = big(fr); const step = now => { const p = Math.min(1, (now - t0) / dur); el.textContent = big(fr + (to - fr) * ease(p)); if (p < 1 && el.isConnected) requestAnimationFrame(step); }; requestAnimationFrame(step); });
+    let order = 0; const per = ui.bsP || 'today', same = ui.bxPerSeen === per; ui.bxPerSeen = per;
+    $$('[data-n]', m).forEach(el => { const k = el.dataset.n, to = +el.dataset.v, had = last[k] != null, fr = had ? last[k] : 0; last[k] = to;
+      const A = (ui.bxOdo = ui.bxOdo || {})[k];
+      if (!reduce && fr === to && A && A.T === big(to) && performance.now() < A.t0 + (A.dur + A.delay + 0.5) * 1000) { odo(el, A.F, A.T, A.dur, A.delay, A.t0); return; } // انرسمت الصفحة أثناء الدوران: نكمل من نفس النقطة
+      if (reduce || fr === to) { el.textContent = big(to); return; }
+      const dur = /^b/.test(k) ? 1.9 : 1.35, dl = had ? 0 : Math.min(order++, 10) * 0.07;
+      ui.bxOdo[k] = { F: big(fr), T: big(to), dur, delay: dl, t0: performance.now() };
+      odo(el, big(fr), big(to), dur, dl);
+      if (had && same && to > fr) plus(el, to - fr); });
     $$('[data-ring]', m).forEach(el => { const k = 'r' + el.dataset.ring, c = +el.dataset.c, p = +el.dataset.p, fr = last[k] == null ? 0 : last[k]; last[k] = p; if (reduce || fr === p) return; el.style.transition = 'none'; el.style.strokeDashoffset = (c * (1 - fr / 100)).toFixed(1); el.getBoundingClientRect(); requestAnimationFrame(() => { el.style.transition = ''; el.style.strokeDashoffset = (c * (1 - p / 100)).toFixed(1); }); });
   }
   // مؤشر الفترة: حركة واحدة بـ JS تكمل حتى لو انرسمت الصفحة من جديد أثناءها، فما فيه قفز ولا اهتزاز
