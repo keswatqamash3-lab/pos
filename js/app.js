@@ -149,6 +149,13 @@
     ['settings', 'الإعدادات', ['admin'], 'الإدارة'],
   ];
 
+  // صفحات تتجمع تحت عنصر واحد في القائمة، وداخلها شريط تبويبات يتنقل بينها
+  const HUBS = [{ id: 'inv', name: 'المخزون', ic: 'stock', pages: ['stock', 'stockwatch', 'count', 'transfers', 'moves', 'cats', 'rem'],
+    tabs: { stock: 'المنتجات', stockwatch: 'التنبيهات', count: 'الجرد', transfers: 'التحويل', moves: 'السندات', cats: 'الفئات', rem: 'البواقي' } }];
+  const hubOf = v => HUBS.find(h => h.pages.includes(v));
+  const hubPages = h => { const L = allowed().map(n => n[0]); return h.pages.filter(p => L.includes(p)); };
+  const hubLast = {};
+
   // ---------- الحالة والصلاحيات ----------
   const App = { view: null, ui: {} };
   const st = () => API.state();
@@ -452,7 +459,10 @@ document.body.className = ''; const art = artHTML();
 let g = null;
     document.body.classList.toggle('waonly', !!me().wa_only);
     root.innerHTML = '<div class="app"><aside class="side" id="side"><a href="#' + allowed()[0][0] + '" aria-label="الرئيسية"><span class="wordmark"></span></a><nav class="nav" id="nav" aria-label="القائمة الرئيسية"><i class="glide" aria-hidden="true"></i>' +
-      allowed().map(n => { const t = n[3] && n[3] !== g ? '<span class="gt">' + n[3] + '</span>' : ''; g = n[3]; return t + '<a href="#' + n[0] + '" data-v="' + n[0] + '"' + (n[0] === 'pos' ? ' class="sell"' : '') + '>' + icon(n[0]) + '<span>' + n[1] + '</span></a>'; }).join('') + '</nav>' + instBtn() + '<div class="who">' + (me().photo_url && K.avatar ? K.avatar(me()) : '<span class="av">' + icon('mine') + '</span>') + '<div class="wn"><b>' + esc(me().full_name) + '</b>' + ROLE[me().role] + '، ' + esc(me().branch_id ? branchName(me().branch_id) : 'كل الفروع') + '</div>' + langBtn() + (API.live ? '<button class="ib" id="chp" title="تغيير كلمة المرور" aria-label="تغيير كلمة المرور">' + icon('key') + '</button>' : '') + '<button class="ib" id="out" title="' + (API.live ? 'تسجيل الخروج' : 'تبديل المستخدم') + '" aria-label="' + (API.live ? 'تسجيل الخروج' : 'تبديل المستخدم') + '">' + icon('out') + '</button></div></aside><main class="main" id="main"></main></div>';
+      allowed().map(n => { const h = hubOf(n[0]), hp = h ? hubPages(h) : []; if (hp.length > 1 && hp[0] !== n[0]) return '';
+        const t = n[3] && n[3] !== g ? '<span class="gt">' + n[3] + '</span>' : ''; g = n[3];
+        if (hp.length > 1) return t + '<a href="#' + (hubLast[h.id] || hp[0]) + '" data-v="' + hp[0] + '" data-hub="' + h.id + '">' + icon(h.ic) + '<span>' + h.name + '</span></a>';
+        return t + '<a href="#' + n[0] + '" data-v="' + n[0] + '"' + (n[0] === 'pos' ? ' class="sell"' : '') + '>' + icon(n[0]) + '<span>' + n[1] + '</span></a>'; }).join('') + '</nav>' + instBtn() + '<div class="who">' + (me().photo_url && K.avatar ? K.avatar(me()) : '<span class="av">' + icon('mine') + '</span>') + '<div class="wn"><b>' + esc(me().full_name) + '</b>' + ROLE[me().role] + '، ' + esc(me().branch_id ? branchName(me().branch_id) : 'كل الفروع') + '</div>' + langBtn() + (API.live ? '<button class="ib" id="chp" title="تغيير كلمة المرور" aria-label="تغيير كلمة المرور">' + icon('key') + '</button>' : '') + '<button class="ib" id="out" title="' + (API.live ? 'تسجيل الخروج' : 'تبديل المستخدم') + '" aria-label="' + (API.live ? 'تسجيل الخروج' : 'تبديل المستخدم') + '">' + icon('out') + '</button></div></aside><main class="main" id="main"></main></div>';
     if (K.navTiles) K.navTiles($('#nav')); const nv = $('#nav'); nv.onpointerover = e => { const a = e.target.closest('a'); if (a && e.pointerType === 'mouse') glide(a); }; nv.onpointerleave = () => glide();
     $('#out').onclick = async () => { const f = document.getElementById('invFrame'); if (f) f.remove(); document.documentElement.classList.remove('invon'); try { if (navigator.credentials && navigator.credentials.preventSilentAccess) await navigator.credentials.preventSilentAccess(); } catch (e) { /* */ } silentTried = true; await API.signOut(); location.hash = ''; loginView(); };
     const cp = $('#chp'); if (cp) cp.onclick = passwordDialog;
@@ -472,7 +482,8 @@ let g = null;
     const v = list.find(n => n[0] === want) ? want : homeView();
     if (App.view && App.view !== v && !App.fromHome) { if (trail[trail.length - 1] === v) trail.pop(); else { trail.push(App.view); if (trail.length > 30) trail.shift(); } } App.fromHome = false;
     App.view = v; document.body.classList.toggle('posmode', v === 'pos'); document.body.classList.toggle('wxpage', /^wa(_|$)/.test(v)); const tc = $('meta[name=theme-color]'); if (tc) tc.content = '#4b6d87';
-    $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v)); const na = $('#nav a.on'); if (na) na.scrollIntoView({ block: 'nearest' }); glide();
+    const hv = hubOf(v); if (hv) hubLast[hv.id] = v;
+    $$('#nav a').forEach(a => { const on = a.dataset.hub ? !!hv && hv.id === a.dataset.hub : a.dataset.v === v; a.classList.toggle('on', on); if (a.dataset.hub && hubLast[a.dataset.hub]) a.setAttribute('href', '#' + hubLast[a.dataset.hub]); }); const na = $('#nav a.on'); if (na) na.scrollIntoView({ block: 'nearest' }); glide();
     $('#side').classList.remove('open');
     render();
   }
@@ -484,6 +495,7 @@ let g = null;
     const sy = window.scrollY;
     try { main.innerHTML = (API.live || App.view === 'pos' ? '' : '<div class="demo-bar">نسخة تجربة ببيانات وهمية. ' + (window.KISWA_CONFIG.supabaseUrl ? '<a href="./">الدخول للنظام الحقيقي</a> ' : '') + '<button class="btn sm" id="rst">إرجاع البيانات للبداية</button></div>') + Views[App.view](); }
     catch (e) { console.error(e); main.innerHTML = '<div class="card bad">صار خطأ في عرض الصفحة: ' + esc(e.message) + '</div>'; }
+    try { const hb = hubOf(App.view), hp = hb ? hubPages(hb) : []; if (hp.length > 1) { const L = allowed(), tb = '<nav class="hubt" aria-label="' + hb.name + '">' + hp.map(p => '<a href="#' + p + '"' + (p === App.view ? ' class="on" aria-current="page"' : '') + '>' + icon(p) + '<span>' + (hb.tabs[p] || (L.find(n => n[0] === p) || [])[1] || p) + '</span></a>').join('') + '</nav>', tp = main.querySelector('.top'); if (tp) tp.insertAdjacentHTML('afterend', tb); else main.insertAdjacentHTML('afterbegin', tb); const on = main.querySelector('.hubt a.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } } catch (e) { console.error(e); }
     if (K.bento) K.bento(main, App.view);
     fresh = false; paintSync(); const mb = $('#menuBtn'); if (mb) mb.onclick = () => drawer();
     const hm = $('#hMore', main); if (hm) { const xs = () => $$('.hact > .btn:not(.pri):not(.hmore):not([hidden])', main); hm.hidden = !xs().length; hm.onclick = () => { const d = modal('<h2>المزيد</h2><div class="hsheet">' + xs().map((b, i) => '<button class="btn" data-hx="' + i + '">' + b.innerHTML + '</button>').join('') + '</div>', { noFocus: true }); $$('[data-hx]', d.el).forEach(x => x.onclick = () => { const b = xs()[+x.dataset.hx]; d.close(); b.click(); }); }; }

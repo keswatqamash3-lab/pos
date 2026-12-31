@@ -2996,3 +2996,12 @@ html[data-theme=night] .pqtrace{background:conic-gradient(from var(--pqa),rgba(2
 @media (prefers-reduced-motion:reduce){.ppln>header,.ppln>header::before{animation:none}}
 .ppln>header .pplc b{color:#fff}
 .pppt img.ppui{width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none;box-shadow:0 0 0 1px var(--line)}
+/* المخزون: عنصر واحد في القائمة، وداخله تبويبات صفحاته */
+.hubt{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 16px;padding:5px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:0 1px 2px rgba(28,38,48,.04)}
+.hubt::-webkit-scrollbar{display:none}
+.hubt a{flex:none;display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:12px;color:var(--mute);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap;transition:background .2s,color .2s}
+.hubt a .i{width:17px;height:17px}
+.hubt a:hover{background:var(--chip);color:var(--ink)}
+.hubt a.on{background:var(--brand);color:#fff;box-shadow:0 4px 12px -6px var(--brand)}
+.nav a .hubn{font-style:normal;font-size:11px;min-width:20px;height:20px;padding:0 6px;border-radius:999px;display:inline-grid;place-items:center;background:rgba(255,255,255,.14);margin-inline-start:auto}
+@media (max-width:760px){.hubt{margin:0 0 12px;border-radius:14px}.hubt a{padding:8px 12px;font-size:13px}}
