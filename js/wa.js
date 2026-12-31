@@ -343,11 +343,17 @@
   // شريط الفترة: أزرار سريعة + فترة مخصصة في نفس السطر
   function periodBar(id, cur) {
     const L = PRESET(), on = L.some(x => x[0] === cur.key) ? cur.key : 'custom';
-    return '<div class="wdp" data-pb="' + id + '"><select class="wdpsel" aria-label="الفترة">' + L.concat([['custom', 'فترة مخصصة']]).map(([k, l]) => '<option value="' + k + '"' + (on === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select><div class="wdseg">' + L.map(([k, l]) => '<button data-pk="' + k + '"' + (on === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '<button data-pk="custom"' + (on === 'custom' ? ' class="on"' : '') + '>' + icon('cal') + 'مخصص</button></div>' +
+    return '<div class="wdp" data-pb="' + id + '"><select class="wdpsel" aria-label="الفترة">' + L.concat([['custom', 'فترة مخصصة']]).map(([k, l]) => '<option value="' + k + '"' + (on === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select><div class="wdseg"><i class="wdglide" aria-hidden="true"></i>' + L.map(([k, l]) => '<button data-pk="' + k + '"' + (on === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '<button data-pk="custom"' + (on === 'custom' ? ' class="on"' : '') + '>' + icon('cal') + 'مخصص</button></div>' +
       (on === 'custom' ? '<div class="wdcus"><input type="date" data-pf value="' + cur.from + '" max="' + K.today() + '"><span>إلى</span><input type="date" data-pt value="' + cur.to + '" max="' + K.today() + '"></div>' : '<span class="wdrng">' + icon('cal') + (cur.from === cur.to ? longDay(cur.from) : longDay(cur.from) + ' – ' + longDay(cur.to)) + '</span>') + '</div>';
   }
+  const PBL = {};
   function bindPeriod(m, id, set) {
     const box = $('[data-pb="' + id + '"]', m); if (!box) return;
+    // الإضاءة تنزلق للفترة المختارة من مكانها السابق
+    const seg = $('.wdseg', box), g = seg && $('.wdglide', seg), onb = seg && $('button.on', seg);
+    if (g && onb && onb.offsetWidth) { const put = (x, y, w, h, an) => { g.style.transition = an ? '' : 'none'; g.style.transform = 'translate(' + x + 'px,' + y + 'px)'; g.style.width = w + 'px'; g.style.height = h + 'px'; g.style.opacity = 1; };
+      const nw = { x: onb.offsetLeft, y: onb.offsetTop, w: onb.offsetWidth, h: onb.offsetHeight }, ls = PBL[id];
+      if (ls && (ls.x !== nw.x || ls.w !== nw.w)) { put(ls.x, ls.y, ls.w, ls.h); requestAnimationFrame(() => requestAnimationFrame(() => put(nw.x, nw.y, nw.w, nw.h, 1))); } else put(nw.x, nw.y, nw.w, nw.h); PBL[id] = nw; }
     const ps = $('.wdpsel', box); if (ps) ps.onchange = () => { const k = ps.value; if (k === 'custom') { const t = K.today(); set({ key: 'custom', from: t.slice(0, 8) + '01', to: t }); } else set(K.periodOf(k)); };
     $$('[data-pk]', box).forEach(b => b.onclick = () => { const k = b.dataset.pk; if (k === 'custom') { const t = K.today(); set({ key: 'custom', from: t.slice(0, 8) + '01', to: t }); } else set(K.periodOf(k)); });
     const f = $('[data-pf]', box), t = $('[data-pt]', box); if (f && t) [f, t].forEach(i => i.onchange = () => { if (f.value && t.value) set({ key: 'custom', from: f.value < t.value ? f.value : t.value, to: f.value < t.value ? t.value : f.value }); });
@@ -490,12 +496,35 @@
     return hero + k4 + '<div class="wdg wdg-t"><div>' + follow + week + '</div><div>' + hourly + list + '</div></div>';
   }
 
+  // ---------------- قائمة منسدلة فخمة (بطاقات) ----------------
+  const hueOf = k => { let h = 0; for (const c of String(k)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+  const CHEV = '<svg class="wddchev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  function ddH(id, items, cur, lbl) {
+    const c = items.find(x => x.k === cur) || items[0] || { t: '' };
+    const lead = x => x.av ? '<span class="wddav" style="--h:' + (x.h || 0) + '">' + esc(x.av) + '</span>' : x.dot ? '<span class="wdddot s-' + x.dot + '"></span>' : '<span class="wddic">' + icon(x.ic || 'staff') + '</span>';
+    return '<div class="wdd" data-dd="' + id + '"><button type="button" class="wddb" aria-haspopup="listbox" aria-expanded="false">' + lead(c) + '<span class="wddt"><small>' + lbl + '</small><b>' + esc(c.t) + '</b></span>' + CHEV + '</button>' +
+      '<div class="wddp" role="listbox" aria-label="' + lbl + '"><div class="wddh">' + lbl + '</div>' + items.map((x, i) => '<button type="button" role="option" aria-selected="' + (x.k === cur) + '" class="wddi' + (x.k === cur ? ' on' : '') + (x.hero ? ' hero' : '') + (x.n === 0 && x.k ? ' z' : '') + '" data-k="' + esc(x.k) + '" style="--i:' + i + '">' + lead(x) +
+        '<span class="wddit"><b>' + esc(x.t) + '</b>' + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + (x.pct != null && !x.hero ? '<i class="wddbar"><u style="--w:' + Math.max(2, Math.min(100, Math.round(x.pct))) + '%"></u></i>' : '') + '</span>' +
+        (x.amt != null ? '<span class="wddamt"><b class="num">' + big(x.amt) + '</b><small>' + (x.pct != null && !x.hero ? Math.round(x.pct) + '%' : 'ر.س') + '</small></span>' : x.n != null ? '<span class="wddcnt num">' + x.n + '</span>' : '') + '<span class="wddck">' + icon('check') + '</span></button>').join('') + '</div></div>';
+  }
+  function bindDD(m, id, on) {
+    const d = $('[data-dd="' + id + '"]', m); if (!d) return; const b = $('.wddb', d);
+    const out = e => { if (!d.contains(e.target)) close(); }, close = () => { d.classList.remove('ddon'); b.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', out, true); };
+    b.onclick = () => { const o = !d.classList.contains('ddon'); $$('.wdd.ddon', m).forEach(x => x !== d && x.classList.remove('ddon')); if (!o) return close(); d.classList.add('ddon'); b.setAttribute('aria-expanded', 'true'); document.addEventListener('pointerdown', out, true); const c = $('.wddi.on', d) || $('.wddi', d); if (c) setTimeout(() => c.focus({ preventScroll: true }), 30); };
+    d.onkeydown = e => { const L = $$('.wddi', d), i = L.indexOf(document.activeElement); if (e.key === 'Escape') { close(); b.focus(); } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && d.classList.contains('ddon')) { e.preventDefault(); const n = L[(i + (e.key === 'ArrowDown' ? 1 : -1) + L.length) % L.length]; if (n) n.focus(); } };
+    $$('.wddi', d).forEach(x => x.onclick = () => { close(); if (!x.classList.contains('on')) on(x.dataset.k); });
+  }
+
   // ---------------- التقارير (لوحة) ----------------
   function repV() {
     const r = rq(), p = perR(), scopes = teamV() ? [['all', 'الكل: الموظفون والمتجر']].concat([...new Map((teamV() && !boss() ? RP.cur || [] : []).filter(o => o.seller_id).map(o => [o.seller_id, nmOf(o.seller_id, o)]).concat(((CO.data || {}).sellers || []).map(s => [s.seller_id, s.seller])).concat((RP.team || []).filter(t => t.seller_id).map(t => [t.seller_id, t.seller])))]).concat([['store', 'المتجر الإلكتروني']]) : [];
     const scope = teamV() ? (scopes.some(s => s[0] === r.scope) ? r.scope : 'all') : me().id, pk = { key: r.pk || 'month', from: p.from, to: p.to };
-    const bar = '<div class="wdtop">' + periodBar('r', pk) + '<div class="wdtr">' + (teamV() ? '<select id="wrS" class="wdsel">' + scopes.map(([k, l]) => '<option value="' + k + '"' + (scope === k ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select>' : '') + '<select id="wrSt" class="wdsel"><option value="">كل الحالات</option>' + Object.entries(ST).map(([k, l]) => '<option value="' + k + '"' + (r.st === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
-      '<button class="btn" id="waRX" data-tip="ملف إكسل بطلبات الفترة">' + icon('down') + '</button><button class="btn" id="waRP" data-tip="طباعة">' + icon('print') + '</button><button class="btn wdpri" id="waRF">' + icon('invoices') + 'تقرير PDF</button></div></div>';
+    // القوائم: بطاقة لكل خيار فيها المبلغ وحصته من الإجمالي، والحالات بعددها
+    const OK0 = (RP.cur || []).filter(o => !off(o)), sm = L => L.reduce((x, o) => x + +o.amount, 0), sA = (RP.sd || []).reduce((a, d) => a + +d.amount, 0), tA = sm(OK0) + sA;
+    const scItems = teamV() ? scopes.map(([k, l]) => { if (k === 'all') return { k, t: 'كل الفريق والمتجر', sub: OK0.length + ' طلب + المتجر', amt: tA, pct: 100, ic: 'leaders', hero: 1 }; if (k === 'store') return { k, t: 'المتجر الإلكتروني', sub: (RP.sd || []).length + ' يوم مسجل', amt: sA, pct: tA ? sA / tA * 100 : 0, ic: 'globe' }; const L = OK0.filter(o => o.seller_id === k); return { k, t: l, sub: L.length + ' طلب', amt: sm(L), pct: tA ? sm(L) / tA * 100 : 0, av: String(l || '؟').trim().charAt(0), h: hueOf(k) }; }) : [];
+    const inS = o => scope === 'all' || o.seller_id === scope, stItems = [{ k: '', t: 'كل الحالات', n: (RP.cur || []).filter(inS).length, ic: 'invoices' }].concat(Object.entries(ST).map(([k, l]) => ({ k, t: l, n: (RP.cur || []).filter(o => inS(o) && o.status === k).length, dot: k })));
+    const bar = '<div class="wdtop">' + periodBar('r', pk) + '<div class="wdtr">' + (teamV() ? ddH('wrS', scItems, scope, 'النطاق') : '') + ddH('wrSt', stItems, r.st || '', 'الحالة') +
+      '<div class="wdexp" role="group" aria-label="تصدير"><button class="wdxb" id="waRX" data-tip="ملف إكسل بطلبات الفترة">' + icon('down') + '<span>إكسل</span></button><i></i><button class="wdxb" id="waRP" data-tip="طباعة التقرير">' + icon('print') + '<span>طباعة</span></button></div><button class="btn wdpri wdpdf" id="waRF">' + icon('invoices') + '<span>تقرير PDF</span><i class="wdshine" aria-hidden="true"></i></button></div></div>';
     if (RP.key !== p.from + '|' + p.to + '|' + me().id) RP.cur = null;
     if (!RP.cur) { loadRP(); return bar + (RP.err ? '<div class="wdc bad">' + esc(RP.err) + '</div>' : skel()); }
     const store = scope === 'all' || scope === 'store', so = scope === 'store', SD = RP.sd || [], sAmt = SD.reduce((a, d) => a + +d.amount, 0);
@@ -547,8 +576,8 @@
   function repB(m) {
     const r = rq();
     bindPeriod(m, 'r', np => { r.pk = np.key; r.from = np.from; r.to = np.to; RP.key = ''; RP.cur = null; redraw(); });
-    const s = $('#wrS', m); if (s) s.onchange = () => { r.scope = s.value; redraw(); };
-    const t = $('#wrSt', m); if (t) t.onchange = () => { r.st = t.value; redraw(); };
+    bindDD(m, 'wrS', k => { r.scope = k; redraw(); });
+    bindDD(m, 'wrSt', k => { r.st = k; redraw(); });
     const c = $('#wrCmp', m); if (c) c.onchange = () => { ui.waCmp = c.checked; redraw(); };
     $$('[data-cm]', m).forEach(b => b.onclick = () => { ui.waCM = b.dataset.cm; redraw(); });
     const dd = $('#wdDD', m); if (dd) dd.ontoggle = () => { ui.waDD = dd.open; };
