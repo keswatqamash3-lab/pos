@@ -142,6 +142,11 @@
     }
     return out;
   }
+  function knownCode(c) {
+    c = norm(c); if (!c || c.length < 6) return false;
+    if (need().some(x => codesOf(x.it.product).includes(c))) return true;
+    return (st().products || []).some(x => [x.barcode, x.sku].concat(x.alt_barcodes || []).filter(Boolean).map(norm).includes(c));
+  }
   function scan(raw) {
     const c = norm(raw); if (!c || !PR.o) return;
     if (/^\d{9}$/.test(c) && c !== norm((PR.o || {}).code) && !need().some(x => codesOf(x.it.product).includes(c))) { if (allDone() || confirm('هذا رقم طلب زد. تفتح الطلب ' + c + ' بدل الحالي؟')) return prepOpen(c); return; }
@@ -320,8 +325,11 @@
       i.onkeydown = e => { if (e.key === 'Tab' && i.value.trim()) { e.preventDefault(); go(); } };
       i.oninput = () => { const now = performance.now(); ts.push(now); if (ts.length > 40) ts.shift(); clearTimeout(tmr);
         const v = i.value.trim(); if (v.length < 8) return;
-        const k = Math.min(ts.length, v.length), fast = k >= 8 && (ts[ts.length - 1] - ts[ts.length - k]) / (k - 1) < 40;
-        if (fast) tmr = setTimeout(go, 140); };
+        // 1) الرقم كامل ومعروف (قطعة في الطلب أو أي منتج): نحسبه على طول، مهما كانت سرعة الجهاز
+        const parts = splitScans(v); if (parts.length && parts.every(c => knownCode(c))) { tmr = setTimeout(go, 60); return; }
+        // 2) دفعة سريعة (جهاز) أو رقم 13 خانة وقف عنده: نحسبه بعد لحظة حتى لو مو معروف (عشان ينبّه إنه غلط)
+        const k = Math.min(ts.length, v.length), fast = k >= 8 && (ts[ts.length - 1] - ts[ts.length - k]) / (k - 1) < 60;
+        if (fast) tmr = setTimeout(go, 160); else if (/^\d+$/.test(v) && v.length % 13 === 0) tmr = setTimeout(go, 700); };
       focusScan();
     }
     const cam2 = $('#ppCam2', m); if (cam2) cam2.onclick = () => camScan(c => scan(c));
