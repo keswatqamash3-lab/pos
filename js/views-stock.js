@@ -130,6 +130,29 @@
   const DAYN = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'], MONN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
   const dayName = d => { const t = K.today(), y = new Date(Date.parse(t) - 864e5).toISOString().slice(0, 10), x = new Date(d + 'T12:00:00Z'); return (d === t ? 'اليوم' : d === y ? 'أمس' : DAYN[x.getUTCDay()]) + '، ' + x.getUTCDate() + ' ' + MONN[x.getUTCMonth()]; };
   const hm = t => new Date(t).toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh' });
+  // تفاصيل طلب زد داخل السند: العميل والمبلغ والدفع والمصدر والأصناف بأسعارها، ورقم الطلب يفتح الطلب في زد
+  const ZURL = c => 'https://dashboard.zid.sa/ar-sa/stores/3296935/orders/' + encodeURIComponent(c);
+  const ZI = {}; let ziBusy = false;
+  const ziOk = () => API.live && (can('admin', 'accountant', 'branch_manager', 'warehouse') || !!(me() || {}).wa_only);
+  function ziLoad(codes) {
+    if (!ziOk() || ziBusy) return; const miss = [...new Set(codes)].filter(c => c && !(c in ZI)); if (!miss.length) return;
+    ziBusy = true; miss.forEach(c => { ZI[c] = null; });
+    API.ask('zid_brief', miss).then(r => { Object.assign(ZI, r || {}); }).catch(() => { miss.forEach(c => { delete ZI[c]; }); })
+      .finally(() => { ziBusy = false; if (App.view === 'moves') { App.keepScroll = true; render(); } });
+  }
+  const zDate = t => { const d = new Date(t); return d.toLocaleDateString('ar-SA-u-nu-latn-ca-gregory', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Riyadh' }) + ' · ' + d.toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh' }); };
+  const zShip = s => { const t = String(s || '').split(',').map(x => x.trim()).filter(Boolean); if (!t.length) return ''; const last = t[t.length - 1], m = last.match(/^السعودية\s+(.+)$/), carrier = m ? m[1] : '', city = m ? t[t.length - 2] : ''; return [city, carrier].filter(Boolean).join(' · '); };
+  function zOrder(o) {
+    if (!o) return '';
+    const items = o.items || [], sum = items.reduce((a, x) => a + (+x.price || 0) * (+x.qty || 1), 0), tot = +o.total || 0, gap = Math.round((sum - tot) * 100) / 100;
+    const ch = o.channel === 'store' ? ['متجر إلكتروني', 'zc-st'] : o.channel === 'wa' ? ['واتساب (لوحة التحكم)', 'zc-wa'] : ['المصدر غير معروف', 'zc-un'], ship = zShip(o.ship);
+    return '<div class="zord">' +
+      '<div class="zmeta"><span>' + icon('cal') + '<b class="num">' + esc(zDate(o.at)) + '</b></span>' + (o.customer ? '<span>' + icon('customers') + esc(o.customer) + '</span>' : '') +
+        '<span class="zochan ' + ch[1] + '">' + ch[0] + '</span>' + (o.method ? '<span>' + icon('card') + esc(o.method) + '</span>' : '') + (ship ? '<span>' + icon('truck') + esc(ship) + '</span>' : '') +
+        (o.cancelled ? '<span class="zst zst-can">ملغي</span>' : o.status ? '<span class="zst">' + esc(o.status) + '</span>' : '') + '</div>' +
+      (items.length ? '<ul class="zitems">' + items.map(x => '<li><span>' + esc(x.name) + (+x.qty > 1 ? ' <small class="num">×' + qtyf(x.qty) + '</small>' : '') + '</span><b>' + (x.price != null ? sar((+x.price || 0) * (+x.qty || 1)) : '') + '</b></li>').join('') + '</ul>' : '') +
+      '<div class="ztot">' + (gap > 0.009 ? '<span>خصم <b class="num">−' + money(gap) + '</b></span>' : gap < -0.009 ? '<span>شحن وإضافات <b class="num">+' + money(-gap) + '</b></span>' : '') + '<span class="zgt">إجمالي الطلب ' + sar(tot) + '</span></div></div>';
+  }
   function ledger(mv, wid, lz) {
     const q = (ui.mvQ || '').trim().toLowerCase(), f = ui.mvT || '';
     const cnt = k => mv.filter(m => mvIn(m, k)).length;
@@ -143,13 +166,15 @@
     const keyOf = m => { if (isZid(m)) { const c = (String(m.note || '').match(/#(\d+)/) || [])[1]; return c ? 'z' + c : ''; } return m.ref_table && m.ref_id ? m.ref_table + m.ref_id : ''; };
     const bundle = l => { const out = [], at = new Map(); l.forEach(m => { const k = keyOf(m); if (k && at.has(k)) at.get(k).push(m); else { const g = [m]; out.push(g); if (k) at.set(k, g); } }); return out; };
     const group = g => { const m = g[0], z = isZid(m), k = z ? ['طلب زد', 'mk-zid', ''] : MVK[m.move_type] || [m.move_type, 'mk-adj', 'stock'], nt = String(m.note || ''), code = z ? (nt.match(/#(\d+)/) || [])[1] : '', ref = code ? '#' + code : (nt.match(/\b[A-Z]{2,4}-\d{3,}\b/) || [])[0] || nt, tot = g.reduce((a, x) => a + +x.qty, 0), u = m.created_by && st().staff.find(x => x.id === m.created_by);
-      const title = z ? 'طلب زد ' + (code ? '#' + code : '') : (k[0] + (ref ? ' ' + ref : ''));
-      return '<li class="mvr mvg ' + k[1] + '"><span class="mvi">' + (z ? ZB : icon(k[2])) + '</span><span class="mvb"><b>' + esc(title) + '</b><small><em class="mvt">' + k[0] + '</em><span class="mvn">' + g.length + ' أصناف</span></small></span><span class="mvw"><span class="mvtm num">' + hm(m.at) + '</span>' + (u ? '<span class="mvu" title="' + esc(u.full_name) + '">' + K.avatar(u) + '<span>' + esc(K.shortName(u.full_name)) + '</span></span>' : z ? '<span class="mvu auto">' + icon('sync') + '<span>تلقائي</span></span>' : '') + '</span><span class="mvq ' + (tot < 0 ? 'out' : 'in') + '"><b class="num">' + (tot > 0 ? '+' : '−') + qtyf(Math.abs(tot)) + '</b><small>المجموع</small></span>' +
-        '<ul class="mvgi">' + g.map(x => { const p = prod(x.product_id), extra = String(x.note || '').replace(/^طلب زد #\d+\s*/, '').replace(/^[\s(]+|[\s)]+$/g, ''); return '<li><span class="mvgn">' + esc(p.name || 'صنف محذوف') + (z && extra ? '<em>' + esc(extra) + '</em>' : '') + '</span><b class="num ' + (x.qty < 0 ? 'out' : 'in') + '">' + (x.qty > 0 ? '+' : '−') + qtyf(Math.abs(x.qty)) + ' <small>' + unit(p) + '</small></b></li>'; }).join('') + '</ul></li>'; };
+      const title = z ? 'طلب زد ' + (code ? '#' + code : '') : (k[0] + (ref ? ' ' + ref : '')), zo = z && code ? ZI[code] : null;
+      const tl = z && code ? '<a class="zlink" href="' + ZURL(code) + '" target="_blank" rel="noopener" title="افتح الطلب في زد">طلب زد <span class="num">#' + esc(code) + '</span>' + icon('globe') + '</a>' : esc(title);
+      return '<li class="mvr mvg ' + k[1] + (z ? ' zmv' : '') + '"><span class="mvi">' + (z ? ZB : icon(k[2])) + '</span><span class="mvb"><b>' + tl + '</b><small><em class="mvt">' + k[0] + '</em><span class="mvn">' + (z ? 'انخصم ' + g.length + (g.length > 1 ? ' أصناف' : ' صنف') : g.length + ' أصناف') + '</span>' + (zo && zo.total != null ? '<span class="mvn zamt">' + sar(zo.total) + '</span>' : '') + '</small></span><span class="mvw"><span class="mvtm num">' + hm(m.at) + '</span>' + (u ? '<span class="mvu" title="' + esc(u.full_name) + '">' + K.avatar(u) + '<span>' + esc(K.shortName(u.full_name)) + '</span></span>' : z ? '<span class="mvu auto">' + icon('sync') + '<span>تلقائي</span></span>' : '') + '</span><span class="mvq ' + (tot < 0 ? 'out' : 'in') + '"><b class="num">' + (tot > 0 ? '+' : '−') + qtyf(Math.abs(tot)) + '</b><small>المجموع</small></span>' +
+        (z ? zOrder(zo) : '') + '<ul class="mvgi">' + (z ? '<li class="mvgh">انخصم من المخزون</li>' : '') + g.map(x => { const p = prod(x.product_id), extra = String(x.note || '').replace(/^طلب زد #\d+\s*/, '').replace(/^[\s(]+|[\s)]+$/g, ''); return '<li><span class="mvgn">' + esc(p.name || 'صنف محذوف') + (z && extra ? '<em>' + esc(extra) + '</em>' : '') + '</span><b class="num ' + (x.qty < 0 ? 'out' : 'in') + '">' + (x.qty > 0 ? '+' : '−') + qtyf(Math.abs(x.qty)) + ' <small>' + unit(p) + '</small></b></li>'; }).join('') + '</ul></li>'; };
     const sumIn = l => l.filter(m => m.qty > 0).reduce((a, m) => a + +m.qty, 0), sumOut = l => l.filter(m => m.qty < 0).reduce((a, m) => a - m.qty, 0);
     const bar = '<div class="mvbar"><label class="mvs">' + icon('search') + '<input id="mvQ" placeholder="ابحث باسم الصنف أو الملاحظة" value="' + esc(ui.mvQ || '') + '" autocomplete="off"></label><div class="mvf" role="group" aria-label="نوع الحركة">' + MVF.map(([k, l]) => { const c = cnt(k); return c || !k ? '<button data-mvt="' + k + '" class="' + (f === k ? 'on' : '') + '">' + l + '<span class="num">' + c + '</span></button>' : ''; }).join('') + '</div></div>';
     const empty = lz && lz.loading ? 'جاري تحميل السندات…' : lz && lz.error ? esc(lz.error) : q || f ? 'ما فيه سندات بهالبحث' : 'ما فيه حركة في ' + esc(whName(wid));
-    const days = [...G].map(([d, l]) => '<section class="mvd"><header><h3>' + dayName(d) + '</h3><span class="mvds"><span class="in">وارد <b class="num">' + qtyf(sumIn(l)) + '</b></span><span class="out">صادر <b class="num">' + qtyf(sumOut(l)) + '</b></span><span class="mute"><b class="num">' + l.length + '</b> سند</span></span></header><ol class="mvlg">' + bundle(l).map(g => g.length > 1 ? group(g) : row(g[0])).join('') + '</ol></section>').join('');
+    ziLoad(L.filter(isZid).map(m => (String(m.note || '').match(/#(\d+)/) || [])[1]));
+    const days = [...G].map(([d, l]) => '<section class="mvd"><header><h3>' + dayName(d) + '</h3><span class="mvds"><span class="in">وارد <b class="num">' + qtyf(sumIn(l)) + '</b></span><span class="out">صادر <b class="num">' + qtyf(sumOut(l)) + '</b></span><span class="mute"><b class="num">' + l.length + '</b> سند</span></span></header><ol class="mvlg">' + bundle(l).map(g => g.length > 1 || isZid(g[0]) ? group(g) : row(g[0])).join('') + '</ol></section>').join('');
     return bar + (days ? '<div class="mvday">' + days + '</div>' : '<div class="card mvempty">' + icon('moves') + '<p>' + empty + '</p></div>');
   }
   // صفحات المخزون المنفصلة (مثل رواء): الجرد والسندات المخزنية لها صفحتها، وتستخدم نفس الأدوات
