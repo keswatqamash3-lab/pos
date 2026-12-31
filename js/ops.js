@@ -132,6 +132,16 @@
   const unm = () => ((PR.o && PR.o.unmatched) || []).map((u, i) => ({ u, k: 'u' + i }));
   const allDone = () => { if (!PR.o) return false; const N = need(); return N.every(x => x.g >= x.q) && unm().every(x => PR.manual[x.k]); };
   function codesOf(p) { if (!p) return []; return [p.barcode, p.sku].concat(p.alt || []).filter(Boolean).map(norm); }
+  // يفصل باركودين ملزوقين (مثل 20000000003362000000000282 = مسحتين EAN-13)
+  function splitScans(raw) {
+    const v = String(raw || '').trim(); if (!v) return [];
+    const parts = v.split(/[\s,;]+/).filter(Boolean), out = [];
+    for (const x of parts) {
+      if (/^\d+$/.test(x) && x.length > 13 && x.length % 13 === 0) { for (let j = 0; j < x.length; j += 13) out.push(x.slice(j, j + 13)); }
+      else out.push(x);
+    }
+    return out;
+  }
   function scan(raw) {
     const c = norm(raw); if (!c || !PR.o) return;
     if (/^\d{9}$/.test(c) && c !== norm((PR.o || {}).code) && !need().some(x => codesOf(x.it.product).includes(c))) { if (allDone() || confirm('هذا رقم طلب زد. تفتح الطلب ' + c + ' بدل الحالي؟')) return prepOpen(c); return; }
@@ -302,7 +312,18 @@
     const pm = $('#pqMine', m); if (pm) pm.onclick = () => { ui.pqMine = !pm.classList.contains('on'); redraw('prep'); };
     $$('[data-pqd]', m).forEach(b => b.onclick = () => { ui.pqD = +b.dataset.pqd; PQ.at = 0; loadPQ(true); });
     const pr = $('#pqR', m); if (pr) pr.onclick = () => { PQ.at = 0; loadPQ(true); };
-    const sf = $('#ppSF', m); if (sf) { sf.onsubmit = e => { e.preventDefault(); const i = $('#ppS', m), v = i.value; i.value = ''; scan(v); }; focusScan(); }
+    // جهاز الباركود: بعض الأجهزة ما ترسل Enter بعد المسح، فنلقط «الدفعة السريعة» لحالها. ولو لزقت مسحتين ورا بعض نفصلهم
+    const sf = $('#ppSF', m); if (sf) {
+      const i = $('#ppS', m); let ts = [], tmr = 0;
+      const go = () => { clearTimeout(tmr); ts = []; const v = i.value; i.value = ''; splitScans(v).forEach(c => scan(c)); };
+      sf.onsubmit = e => { e.preventDefault(); go(); };
+      i.onkeydown = e => { if (e.key === 'Tab' && i.value.trim()) { e.preventDefault(); go(); } };
+      i.oninput = () => { const now = performance.now(); ts.push(now); if (ts.length > 40) ts.shift(); clearTimeout(tmr);
+        const v = i.value.trim(); if (v.length < 8) return;
+        const k = Math.min(ts.length, v.length), fast = k >= 8 && (ts[ts.length - 1] - ts[ts.length - k]) / (k - 1) < 40;
+        if (fast) tmr = setTimeout(go, 140); };
+      focusScan();
+    }
     const cam2 = $('#ppCam2', m); if (cam2) cam2.onclick = () => camScan(c => scan(c));
     const x = $('#ppX', m); if (x) x.onclick = () => { if (PR.o && !allDone() && need().some(z => z.g > 0) && !confirm('الطلب ما خلص تجهيزه. تتركه؟')) return; const c0 = PR.o && PR.o.code; prepReset(); redraw('prep'); setTimeout(() => { const r = c0 && document.querySelector('.pqr[data-pq="' + c0 + '"]'); if (r) { r.scrollIntoView({ block: 'center' }); r.classList.add('back'); } }, 60); };
     // زر «رجوع» فوق: لو فيه طلب مفتوح يرجعك لقائمة الطلبات بدل الصفحة اللي قبل
