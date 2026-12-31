@@ -392,7 +392,7 @@
   let bootErr = '';
   // لوحة الدخول: قماش حرير يتموّج (نفس صفحة روابط كسوة قماش) والشعار ينكتب عليه
   function artHTML() {
-    return '<div class="art lart"><canvas class="silkc" aria-hidden="true"></canvas><div class="lhead"><div class="lh1"><img src="img/logo.png" width="596" height="136" alt="كسوة قماش"><canvas class="ink" aria-hidden="true"></canvas></div><p class="ltag">الخامة أساس الفخامة</p></div></div>';
+    return '<div class="art lart"><canvas class="silkc" aria-hidden="true"></canvas><div class="lhead"><div class="lh1"><img src="img/logo.png" width="596" height="136" alt="كسوة قماش"><canvas class="ink" aria-hidden="true"></canvas></div><p class="ltag"><i aria-hidden="true"></i>الخامة أساس الفخامة<i aria-hidden="true"></i></p></div><div class="lorn" aria-hidden="true"></div><div class="ldust" aria-hidden="true"><i style="--x:8%;--s:19.0s;--w:3px;--dl:-2.0s"></i><i style="--x:19%;--s:24.0s;--w:2px;--dl:-9.0s"></i><i style="--x:31%;--s:21.0s;--w:3px;--dl:-15.0s"></i><i style="--x:44%;--s:27.0s;--w:2px;--dl:-4.0s"></i><i style="--x:57%;--s:22.0s;--w:3px;--dl:-12.0s"></i><i style="--x:68%;--s:26.0s;--w:2px;--dl:-7.0s"></i><i style="--x:79%;--s:20.0s;--w:3px;--dl:-17.0s"></i><i style="--x:91%;--s:25.0s;--w:2px;--dl:-11.0s"></i><i style="--x:13%;--s:29.0s;--w:2px;--dl:-20.0s"></i><i style="--x:73%;--s:31.0s;--w:2px;--dl:-24.0s"></i></div><div class="lvig" aria-hidden="true"></div></div>';
   }
   function artBind() { const a = document.querySelector('.lart'); if (a && window.KSilk) try { window.KSilk(a); } catch (e) { } }
   // كروم: يحفظ كلمة المرور بشكل مضمون بعد الدخول، ويدخل تلقائي لو انتهت الجلسة (إلا إذا ضغط «خروج» بنفسه)
