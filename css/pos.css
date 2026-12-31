@@ -384,3 +384,15 @@ html[data-theme=night] .tray .key.gold svg{color:#16191d}
 @media (prefers-reduced-motion:reduce){.mqr::after,.mqstar{animation:none}.mqr.in{animation:none}}
 .posx:has(>.mqr:not([hidden])){grid-template-rows:auto auto minmax(0,1fr)}
 @media (max-width:820px){.mqr{margin:8px 10px 0}}
+/* شريط الرسائل: خلفية سادة عميقة بلون الثيم، بدون تموّج ولا لمعة، مع حافة ذهبية رفيعة وعمق داخلي مريح للعين */
+.mqr{border-radius:18px;min-height:50px;
+  background:color-mix(in srgb,var(--brand) 74%,#0b1218);
+  box-shadow:0 0 0 1px color-mix(in srgb,#d9bb76 32%,transparent),
+    inset 0 0 0 1px rgba(255,255,255,.05),
+    inset 0 1px 0 rgba(255,255,255,.09),
+    inset 0 -10px 22px -12px rgba(0,0,0,.45),
+    inset 0 10px 22px -14px rgba(255,255,255,.06),
+    0 1px 2px rgba(0,0,0,.08),0 14px 30px -20px rgba(0,0,0,.55)}
+.mqr::before,.mqr::after,.mqr:not(.gl)::after,.mqbg{display:none!important;animation:none!important}
+.mqv::after{display:none!important}
+.mqr .mqi{color:#f3ecdd;text-shadow:none}

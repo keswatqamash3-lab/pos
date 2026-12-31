@@ -182,7 +182,7 @@ void main(){vec2 p=gl_FragCoord.xy/R.y;float e=.01;float a=h(p),x=h(p+vec2(e,0.)
     if (!C.q.length) { const p = pulse(C.bid); C.q = p ? topics(p) : []; if (!C.q.length) return; }
     const t = C.q.shift()();
     if (el.hidden || el.classList.contains('out')) { el.classList.remove('out'); el.hidden = false; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
-    if (!$('.mqv', el)) { el.innerHTML = '<canvas class="mqbg" aria-hidden="true"></canvas><div class="mqv"></div>'; satin(el); }
+    if (!$('.mqv', el)) { el.innerHTML = '<div class="mqv"></div>'; /* خلفية سادة: بدون تموّج */ }
     $('.mqv', el).innerHTML = '<div class="mqt"><span class="mqi">' + t + '</span></div>';
     el.setAttribute('aria-label', t.replace(/<[^>]+>/g, ''));
     // الرسالة تدخل من اليسار وتمشي لليمين لين تطلع كاملة: أول الجملة (طرفها اليمين) يبان أول، مثل شريط الأخبار العربي
