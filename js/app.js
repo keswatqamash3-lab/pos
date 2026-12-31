@@ -109,7 +109,7 @@
     loyal: '<path d="M12 20.500S3.500 15.700 3.500 9.700A4.700 4.700 0 0 1 12 7a4.700 4.700 0 0 1 8.500 2.700c0 6-8.500 10.800-8.500 10.800z"/>',
     acc: '<path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/>',
   };
-  const IA = { wa_today: 'bell', wa_cust: 'customers', wa_com: 'percent', wa_rep: 'reports', wa_store: 'globe', wa_follow: 'clip', wa_reply: 'quote', wa_goal: 'star', wa_calc: 'price', zmatch: 'check', prep: 'scan', stockwatch: 'bell' };
+  const IA = { prayer: 'stock', wa_today: 'bell', wa_cust: 'customers', wa_com: 'percent', wa_rep: 'reports', wa_store: 'globe', wa_follow: 'clip', wa_reply: 'quote', wa_goal: 'star', wa_calc: 'price', zmatch: 'check', prep: 'scan', stockwatch: 'bell' };
   const icon = k => k === 'zid' ? '<svg class="i i-zid" aria-hidden="true" viewBox="0 0 24 24"><image href="img/zid-mark.png" x="0" y="0" width="24" height="24" preserveAspectRatio="xMidYMid slice"/></svg>' : '<svg class="i i-' + k + '" aria-hidden="true" viewBox="0 0 24 24">' + (I[k] || I[IA[k]] || '') + '</svg>';
   // [الشاشة، الاسم، الصلاحيات، المجموعة]
   const NAV = [
@@ -133,6 +133,7 @@
     ['shifts', 'الكاشيرات', ['admin', 'accountant', 'branch_manager', 'cashier'], 'المبيعات'],
     ['reports', 'التقارير', ['admin', 'accountant', 'branch_manager', 'cashier'], 'المبيعات'],
     ['stock', 'المنتجات', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المخزون والمشتريات'],
+    ['prayer', 'منتجات الصلاة', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المخزون والمشتريات'],
     ['stockwatch', 'تنبيهات المخزون', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المخزون والمشتريات'],
     ['cats', 'إدارة الفئات', ['admin'], 'المخزون والمشتريات'],
     ['moves', 'السندات المخزنية', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المخزون والمشتريات'],
@@ -157,8 +158,8 @@
       tabs: { customers: 'العملاء', loyal: 'الولاء والرصيد', wait: 'قائمة الانتظار' } },
     { id: 'orders', name: 'طلبات المتجر', ic: 'prep', pages: ['prep', 'zmatch'],
       tabs: { prep: 'تجهيز الطلبات', zmatch: 'مطابقة الواتساب وزد' } },
-    { id: 'inv', name: 'المخزون', ic: 'stock', pages: ['stock', 'stockwatch', 'count', 'transfers', 'moves', 'cats', 'rem'],
-      tabs: { stock: 'المنتجات', stockwatch: 'التنبيهات', count: 'الجرد', transfers: 'التحويل', moves: 'السندات', cats: 'الفئات', rem: 'البواقي' } },
+    { id: 'inv', name: 'المخزون', ic: 'stock', pages: ['stock', 'prayer', 'cats', 'stockwatch', 'count', 'transfers', 'moves', 'rem'],
+      tabs: { stock: 'المنتجات', prayer: 'منتجات الصلاة', cats: 'الفئات', stockwatch: 'التنبيهات', count: 'الجرد', transfers: 'التحويل', moves: 'السندات', rem: 'البواقي' } },
     { id: 'fin', name: 'المالية', ic: 'accounting', pages: ['accounting', 'expenses'],
       tabs: { accounting: 'المحاسبة', expenses: 'المصروفات' } },
     { id: 'team', name: 'الفريق والمتابعة', ic: 'staff', pages: ['staff', 'tasks', 'mist', 'odd'],
@@ -166,6 +167,14 @@
   const hubOf = v => HUBS.find(h => h.pages.includes(v));
   const hubPages = h => { const m = me() || {}; if (m.wa_only || m.partner) return []; const L = allowed().map(n => n[0]); return h.pages.filter(p => L.includes(p)); };
   const hubLast = {};
+  // التبويب المختار: بطاقة مضيئة تنزلق من التبويب القديم للجديد
+  const hubPos = {};
+  function hubGlide(nav, on, id) {
+    const g = nav && nav.querySelector('.hubglide'); if (!g || !on) return;
+    const put = (p, an) => { g.style.transition = an ? '' : 'none'; g.style.transform = 'translate(' + p.x + 'px,' + p.y + 'px)'; g.style.width = p.w + 'px'; g.style.height = p.h + 'px'; g.style.opacity = 1; };
+    requestAnimationFrame(() => { const nw = { x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight }, ls = hubPos[id];
+      if (ls && (ls.x !== nw.x || ls.y !== nw.y)) { put(ls); nav.classList.add('mv'); requestAnimationFrame(() => requestAnimationFrame(() => put(nw, 1))); setTimeout(() => nav.classList.remove('mv'), 520); } else { put(nw); nav.classList.add('first'); } hubPos[id] = nw; });
+  }
 
   // ---------- الحالة والصلاحيات ----------
   const App = { view: null, ui: {} };
@@ -507,13 +516,14 @@ let g = null;
     const sy = window.scrollY;
     try { main.innerHTML = (API.live || App.view === 'pos' ? '' : '<div class="demo-bar">نسخة تجربة ببيانات وهمية. ' + (window.KISWA_CONFIG.supabaseUrl ? '<a href="./">الدخول للنظام الحقيقي</a> ' : '') + '<button class="btn sm" id="rst">إرجاع البيانات للبداية</button></div>') + Views[App.view](); }
     catch (e) { console.error(e); main.innerHTML = '<div class="card bad">صار خطأ في عرض الصفحة: ' + esc(e.message) + '</div>'; }
-    try { const hb = hubOf(App.view), hp = hb ? hubPages(hb) : []; if (hp.length > 1) { const L = allowed(), tb = '<nav class="hubt" aria-label="' + hb.name + '">' + hp.map(p => '<a href="#' + p + '"' + (p === App.view ? ' class="on" aria-current="page"' : '') + '>' + icon(p) + '<span>' + (hb.tabs[p] || (L.find(n => n[0] === p) || [])[1] || p) + '</span></a>').join('') + '</nav>', tp = main.querySelector('.top'); if (tp) tp.insertAdjacentHTML('afterend', tb); else main.insertAdjacentHTML('afterbegin', tb); const on = main.querySelector('.hubt a.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } } catch (e) { console.error(e); }
+    try { const hb = hubOf(App.view), hp = hb ? hubPages(hb) : []; if (hp.length > 1) { const L = allowed(), tb = '<nav class="hubt" data-hub="' + hb.id + '" aria-label="' + hb.name + '"><i class="hubglide" aria-hidden="true"></i>' + hp.map((p, i) => '<a href="#' + p + '" style="--i:' + i + '"' + (p === App.view ? ' class="on" aria-current="page"' : '') + '><i class="hubi">' + icon(p) + '</i><span>' + (hb.tabs[p] || (L.find(n => n[0] === p) || [])[1] || p) + '</span></a>').join('') + '</nav>', tp = main.querySelector('.top'); if (tp) tp.insertAdjacentHTML('afterend', tb); else main.insertAdjacentHTML('afterbegin', tb); const on = main.querySelector('.hubt a.on'); if (on) { on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); hubGlide(main.querySelector('.hubt'), on, hb.id); } } } catch (e) { console.error(e); }
     if (K.bento) K.bento(main, App.view);
     fresh = false; paintSync(); const mb = $('#menuBtn'); if (mb) mb.onclick = () => drawer();
     const hm = $('#hMore', main); if (hm) { const xs = () => $$('.hact > .btn:not(.pri):not(.hmore):not([hidden])', main); hm.hidden = !xs().length; hm.onclick = () => { const d = modal('<h2>المزيد</h2><div class="hsheet">' + xs().map((b, i) => '<button class="btn" data-hx="' + i + '">' + b.innerHTML + '</button>').join('') + '</div>', { noFocus: true }); $$('[data-hx]', d.el).forEach(x => x.onclick = () => { const b = xs()[+x.dataset.hx]; d.close(); b.click(); }); }; }
     const rb = $('#rst'); if (rb) rb.onclick = async () => { await API.reset(); toast('رجعت البيانات التجريبية للبداية'); const id = me().id; await API.signIn(id); render(); };
     $$('[data-csv]', main).forEach(b => b.onclick = () => { const t = $$('table', main); if (!t.length) return toast('ما فيه بيانات للتصدير', true); csv(b.dataset.csv, t.flatMap(x => $$('tr', x).map(r => $$('th,td', r).map(plain)).concat([[]]))); });
     if (Views[App.view + '_bind']) Views[App.view + '_bind'](main);
+    if (K.invEmbed) K.invEmbed(App.view === 'prayer');
     if (App.keepScroll) { window.scrollTo(0, sy); App.keepScroll = false; }
     if (window.KMotion) try { KMotion.enter(main, App.view); } catch (e) { console.error(e); }
   }

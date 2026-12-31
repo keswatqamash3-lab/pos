@@ -3064,3 +3064,86 @@ html[data-theme=night] .pqtrace{background:conic-gradient(from var(--pqa),rgba(2
 .wddi.z{opacity:.5}.wddi.z:hover{opacity:.8}
 @media (max-width:700px){.wddp{position:fixed;left:12px;right:12px;bottom:12px;top:auto;width:auto;max-height:72vh;border-radius:22px;transform:translateY(24px);transform-origin:bottom;box-shadow:0 -10px 50px -10px rgba(0,0,0,.35)}.wdd.ddon .wddp{transform:none}}
 @media (max-width:700px){.wdd.ddon .wddp{z-index:1200}}
+
+/* ================= لمسة فخمة: المخزون والرأس والأزرار ================= */
+/* منتجات الصلاة داخل المخزون */
+#invFrame.emb{display:block;position:fixed;right:auto;bottom:auto;z-index:20;border-radius:20px;box-shadow:0 0 0 1px var(--line),0 24px 60px -34px rgba(0,0,0,.45);animation:invIn .5s cubic-bezier(.22,1,.36,1)}
+@keyframes invIn{from{opacity:0;transform:translateY(10px) scale(.99)}}
+html.invemb,html.invemb body{overflow:hidden}
+.invslot{height:calc(100vh - 230px);min-height:320px;border-radius:20px;background:var(--card);box-shadow:0 0 0 1px var(--line);display:grid;place-items:center}
+.invload{display:grid;justify-items:center;gap:8px;color:var(--mute)}.invload b{color:var(--ink);font-size:16px}
+.invsp{width:38px;height:38px;border-radius:50%;border:3px solid color-mix(in srgb,var(--brand) 18%,transparent);border-top-color:var(--brand);animation:invSpin .9s linear infinite}
+@keyframes invSpin{to{transform:rotate(360deg)}}
+
+/* تبويبات المجموعة: بطاقات بأيقونات، والمختار بطاقة مضيئة تنزلق */
+.hubt{position:relative;isolation:isolate;gap:6px;padding:7px;border-radius:20px;background:linear-gradient(180deg,color-mix(in srgb,var(--card) 92%,var(--brand)),var(--card));border:1px solid color-mix(in srgb,var(--brand) 14%,var(--line));box-shadow:0 1px 2px rgba(28,38,48,.04),0 14px 34px -26px var(--brand)}
+.hubt a{position:relative;z-index:1;gap:9px;padding:7px 14px 7px 8px;padding-inline:8px 15px;border-radius:14px;font-weight:600;color:var(--mute);background:none;transition:color .35s,transform .25s cubic-bezier(.34,1.56,.64,1)}
+.hubt a .hubi{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--brand) 9%,var(--card));color:var(--brand);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--brand) 12%,transparent);transition:background .35s,color .35s,transform .45s cubic-bezier(.34,1.56,.64,1),box-shadow .35s}
+.hubt a .hubi .i{width:17px;height:17px}
+.hubt a:hover{background:none;color:var(--ink);transform:translateY(-2px)}
+.hubt a:hover .hubi{transform:rotate(-8deg) scale(1.08);background:color-mix(in srgb,var(--brand) 16%,var(--card))}
+.hubt a:active{transform:scale(.97)}
+.hubt a.on{background:none;color:#fff;box-shadow:none}
+.hubt a.on .hubi{background:rgba(255,255,255,.18);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.hubt .hubglide{position:absolute;left:0;top:0;z-index:0;border-radius:14px;opacity:0;pointer-events:none;overflow:hidden;background:linear-gradient(120deg,color-mix(in srgb,var(--brand) 82%,#fff),var(--brand) 45%,color-mix(in srgb,var(--brand) 75%,#000));background-size:200% 100%;box-shadow:0 10px 24px -12px var(--brand),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .55s cubic-bezier(.22,1,.36,1),width .55s cubic-bezier(.22,1,.36,1),height .4s;animation:hubFlow 8s ease-in-out infinite alternate}
+.hubt .hubglide::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.3) 50%,transparent 65%);background-size:250% 100%;animation:pplnSheen 5.5s cubic-bezier(.45,.05,.35,1) infinite}
+.hubt.mv .hubglide{filter:brightness(1.08)}
+@keyframes hubFlow{from{background-position:0% 50%}to{background-position:100% 50%}}
+.hubt.first a{animation:hubIn .5s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i) * 45ms)}
+@keyframes hubIn{from{opacity:0;transform:translateY(8px)}}
+
+/* رأس الصفحة: رجوع، الرئيسية، القائمة */
+.top .bkb,.top .hmb,.top .menu-btn{position:relative;overflow:hidden;border-radius:14px;background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card) 90%,var(--brand)));border:1px solid color-mix(in srgb,var(--brand) 16%,var(--line));box-shadow:0 1px 2px rgba(28,38,48,.05),0 8px 20px -16px var(--brand);transition:transform .2s cubic-bezier(.34,1.56,.64,1),box-shadow .25s,border-color .25s,color .25s}
+.top .bkb:hover,.top .hmb:hover,.top .menu-btn:hover{border-color:color-mix(in srgb,var(--brand) 45%,var(--line));color:var(--brand);box-shadow:0 12px 26px -14px var(--brand);transform:translateY(-1px)}
+.top .bkb:active,.top .hmb:active,.top .menu-btn:active{transform:scale(.95)}
+.top .bkb svg{transition:transform .35s cubic-bezier(.34,1.56,.64,1)}.top .bkb:hover svg{transform:translateX(4px)}
+.top .hmb svg{transition:transform .4s cubic-bezier(.34,1.56,.64,1)}.top .hmb:hover svg{transform:translateY(-2px) scale(1.1)}
+.top .menu-btn svg path{transition:transform .35s cubic-bezier(.34,1.56,.64,1);transform-origin:center}.top .menu-btn:hover svg path:nth-child(2){transform:scaleX(.6)}
+.top .tt h1{background:linear-gradient(90deg,var(--ink),color-mix(in srgb,var(--ink) 60%,var(--brand)));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+
+/* الزر الأساسي في الرأس (صنف جديد وغيره): تدرج ولمعة، والزائد يلف */
+.top .hact .btn.pri{position:relative;overflow:hidden;border-radius:14px;border:0;background:linear-gradient(180deg,color-mix(in srgb,var(--brand) 84%,#fff),var(--brand) 55%,color-mix(in srgb,var(--brand) 85%,#000));box-shadow:0 12px 26px -12px var(--brand),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .2s cubic-bezier(.34,1.56,.64,1),box-shadow .25s}
+.top .hact .btn.pri::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.3) 50%,transparent 65%);background-size:250% 100%;animation:pplnSheen 5s cubic-bezier(.45,.05,.35,1) infinite;pointer-events:none}
+.top .hact .btn.pri:hover{transform:translateY(-2px);box-shadow:0 16px 32px -12px var(--brand),inset 0 1px 0 rgba(255,255,255,.3)}
+.top .hact .btn.pri:active{transform:scale(.96)}
+.top .hact .btn.pri svg{transition:transform .45s cubic-bezier(.34,1.56,.64,1)}.top .hact .btn.pri:hover svg{transform:rotate(90deg) scale(1.1)}
+.top .hact .btn:not(.pri){border-radius:14px;transition:transform .2s,box-shadow .25s,border-color .25s,color .25s}
+.top .hact .btn:not(.pri):hover{border-color:color-mix(in srgb,var(--brand) 40%,var(--line));color:var(--brand);box-shadow:0 10px 22px -14px var(--brand)}
+.top .hmore svg path{transition:transform .35s cubic-bezier(.34,1.56,.64,1)}.top .hmore:hover svg path:nth-child(1){transform:translateY(-1px)}.top .hmore:hover svg path:nth-child(3){transform:translateY(1px)}
+
+/* نافذة «المزيد»: بطاقات بأيقونات تنزل وحدة ورا الثانية */
+.hsheet{gap:10px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.hsheet .btn{position:relative;overflow:hidden;min-height:62px;padding:10px 14px;border-radius:16px;gap:12px;font-weight:600;background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card) 92%,var(--brand)));border:1px solid color-mix(in srgb,var(--brand) 14%,var(--line));animation:hsIn .42s cubic-bezier(.22,1,.36,1) both;transition:transform .2s cubic-bezier(.34,1.56,.64,1),box-shadow .25s,border-color .25s}
+.hsheet .btn:nth-child(2){animation-delay:.04s}.hsheet .btn:nth-child(3){animation-delay:.08s}.hsheet .btn:nth-child(4){animation-delay:.12s}.hsheet .btn:nth-child(5){animation-delay:.16s}.hsheet .btn:nth-child(6){animation-delay:.2s}.hsheet .btn:nth-child(n+7){animation-delay:.24s}
+@keyframes hsIn{from{opacity:0;transform:translateY(10px) scale(.98)}}
+.hsheet .btn svg{width:38px;height:38px;padding:9px;border-radius:12px;flex:none;background:color-mix(in srgb,var(--brand) 11%,var(--card));color:var(--brand);transition:transform .45s cubic-bezier(.34,1.56,.64,1),background .3s,color .3s}
+.hsheet .btn:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--brand) 45%,var(--line));box-shadow:0 14px 30px -18px var(--brand)}
+.hsheet .btn:hover svg{transform:rotate(-8deg) scale(1.08);background:var(--brand);color:#fff}
+
+/* صفحة المنتجات: الأصناف / توزيع الفروع، والفرع، والبحث، والحالات */
+.stnav .tabs{position:relative;padding:5px;border-radius:16px;background:linear-gradient(180deg,var(--chip),color-mix(in srgb,var(--chip) 70%,var(--card)));box-shadow:inset 0 1px 2px rgba(0,0,0,.05)}
+.stnav .tabs button{border-radius:12px;transition:background .3s,color .3s,box-shadow .3s,transform .2s}
+.stnav .tabs button:hover{transform:translateY(-1px)}
+.stnav .tabs button.on{background:linear-gradient(180deg,color-mix(in srgb,var(--brand) 84%,#fff),var(--brand));color:#fff;box-shadow:0 8px 18px -10px var(--brand),inset 0 1px 0 rgba(255,255,255,.25)}
+button.whsel{border-radius:14px;min-height:48px;background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card) 92%,var(--brand)));box-shadow:0 1px 2px rgba(0,0,0,.04);transition:border-color .2s,box-shadow .25s,transform .15s}
+button.whsel:hover{border-color:color-mix(in srgb,var(--brand) 45%,var(--line2));box-shadow:0 10px 22px -14px var(--brand)}
+button.whsel:active{transform:scale(.98)}
+.whpop{border-radius:18px!important;backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);background:color-mix(in srgb,var(--card) 93%,transparent)!important;box-shadow:0 24px 60px -20px rgba(0,0,0,.35)!important}
+.whopt{border-radius:12px!important;transition:background .2s,transform .2s}.whopt:hover{transform:translateX(-3px)}
+.ptq{background:linear-gradient(180deg,var(--chip),color-mix(in srgb,var(--chip) 60%,var(--card)));transition:box-shadow .3s,background .3s}
+.ptq:focus-within{background:var(--card);box-shadow:0 0 0 2px color-mix(in srgb,var(--brand) 55%,transparent),0 14px 30px -18px var(--brand)!important}
+.ptq .ptqi{transition:transform .4s cubic-bezier(.34,1.56,.64,1),color .3s}.ptq:focus-within .ptqi{transform:scale(1.12) rotate(-10deg);color:var(--brand)}
+.ptscan{position:relative;overflow:hidden;width:44px!important;height:44px!important;border-radius:14px!important;background:linear-gradient(160deg,color-mix(in srgb,var(--brand) 80%,#fff),var(--brand) 60%,color-mix(in srgb,var(--brand) 80%,#000))!important;color:#fff!important;box-shadow:0 8px 18px -8px var(--brand),inset 0 1px 0 rgba(255,255,255,.3)!important}
+.ptscan::after{content:"";position:absolute;left:6px;right:6px;top:8px;height:2px;border-radius:2px;background:#ffe7a3;box-shadow:0 0 8px 2px rgba(255,214,120,.8);animation:ptScan 2.4s ease-in-out infinite}
+@keyframes ptScan{0%,100%{transform:translateY(0);opacity:.2}50%{transform:translateY(26px);opacity:1}}
+.ptsel{border-radius:14px;transition:box-shadow .25s,border-color .25s}.ptsel:hover{box-shadow:0 10px 22px -14px var(--brand)}
+.ptc{transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .3s,background .3s,color .3s}
+.ptc:hover{transform:translateY(-2px);box-shadow:0 10px 20px -12px var(--s)}
+.ptc:active{transform:scale(.96)}
+.ptc.on{background:linear-gradient(135deg,color-mix(in srgb,var(--s) 80%,#fff),var(--s) 60%,color-mix(in srgb,var(--s) 80%,#000))}
+.ptc.on i{animation:ptPulse 2s ease-in-out infinite}
+@keyframes ptPulse{0%,100%{box-shadow:0 0 0 3px #ffffff40}50%{box-shadow:0 0 0 6px #ffffff10}}
+.pts .ptc{animation:hubIn .45s cubic-bezier(.22,1,.36,1) both}.pts .ptc:nth-child(2){animation-delay:.04s}.pts .ptc:nth-child(3){animation-delay:.08s}.pts .ptc:nth-child(4){animation-delay:.12s}.pts .ptc:nth-child(5){animation-delay:.16s}.pts .ptc:nth-child(6){animation-delay:.2s}
+.ccat{transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .3s}.ccat:hover{transform:translateY(-2px)}
+@media (prefers-reduced-motion:reduce){.hubt .hubglide,.hubt .hubglide::after,.top .hact .btn.pri::after,.ptscan::after,.ptc.on i,.hubt.first a,.hsheet .btn,.pts .ptc,#invFrame.emb{animation:none}.hubt .hubglide{transition:none}}
+@media (max-width:700px){.hubt a{padding-inline:6px 12px}.hubt a .hubi{width:28px;height:28px}.hsheet{grid-template-columns:1fr}}

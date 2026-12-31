@@ -223,7 +223,15 @@
   invCheck(); setInterval(invCheck, 30000);
   function invOpen() { invCheck(); const f = invFrame(); f.classList.add('on'); document.documentElement.classList.add('invon'); try { f.focus(); } catch (e) { /* */ } }
   function invClose() { const f = document.getElementById('invFrame'); if (f) f.classList.remove('on'); document.documentElement.classList.remove('invon'); }
-  window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.kiswa === 'inv-close') invClose(); });
+  window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.kiswa === 'inv-close') { const f = document.getElementById('invFrame'); if (f && f.classList.contains('emb')) location.hash = '#stock'; else invClose(); } });
+  // «منتجات الصلاة» تبويب داخل المخزون: نفس برنامج المخزون (محمّل من قبل)، يطلع في مكانه تحت التبويبات
+  function invEmbed(on) {
+    const f = document.getElementById('invFrame'), slot = document.getElementById('invSlot');
+    if (on && slot && API.live) { const fr = invFrame(), r = slot.getBoundingClientRect(); fr.style.top = r.top + 'px'; fr.style.left = r.left + 'px'; fr.style.width = r.width + 'px'; fr.style.height = Math.max(320, innerHeight - r.top - 14) + 'px'; fr.classList.add('emb'); document.documentElement.classList.add('invemb'); return; }
+    if (f && f.classList.contains('emb')) { f.classList.remove('emb'); f.removeAttribute('style'); } document.documentElement.classList.remove('invemb');
+  }
+  K.invEmbed = invEmbed; addEventListener('resize', () => { if (App.view === 'prayer') requestAnimationFrame(() => invEmbed(true)); });
+  Views.prayer = () => '<div class="invslot" id="invSlot"><div class="invload"><span class="invsp" aria-hidden="true"></span><b>مخزون منتجات الصلاة</b><small>' + (API.live ? 'جاري الفتح…' : 'يشتغل في النظام الحقيقي بس') + '</small></div></div>';
   K.invClose = invClose;
   Views.stock_bind = m => {
     if (API.live && !document.getElementById('invFrame')) setTimeout(() => { if (API.live) invFrame(); }, 600);
@@ -238,7 +246,7 @@
     const LB = $('#lgAllB', m); if (LB) LB.onclick = () => { ui.lgAll = !ui.lgAll; App.keepScroll = true; render(); };
     const ZQ = $('#zQ', m); if (ZQ) ZQ.oninput = () => { ui.zQ = ZQ.value; clearTimeout(ui.zT); ui.zT = setTimeout(() => { App.keepScroll = true; render(); const n = $('#zQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); };
     const LQ = $('#lgQ', m); if (LQ) LQ.oninput = () => { ui.lgQ = LQ.value; clearTimeout(ui.lgT); ui.lgT = setTimeout(() => { App.keepScroll = true; render(); const n = $('#lgQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); };
-    $$('[data-g]', m).forEach(b => b.onclick = () => { if (b.dataset.g === 'prayer' && API.live) { invOpen(); return; } ui.stG = b.dataset.g; ui.stC = ''; try { localStorage.setItem('kiswa-pos-stG', ui.stG); } catch (e) { /* مساحة */ } render(); });
+    $$('[data-g]', m).forEach(b => b.onclick = () => { if (b.dataset.g === 'prayer' && API.live) { location.hash = '#prayer'; return; } ui.stG = b.dataset.g; ui.stC = ''; try { localStorage.setItem('kiswa-pos-stG', ui.stG); } catch (e) { /* مساحة */ } render(); });
     $$('[data-wh]', m).forEach(b => b.onclick = () => { ui.stW = b.dataset.wh; ui.stN = 0; App.keepScroll = true; render(); });
     { const wb = $('#whBtn', m), wp = $('.whpop', m); if (wb && wp) {
       const close = () => { wp.hidden = true; wb.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', out, true); document.removeEventListener('keydown', key, true); };
