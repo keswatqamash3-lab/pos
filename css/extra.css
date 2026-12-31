@@ -2975,3 +2975,5 @@ html[data-theme=night] .pqtrace{background:conic-gradient(from var(--pqa),rgba(2
 .swi b{display:block;font-size:14px}.swi small{color:var(--mute);font-size:12px}
 .mvsw{display:inline-flex;align-items:center;gap:6px;margin:8px 0 2px;padding:8px 12px;border-radius:12px;background:var(--gold-soft);color:var(--ink);font-size:13px;line-height:1.6}
 .mvsw b{color:var(--warn)}.mvsw s{opacity:.7}
+.ppln>header img.ppzi{width:92px;height:92px;object-fit:contain;background:#fff;padding:4px}
+@media (max-width:760px){.ppln>header img.ppzi{width:72px;height:72px}}

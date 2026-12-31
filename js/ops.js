@@ -10,6 +10,10 @@
   const hm = t => t ? new Date(t).toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh' }) : '';
   const PM = { transfer: 'تحويل', tamara: 'تمارا', tabby: 'تابي', applepay: 'أبل باي', mada: 'مدى', visa: 'فيزا', link: 'رابط دفع', cash: 'نقد', cod: 'عند الاستلام' };
   const redraw = v => { if (App.view === v) { App.keepScroll = true; K.render(); } };
+  // صورة المنتج نفسه مثل ما هو في متجر زد (البوكس الكبير، الطقم، السجادة)، عشان اللي يجهز يعرف وش يطلع
+  const ZIMG = {"طقمثلاثشراشفصلاهمفصلهملونمعسجاد": "p00.jpg", "طقمثلاثشراشفصلاهمفصلهزيتيمعسجاد": "p01.jpg", "طقمثلاثشراشفصلاهمفصلهبيجمعسجاد": "p02.jpg", "طقمثلاثشراشفصلاهمفصلهعنابيمعسجاد": "p03.jpg", "طقمشرشفصلاهمفصلزيتيمعسجاده": "p04.jpg", "طقمشرشفصلاهمفصلبيجمعسجاده": "p05.jpg", "طقمشرشفصلاهمفصلعنابيمعسجاده": "p06.jpg", "طقمثلاثشراشفصلاهمربعهملونمعسجاد": "p07.jpg", "طقمثلاثشراشفصلاهمربعهزيتيمعسجاد": "p08.jpg", "طقمثلاثشراشفصلاهمربعهبيجمعسجاد": "p09.jpg", "طقمثلاثشراشفصلاهمربعهعنابيمعسجاد": "p10.jpg", "طقمشرشفصلاهمربععنابيمعسجاده": "p11.jpg", "طقمشرشفصلاهمربعبيجمعسجاده": "p12.jpg", "طقمشرشفصلاهمربعزيتيمعسجاده": "p13.jpg", "سجادهكسوهقماشالورود": "p14.jpg", "سجادهكسوهقماشالمحراب": "p15.jpg", "سجادهالمحراب": "p15.jpg", "سجادهكسوهقماشالسعف": "p16.jpg", "سجادهكسوهقماشالثرياءزيتي": "p17.jpg", "سجادهكسوهقماشالثرياءعنابي": "p18.jpg", "سجادهكسوهقماشالثرياءبيج": "p19.jpg"};
+  const zNorm = t => String(t || '').split(' - ')[0].replace(/[^\u0621-\u064A]/g, '').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[أإآ]/g, 'ا');
+  const zImg = t => { const f = ZIMG[zNorm(t)]; return f ? 'img/zid/' + f : ''; };
   let LASTDONE = null; // آخر طلب خلص تجهيزه: نذكّر بطباعة بوليصته
   const ZURL = c => 'https://dashboard.zid.sa/ar-sa/stores/3296935/orders/' + encodeURIComponent(c);
   const zLink = (c, cls) => '<a class="zlk' + (cls ? ' ' + cls : '') + '" href="' + ZURL(c) + '" target="_blank" rel="noopener" data-zl title="افتح الطلب في زد" aria-label="افتح الطلب ' + esc(c) + ' في زد">' + icon('zid') + '<span>زد</span></a>';
@@ -240,7 +244,8 @@
     const LN = (o.lines && o.lines.length ? o.lines : [...new Set(N.map(x => x.it.line))].map(l => ({ line: l, name: (N.find(x => x.it.line === l) || {}).it.title, qty: 1 })));
     const rows = LN.map((ln, li) => { const P = N.filter(x => +x.it.line === +ln.line); if (!P.length) return '';
       const lq = P.reduce((a, x) => a + x.q, 0), lg = P.reduce((a, x) => a + Math.min(x.g, x.q), 0), ok = lg >= lq, img = (P.find(x => x.it.product && x.it.product.image) || {}).it;
-      return '<article class="ppln' + (ok ? ' ok' : lg ? ' part' : '') + '" style="--d:' + li * 60 + 'ms"><header>' + (img ? '<img src="' + esc(img.product.image) + '" alt="" loading="lazy">' : '<span class="ppni">' + icon('stock') + '</span>') +
+      const zi = zImg(ln.name);
+      return '<article class="ppln' + (ok ? ' ok' : lg ? ' part' : '') + '" style="--d:' + li * 60 + 'ms"><header>' + (zi ? '<img class="ppzi" src="' + esc(zi) + '" alt="" loading="lazy">' : img ? '<img src="' + esc(img.product.image) + '" alt="" loading="lazy">' : '<span class="ppni">' + icon('stock') + '</span>') +
         '<div><small>المنتج في زد</small><b>' + esc(ln.name || 'منتج') + '</b><span><span class="num">' + (+ln.qty || 1) + '</span> × ' + (ln.price != null ? '<span class="num">' + money(ln.price) + '</span>' : '') + '<em>·</em><span class="num">' + lq + '</span> قطعة</span></div>' +
         '<span class="pplc' + (ok ? ' ok' : '') + '">' + (ok ? icon('check') + 'اكتمل' : '<b class="num">' + lg + '</b> من <span class="num">' + lq + '</span>') + '</span></header>' +
         '<div class="ppps">' + P.map(part).join('') + '</div></article>'; }).join('') +
