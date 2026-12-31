@@ -13,3 +13,34 @@ select.nsx.on{border-color:var(--brand,var(--acc,#4a6b87));box-shadow:0 0 0 3px 
 .nsg{padding:10px 12px 4px;font-size:12px;font-weight:600;color:var(--mute,var(--mut,#6b7680))}
 .nsg+.nsg{padding-top:2px}
 @media (prefers-reduced-motion:reduce){.nspop{animation:none}}
+/* ===== بطاقات القوائم: نفس روح قوائم التقارير ===== */
+select.nsx{border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:border-color .2s,box-shadow .25s,transform .15s}
+select.nsx:hover{border-color:color-mix(in srgb,var(--brand,#4a6b87) 45%,var(--line,#e2e5e9));box-shadow:0 6px 18px -10px var(--brand,#4a6b87)}
+.nspop{padding:8px;border-radius:18px;background:color-mix(in srgb,var(--card,#fff) 93%,transparent);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 24px 60px -20px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.06);animation:nsin .3s cubic-bezier(.22,1,.36,1)}
+@keyframes nsin{from{opacity:0;transform:translateY(-6px) scale(.97)}}
+.nsh{font-size:11px;color:var(--mute,#6b7680);padding:4px 10px 8px;letter-spacing:.3px}
+.nso{gap:11px;min-height:48px;padding:8px 11px;margin:0 0 3px;border:1px solid transparent;border-radius:13px;animation:nsoIn .38s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0) * 28ms);transition:background .2s,border-color .2s}
+@keyframes nsoIn{from{opacity:0;transform:translateY(6px)}}
+.nso:hover,.nso:focus-visible{background:color-mix(in srgb,var(--brand,#4a6b87) 7%,var(--card,#fff))}
+.nso:focus-visible{border-color:color-mix(in srgb,var(--brand,#4a6b87) 40%,transparent)}
+.nso.on{color:inherit;background:color-mix(in srgb,var(--brand,#4a6b87) 11%,var(--card,#fff));border-color:color-mix(in srgb,var(--brand,#4a6b87) 30%,transparent)}
+.nsav{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;font-weight:800;font-size:13px;color:#fff;background:linear-gradient(135deg,hsl(var(--h) 42% 48%),hsl(calc(var(--h) + 40) 48% 35%));box-shadow:0 3px 8px -3px hsl(var(--h) 45% 30%),inset 0 1px 0 rgba(255,255,255,.3)}
+.nsic{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--brand,#4a6b87) 12%,var(--card,#fff));color:var(--brand,#4a6b87)}.nsic svg{width:17px;height:17px}
+.nso.hero{position:relative;overflow:hidden;color:#fff;margin-bottom:7px;background:linear-gradient(120deg,color-mix(in srgb,var(--brand,#4a6b87) 92%,#000),color-mix(in srgb,var(--brand,#4a6b87) 70%,#000))}
+.nso.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.14) 50%,transparent 65%);background-size:250% 100%;animation:nsSheen 6s cubic-bezier(.45,.05,.35,1) infinite;pointer-events:none}
+@keyframes nsSheen{0%{background-position:120% 0}55%,100%{background-position:-120% 0}}
+.nso.hero .nsic{background:rgba(255,255,255,.16);color:#fff}
+.nso.hero:hover,.nso.hero:focus-visible{filter:brightness(1.06)}
+.nso .nst{width:20px;height:20px;padding:4px;border-radius:50%;background:var(--brand,#4a6b87);color:#fff;transform:scale(0);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.nso.on .nst{transform:scale(1)}.nso.hero .nst{background:#fff;color:var(--brand,#4a6b87)}
+.nspop.sheet{left:12px!important;right:12px;bottom:12px;top:auto!important;max-width:none!important;min-width:0!important;max-height:72vh!important;border-radius:22px;transform-origin:bottom!important;animation:nsUp .35s cubic-bezier(.22,1,.36,1)}
+@keyframes nsUp{from{opacity:0;transform:translateY(30px)}}
+/* شريط الفترات: إطار مضيء ينزلق من الفترة القديمة للجديدة */
+.pk .pkr.pkg{position:relative}
+.pkglide{position:absolute;left:0;top:0;z-index:3;border-radius:15px;pointer-events:none;opacity:0;box-shadow:0 0 0 2px color-mix(in srgb,var(--brand,#4a6b87) 70%,#fff),0 0 18px -2px color-mix(in srgb,var(--brand,#4a6b87) 55%,transparent);transition:transform .5s cubic-bezier(.22,1,.36,1),width .5s cubic-bezier(.22,1,.36,1),height .35s,opacity .3s}
+/* أزرار التصدير */
+.btn[data-csv]{border-radius:12px;gap:7px;transition:border-color .2s,box-shadow .25s,color .2s,transform .15s}
+.btn[data-csv]:hover{border-color:color-mix(in srgb,var(--brand,#4a6b87) 45%,var(--line,#e2e5e9));color:var(--brand,#4a6b87);box-shadow:0 6px 18px -10px var(--brand,#4a6b87)}
+.btn[data-csv]:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.nso,.nso.hero::after,.nspop.sheet{animation:none}.pkglide{transition:none}}
+.nso>.nsav,.nso>.nsic{flex:0 0 30px;width:30px}
