@@ -402,12 +402,22 @@
     if (silentTried || !window.PasswordCredential || !navigator.credentials) return; silentTried = true;
     try { const c = await navigator.credentials.get({ password: true, mediation: 'silent' }); if (!c || !c.password || !$('#lf')) return; $('#le').value = c.id; $('#lp').value = c.password; $('#lf').requestSubmit(); } catch (e) { /* */ }
   }
+  // عبارات الترحيب بلهجتنا (القصيمية الشعبية): للصبح وللمسا ولكل وقت، وما تتكرر نفس العبارة مرتين ورا بعض
+  const SAY_AM = ['صبّحك الله بالخير والعافية، والرزق جايك يمشي', 'يا هلا بك من صبح، قل بسم الله وتوكّل', 'الله يجعل يومك أوله خير وتاليه فرج', 'صباحك عسل يالغالي، شدّ حيلك والله يعينك', 'الرزق للي يبكّر، والله يبارك في بكورك', 'الصبح فاتحة خير، والله يكتب لك البركة بكل بيعة', 'عساك صحيت على خير، اليوم يومك إن شاء الله', 'يا مرحبا ترحيبة المطر، الله يجعل يومك زين', 'بكّرت والله يبكّر لك بالخير، ويالله على بركة الله'];
+  const SAY_PM = ['عساك ما تعبت اليوم، الله يعطيك العافية', 'يا هلا بك يالغالي، الله يقويك على تعبك', 'المسا يحلى بشوفتك، قل بسم الله ويالله', 'عساك مرتاح البال، والله يتمم يومك على خير', 'الله يقويك، باقي شوي ونسكّر على خير', 'هلا والله وغلا، الله يرزقك من حيث ما تحتسب', 'مساك ورد وريحان، والله يجعل بيعاتك مبروكة', 'تعبك ما يروح، الله يكتب لك أجره ورزقه'];
+  const SAY_ALL = ['حيّ الله هالطلّة، شدّ حيلك والله يكتب لك الخير', 'أبشر بالخير، والزبون الزين جايك', 'الله يحييك، ترى الرزق على الله وعليك السعي', 'يا زين هالطلّة، الله يوفقك ويسهّل أمرك', 'يا مرحبا، عساك بخير وصحة وعافية', 'توكّل على الله، والخير جايّك إن شاء الله', 'قل يا رزّاق، وافتح بابك للخير', 'الله يجعلها بيعة مباركة وزبون راضي', 'ترى البشاشة نص البيعة، الله يوفقك', 'سمّ بالله وتوكّل، والله ما يضيّع تعبك', 'عساك على القوة، والرزق مقسوم ومكتوب', 'الله يبارك لك بالحلال ويزيدك من فضله', 'يا هلا والله، نوّرت المكان', 'الله يحفظك ويجعل خطاك كلها خير'];
+  function pickSay(am) {
+    const fri = new Date().getDay() === 5, L = (am ? SAY_AM : SAY_PM).concat(SAY_ALL, fri ? ['جمعتك مباركة، الله يجعلها جمعة خير ورزق', 'جمعة مباركة يالغالي، لا تنسى الكهف والصلاة على النبي ﷺ'] : []);
+    let last = ''; try { last = localStorage.getItem('kiswa-lsay') || ''; } catch (e) { /* */ }
+    const P = L.filter(x => x !== last), v = P[Math.floor(Math.random() * P.length)];
+    try { localStorage.setItem('kiswa-lsay', v); } catch (e) { /* */ } return v;
+  }
   function loginView() {
     queueMicrotask(artBind);
     const root = $('#root');
 document.body.className = ''; const art = artHTML();
     if (API.live) {
-      const hr = new Date().getHours(), hi = hr >= 4 && hr < 12 ? 'صباح <b>الخير</b>' : 'مساك <b>الله بالخير</b>', SAY = ['قل بسم الله وشدّ حيلك، والرزق على الله', 'سمّ بالله وتوكّل، اليوم يومك إن شاء الله', 'يا هلا والله، قل بسم الله ويالله نبدأ', 'حيّ الله هالطلّة، شدّ حيلك والله يكتب لك الخير', 'توكّل على الله، والخير جايّك إن شاء الله'], say = SAY[Math.floor(Math.random() * SAY.length)];
+      const hr = new Date().getHours(), am = hr >= 4 && hr < 12, hi = am ? 'صبّحك <b>الله بالخير</b>' : 'مساك <b>الله بالخير</b>', say = pickSay(am);
       root.innerHTML = '<div class="login lux">' + art + '<div class="pick lpick"><div class="lcard"><h1 class="lhi">' + hi + '</h1><p class="lsub">' + say + '</p><form id="lf" class="lform" novalidate><label class="lfld"><span>الإيميل</span><input id="le" name="email" type="email" dir="ltr" autocomplete="username" placeholder="name@gmail.com" required value="' + esc(lastMail()) + '"></label><label class="lfld"><span>كلمة المرور</span><span class="pwf"><input id="lp" name="password" type="password" dir="ltr" autocomplete="current-password" required>' + EYE() + '</span></label><div id="lerr" class="lerr" role="alert"' + (bootErr ? '' : ' hidden') + '>' + esc(bootErr) + '</div><button class="lbtn" id="lb">دخول</button></form><div class="lrule" aria-hidden="true"></div><p class="lforgot">نسيت كلمة المرور؟ المالك يعطيك كلمة جديدة من شاشة الموظفين.</p></div></div></div>';
       if ($('#le').value) $('#lp').focus(); if (!bootErr) silentIn();
       $('#lf').onsubmit = async e => { e.preventDefault(); const b = $('#lb'), le0 = $('#lerr'), em = $('#le').value.normalize('NFKC').replace(/[\s\u00a0\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '').toLowerCase(), no = t => { le0.textContent = t; le0.hidden = false; };
