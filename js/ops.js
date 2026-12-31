@@ -89,7 +89,7 @@
     if (!force && PQ.syncAt && Date.now() - PQ.syncAt < 90000) return;
     const c = await zConf(); PQ.zc = !!(c && c.connected); if (!PQ.zc) return;
     PQ.syncAt = Date.now();
-    try { const r = await ask('zid_api', { action: 'sync' }); PQ.zerr = ''; PQ.zsync = r; } catch (e) { PQ.zerr = e.userMessage || e.message; }
+    try { const r = await ask('zid_api', { action: 'sync' }); PQ.zerr = ''; PQ.zsync = r; return true; } catch (e) { PQ.zerr = e.userMessage || e.message; }
   }
   const ZBM = 'javascript:(()=>{const S=[\'جديد\',\'جاري التجهيز\',\'جاهز\',\'جاري التوصيل\',\'تم التوصيل\',\'ملغي\',\'تم الإلغاء\'];const o=[];document.querySelectorAll(\'tr\').forEach(t=>{const a=t.querySelector(\'a[href*="/orders/"]\');const m=a&&(a.getAttribute(\'href\')||\'\').match(/\\/orders\\/(\\d+)/);if(!m)return;const c=[...t.querySelectorAll(\'td\')].map(d=>d.innerText.trim()).find(x=>S.includes(x));if(c)o.push(m[1]+\':\'+c)});if(!/zid\\.sa/.test(location.host)||!o.length){alert(\'افتح صفحة «الطلبات» في لوحة زد وبعدين اضغط الزر\');return}window.open(\'https://keswatqamash3-lab.github.io/pos/#zs=\'+encodeURIComponent(o.join(\';\')),\'kiswapos\')})()';
   // رجوع من زر «حدّث من زد»: ‎#zs=code:status;…
@@ -100,7 +100,19 @@
       const cnt = (k, one, two, few, many) => k === 1 ? one : k === 2 ? two : k + (k <= 10 ? few : many); toast((n ? 'تحدّثت ' + cnt(n, 'حالة واحدة', 'حالتين', ' حالات', ' حالة') + ' من زد ✓' : 'كل الحالات مطابقة لزد ✓') + ' · قرأت ' + cnt(r.seen, 'طلب واحد', 'طلبين', ' طلبات', ' طلب') + (ms ? ' · ' + ms + ' ما وصل إيميله' : '') + (cn ? ' · ' + cn + ' ملغي في زد' : ''));
     } catch (e) { toast('التحديث من زد: ' + (e.userMessage || e.message), true); } }
   K.zidBM = () => ZBM;
-  async function loadPQ(force) { if (PQ.busy || (!force && PQ.list && Date.now() - PQ.at < 60000)) return; PQ.busy = true; try { await zsPending(); await zSync(force); PQ.list = await ask('prep_queue', ui.pqD || 3); PQ.at = Date.now(); PQ.err = ''; try { PQ.team = await ask('prep_team'); } catch (e) { PQ.team = PQ.team || []; } } catch (e) { PQ.err = e.userMessage || e.message; PQ.list = PQ.list || []; } PQ.busy = false; redraw('prep'); }
+  // القائمة تطلع فوراً من آخر نسخة محفوظة على الجهاز، وتتحدث من السيرفر في الخلفية
+  const PQK = () => 'kiswa-pq:' + ((API.me() || {}).id || '') + ':' + (ui.pqD || 3);
+  async function loadPQ(force) {
+    if (!PQ.list) { try { const c = JSON.parse(localStorage.getItem(PQK()) || 'null'); if (c && Array.isArray(c.list)) { PQ.list = c.list; if (c.team) PQ.team = c.team; PQ.at = 0; } } catch (e) { /* */ } }
+    if (PQ.busy || (!force && PQ.list && Date.now() - PQ.at < 60000)) return; PQ.busy = true;
+    try {
+      await zsPending(); const zs = zSync(force);
+      const [l, t] = await Promise.all([ask('prep_queue', ui.pqD || 3), ask('prep_team').catch(() => null)]);
+      PQ.list = l; if (t) PQ.team = t; PQ.at = Date.now(); PQ.err = '';
+      if (await zs) PQ.list = await ask('prep_queue', ui.pqD || 3);
+      try { localStorage.setItem(PQK(), JSON.stringify({ list: PQ.list, team: PQ.team })); } catch (e) { /* */ }
+    } catch (e) { PQ.err = e.userMessage || e.message; PQ.list = PQ.list || []; }
+    PQ.busy = false; redraw('prep'); }
   document.addEventListener('kiswa:prep', () => { PQ.at = 0; setTimeout(() => { if (App.view === 'prep' && !document.querySelector('.modal')) { if (PR.o) { App.keepScroll = true; redraw('prep'); } else loadPQ(true); } }, 900); });
   document.addEventListener('kiswa:zid', () => { PQ.at = 0; if (App.view === 'prep' && !PR.o) loadPQ(true); });
   const PR = { o: null, busy: false, err: '', got: {}, manual: {}, wrong: [], flash: null, start: null, done: false, list: null, lkey: '', saving: false };
@@ -187,7 +199,7 @@
       (inTeam ? '<button class="pqmine' + ((ui.pqMine != null ? ui.pqMine : (API.me() || {}).role !== 'admin') ? ' on' : '') + '" id="pqMine">' + icon('check') + 'طلباتي بس</button>' : '') + '</div>';
   }
   function queue() {
-    if (!PQ.list) { loadPQ(); return '<section class="card pq"><div class="empty">جاري تحميل طلبات المتجر…</div></section>'; }
+    if (!PQ.list) { loadPQ(); if (!PQ.list) return '<section class="card pq"><div class="empty">جاري تحميل طلبات المتجر…</div></section>'; }
     const meId = (API.me() || {}).id, inTeam = (PQ.team || []).some(t => t.id === meId), mine = inTeam && (ui.pqMine != null ? ui.pqMine : (API.me() || {}).role !== 'admin'), f = ui.pqF || 'all', ch = ui.pqC || 'store', A = mine ? PQ.list.filter(x => x.owner_id === meId) : PQ.list, L = ch === 'all' ? A : A.filter(x => x.channel === ch || (x.channel !== 'store' && x.channel !== 'wa')), W = L.filter(x => !x.prepped), D = L.filter(x => x.prepped), S = f === 'all' ? L.slice().sort((a, b) => (a.prepped - b.prepped) || (a.at < b.at ? 1 : -1)) : f === 'done' ? D : W;
     const DY = [[1, 'اليوم وأمس'], [3, '3 أيام'], [7, 'أسبوع']];
     // حالة كل طلب في عمود مستقل: كلمة الحالة وتحتها مسار مراحل الطلب (جديد ← تجهيز ← جاهز ← توصيل ← وصل)
