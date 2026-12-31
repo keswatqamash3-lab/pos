@@ -16,7 +16,9 @@
   const teamV = () => boss() || !!(me() || {}).wa_only;
   const rate = () => +(((st().settings || {}).options || {}).wa_rate ?? 1);
   const waLink = p => { let d = digits(String(p || '')).replace(/\D/g, ''); if (/^05\d{8}$/.test(d)) d = '966' + d.slice(1); else if (/^5\d{8}$/.test(d)) d = '966' + d; return d.length >= 9 ? 'https://wa.me/' + d.replace(/^00/, '') : ''; };
-  const who = o => { const s = o.seller_id && st().staff.find(x => x.id === o.seller_id); return s ? s.full_name : o.seller_name || 'بدون بائع'; };
+  const who = o => { const s = o.seller_id && st().staff.find(x => x.id === o.seller_id); return s ? s.full_name : o.seller_full || o.seller_name || 'بدون بائع'; };
+  // اسم الموظف حتى لو ما كان في قائمة موظفين الجهاز (حساب موظف الواتساب يشوف نفسه بس): من الطلب نفسه
+  const nmOf = (id, o) => { const s = id && st().staff.find(x => x.id === id); return s ? s.full_name : (o && (o.seller_full || o.seller_name)) || 'موظف'; };
 
   // ---------- تحميل الفترة ----------
   const C = { key: '', list: null, team: null, err: '', busy: false };
@@ -286,10 +288,10 @@
     const so = scope === 'store', all = scope === 'all' || so, mine = !teamV() && !all, sid = all ? null : mine ? me().id : scope;
     const O = so ? [] : L.filter(o => (all || o.seller_id === sid) && (!stf || o.status === stf)), ok = O.filter(o => !off(o)), store = all ? SD.reduce((a, d) => a + +d.amount, 0) : 0;
     const by = {}; ok.forEach(o => { const k = o.pay_method || 'none'; (by[k] = by[k] || [0, 0])[0] += +o.amount; by[k][1]++; });
-    let people = []; if (all) { const ids = new Set(((CO.data || {}).sellers || []).map(s => s.seller_id)); st().staff.filter(s => s.active !== false && s.wa_only).forEach(s => ids.add(s.id)); ok.forEach(o => o.seller_id && ids.add(o.seller_id)); people = [...ids].map(id => { const m = ok.filter(o => o.seller_id === id); return { name: K.staffName(id) || (m[0] && m[0].seller_name) || '—', n: m.length, s: m.reduce((a, o) => a + +o.amount, 0) }; }).sort((a, b) => b.s - a.s); }
+    let people = []; if (all) { const ids = new Set(((CO.data || {}).sellers || []).map(s => s.seller_id)); st().staff.filter(s => s.active !== false && s.wa_only).forEach(s => ids.add(s.id)); ok.forEach(o => o.seller_id && ids.add(o.seller_id)); people = [...ids].map(id => { const m = ok.filter(o => o.seller_id === id); return { name: nmOf(id, m[0] || L.find(o => o.seller_id === id)), n: m.length, s: m.reduce((a, o) => a + +o.amount, 0) }; }).sort((a, b) => b.s - a.s); }
     const cust = new Map(); O.forEach(o => { const k = (digits(String(o.phone || '')).replace(/\D/g, '').slice(-9)) || 'n:' + (o.customer_name || ''); const x = cust.get(k) || { name: o.customer_name || o.phone || '—', who: who(o), pm: new Set(), n: 0, a: 0, st: new Set() }; x.n++; if (!off(o)) x.a += +o.amount; x.pm.add(PM[o.pay_method] || 'غير محددة'); if (off(o)) x.st.add(ST[o.status]); cust.set(k, x); });
     const days = {}; ok.forEach(o => { (days[o.day] = days[o.day] || [0, 0])[0] += +o.amount; days[o.day][1]++; }); SD.forEach(d => { (days[d.day] = days[d.day] || [0, 0]); days[d.day][2] = +d.amount; });
-    return { p, all, so, sid, name: so ? 'المتجر الإلكتروني' : all ? 'إجمالي الموظفين والمتجر الإلكتروني' : K.staffName(sid), O, ok, wa: ok.reduce((a, o) => a + +o.amount, 0), store, storeDays: SD.length, by, people, cust: [...cust.values()].sort((a, b) => a.name.localeCompare(b.name, 'ar')), days,
+    return { p, all, so, sid, name: so ? 'المتجر الإلكتروني' : all ? 'إجمالي الموظفين والمتجر الإلكتروني' : nmOf(sid, L.find(o => o.seller_id === sid)), O, ok, wa: ok.reduce((a, o) => a + +o.amount, 0), store, storeDays: SD.length, by, people, cust: [...cust.values()].sort((a, b) => a.name.localeCompare(b.name, 'ar')), days,
       offN: O.filter(o => o.status === 'cancelled').length, retN: O.filter(o => o.status === 'returned').length };
   }
   function reportBlocks(R) {
@@ -490,7 +492,7 @@
 
   // ---------------- التقارير (لوحة) ----------------
   function repV() {
-    const r = rq(), p = perR(), scopes = teamV() ? [['all', 'الكل: الموظفون والمتجر']].concat([...new Map((teamV() && !boss() ? RP.cur || [] : []).filter(o => o.seller_id).map(o => [o.seller_id, o.seller_name || K.staffName(o.seller_id) || 'موظف']).concat(((CO.data || {}).sellers || []).map(s => [s.seller_id, s.seller])).concat((RP.team || []).filter(t => t.seller_id).map(t => [t.seller_id, t.seller])))]).concat([['store', 'المتجر الإلكتروني']]) : [];
+    const r = rq(), p = perR(), scopes = teamV() ? [['all', 'الكل: الموظفون والمتجر']].concat([...new Map((teamV() && !boss() ? RP.cur || [] : []).filter(o => o.seller_id).map(o => [o.seller_id, nmOf(o.seller_id, o)]).concat(((CO.data || {}).sellers || []).map(s => [s.seller_id, s.seller])).concat((RP.team || []).filter(t => t.seller_id).map(t => [t.seller_id, t.seller])))]).concat([['store', 'المتجر الإلكتروني']]) : [];
     const scope = teamV() ? (scopes.some(s => s[0] === r.scope) ? r.scope : 'all') : me().id, pk = { key: r.pk || 'month', from: p.from, to: p.to };
     const bar = '<div class="wdtop">' + periodBar('r', pk) + '<div class="wdtr">' + (teamV() ? '<select id="wrS" class="wdsel">' + scopes.map(([k, l]) => '<option value="' + k + '"' + (scope === k ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select>' : '') + '<select id="wrSt" class="wdsel"><option value="">كل الحالات</option>' + Object.entries(ST).map(([k, l]) => '<option value="' + k + '"' + (r.st === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
       '<button class="btn" id="waRX" data-tip="ملف إكسل بطلبات الفترة">' + icon('down') + '</button><button class="btn" id="waRP" data-tip="طباعة">' + icon('print') + '</button><button class="btn wdpri" id="waRF">' + icon('invoices') + 'تقرير PDF</button></div></div>';
