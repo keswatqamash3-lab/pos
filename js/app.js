@@ -395,17 +395,24 @@
     return '<div class="art lart"><canvas class="silkc" aria-hidden="true"></canvas><div class="lhead"><div class="lh1"><img src="img/logo.png" width="596" height="136" alt="كسوة قماش"><canvas class="ink" aria-hidden="true"></canvas></div><p class="ltag">الخامة أساس الفخامة</p></div></div>';
   }
   function artBind() { const a = document.querySelector('.lart'); if (a && window.KSilk) try { window.KSilk(a); } catch (e) { } }
+  // كروم: يحفظ كلمة المرور بشكل مضمون بعد الدخول، ويدخل تلقائي لو انتهت الجلسة (إلا إذا ضغط «خروج» بنفسه)
+  function keepPw(id, password) { try { if (window.PasswordCredential && navigator.credentials) navigator.credentials.store(new PasswordCredential({ id, password, name: id })).catch(() => { }); } catch (e) { /* */ } }
+  let silentTried = false;
+  async function silentIn() {
+    if (silentTried || !window.PasswordCredential || !navigator.credentials) return; silentTried = true;
+    try { const c = await navigator.credentials.get({ password: true, mediation: 'silent' }); if (!c || !c.password || !$('#lf')) return; $('#le').value = c.id; $('#lp').value = c.password; $('#lf').requestSubmit(); } catch (e) { /* */ }
+  }
   function loginView() {
     queueMicrotask(artBind);
     const root = $('#root');
 document.body.className = ''; const art = artHTML();
     if (API.live) {
       const hr = new Date().getHours(), hi = hr >= 4 && hr < 12 ? 'صباح <b>الخير</b>' : 'مساك <b>الله بالخير</b>', SAY = ['قل بسم الله وشدّ حيلك، والرزق على الله', 'سمّ بالله وتوكّل، اليوم يومك إن شاء الله', 'يا هلا والله، قل بسم الله ويالله نبدأ', 'حيّ الله هالطلّة، شدّ حيلك والله يكتب لك الخير', 'توكّل على الله، والخير جايّك إن شاء الله'], say = SAY[Math.floor(Math.random() * SAY.length)];
-      root.innerHTML = '<div class="login lux">' + art + '<div class="pick lpick"><div class="lcard"><h1 class="lhi">' + hi + '</h1><p class="lsub">' + say + '</p><form id="lf" class="lform" novalidate><label class="lfld"><span>الإيميل</span><input id="le" type="email" dir="ltr" autocomplete="username" placeholder="name@gmail.com" required value="' + esc(lastMail()) + '"></label><label class="lfld"><span>كلمة المرور</span><span class="pwf"><input id="lp" type="password" dir="ltr" autocomplete="current-password" required>' + EYE() + '</span></label><div id="lerr" class="lerr" role="alert"' + (bootErr ? '' : ' hidden') + '>' + esc(bootErr) + '</div><button class="lbtn" id="lb">دخول</button></form><div class="lrule" aria-hidden="true"></div><p class="lforgot">نسيت كلمة المرور؟ المالك يعطيك كلمة جديدة من شاشة الموظفين.</p></div></div></div>';
-      if ($('#le').value) $('#lp').focus();
+      root.innerHTML = '<div class="login lux">' + art + '<div class="pick lpick"><div class="lcard"><h1 class="lhi">' + hi + '</h1><p class="lsub">' + say + '</p><form id="lf" class="lform" novalidate><label class="lfld"><span>الإيميل</span><input id="le" name="email" type="email" dir="ltr" autocomplete="username" placeholder="name@gmail.com" required value="' + esc(lastMail()) + '"></label><label class="lfld"><span>كلمة المرور</span><span class="pwf"><input id="lp" name="password" type="password" dir="ltr" autocomplete="current-password" required>' + EYE() + '</span></label><div id="lerr" class="lerr" role="alert"' + (bootErr ? '' : ' hidden') + '>' + esc(bootErr) + '</div><button class="lbtn" id="lb">دخول</button></form><div class="lrule" aria-hidden="true"></div><p class="lforgot">نسيت كلمة المرور؟ المالك يعطيك كلمة جديدة من شاشة الموظفين.</p></div></div></div>';
+      if ($('#le').value) $('#lp').focus(); if (!bootErr) silentIn();
       $('#lf').onsubmit = async e => { e.preventDefault(); const b = $('#lb'), le0 = $('#lerr'), em = $('#le').value.normalize('NFKC').replace(/[\s\u00a0\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '').toLowerCase(), no = t => { le0.textContent = t; le0.hidden = false; };
         // الآيفون أحياناً يعبّي الإيميل ومعه مسافة أو حرف مخفي
-        if (!/^[^@]+@[^@]+\.[^@]+$/.test(em)) return no('اكتب الإيميل كامل، مثل name@gmail.com'); if (!$('#lp').value) return no('اكتب كلمة المرور'); $('#le').value = em; le0.hidden = true; b.disabled = true; b.textContent = 'جاري الدخول…'; try { await API.signIn(em, $('#lp').value); lastMail(em); start(); } catch (x) { const le = $('#lerr'); if (le) { le.textContent = x.message; le.hidden = false; } else toast(x.message, true); b.disabled = false; b.textContent = 'دخول'; } };
+        if (!/^[^@]+@[^@]+\.[^@]+$/.test(em)) return no('اكتب الإيميل كامل، مثل name@gmail.com'); if (!$('#lp').value) return no('اكتب كلمة المرور'); $('#le').value = em; le0.hidden = true; b.disabled = true; b.textContent = 'جاري الدخول…'; const pw = $('#lp').value; try { await API.signIn(em, pw); lastMail(em); keepPw(em, pw); start(); } catch (x) { const le = $('#lerr'); if (le) { le.textContent = x.message; le.hidden = false; } else toast(x.message, true); b.disabled = false; b.textContent = 'دخول'; } };
       return;
     }
     const groups = ['admin', 'accountant', 'warehouse', 'branch_manager', 'cashier', 'salesperson'];
@@ -437,7 +444,7 @@ let g = null;
     root.innerHTML = '<div class="app"><aside class="side" id="side"><a href="#' + allowed()[0][0] + '" aria-label="الرئيسية"><span class="wordmark"></span></a><nav class="nav" id="nav" aria-label="القائمة الرئيسية"><i class="glide" aria-hidden="true"></i>' +
       allowed().map(n => { const t = n[3] && n[3] !== g ? '<span class="gt">' + n[3] + '</span>' : ''; g = n[3]; return t + '<a href="#' + n[0] + '" data-v="' + n[0] + '"' + (n[0] === 'pos' ? ' class="sell"' : '') + '>' + icon(n[0]) + '<span>' + n[1] + '</span></a>'; }).join('') + '</nav>' + instBtn() + '<div class="who">' + (me().photo_url && K.avatar ? K.avatar(me()) : '<span class="av">' + icon('mine') + '</span>') + '<div class="wn"><b>' + esc(me().full_name) + '</b>' + ROLE[me().role] + '، ' + esc(me().branch_id ? branchName(me().branch_id) : 'كل الفروع') + '</div>' + langBtn() + (API.live ? '<button class="ib" id="chp" title="تغيير كلمة المرور" aria-label="تغيير كلمة المرور">' + icon('key') + '</button>' : '') + '<button class="ib" id="out" title="' + (API.live ? 'تسجيل الخروج' : 'تبديل المستخدم') + '" aria-label="' + (API.live ? 'تسجيل الخروج' : 'تبديل المستخدم') + '">' + icon('out') + '</button></div></aside><main class="main" id="main"></main></div>';
     if (K.navTiles) K.navTiles($('#nav')); const nv = $('#nav'); nv.onpointerover = e => { const a = e.target.closest('a'); if (a && e.pointerType === 'mouse') glide(a); }; nv.onpointerleave = () => glide();
-    $('#out').onclick = async () => { const f = document.getElementById('invFrame'); if (f) f.remove(); document.documentElement.classList.remove('invon'); await API.signOut(); location.hash = ''; loginView(); };
+    $('#out').onclick = async () => { const f = document.getElementById('invFrame'); if (f) f.remove(); document.documentElement.classList.remove('invon'); try { if (navigator.credentials && navigator.credentials.preventSilentAccess) await navigator.credentials.preventSilentAccess(); } catch (e) { /* */ } silentTried = true; await API.signOut(); location.hash = ''; loginView(); };
     const cp = $('#chp'); if (cp) cp.onclick = passwordDialog;
   }
   const drawer = on => { $('#side').classList.toggle('open', on); glide(null, true); };
