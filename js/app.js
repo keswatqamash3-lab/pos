@@ -110,7 +110,7 @@
     acc: '<path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/>',
   };
   const IA = { wa_today: 'bell', wa_cust: 'customers', wa_com: 'percent', wa_rep: 'reports', wa_store: 'globe', wa_follow: 'clip', wa_reply: 'quote', wa_goal: 'star', wa_calc: 'price', zmatch: 'check', prep: 'scan', stockwatch: 'bell' };
-  const icon = k => k === 'zid' ? '<img class="i i-zid" src="img/zid-mark.png" alt="" aria-hidden="true" draggable="false">' : '<svg class="i i-' + k + '" aria-hidden="true" viewBox="0 0 24 24">' + (I[k] || I[IA[k]] || '') + '</svg>';
+  const icon = k => k === 'zid' ? '<svg class="i i-zid" aria-hidden="true" viewBox="0 0 24 24"><image href="img/zid-mark.png" x="0" y="0" width="24" height="24" preserveAspectRatio="xMidYMid slice"/></svg>' : '<svg class="i i-' + k + '" aria-hidden="true" viewBox="0 0 24 24">' + (I[k] || I[IA[k]] || '') + '</svg>';
   // [الشاشة، الاسم، الصلاحيات، المجموعة]
   const NAV = [
     ['pos', 'نقطة البيع', ['admin', 'branch_manager', 'cashier'], ''],

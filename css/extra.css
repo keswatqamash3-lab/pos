@@ -2857,7 +2857,7 @@ html[data-theme=night] .pqs{--sb:color-mix(in srgb,var(--sc) 13%,var(--card))}ht
 .pplast{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:12px 16px;border-radius:16px;background:color-mix(in srgb,var(--ok) 10%,var(--card));box-shadow:0 0 0 1px color-mix(in srgb,var(--ok) 25%,transparent);color:var(--ink);font-size:14px}
 .pplast>.i{width:20px;height:20px;color:var(--ok);flex:none}.pplast>span{flex:1;min-width:200px}
 /* شعار زد */
-.i.i-zid{border-radius:24%;object-fit:cover;flex:none;display:inline-block;vertical-align:middle;stroke:none;fill:none}
+.i.i-zid{border-radius:24%;overflow:hidden;flex:none;display:inline-block;vertical-align:middle;stroke:none;fill:none}
 .zfill{background:#af72fd!important;padding:0!important;overflow:hidden;color:transparent}
 .zfill .zidimg{width:100%;height:100%;object-fit:cover;display:block}
 .zidimg{display:inline-block;width:1.4em;height:1.4em;border-radius:22%;object-fit:cover;vertical-align:middle}

@@ -393,7 +393,8 @@
       (ZS.test ? '<p class="zst ' + (ZS.test.ok ? 'ok' : 'bad') + '">' + esc(ZS.test.msg) + '</p>' : '') + '</section>' +
       '<section class="zsbox zsbm"><h3>زر «حدّث من زد» (مجاني)</h3><p class="mute">يقرأ حالات الطلبات من صفحة الطلبات في زد ويحدّثها هنا. ما يغيّر شي في زد، وما يلمس المخزون ولا المبالغ.</p>' +
       '<ol class="zsol"><li>اسحب هذا الزر بالماوس وحطه في <b>شريط المفضلة</b> فوق في كروم (إذا مخفي: ‎⌘+Shift+B).</li><li>افتح <b>الطلبات</b> في لوحة زد واضغط الزر من المفضلة.</li><li>يفتح لك البرنامج ويقول كم حالة تحدّثت.</li></ol>' +
-      '<p><a class="btn pri zsdrag" draggable="true" href="' + esc(ZBM) + '">' + '<img class="zidimg" src="img/zid-mark.png" alt="">حدّث من زد</a></p></section>' +
+      '<p><a class="btn pri zsdrag" draggable="true" href="' + esc(ZBM) + '">' + '<img class="zidimg" src="img/zid-mark.png" alt="">حدّث من زد</a> <button type="button" class="btn ghost" id="zsCopy">' + icon('clip') + 'انسخ الزر</button></p>' +
+      '<p class="small mute">إذا البرنامج مفتوح كتطبيق (نافذة بدون شريط المفضلة): افتح الرابط في كروم العادي واسحب الزر هناك. أو اضغط «انسخ الزر»، وبعدين في كروم: كليك يمين على شريط المفضلة ← «إضافة صفحة» ← سمّه «حدّث من زد» والصق في خانة الرابط.</p></section>' +
       '<section class="zsbox"><h3>بعد ما يخلص الموظف تجهيز الطلب</h3><label class="zsr"><input type="radio" name="zsAP" value="preparing"' + (d.after_prep !== 'none' ? ' checked' : '') + '><span><b>حوّل حالته في زد لـ«جاري التجهيز»</b><small>بس إذا كانت حالته «جديد». إذا انغيرت قبل (جاهز، جاري التوصيل…) ما يلمسها</small></span></label>' +
       '<label class="zsr"><input type="radio" name="zsAP" value="none"' + (d.after_prep === 'none' ? ' checked' : '') + '><span><b>لا تغير شي في زد</b><small>يقرا الحالة بس</small></span></label></section>';
   };
@@ -405,6 +406,7 @@
     const sf = $('#zsS', m); if (sf) sf.onsubmit = async e => { e.preventDefault(); const v = $('#zsSec', m).value.trim(); if (v.length < 10) return toast('الصق Client Secret كامل', true);
       try { await ask('zid_conf_secret', v); $('#zsSec', m).value = ''; toast('انحفظ Client Secret'); await zsLoad(); } catch (err) { toast(err.userMessage || err.message, true); } };
     const bm = $('.zsdrag', m); if (bm) bm.onclick = e => { e.preventDefault(); toast('اسحب الزر لشريط المفضلة في كروم، وبعدين اضغطه وأنت في صفحة طلبات زد'); };
+    const cp = $('#zsCopy', m); if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(ZBM); toast('انتسخ الزر ✓ الصقه كرابط في المفضلة'); } catch (e) { toast('ما قدرت أنسخ. اسحب الزر بدالها', true); } };
     const go = $('#zsGo', m); if (go) go.onclick = async () => { try { const st = await ask('zid_oauth_begin'); location.href = 'https://qwtnibntzxvhwmssyljx.supabase.co/functions/v1/zid-oauth/connect?state=' + encodeURIComponent(st); } catch (err) { toast(err.userMessage || err.message, true); } };
     const t = $('#zsT', m); if (t) t.onclick = test;
     const x = $('#zsX', m); if (x) x.onclick = async () => { if (!confirm('فك ربط زد؟ شاشة التجهيز ترجع تشتغل بدون قراءة الحالة من زد')) return; try { await ask('zid_conf_clear'); ZS.test = null; ZC.d = null; toast('انفك الربط'); await zsLoad(); } catch (e) { toast(e.userMessage || e.message, true); } };
