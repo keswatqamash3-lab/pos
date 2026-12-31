@@ -11,7 +11,7 @@
   // اللي يشوف «تجهيز الطلبات»: موظفين الواتساب والمدراء والمستودع (الدالة ترجع فاضي لغير المسند لهم)
   const ok = () => { const m = me(); return !!(m && m.id && !m.partner && (m.wa_only || ['admin', 'branch_manager', 'warehouse'].includes(m.role))); };
   const call = (n, ...a) => window.API && API.live ? API.ask(n || 'prep_mine', ...a) : Promise.resolve().then(() => DemoEngine.call(n || 'prep_mine', ...a));
-  let inbox = [], hoSeen = null;
+  let inbox = [], hoSeen = null, snooze = 0, rings = 0;
   const KIND = { prayer: ['أطقم صلاة', 'امسح كل قطعة بالباركود', 'pr'], fabric: ['أقمشة', 'بدون باركود: طابقها بعينك وأكّد', 'fb'], mixed: ['أطقم صلاة + أقمشة', 'امسح الأطقم، والأقمشة أكّدها بعينك', 'mx'], none: ['طلب متجر', 'افتحه وشوف التفاصيل', 'fb'] };
 
   async function check() {
@@ -49,15 +49,18 @@
     c.innerHTML = '<span class="prchip-b" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b class="num">' + n + '</b></span><span><b>' + (n === 1 ? 'عندك طلب متجر يحتاج تجهيز' : 'عندك ' + n + ' طلبات متجر تحتاج تجهيز') + '</b><small>' + (big && k.includes('fabric') ? 'أطقم صلاة وأقمشة' : big ? 'أطقم صلاة: بالباركود' : 'أقمشة: تأكيد بعينك') + ' · اضغط وجهّزه</small></span>';
   }
 
+  // صوت واحد يتفتح مع أول لمسة في البرنامج، عشان المتصفح ما يكتمه
+  let AC = null;
+  const ac = () => { try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; if (!AC) AC = new A(); if (AC.state === 'suspended') AC.resume().catch(() => { }); return AC; } catch (e) { return null; } };
+  ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => ac(), { capture: true, passive: true }));
   function beep() {
     try {
-      const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = new A();
+      const c = ac(); if (!c) return;
       [[660, 0], [990, .16], [1320, .32], [660, .8], [990, .96], [1320, 1.12]].forEach(([f, t]) => {
         const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = f; o.connect(g); g.connect(c.destination);
         g.gain.setValueAtTime(0, c.currentTime + t); g.gain.linearRampToValueAtTime(.4, c.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + t + .28);
         o.start(c.currentTime + t); o.stop(c.currentTime + t + .3);
       });
-      setTimeout(() => c.close(), 2000);
     } catch (e) { /* */ }
     try { if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 600]); } catch (e) { /* */ }
   }
@@ -88,10 +91,10 @@
     const n = fresh.length, perm = 'Notification' in window && Notification.permission === 'default';
     b.innerHTML = '<div class="pra-box"><div class="pra-top"><span class="pra-bell" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><div><h3>' + (n === 1 ? 'طلب من المتجر الإلكتروني عليك' : n + ' طلبات من المتجر الإلكتروني عليك') + '</h3><p>انسند لك تلقائياً. جهّزه وأكّد عليه لما يخلص.</p></div></div>' +
       '<div class="pra-list">' + fresh.map(card).join('') + '</div>' +
-      '<div class="pra-act"><button class="btn ghost" id="praLater">بعدين</button>' + (perm ? '<button class="btn ghost" id="praPerm">فعّل إشعارات الجهاز</button>' : '') + '</div></div>';
+      '<div class="pra-act"><button class="btn ghost" id="praLater">بعدين</button>' + (pushState() === 'off' || perm ? '<button class="btn ghost" id="praPerm">فعّل تنبيهات الجوال</button>' : '') + '</div></div>';
     b.querySelectorAll('[data-prgo]').forEach(x => { x.onclick = () => go(x.dataset.prgo); });
-    b.querySelector('#praLater').onclick = () => shut();
-    const pb = b.querySelector('#praPerm'); if (pb) pb.onclick = async () => { try { await Notification.requestPermission(); } catch (e) { /* */ } pop(false); };
+    b.querySelector('#praLater').onclick = () => { snooze = Date.now() + 5 * 60000; shut(false); };
+    const pb = b.querySelector('#praPerm'); if (pb) pb.onclick = async () => { await pushOn(); pop(false); };
     if (isNew) { beep(); fresh.slice(-3).forEach(sysNote); b.classList.remove('pra-in'); void b.offsetWidth; b.classList.add('pra-in'); }
   }
 
@@ -139,11 +142,57 @@
   }
   if (window.K) { const reIb = async () => { try { const ib = await call('prep_inbox'); if (ib && ib.rows) hand(ib.rows); } catch (e) { /* */ } }; K.prepAsk = async (code, reason) => { const r = await call('prep_handover_ask', code, reason); await reIb(); return r; }; K.prepHoCancel = async id => { await call('prep_handover_cancel', id); await reIb(); }; }
 
+  // ---------- تنبيهات الجوال (Web Push): توصل حتى لو البرنامج مقفل ----------
+  const FN = 'https://qwtnibntzxvhwmssyljx.supabase.co/functions/v1/push';
+  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  let swReg = null, pushOnNow = false;
+  function pushState() {
+    if (!('serviceWorker' in navigator) || !('Notification' in window)) return isIOS && !standalone() ? 'ios' : 'no';
+    if (!('PushManager' in window)) return isIOS && !standalone() ? 'ios' : 'no';
+    if (Notification.permission === 'denied') return 'denied';
+    return Notification.permission === 'granted' && pushOnNow ? 'on' : 'off';
+  }
+  const reg = async () => { if (swReg) return swReg; if (!('serviceWorker' in navigator)) return null; try { swReg = await navigator.serviceWorker.register('sw.js', { scope: './' }); await navigator.serviceWorker.ready; return swReg; } catch (e) { return null; } };
+  const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };
+  async function subscribe(r) {
+    let sub = await r.pushManager.getSubscription();
+    if (!sub) { const k = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"action":"key"}' }).then(x => x.json()); if (!k || !k.key) throw new Error('ما قدرت أجيب مفتاح التنبيهات'); sub = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(k.key) }); }
+    const j = sub.toJSON(); j.ua = navigator.userAgent.slice(0, 300);
+    if (window.API && API.live) await call('push_sub_save', j);
+    pushOnNow = true; return true;
+  }
+  // يرجّع الاشتراك لاسم الموظف الداخل الحين (لو الجهاز مشترك بين موظفين)
+  async function pushSync() { try { if (pushState() === 'no' || pushState() === 'ios' || Notification.permission !== 'granted') return; const r = await reg(); if (r) await subscribe(r); badge(); } catch (e) { /* */ } }
+  async function pushOn() {
+    const st = pushState();
+    if (st === 'ios') { toast('على الآيفون: افتح البرنامج من سفاري، اضغط «مشاركة» ← «إضافة إلى الشاشة الرئيسية»، وافتحه من الأيقونة وفعّل التنبيهات من هناك', true); return false; }
+    if (st === 'no') { toast('هالمتصفح ما يدعم التنبيهات. استخدم كروم', true); return false; }
+    if (st === 'denied') { toast('التنبيهات مقفلة لهالموقع. افتح إعدادات الموقع في المتصفح (القفل جنب الرابط) وخلّ «الإشعارات: سماح»', true); return false; }
+    try { const p = await Notification.requestPermission(); if (p !== 'granted') { toast('ما انسمح بالتنبيهات', true); return false; } const r = await reg(); if (!r) throw new Error('ما اشتغل'); await subscribe(r); ac(); toast('تمام ✓ التنبيهات شغّالة على هالجهاز، حتى لو البرنامج مقفل'); if (window.K && K.render && location.hash === '#prep') K.render(); return true; }
+    catch (e) { toast('ما قدرت أفعّل التنبيهات: ' + (e.userMessage || e.message || e), true); return false; }
+  }
+  async function pushTest() { try { const r = await call('push_test'); toast('أرسلت تجربة لـ' + (r.devices === 1 ? 'جهاز واحد' : r.devices + ' أجهزة') + '، المفروض توصلك خلال ثواني'); } catch (e) { toast(e.userMessage || e.message, true); } }
+  // شريط في شاشة التجهيز
+  function pushBar() {
+    if (!ok()) return ''; const st = pushState();
+    if (st === 'on') return '<div class="pushbar on"><span class="pushic">🔔</span><span><b>تنبيهات الجوال شغّالة</b><small>يوصلك تنبيه بصوت أول ما ينسند لك طلب، حتى لو البرنامج مقفل</small></span><button class="btn sm ghost" type="button" data-push="test">جرّب</button></div>';
+    if (st === 'no') return '';
+    return '<div class="pushbar"><span class="pushic">🔕</span><span><b>فعّل تنبيهات الجوال</b><small>' + (st === 'ios' ? 'على الآيفون لازم تضيف البرنامج للشاشة الرئيسية أول' : st === 'denied' ? 'التنبيهات مقفلة لهالموقع في المتصفح' : 'عشان يوصلك صوت وتنبيه أول ما ينسند لك طلب، حتى لو البرنامج مقفل والجوال بجيبك') + '</small></span><button class="btn sm pri" type="button" data-push="on">فعّلها</button></div>';
+  }
+  document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-push]'); if (!t) return; e.preventDefault(); if (t.dataset.push === 'test') pushTest(); else pushOn(); });
+  if (window.K) { K.pushBar = pushBar; K.pushOn = pushOn; }
+
   function boot() {
     document.addEventListener('kiswa:zid', () => setTimeout(check, 1500));
     document.addEventListener('kiswa:prep', () => setTimeout(check, 300));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
     window.addEventListener('hashchange', () => setTimeout(badge, 50));
+    // يرن كل دقيقة لين يفتح الطلب (وبعد «بعدين» يرجع بعد ٥ دقايق)
+    setInterval(() => { if (!ok() || !fresh.length) { rings = 0; return; } if (Date.now() < snooze || (location.hash === '#prep' && !document.hidden)) return; if (rings >= 15) return; rings++;
+      if (!document.getElementById('prA')) pop(true); else { beep(); const b = document.getElementById('prA'); b.classList.remove('pra-in'); void b.offsetWidth; b.classList.add('pra-in'); } }, 60000);
+    if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { const d = e.data || {}; if (d.t === 'kiswa-push') check(); if (d.t === 'kiswa-open') { window.focus(); if (d.code) go(d.code); else location.hash = 'prep'; } });
+    let pw = false; setInterval(() => { if (!pw && ok()) { pw = true; pushSync(); } if (!me()) pw = false; }, 3000);
     setInterval(() => { if (ok()) check(); else if (uid && !me()) { uid = null; list = []; fresh = []; shut(); badge(); } }, 45000);
     let was = false; setInterval(() => { const on = ok(); if (on && !was) check(); if (on && list.length && (!document.querySelector('[data-v=prep] .prbg') || (document.getElementById('menuBtn') && !document.querySelector('#menuBtn .prbg')))) badge(); was = on; }, 2000);
   }
