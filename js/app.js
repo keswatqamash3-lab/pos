@@ -132,16 +132,16 @@
     ['loyal', 'الولاء والرصيد', ['admin', 'accountant'], 'المبيعات'],
     ['shifts', 'الكاشيرات', ['admin', 'accountant', 'branch_manager', 'cashier'], 'المبيعات'],
     ['reports', 'التقارير', ['admin', 'accountant', 'branch_manager', 'cashier'], 'المبيعات'],
-    ['stock', 'المنتجات', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المنتجات والمخزون'],
-    ['stockwatch', 'تنبيهات المخزون', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المنتجات والمخزون'],
-    ['cats', 'إدارة الفئات', ['admin'], 'المنتجات والمخزون'],
-    ['moves', 'السندات المخزنية', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المنتجات والمخزون'],
-    ['count', 'جرد مخزون', ['admin', 'branch_manager', 'warehouse'], 'المنتجات والمخزون'],
-    ['transfers', 'تحويل مخزون', ['admin', 'branch_manager', 'warehouse'], 'المنتجات والمخزون'],
-    ['rem', 'ركن البواقي', ['admin', 'accountant', 'branch_manager', 'cashier', 'salesperson'], 'المنتجات والمخزون'],
-    ['purchases', 'المشتريات والموردون', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المشتريات'],
-    ['expenses', 'المصروفات', ['admin', 'accountant', 'branch_manager', 'cashier'], 'المالية'],
-    ['accounting', 'المحاسبة', ['admin', 'accountant'], 'المالية'],
+    ['stock', 'المنتجات', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المخزون والمشتريات'],
+    ['stockwatch', 'تنبيهات المخزون', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المخزون والمشتريات'],
+    ['cats', 'إدارة الفئات', ['admin'], 'المخزون والمشتريات'],
+    ['moves', 'السندات المخزنية', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المخزون والمشتريات'],
+    ['count', 'جرد مخزون', ['admin', 'branch_manager', 'warehouse'], 'المخزون والمشتريات'],
+    ['transfers', 'تحويل مخزون', ['admin', 'branch_manager', 'warehouse'], 'المخزون والمشتريات'],
+    ['rem', 'ركن البواقي', ['admin', 'accountant', 'branch_manager', 'cashier', 'salesperson'], 'المخزون والمشتريات'],
+    ['purchases', 'المشتريات والموردون', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المخزون والمشتريات'],
+    ['expenses', 'المصروفات', ['admin', 'accountant', 'branch_manager', 'cashier'], 'الإدارة'],
+    ['accounting', 'المحاسبة', ['admin', 'accountant'], 'الإدارة'],
     ['odd', 'العمليات الغريبة', ['admin', 'accountant'], 'الإدارة'],
     ['tasks', 'المهام', ['admin', 'accountant', 'branch_manager', 'cashier', 'salesperson'], 'الإدارة'],
     ['mist', 'سجل الأخطاء', ['admin', 'accountant', 'branch_manager'], 'الإدارة'],
@@ -150,10 +150,21 @@
   ];
 
   // صفحات تتجمع تحت عنصر واحد في القائمة، وداخلها شريط تبويبات يتنقل بينها
-  const HUBS = [{ id: 'inv', name: 'المخزون', ic: 'stock', pages: ['stock', 'stockwatch', 'count', 'transfers', 'moves', 'cats', 'rem'],
-    tabs: { stock: 'المنتجات', stockwatch: 'التنبيهات', count: 'الجرد', transfers: 'التحويل', moves: 'السندات', cats: 'الفئات', rem: 'البواقي' } }];
+  const HUBS = [
+    { id: 'sales', name: 'الفواتير والكاشير', nm: hp => hp.includes('shifts') ? 'الفواتير والكاشير' : 'الفواتير', ic: 'invoices', pages: ['invoices', 'quotes', 'shifts', 'reports'],
+      tabs: { invoices: 'الفواتير', quotes: 'عروض الأسعار', shifts: 'الكاشيرات', reports: 'التقارير' } },
+    { id: 'cust', name: 'العملاء', ic: 'customers', pages: ['customers', 'loyal', 'wait'],
+      tabs: { customers: 'العملاء', loyal: 'الولاء والرصيد', wait: 'قائمة الانتظار' } },
+    { id: 'orders', name: 'طلبات المتجر', ic: 'prep', pages: ['prep', 'zmatch'],
+      tabs: { prep: 'تجهيز الطلبات', zmatch: 'مطابقة الواتساب وزد' } },
+    { id: 'inv', name: 'المخزون', ic: 'stock', pages: ['stock', 'stockwatch', 'count', 'transfers', 'moves', 'cats', 'rem'],
+      tabs: { stock: 'المنتجات', stockwatch: 'التنبيهات', count: 'الجرد', transfers: 'التحويل', moves: 'السندات', cats: 'الفئات', rem: 'البواقي' } },
+    { id: 'fin', name: 'المالية', ic: 'accounting', pages: ['accounting', 'expenses'],
+      tabs: { accounting: 'المحاسبة', expenses: 'المصروفات' } },
+    { id: 'team', name: 'الفريق والمتابعة', ic: 'staff', pages: ['staff', 'tasks', 'mist', 'odd'],
+      tabs: { staff: 'الموظفون والعمولات', tasks: 'المهام', mist: 'سجل الأخطاء', odd: 'العمليات الغريبة' } }];
   const hubOf = v => HUBS.find(h => h.pages.includes(v));
-  const hubPages = h => { const L = allowed().map(n => n[0]); return h.pages.filter(p => L.includes(p)); };
+  const hubPages = h => { const m = me() || {}; if (m.wa_only || m.partner) return []; const L = allowed().map(n => n[0]); return h.pages.filter(p => L.includes(p)); };
   const hubLast = {};
 
   // ---------- الحالة والصلاحيات ----------
@@ -458,10 +469,11 @@ document.body.className = ''; const art = artHTML();
     const root = $('#root');
 let g = null;
     document.body.classList.toggle('waonly', !!me().wa_only);
+    const hubDone = {};
     root.innerHTML = '<div class="app"><aside class="side" id="side"><a href="#' + allowed()[0][0] + '" aria-label="الرئيسية"><span class="wordmark"></span></a><nav class="nav" id="nav" aria-label="القائمة الرئيسية"><i class="glide" aria-hidden="true"></i>' +
-      allowed().map(n => { const h = hubOf(n[0]), hp = h ? hubPages(h) : []; if (hp.length > 1 && hp[0] !== n[0]) return '';
+      allowed().map(n => { const h = hubOf(n[0]), hp = h ? hubPages(h) : []; if (hp.length > 1) { if (hubDone[h.id]) return ''; hubDone[h.id] = 1; }
         const t = n[3] && n[3] !== g ? '<span class="gt">' + n[3] + '</span>' : ''; g = n[3];
-        if (hp.length > 1) return t + '<a href="#' + (hubLast[h.id] || hp[0]) + '" data-v="' + hp[0] + '" data-hub="' + h.id + '">' + icon(h.ic) + '<span>' + h.name + '</span></a>';
+        if (hp.length > 1) return t + '<a href="#' + (hubLast[h.id] || hp[0]) + '" data-v="' + hp[0] + '" data-hub="' + h.id + '">' + icon(h.ic) + '<span>' + (h.nm ? h.nm(hp) : h.name) + '</span></a>';
         return t + '<a href="#' + n[0] + '" data-v="' + n[0] + '"' + (n[0] === 'pos' ? ' class="sell"' : '') + '>' + icon(n[0]) + '<span>' + n[1] + '</span></a>'; }).join('') + '</nav>' + instBtn() + '<div class="who">' + (me().photo_url && K.avatar ? K.avatar(me()) : '<span class="av">' + icon('mine') + '</span>') + '<div class="wn"><b>' + esc(me().full_name) + '</b>' + ROLE[me().role] + '، ' + esc(me().branch_id ? branchName(me().branch_id) : 'كل الفروع') + '</div>' + langBtn() + (API.live ? '<button class="ib" id="chp" title="تغيير كلمة المرور" aria-label="تغيير كلمة المرور">' + icon('key') + '</button>' : '') + '<button class="ib" id="out" title="' + (API.live ? 'تسجيل الخروج' : 'تبديل المستخدم') + '" aria-label="' + (API.live ? 'تسجيل الخروج' : 'تبديل المستخدم') + '">' + icon('out') + '</button></div></aside><main class="main" id="main"></main></div>';
     if (K.navTiles) K.navTiles($('#nav')); const nv = $('#nav'); nv.onpointerover = e => { const a = e.target.closest('a'); if (a && e.pointerType === 'mouse') glide(a); }; nv.onpointerleave = () => glide();
     $('#out').onclick = async () => { const f = document.getElementById('invFrame'); if (f) f.remove(); document.documentElement.classList.remove('invon'); try { if (navigator.credentials && navigator.credentials.preventSilentAccess) await navigator.credentials.preventSilentAccess(); } catch (e) { /* */ } silentTried = true; await API.signOut(); location.hash = ''; loginView(); };
