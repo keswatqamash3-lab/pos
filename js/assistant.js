@@ -56,11 +56,16 @@
     if (want || rec) { want = false; if (rec) rec.stop(); return; }
     want = true; hear();
   }
+  // عند الإرسال: يفصل المايك تماماً، عشان ما يرجع يكتب السؤال في الخانة بعد ما فضت
+  function hush() {
+    want = false; const r = rec; rec = null; if (!r) return;
+    r.onstart = r.onresult = r.onerror = r.onend = null; try { r.abort(); } catch (e) { /* موقف أصلاً */ }
+  }
   function hear() {
     const b = $('#aiM'), q = $('#aiQ'); if (!b || !q || !want) { want = false; return; }
     const r = new SR(); r.lang = 'ar-SA'; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
     const base = q.value.trim(); let fin = '';
-    r.onstart = () => { rec = r; b.classList.add('on'); b.title = 'اضغط عشان توقف التسجيل'; q.placeholder = 'أسمعك… تكلم وأنا أكتب، واضغط المايك لما تخلص'; };
+    r.onstart = () => { b.classList.add('on'); b.title = 'اضغط عشان توقف التسجيل'; q.placeholder = 'أسمعك… تكلم وأنا أكتب، واضغط المايك لما تخلص'; };
     r.onresult = e => { let mid = ''; fin = ''; for (let k = 0; k < e.results.length; k++) { const t = e.results[k][0].transcript; if (e.results[k].isFinal) fin += t + ' '; else mid += t; } q.value = ((base ? base + ' ' : '') + fin + mid).replace(/\s+/g, ' ').trimStart(); ui.aiDraft = q.value; q.dispatchEvent(new Event('input')); };
     r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { want = false; toast('اسمح للبرنامج يستخدم المايك من إعدادات المتصفح'); } else if (e.error === 'audio-capture') { want = false; toast('ما لقيت مايك في الجهاز'); } };
     r.onend = () => {
@@ -68,7 +73,7 @@
       if (want && q.isConnected) { setTimeout(hear, 150); return; } // المتصفح وقف بعد سكوت طويل: نكمل نسمع
       want = false; b.classList.remove('on'); b.title = 'اضغط وتكلم'; q.placeholder = PH; if (q.value) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
     };
-    try { r.start(); } catch (e) { rec = null; want = false; b.classList.remove('on'); toast('تعذر تشغيل المايك'); }
+    try { rec = r; r.start(); } catch (e) { rec = null; want = false; b.classList.remove('on'); toast('تعذر تشغيل المايك'); }
   }
 
   const ACI = { closing: '🧾', invoice: '🧾', report: '📄' };
@@ -108,7 +113,7 @@
     q.oninput = () => { ui.aiDraft = q.value; fit(); };
     q.onfocus = () => { if (API.aiWarm && Date.now() - warmT > 180000) { warmT = Date.now(); API.aiWarm(); } };
     q.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } };
-    f.onsubmit = e => { e.preventDefault(); want = false; if (rec) rec.abort(); const v = q.value.trim(); if (v) ask(v); };
+    f.onsubmit = e => { e.preventDefault(); const v = q.value.trim(); if (v) ask(v); };
     if (!busy && window.matchMedia('(pointer:fine)').matches) q.focus();
   };
   // يحدّث رسالة الجواب الحية فقط بدون إعادة رسم الصفحة
@@ -121,7 +126,7 @@
     });
   }
   async function ask(q) {
-    if (busy) return; const L = ui.aiL || (ui.aiL = load());
+    if (busy) return; hush(); const L = ui.aiL || (ui.aiL = load());
     const hist = []; for (let i = 0; i < L.length - 1; i++) if (L[i].role === 'q' && L[i + 1].role === 'a' && !L[i + 1].error) hist.push({ q: L[i].text, a: L[i + 1].text });
     const a = { role: 'a', live: true, text: '', status: 'أفكر…', charts: [], tables: [], actions: [] };
     L.push({ role: 'q', text: q }, a); ui.aiDraft = ''; busy = true; K.render();
