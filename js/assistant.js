@@ -8,6 +8,7 @@
   const save = l => { try { localStorage.setItem(KEY(), JSON.stringify(l.slice(-30))); } catch (e) { /* مساحة */ } };
   let busy = false, warmT = 0;
   const SUG = [
+    ['أوامر', ['افتح لي إقفالات فرع السلام 2 أمس', 'ورني فواتير فرع النسيم اليوم', 'افتح سجل الأخطاء هالشهر', 'أرسل مهمة لكل الفروع: رتّبوا رف السجاد']],
     ['المبيعات', ['كم بعنا اليوم في كل فرع مقارنة بنفس اليوم الأسبوع اللي فات؟', 'وش أكثر 10 أصناف مبيعاً هالشهر؟', 'أي فرع نقص هالشهر عن الشهر اللي قبله وليش؟', 'كم نسبة المبيعات بالشبكة مقابل الكاش هالشهر؟']],
     ['المخزون', ['وش الأصناف اللي قربت تخلص في الفروع؟', 'كم باقي من جلال الصلاة الزيتي في كل فرع والمستودع الرئيسي؟', 'وش الأصناف اللي ما انباعت من 30 يوم وعندنا منها كمية؟', 'وش أكثر الأصناف اللي انطلبت من المتجر الإلكتروني؟']],
     ['الموظفين', ['مين أفضل 5 بائعين هالشهر وكم متوسط فاتورتهم؟', 'كم فواتير كل بائع اليوم؟', 'مين أكثر موظف يعطي خصومات هالشهر؟', 'وش فروقات الصندوق في كل فرع هالشهر؟']],
@@ -77,7 +78,7 @@
   }
 
   const ACI = { closing: '🧾', invoice: '🧾', report: '📄' };
-  const actsHtml = (m, i) => (m.actions || []).length ? '<div class="aiac">' + m.actions.map((a, j) => '<button class="btn ' + (a.kind === 'report' ? 'pri' : '') + '" data-ac="' + i + ':' + j + '">' + (ACI[a.kind] || '') + ' ' + esc(a.label || 'افتح') + '</button>').join('') + '</div>' : '';
+  const actsHtml = (m, i) => (m.actions || []).length ? '<div class="aiac">' + m.actions.map((a, j) => a.kind === 'cmd' ? (m.live ? '' : K.aicmd.html(a, i + ':' + j)) : '<button class="btn ' + (a.kind === 'report' ? 'pri' : '') + '" data-ac="' + i + ':' + j + '">' + (ACI[a.kind] || '') + ' ' + esc(a.label || 'افتح') + '</button>').join('') + '</div>' : '';
   function inner(m, i) {
     if (m.live) return (m.text ? '<div class="aitx">' + md(m.text) + '<i class="aicur"></i></div>' : '<div class="aiwait"><i></i><i></i><i></i><span>' + esc(m.status || 'أفكر…') + '</span></div>') + (m.charts || []).map(chart).join('') + (m.tables || []).map(table).join('') + actsHtml(m, i);
     const steps = m.steps || [];
@@ -95,7 +96,7 @@
     const head = K.head('المساعد الذكي', 'اسأل بالعربي عن المبيعات والمخزون والموظفين والأرباح، ويجاوبك من بيانات البرنامج', L.length ? '<button class="btn" id="aiN">' + icon('plus') + 'محادثة جديدة</button>' : '');
     const off = !API.live ? '<div class="card"><p>المساعد يشتغل في النسخة الحقيقية فقط.</p></div>' : !ready ? '<div class="card aioff"><span class="aiav big">' + icon('ai') + '</span><div><h3>فعّل المساعد الذكي</h3><p class="mute">المساعد يحتاج مفتاح Claude من حساب Anthropic (نفس مفتاح قراءة الفواتير). المالك يضيفه مرة وحدة من الإعدادات ← الذكاء الاصطناعي، والتكلفة تنخصم من رصيد حسابكم هناك حسب الاستخدام.</p>' + (K.can('admin') ? '<button class="btn pri" id="aiSet">' + icon('settings') + 'افتح الإعدادات</button>' : '') + '</div></div>' : '';
     if (off) return head + off;
-    const empty = '<div class="aie"><span class="aiav big">' + icon('ai') + '</span><h2>هلا ' + esc(K.shortName((me() || {}).full_name || '')) + '، وش تبي تعرف؟</h2><p class="mute">أقرأ كل الفواتير والمخزون والمصروفات في الفروع، وأرد بالأرقام والرسوم. ما أعدّل أي شيء.</p><div class="aisg">' + SUG.map(([t, qs]) => '<div><h4>' + t + '</h4>' + qs.map(q => '<button class="aisq" data-q="' + esc(q) + '">' + esc(q) + '</button>').join('') + '</div>').join('') + '</div></div>';
+    const empty = '<div class="aie"><span class="aiav big">' + icon('ai') + '</span><h2>هلا ' + esc(K.shortName((me() || {}).full_name || '')) + '، وش تبي تعرف؟</h2><p class="mute">أقرأ كل الفواتير والمخزون والمصروفات في الفروع، وأرد بالأرقام والرسوم. وتقدر تأمرني: افتح لي صفحة، أو أرسل مهمة لفرع. أي شي ينسجل ما يتم إلا بموافقتك.</p><div class="aisg">' + SUG.map(([t, qs]) => '<div><h4>' + t + '</h4>' + qs.map(q => '<button class="aisq" data-q="' + esc(q) + '">' + esc(q) + '</button>').join('') + '</div>').join('') + '</div></div>';
     return head + '<div class="aiw"><div class="ail2" id="aiLog">' + (L.length ? L.map(msgHtml).join('') : empty) + '' + '</div>' +
       '<form class="aiin" id="aiF"><textarea id="aiQ" rows="1" placeholder="اكتب سؤالك… مثلاً: كم بعنا من السجاد هالأسبوع في كل فرع؟" maxlength="1500"' + (busy ? ' disabled' : '') + '>' + esc(ui.aiDraft || '') + '</textarea>' + (SR ? '<button type="button" class="btn aimic' + (want ? ' on' : '') + '" id="aiM"' + (busy ? ' disabled' : '') + ' aria-label="تكلم بدل الكتابة" title="اضغط وتكلم"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>' : '') + '<button class="btn pri" id="aiS"' + (busy ? ' disabled' : '') + ' aria-label="إرسال"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></form></div>';
   };
@@ -140,14 +141,16 @@
       Object.assign(a, { text: r.answer, charts: r.charts || a.charts, tables: r.tables || a.tables, actions: (r.actions || a.actions).filter(x => x && x.kind !== 'whatsapp'), steps: r.steps, secs: Math.round((Date.now() - t0) / 100) / 10 });
     } catch (e) { const k = L.indexOf(a); L[k] = { role: 'a', error: e.userMessage || (/fetch|network/i.test(e.message || '') ? 'تأكد من الإنترنت وحاول مرة ثانية' : e.message) || 'صار خطأ، حاول مرة ثانية' }; }
     delete a.live; delete a.status; busy = false; save(L);
-    if (App.view === 'ai') K.render(); else toast('وصل جواب المساعد الذكي');
+    if (App.view === 'ai') { K.render(); K.aicmd.auto(a.actions, a.text); } else toast('وصل جواب المساعد الذكي');
   }
   // أزرار الإجراءات اللي يجهزها المساعد
   function bindActs(root) {
     if (!root) return;
+    $$('[data-acx]', root).forEach(b => b.onclick = () => { const [i, j] = b.dataset.acx.split(':').map(Number), a = (((ui.aiL || [])[i] || {}).actions || [])[j]; if (a && !a.done) { a.off = true; save(ui.aiL); K.render(); } });
     $$('[data-ac]', root).forEach(b => b.onclick = () => {
       const [i, j] = b.dataset.ac.split(':').map(Number), a = (((ui.aiL || [])[i] || {}).actions || [])[j]; if (!a) return;
-      if (a.kind === 'closing') { const sh = st().shifts.find(x => x.id === a.id || x.no === a.id); if (sh) K.zReport(sh); else toast('ما لقيت الإقفال في البيانات المحملة، افتحه من التقارير ← الإقفالات', true); }
+      if (a.kind === 'cmd') { b.disabled = true; K.aicmd.run(a, () => { save(ui.aiL); if (App.view === 'ai') K.render(); }).finally(() => { b.disabled = false; }); }
+      else if (a.kind === 'closing') { const sh = st().shifts.find(x => x.id === a.id || x.no === a.id); if (sh) K.zReport(sh); else toast('ما لقيت الإقفال في البيانات المحملة، افتحه من التقارير ← الإقفالات', true); }
       else if (a.kind === 'invoice') { (async () => { let x = st().sales.find(v => v.id === a.id || v.no === a.id); if (!x && API.findSale && !/^[0-9a-f-]{36}$/i.test(a.id || '')) x = await API.findSale(String(a.id).toUpperCase()).catch(() => null); if (x) K.openSale(x.id); else toast('ما لقيت الفاتورة، ابحث برقمها في قائمة الفواتير', true); })(); }
       else if (a.kind === 'report') report(i);
       else if (a.kind === 'whatsapp') { let ph = String(a.phone || '').replace(/\D/g, ''); if (/^05\d{8}$/.test(ph)) ph = '966' + ph.slice(1); else if (/^5\d{8}$/.test(ph)) ph = '966' + ph; window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(a.text || plain(((ui.aiL || [])[i] || {}).text)), '_blank'); }
