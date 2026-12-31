@@ -2938,6 +2938,21 @@ html[data-theme=night] .pqtrace{background:conic-gradient(from var(--pqa),rgba(2
   .login.lux .lrule{margin:22px 0 12px}
   .login.lux .lforgot{font-size:12.5px}
 }
-@media (min-width:761px){.lmark{display:none}}
+@media (min-width:761px){.lmw{display:none}}
 @media (max-width:760px) and (max-height:700px){.login.lux .lhead{height:36%;padding-top:calc(env(safe-area-inset-top) + 2vh)}.lmark{width:min(230px,60%)}.login.lux .lhi{font-size:26px}.login.lux .lsub{margin-bottom:14px}}
 @media (max-width:760px) and (prefers-reduced-motion:reduce){.lmark{animation:none;opacity:1}.login.lux .lcard{animation:none}.login.lux .ltag{opacity:1;animation:none}}
+
+/* عمق الشعار: وجه بتدرّج خفيف ولمعة فوق، تحته سُمك بلون أغمق، وظل ناعم على الخلفية. كله من لون الهوية */
+@media (max-width:760px){
+  .lmw{position:relative;display:grid;width:min(290px,70%);aspect-ratio:596/136;opacity:0;animation:lmIn 1.4s cubic-bezier(.22,.8,.24,1) .15s forwards;
+    filter:drop-shadow(0 1px 0 color-mix(in srgb,var(--brand) 70%,#000)) drop-shadow(0 1px 0 color-mix(in srgb,var(--brand) 62%,#000)) drop-shadow(0 1px 0 color-mix(in srgb,var(--brand) 55%,#000)) drop-shadow(0 3px 3px rgba(10,20,30,.22)) drop-shadow(0 14px 18px color-mix(in srgb,var(--brand) 30%,transparent))}
+  .lmw .lmark{grid-area:1/1;width:100%;opacity:1;animation:none}
+  .lmw .lmark:not(.lmx){
+    background:linear-gradient(105deg,transparent 0 40%,rgba(255,255,255,.55) 50%,transparent 60% 100%) 120% 0/300% 100% no-repeat,
+      linear-gradient(180deg,color-mix(in srgb,var(--brand) 62%,#fff) 0%,color-mix(in srgb,var(--brand) 88%,#fff) 34%,var(--brand) 62%,color-mix(in srgb,var(--brand) 82%,#000) 100%);
+    animation:lmSheen 9s cubic-bezier(.45,.05,.25,1) 2s infinite}
+  .lmw .lmx{transform:translateY(-.6px);background:color-mix(in srgb,var(--brand) 30%,#fff);opacity:.9}
+  html[data-theme=night] .lmw{filter:drop-shadow(0 1px 0 #6e5a32) drop-shadow(0 1px 0 #5c4b2a) drop-shadow(0 1px 0 #4a3c22) drop-shadow(0 3px 3px rgba(0,0,0,.5)) drop-shadow(0 14px 22px rgba(200,169,106,.22))}
+}
+@media (max-width:760px) and (max-height:700px){.lmw{width:min(230px,60%)}}
+@media (max-width:760px) and (prefers-reduced-motion:reduce){.lmw,.lmw .lmark{animation:none;opacity:1}}
