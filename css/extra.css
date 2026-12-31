@@ -2870,3 +2870,5 @@ html[data-theme=night] .pqs{--sb:color-mix(in srgb,var(--sc) 13%,var(--card))}ht
 .pqsel{display:inline-flex;align-items:center;gap:3px;font-weight:600;color:#1d8a4c}.pqsel .i{width:13px;height:13px}
 .pqn small .pqsmis,.pqn small .pqsdf{display:inline!important}.pqsmis{color:var(--bad);font-weight:600}.pqsdf{color:#b7791f;font-weight:600}
 html[data-theme=night] .pqsel{color:#4cd187}
+.pqzs{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.pqzs .zidimg{width:16px;height:16px;border-radius:4px}
+.zsdrag{display:inline-flex;align-items:center;gap:8px;cursor:grab}.zsdrag .zidimg{width:18px;height:18px;border-radius:5px}
