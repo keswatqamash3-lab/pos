@@ -35,6 +35,41 @@ void main(){
  col+=vec3(1.,.95,.89)*.26*exp(-pow((fr-dg-.12)/.11,2.))*(.35+sh*1.6);
  gl_FragColor=vec4(col,1.);
 }`;
+  // حرير ساتان واقعي (للجوال): طيّات بأحجام مختلفة، ظل في عمق الطيّة، لمعة ساتان حادة + ناعمة، حافة فرينل، وحبيبات خفيفة
+  const FSR = `precision highp float;uniform vec2 R;uniform float T;uniform vec3 M;uniform vec2 K;uniform float O;uniform float S;uniform vec3 CD;uniform vec3 CM;uniform vec3 CH;
+float hg(vec2 p){
+ float t=T*.16;
+ float d=distance(p,M.xy);
+ vec2 q=p;
+ q.x+=.05*sin(p.y*1.7+t)+.02*sin(p.y*4.3-t*1.2+p.x*5.);
+ q.x+=(q.x-M.x)*-.35*M.z*exp(-d*d*20.);
+ float f=.50*sin(q.x*10.5+1.1*sin(q.y*1.1+t*.6));
+ f+=.27*sin(q.x*23.+q.y*1.3+1.6*sin(q.y*.9-t*.45));
+ f+=.11*sin(q.x*44.+q.y*2.4+t*.55);
+ f+=.035*sin(q.x*86.+q.y*4.-t*.8);
+ f+=K.x*.22*sin(d*40.-K.y*6.5)*exp(-d*7.);
+ return f;
+}
+void main(){
+ vec2 p=(gl_FragCoord.xy-.5*R)/R.x;
+ float e=1./R.x;
+ float h=hg(p),hx=hg(p+vec2(e,0.))-h,hy=hg(p+vec2(0.,e))-h;
+ vec3 n=normalize(vec3(-hx/e*.075,-hy/e*.075,1.));
+ vec3 L=normalize(vec3(-.42+M.x*.35*M.z,.55+M.y*.2*M.z,.72)),V=vec3(0.,0.,1.),H=normalize(L+V);
+ float df=max(dot(n,L),0.),nh=max(dot(n,H),0.);
+ float ao=smoothstep(-.9,.7,h);
+ float sp=pow(nh,70.)*1.45+pow(nh,18.)*.38+pow(nh,5.)*.08;
+ float fr=pow(1.-n.z,2.2);
+ vec3 col=CD+CM*pow(df,1.5)*1.05;
+ col*=.40+.60*ao;
+ col+=CH*sp*(.30+.70*ao);
+ col+=CM*fr*.7;
+ vec2 uv=gl_FragCoord.xy/R;
+ col*=.55+.6*smoothstep(-.1,1.,uv.y)*(1.-.28*uv.x)+.12*smoothstep(.6,0.,distance(uv,vec2(.35,.8)));
+ float g=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);col+=(g-.5)*.014;
+ col*=O;
+ gl_FragColor=vec4(col,1.);
+}`;
   const INK = `precision highp float;uniform sampler2D L;uniform vec2 R;uniform float T,O,G,K,X;uniform vec3 CI,CG;
 float lg(vec2 u){return(u.x<0.||u.x>1.||u.y<0.||u.y>1.)?0.:texture2D(L,u).r;}
 void main(){vec2 s=gl_FragCoord.xy/R;s.y=1.-s.y;
@@ -64,7 +99,7 @@ void main(){vec2 s=gl_FragCoord.xy/R;s.y=1.-s.y;
     const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
     if (!c) return;
     const g = c.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' });
-    if (!g) return; const P = prog(g, FS); if (!P) return;
+    if (!g) return; const real = (getComputedStyle(box).getPropertyValue('--sk-real') || '').trim() === '1'; const P = prog(g, real ? FSR : FS); if (!P) return;
     const cs = getComputedStyle(box), col = (n, d) => { const v = (cs.getPropertyValue(n) || '').split(',').map(Number); return v.length === 3 && v.every(isFinite) ? v : d; };
     const CD = col('--sk-d', [.585, .48, .425]), CM = col('--sk-m', [.845, .755, .695]), CH = col('--sk-h', [1, .968, .935]), CI = col('--sk-i', [.085, .055, .045]), CG = col('--sk-g', [.47, .375, .325]);
     g.uniform3f(g.getUniformLocation(P, 'CD'), ...CD); g.uniform3f(g.getUniformLocation(P, 'CM'), ...CM); g.uniform3f(g.getUniformLocation(P, 'CH'), ...CH);
