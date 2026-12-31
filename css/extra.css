@@ -2957,3 +2957,21 @@ html[data-theme=night] .pqtrace{background:conic-gradient(from var(--pqa),rgba(2
 @media (max-width:760px) and (max-height:700px){.lmw{width:min(230px,60%)}}
 @media (max-width:760px) and (prefers-reduced-motion:reduce){.lmw,.lmw .lmark{animation:none;opacity:1}}
 .aicf{flex:1 1 100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}.aicf dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0 12px}.aicf dt{color:var(--mute);font-size:13px}.aicf dd{margin:0;overflow-wrap:anywhere}.aicf .row{display:flex;gap:8px}.aicf .row .btn{flex:1;justify-content:center}.aicf p{margin:0}.aicd{display:flex;align-items:center;gap:6px;color:var(--ok);font-weight:700}
+/* استبدال صنف في طلب زد */
+.ppwas{display:flex;width:fit-content;align-items:center;gap:5px;margin:3px 0 2px;padding:2px 9px 2px 8px;border-radius:999px;background:var(--gold-soft);color:var(--warn);font-size:12px;font-weight:600;vertical-align:middle}
+.ppwas .i{width:13px;height:13px}.ppwas s{opacity:.75;text-decoration-thickness:1.5px}
+.pppt.ppswr{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--gold-soft) 55%,transparent))}
+.ppsw{flex:none;gap:5px}.ppsw .i{width:15px;height:15px}
+.ppsws{display:flex;gap:12px;align-items:flex-start;padding:13px 16px;border-radius:14px;background:var(--gold-soft);color:var(--ink);border:1px solid color-mix(in srgb,var(--warn) 25%,transparent)}
+.ppsws>.i{width:20px;height:20px;color:var(--warn);flex:none;margin-top:2px}
+.ppsws>div>b{display:block;color:var(--warn);margin-bottom:4px}.ppsws p b{color:var(--ink)}
+.ppsws p{margin:3px 0;font-size:13.5px;line-height:1.7}.ppsws p em{font-style:normal;opacity:.45;margin:0 6px}
+.ppsws p small{display:block;color:var(--mute);font-size:12.5px}.ppsws p.w{font-weight:600;color:var(--warn)}
+.ppsws s{opacity:.7}
+.swl{display:grid;gap:6px;max-height:42vh;overflow-y:auto;padding:2px}
+.swi{display:flex;align-items:center;gap:10px;text-align:start;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font:inherit;color:inherit}
+.swi:hover{border-color:var(--brand)}.swi.on{border-color:var(--brand);background:var(--sel);box-shadow:0 0 0 1px var(--brand) inset}
+.swi img,.swi .ppni{width:40px;height:40px;border-radius:10px;object-fit:cover;flex:none;background:var(--chip)}
+.swi b{display:block;font-size:14px}.swi small{color:var(--mute);font-size:12px}
+.mvsw{display:inline-flex;align-items:center;gap:6px;margin:8px 0 2px;padding:8px 12px;border-radius:12px;background:var(--gold-soft);color:var(--ink);font-size:13px;line-height:1.6}
+.mvsw b{color:var(--warn)}.mvsw s{opacity:.7}

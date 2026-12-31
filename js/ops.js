@@ -226,15 +226,16 @@
     const o = PR.o, N = need(), U = unm(), fab = !N.length && U.length > 0, tq = fab ? U.length : N.reduce((a, x) => a + x.q, 0), tg = fab ? U.filter(x => PR.manual[x.k]).length : N.reduce((a, x) => a + Math.min(x.g, x.q), 0), done = allDone(), pc = tq ? Math.round(tg / tq * 100) : 0;
     const warn = (o.cancelled ? '<div class="ppal bad">' + icon('close') + '<b>الطلب ملغي في زد! لا تجهزه ولا تشحنه</b></div>' : '') +
       ((o.preps || []).length ? '<div class="ppal">' + icon('bell') + '<b>هذا الطلب تجهز قبل</b><span>' + esc(o.preps[0].by || '') + ' · ' + esc(shortDay(o.preps[0].at)) + ' ' + esc(hm(o.preps[0].at)) + '. تأكد إنه مو مكرر</span></div>' : '') +
+      ((o.swaps || []).length ? '<div class="ppsws">' + icon('sync') + '<div><b>' + (o.swaps.length > 1 ? 'انبدلت أصناف في هذا الطلب' : 'انبدل صنف في هذا الطلب') + '</b>' + o.swaps.map(s => '<p>من <s>' + esc(s.from_name || s.from) + '</s> إلى <b>' + esc(s.to_name || s.to) + '</b><em>·</em><span class="num">' + (+s.q || 0) + '</span> قطعة<em>·</em>' + esc(s.by_name || '') + '<em>·</em>' + esc(shortDay(s.at)) + ' ' + esc(hm(s.at)) + (s.note ? '<small>' + esc(s.note) + '</small>' : '') + '</p>').join('') + (o.swaps.some(s => s.after_prep) ? '<p class="w">الاستبدال صار بعد ما تجهز الطلب: طلّع القديم من البوكس وحط الجديد، ورجّع القديم للمستودع</p>' : '') + '</div></div>' : '') +
       (N.some(x => !x.it.product) ? '<div class="ppal">' + icon('bell') + '<b>فيه صنف ما له باركود في البرنامج</b><span>تأكد منه بعينك واضغط «تأكدت»</span></div>' : '');
     const fl = PR.flash ? '<div class="ppfl ' + (PR.flash.bad ? 'bad' : 'ok') + '" role="alert"><b>' + esc(PR.flash.t) + '</b><span>' + esc(PR.flash.s) + '</span>' + (PR.flash.bad ? '<button class="btn sm" id="ppFX">فهمت، شلتها</button>' : '') + '</div>' : '';
     // القطع: شرايح أفقية، كل شريحة قطعة (ولو كثرت تصير شريط واحد)
     const pcsBar = x => x.q <= 12 ? '<span class="ppsg">' + Array.from({ length: x.q }, (_, i) => '<i' + (i < x.g ? ' class="on"' : '') + '></i>').join('') + '</span>' : '<span class="ppbar"><i style="width:' + Math.min(100, Math.round(x.g / x.q * 100)) + '%"></i></span>';
     const part = x => { const p = x.it.product, ok = x.g >= x.q;
-      return '<div class="pppt' + (ok ? ' ok' : x.g ? ' part' : '') + '">' + thumb(p) + '<div class="ppt"><b>' + esc(p ? p.name : x.it.sku || 'صنف') + '</b><small>' + [p && p.color ? '<i class="sw" style="background:' + esc(p.color_hex || '#ccc') + '"></i>' + esc(p.color) : '', p && p.size ? 'مقاس ' + esc(p.size) : '', p && p.barcode ? '<span class="num" dir="ltr">' + esc(p.barcode) + '</span>' : ''].filter(Boolean).join('<em>·</em>') + '</small>' + pcsBar(x) + '</div>' +
+      return '<div class="pppt' + (ok ? ' ok' : x.g ? ' part' : '') + (x.it.was ? ' ppswr' : '') + '">' + thumb(p) + '<div class="ppt"><b>' + esc(p ? p.name : x.it.sku || 'صنف') + '</b>' + (x.it.was ? '<span class="ppwas">' + icon('sync') + '<span>بدل <s>' + esc(x.it.was_name || x.it.was) + '</s></span></span>' : '') + '<small>' + [p && p.color ? '<i class="sw" style="background:' + esc(p.color_hex || '#ccc') + '"></i>' + esc(p.color) : '', p && p.size ? 'مقاس ' + esc(p.size) : '', p && p.barcode ? '<span class="num" dir="ltr">' + esc(p.barcode) + '</span>' : ''].filter(Boolean).join('<em>·</em>') + '</small>' + pcsBar(x) + '</div>' +
         '<div class="ppq">' + (ok ? '<span class="ppck">' + icon('check') + '</span>' : '<b class="num">' + x.g + '</b><span>من ' + x.q + '</span>') + '</div>' +
         (x.g < x.q ? (p && p.barcode && (API.me() || {}).role !== 'admin' ? '<span class="ppneed">' + icon('scan') + 'لازم تنمسح</span>' : p ? '<button class="btn sm ghost ppman" data-ppm="' + esc(x.k) + '" title="بدون مسح">+ يدوي</button>' : '<button class="btn sm" data-ppm="' + esc(x.k) + '">تأكدت</button>') : '') +
-        (PR.manual[x.k] ? '<span class="ppmn">' + PR.manual[x.k] + ' يدوي</span>' : '') + '</div>'; };
+        (PR.manual[x.k] ? '<span class="ppmn">' + PR.manual[x.k] + ' يدوي</span>' : '') + (canSwap() && p && p.sku && !o.cancelled ? '<button class="btn sm ghost ppsw" data-ppsw="' + x.i + '" title="العميل غيّر هذا الصنف بصنف ثاني">' + icon('sync') + 'استبدال</button>' : '') + '</div>'; };
     // نفس سطور الطلب في زد بالضبط (اسم المنتج والكمية والسعر)، وتحت كل سطر القطع اللي تنمسح
     const LN = (o.lines && o.lines.length ? o.lines : [...new Set(N.map(x => x.it.line))].map(l => ({ line: l, name: (N.find(x => x.it.line === l) || {}).it.title, qty: 1 })));
     const rows = LN.map((ln, li) => { const P = N.filter(x => +x.it.line === +ln.line); if (!P.length) return '';
@@ -301,6 +302,33 @@
     return '<button class="btn sm ghost ppho-ask" id="ppHo">' + icon('handover') + 'ما أقدر أجهزه؟ حوّله لزميلي</button>';
   }
   K.prepOpen = c => { PR.err = ''; prepOpen(c); };
+  // استبدال صنف في الطلب (العميل غيّر رأيه): يرجّع القديم للمخزون ويخصم الجديد، وينحفظ سجل الاستبدال على الطلب
+  function canSwap() { const r = API.me() || {}; return r.role === 'admin' || r.role === 'warehouse' || !!r.wa_only; }
+  function swapDlg(i) {
+    const o = PR.o, it = o && (o.items || [])[i], p = it && it.product; if (!p) return;
+    const max = +it.qty || 1, pre = String(p.sku || '').slice(0, 2), L = (st().products || []).filter(x => x.active !== false && x.sku && x.id !== p.id && !x.is_service)
+      .sort((a, b) => (String(b.sku).slice(0, 2) === pre) - (String(a.sku).slice(0, 2) === pre) || String(a.name).localeCompare(String(b.name), 'ar'));
+    let sel = null;
+    const d = modal('<div><h2>استبدال صنف في الطلب <span class="num">#' + esc(o.code) + '</span></h2><p class="mute small" style="margin:4px 0 0">يرجع <b>' + esc(p.name) + '</b> للمخزون وينخصم بداله الصنف اللي تختاره، وينكتب السجل على الطلب وفي المخزون.</p></div>' +
+      '<label class="fld"><span>الصنف الجديد</span><input id="swQ" placeholder="ابحث بالاسم أو الباركود" autocomplete="off"></label><div class="swl" id="swL"></div>' +
+      '<div class="two"><label class="fld"><span>الكمية (من ' + max + ')</span><input id="swN" inputmode="numeric" dir="ltr" value="' + max + '"></label><label class="fld"><span>السبب</span><input id="swR" placeholder="مثال: العميلة غيّرت السجادة" value="العميل طلب يغيّر"></label></div>' +
+      '<div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="swOK" disabled>' + icon('sync') + 'استبدال</button></div>', { noFocus: true });
+    const list = () => { const q = $('#swQ', d.el).value.trim().toLowerCase(), R = L.filter(x => !q || String(x.name).toLowerCase().includes(q) || [x.barcode, x.sku].concat(x.alt_barcodes || []).filter(Boolean).some(c => String(c).toLowerCase().includes(q))).slice(0, 40);
+      $('#swL', d.el).innerHTML = R.length ? R.map(x => '<button type="button" class="swi' + (sel && sel.id === x.id ? ' on' : '') + '" data-sw="' + esc(x.id) + '">' + (x.image_url ? '<img src="' + esc(x.image_url) + '" alt="" loading="lazy">' : '<span class="ppni">' + icon('stock') + '</span>') + '<span><b>' + esc(x.name) + '</b><small class="num" dir="ltr">' + esc(x.barcode || x.sku) + '</small></span></button>').join('') : '<p class="mute small">ما فيه صنف بهالاسم</p>';
+      $$('[data-sw]', d.el).forEach(b => b.onclick = () => { sel = L.find(x => x.id === b.dataset.sw); $('#swOK', d.el).disabled = false; list(); }); };
+    $('#swQ', d.el).oninput = list; list(); setTimeout(() => $('#swQ', d.el).focus(), 30);
+    $('#swOK', d.el).onclick = async () => {
+      const n = +K.digits($('#swN', d.el).value.trim() || '0'); if (!sel) return toast('اختر الصنف الجديد', true); if (!(n >= 1 && n <= max && n === Math.floor(n))) return toast('الكمية من 1 إلى ' + max, true);
+      const b = $('#swOK', d.el); b.disabled = true;
+      try {
+        await ask('zid_swap', o.code, p.sku, sel.sku, n, $('#swR', d.el).value.trim());
+        const nw = await ask('prep_get', o.code), gs = {}, ms = {};
+        (o.items || []).forEach((x, j) => { const k = lineKey(x, j); gs[x.sku] = (gs[x.sku] || 0) + (PR.got[k] || 0); ms[x.sku] = (ms[x.sku] || 0) + (PR.manual[k] || 0); delete PR.manual[k]; });
+        PR.got = {}; (nw.items || []).forEach((x, j) => { const k = lineKey(x, j), q = +x.qty || 1, g = Math.min(q, gs[x.sku] || 0); if (g) { PR.got[k] = g; gs[x.sku] -= g; } const mm = Math.min(q - g, ms[x.sku] || 0); if (mm) { PR.manual[k] = mm; ms[x.sku] -= mm; } });
+        PR.o = nw; PQ.at = 0; d.close(); toast('انبدل ' + p.name + ' بـ' + sel.name + ' ورجع القديم للمخزون'); redraw('prep');
+      } catch (e) { b.disabled = false; toast(e.userMessage || e.message, true); }
+    };
+  }
   Views.prep_bind = m => {
     if (ui.pqOpen) { const c = ui.pqOpen; ui.pqOpen = null; setTimeout(() => prepOpen(c), 0); }
     const f = $('#ppF', m); if (f) { f.onsubmit = e => { e.preventDefault(); PR.err = ''; prepOpen($('#ppC', m).value); }; setTimeout(() => { const c = $('#ppC'); if (c && !document.querySelector('.modal')) c.focus(); }, 40); }
@@ -311,6 +339,7 @@
     const pl = $('.pql', m); if (pl && matchMedia('(hover:hover)').matches) pl.onpointermove = e => { const r = e.target.closest && e.target.closest('.pqr'); if (!r) return; const b = r.getBoundingClientRect(); r.style.setProperty('--mx', (e.clientX - b.left) + 'px'); r.style.setProperty('--my', (e.clientY - b.top) + 'px'); };
     $$('[data-pqf]', m).forEach(b => b.onclick = () => { ui.pqF = b.dataset.pqf; redraw('prep'); });
     $$('[data-pqc]', m).forEach(b => b.onclick = () => { ui.pqC = b.dataset.pqc; redraw('prep'); });
+    $$('[data-ppsw]', m).forEach(b => b.onclick = () => swapDlg(+b.dataset.ppsw));
     const re = $('#ppRe', m); if (re) re.onchange = async () => { const id = re.value; if (!id || !PR.o) return; try { await ask('prep_reassign', PR.o.code, id); const t = (PQ.team || []).find(x => x.id === id); PR.o.owner_id = id; PR.o.owner = t ? t.name : ''; PQ.at = 0; PQ.list = null; toast('تحوّل الطلب على ' + (t ? t.name : '')); redraw('prep'); } catch (e) { toast(e.userMessage || e.message, true); re.value = ''; } };
     const ho = $('#ppHo', m); if (ho) ho.onclick = async () => { const r = prompt('ليش تبغى تحوّله؟ (مثلاً: إجازة، مريض، ظرف)'); if (r === null) return; ho.disabled = true; try { await K.prepAsk(PR.o.code, r); toast('انرسل لزميلك، أول ما يوافق يصير عليه'); } catch (e) { toast(e.userMessage || e.message, true); } redraw('prep'); };
     $$('[data-hoc]', m).forEach(b => b.onclick = async () => { try { await K.prepHoCancel(b.dataset.hoc); toast('انلغى طلب التحويل'); } catch (e) { toast(e.userMessage || e.message, true); } redraw('prep'); });
