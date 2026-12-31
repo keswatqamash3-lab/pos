@@ -2895,3 +2895,17 @@ html[data-theme=night] .pushbar{background:rgba(243,217,164,.08);border-color:rg
 @keyframes pqBtn{0%,55%{transform:translateX(120%)}85%,100%{transform:translateX(-120%)}}
 html[data-theme=night] .pqr.fresh{background:linear-gradient(270deg,rgba(212,161,76,.13) 0%,var(--card) 50%)}html[data-theme=night] .pqsweep{background:linear-gradient(100deg,transparent,rgba(255,220,160,.10) 45%,rgba(255,235,200,.16) 50%,rgba(255,220,160,.10) 55%,transparent)}
 @media (prefers-reduced-motion:reduce){.pqaura,.pqr.fresh::before,.pqdot::after,.pqr.fresh .pqgo::after{animation:none}.pqaura{opacity:.7}.pqsweep{display:none}}
+/* ضوء يمشي على الإطار: ذيل بنفسجي خفيف ورأس ذهبي، دورة كل ٦ ثواني */
+@property --pqa{syntax:"<angle>";inherits:false;initial-value:0deg}
+.pqr.fresh{border-color:transparent}
+.pqtrace{--pqa:0deg;position:absolute;inset:0;z-index:2;border-radius:inherit;padding:2px;pointer-events:none;
+  background:conic-gradient(from var(--pqa),rgba(212,161,76,.30) 0deg,rgba(212,161,76,.30) 220deg,rgba(175,114,253,.18) 255deg,rgba(175,114,253,.7) 298deg,#dfa94f 330deg,#fff1cf 349deg,rgba(212,161,76,.30) 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  animation:pqTrace 6s linear infinite;animation-delay:calc(var(--d,0ms) * -6)}
+.pqr.fresh.late .pqtrace{background:conic-gradient(from var(--pqa),rgba(217,138,61,.32) 0deg,rgba(217,138,61,.32) 232deg,rgba(175,114,253,.16) 262deg,rgba(175,114,253,.5) 300deg,#e39a4e 334deg,#fff0dc 350deg,rgba(217,138,61,.32) 360deg)}
+@keyframes pqTrace{to{--pqa:360deg}}
+/* الباقي أهدى عشان ما يصير أوفر */
+.pqaura{animation-duration:4.8s}@keyframes pqBreath{0%,100%{opacity:.15}50%{opacity:.7}}
+.pqsweep{animation-duration:10s}
+html[data-theme=night] .pqtrace{background:conic-gradient(from var(--pqa),rgba(212,161,76,.22) 0deg,rgba(212,161,76,.22) 232deg,rgba(175,114,253,.14) 262deg,rgba(175,114,253,.45) 300deg,#d9a957 334deg,#f6e2b8 350deg,rgba(212,161,76,.22) 360deg)}
+@media (prefers-reduced-motion:reduce){.pqtrace{animation:none}}
