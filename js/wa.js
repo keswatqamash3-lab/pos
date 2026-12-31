@@ -12,6 +12,8 @@
   const PS = { paid: 'تم الدفع', unpaid: 'غير مدفوع', partial: 'دفع جزئي', unknown: 'غير موضح' };
   const off = o => o.status === 'returned' || o.status === 'cancelled';
   const boss = () => can('admin', 'accountant');
+  // فريق الأونلاين (موظفين الواتساب): تقاريرهم تشمل الفريق كامل والمتجر الإلكتروني، مثل الإدارة، بدون الفروع والكاشيرات
+  const teamV = () => boss() || !!(me() || {}).wa_only;
   const rate = () => +(((st().settings || {}).options || {}).wa_rate ?? 1);
   const waLink = p => { let d = digits(String(p || '')).replace(/\D/g, ''); if (/^05\d{8}$/.test(d)) d = '966' + d.slice(1); else if (/^5\d{8}$/.test(d)) d = '966' + d; return d.length >= 9 ? 'https://wa.me/' + d.replace(/^00/, '') : ''; };
   const who = o => { const s = o.seller_id && st().staff.find(x => x.id === o.seller_id); return s ? s.full_name : o.seller_name || 'بدون بائع'; };
@@ -254,7 +256,7 @@
   const prevOf = p => { const f = new Date(p.from + 'T12:00'), t = new Date(p.to + 'T12:00'), d = Math.round((t - f) / 864e5) + 1, pt = new Date(f); pt.setDate(pt.getDate() - 1); const pf = new Date(pt); pf.setDate(pf.getDate() - d + 1); return { from: K.localDay(pf), to: K.localDay(pt), days: d }; };
   async function loadRP() {
     const p = perR(), k = p.from + '|' + p.to + '|' + me().id; if (RP.busy || RP.key === k && RP.cur) return; RP.busy = true; const q = prevOf(p);
-    try { const [a, b, t, s] = await Promise.all([ask('wa_list', p.from, p.to), ask('wa_list', q.from, q.to), ask('wa_team', p.from, p.to), ask('wa_store_days_list', p.from, p.to).catch(() => [])]); RP.cur = a; RP.prev = b; RP.team = t; RP.sd = s; RP.key = k; RP.err = ''; if (!CU.list) loadCU(); if (boss() && !CO.data) loadCO(); }
+    try { const [a, b, t, s] = await Promise.all([ask(teamV() && !boss() ? 'wa_team_list' : 'wa_list', p.from, p.to), ask(teamV() && !boss() ? 'wa_team_list' : 'wa_list', q.from, q.to), ask('wa_team', p.from, p.to), ask('wa_store_days_list', p.from, p.to).catch(() => [])]); RP.cur = a; RP.prev = b; RP.team = t; RP.sd = s; RP.key = k; RP.err = ''; if (!CU.list) loadCU(); if (boss() && !CO.data) loadCO(); }
     catch (e) { RP.err = e.userMessage || e.message; } finally { RP.busy = false; }
     if (onWa()) redraw();
   }
@@ -278,20 +280,20 @@
   const longDay = d => new Date(d + 'T12:00:00').toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
   const perTitle = p => p.label ? p.label : p.from === p.to ? 'يوم ' + DNm[new Date(p.from + 'T12:00').getDay()] : ({ month: 'هذا الشهر', last: 'الشهر الماضي', '7d': 'آخر 7 أيام', '30d': 'آخر 30 يوم', today: 'اليوم', yesterday: 'أمس' }[p.key] || 'من ' + longDay(p.from) + ' إلى ' + longDay(p.to));
   async function reportData(p, scope, stf) {
-    const teamR = !boss() && (scope === 'all' || scope === 'store');
+    const teamR = !boss() && (scope === 'all' || scope === 'store' || (!!me().wa_only && scope !== me().id));
     const [L, SD] = await Promise.all([ask(teamR ? 'wa_team_list' : 'wa_list', p.from, p.to), ask('wa_store_days_list', p.from, p.to).catch(() => [])]);
     if (boss() && !CO.data) await loadCO();
-    const so = scope === 'store', all = scope === 'all' || so, mine = !boss() && !all, sid = all ? null : mine ? me().id : scope;
+    const so = scope === 'store', all = scope === 'all' || so, mine = !teamV() && !all, sid = all ? null : mine ? me().id : scope;
     const O = so ? [] : L.filter(o => (all || o.seller_id === sid) && (!stf || o.status === stf)), ok = O.filter(o => !off(o)), store = all ? SD.reduce((a, d) => a + +d.amount, 0) : 0;
     const by = {}; ok.forEach(o => { const k = o.pay_method || 'none'; (by[k] = by[k] || [0, 0])[0] += +o.amount; by[k][1]++; });
     let people = []; if (all) { const ids = new Set(((CO.data || {}).sellers || []).map(s => s.seller_id)); st().staff.filter(s => s.active !== false && s.wa_only).forEach(s => ids.add(s.id)); ok.forEach(o => o.seller_id && ids.add(o.seller_id)); people = [...ids].map(id => { const m = ok.filter(o => o.seller_id === id); return { name: K.staffName(id) || (m[0] && m[0].seller_name) || '—', n: m.length, s: m.reduce((a, o) => a + +o.amount, 0) }; }).sort((a, b) => b.s - a.s); }
     const cust = new Map(); O.forEach(o => { const k = (digits(String(o.phone || '')).replace(/\D/g, '').slice(-9)) || 'n:' + (o.customer_name || ''); const x = cust.get(k) || { name: o.customer_name || o.phone || '—', who: who(o), pm: new Set(), n: 0, a: 0, st: new Set() }; x.n++; if (!off(o)) x.a += +o.amount; x.pm.add(PM[o.pay_method] || 'غير محددة'); if (off(o)) x.st.add(ST[o.status]); cust.set(k, x); });
     const days = {}; ok.forEach(o => { (days[o.day] = days[o.day] || [0, 0])[0] += +o.amount; days[o.day][1]++; }); SD.forEach(d => { (days[d.day] = days[d.day] || [0, 0]); days[d.day][2] = +d.amount; });
-    return { p, all, so, name: so ? 'المتجر الإلكتروني' : all ? 'إجمالي الموظفين والمتجر الإلكتروني' : K.staffName(sid), O, ok, wa: ok.reduce((a, o) => a + +o.amount, 0), store, storeDays: SD.length, by, people, cust: [...cust.values()].sort((a, b) => a.name.localeCompare(b.name, 'ar')), days,
+    return { p, all, so, sid, name: so ? 'المتجر الإلكتروني' : all ? 'إجمالي الموظفين والمتجر الإلكتروني' : K.staffName(sid), O, ok, wa: ok.reduce((a, o) => a + +o.amount, 0), store, storeDays: SD.length, by, people, cust: [...cust.values()].sort((a, b) => a.name.localeCompare(b.name, 'ar')), days,
       offN: O.filter(o => o.status === 'cancelled').length, retN: O.filter(o => o.status === 'returned').length };
   }
   function reportBlocks(R) {
-    const tot = R.wa + R.store, p = R.p;
+    const tot = R.wa + R.store, p = R.p, oth = !R.all && !boss() && R.sid && R.sid !== me().id;
     const pay = ['transfer', 'tamara', 'tabby', 'applepay', 'mada', 'visa', 'link', 'cash', 'none'].filter(k => R.by[k] || ['transfer', 'tamara', 'tabby'].includes(k));
     const one = p.from === p.to, yr = p.to.slice(0, 4), wd = d => { const n = DNm[new Date(d + 'T12:00').getDay()]; return /^(الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة|السبت)/.test(longDay(d)) ? '' : n + ' '; }, dl = d => wd(d) + longDay(d).replace(' ' + yr, '');
     const when = one ? wd(p.from) + longDay(p.from) : 'من ' + dl(p.from) + ' إلى ' + wd(p.to) + longDay(p.to);
@@ -300,12 +302,12 @@
       '<div class="wrsc"><span>نطاق التقرير</span><b>' + esc(R.name) + '</b></div>' +
       '<div class="wrks">' + (R.all
         ? kc('إجمالي المبيعات كامل', NN(big(tot)), 'الواتساب + المتجر الإلكتروني', 'hero') + kc('إجمالي مبيعات الواتساب', NN(big(R.wa)), NN(R.ok.length) + ' طلب') + kc('إجمالي مبيعات المتجر الإلكتروني', NN(big(R.store)), R.storeDays ? 'إجمالي يومي مسجل' : 'ما انسجلت')
-        : kc('إجمالي المبيعات', NN(big(R.wa)), NN(R.ok.length) + ' طلب', 'hero') + kc('متوسط الطلب', NN(big(R.ok.length ? R.wa / R.ok.length : 0)), '') + kc('العمولة ' + rate() + '%', NN(money(R.wa * rate() / 100)), '')) + '</div>' +
+        : kc('إجمالي المبيعات', NN(big(R.wa)), NN(R.ok.length) + ' طلب', 'hero') + kc('متوسط الطلب', NN(big(R.ok.length ? R.wa / R.ok.length : 0)), '') + (oth ? '' : kc('العمولة ' + rate() + '%', NN(money(R.wa * rate() / 100)), ''))) + '</div>' +
       '<div class="wrmini"><span>عدد الطلبات <b>' + NN(R.ok.length) + '</b></span><span>عدد العملاء <b>' + NN(R.cust.length) + '</b></span><span>ملغاة <b>' + NN(R.offN) + '</b></span><span>مرتجعة <b>' + NN(R.retN) + '</b></span></div></div>';
     const B = [{ h: cover }];
     B.push({ h: '<div class="zs"><h4>المبيعات حسب طريقة الدفع</h4><div class="wrp">' + pay.map(k => '<div' + (k === 'tamara' || k === 'tabby' ? ' class="bn"' : '') + '><span>' + (PM[k] || 'غير محددة') + '</span><small>' + NN((R.by[k] || [0, 0])[1]) + ' طلب</small><b>' + NN(big((R.by[k] || [0])[0])) + ' ر.س</b></div>').join('') + (R.all ? '<div class="st"><span>المتجر اليومية</span><small>إجمالي يومي</small><b>' + NN(big(R.store)) + ' ر.س</b></div>' : '') + '</div></div>' });
     if (R.all && !R.so && R.people.length) B.push({ t: 'مبيعات الموظفين', c: 'wrt', head: ['الموظف', 'الطلبات', 'المبيعات (ر.س)', 'العمولة ' + rate() + '%'], rows: R.people.map(x => ['<b>' + esc(x.name) + '</b>', NN(x.n), NN(money(x.s)), NN(money(x.s * rate() / 100))]) });
-    if (!R.all) B.push({ h: '<div class="zs"><h4>العمولة</h4><div class="zl"><span>مبيعات الفترة</span>' + NN(money(R.wa)) + '<span>نسبة العمولة</span>' + NN(rate() + '%') + '<b>العمولة</b>' + NN(money(R.wa * rate() / 100)) + '</div></div>' });
+    if (!R.all && !oth) B.push({ h: '<div class="zs"><h4>العمولة</h4><div class="zl"><span>مبيعات الفترة</span>' + NN(money(R.wa)) + '<span>نسبة العمولة</span>' + NN(rate() + '%') + '<b>العمولة</b>' + NN(money(R.wa * rate() / 100)) + '</div></div>' });
     const dk = Object.keys(R.days).sort(); if (dk.length > 1) B.push({ t: 'كل يوم', c: 'wrt', head: ['اليوم', 'الطلبات', 'الواتساب'].concat(R.all ? ['المتجر', 'المجموع'] : []), rows: dk.map(d => { const x = R.days[d]; return ['<b>' + DNm[new Date(d + 'T12:00').getDay()] + '</b> ' + NN(d), NN(x[1] || 0), NN(money(x[0] || 0))].concat(R.all ? [NN(money(x[2] || 0)), NN(money((x[0] || 0) + (x[2] || 0)))] : []); }) });
     return B;
   }
@@ -313,7 +315,7 @@
   async function openReport(p, scope, stf) {
     toast('جاري تجهيز التقرير…'); let R; try { R = await reportData(p, scope, stf); } catch (e) { return toast(e.userMessage || e.message, true); }
     if (!R.O.length && !R.store) return toast('ما فيه طلبات في هالفترة', true);
-    let ML = K.mistFetch ? await K.mistFetch(p.from, p.to) : []; if (!R.all) ML = ML.filter(x => x.staff_id === (boss() ? scope : me().id) || x.seller_name === R.name);
+    let ML = K.mistFetch ? await K.mistFetch(p.from, p.to) : []; if (!R.all) ML = ML.filter(x => x.staff_id === (teamV() ? scope : me().id) || x.seller_name === R.name);
     const foot = '<div class="zs wrn"><p>الإجمالي يستبعد الملغي والمرتجع.' + (R.all ? ' أعداد الطلبات والعملاء ما تشمل إجماليات المتجر اليومية.' : '') + ' أُعدّ ' + NN(new Date().toLocaleString('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })) + ' بواسطة ' + esc(me().full_name) + '</p></div>';
     const title = 'تقرير مبيعات الواتساب · ' + perTitle(p) + (R.all ? '' : ' · ' + R.name);
     K.paper({ title: esc(title), sub: esc(R.name) + '، ' + R.ok.length + ' طلب', kinds: ['الملخص', 'مع تفاصيل العملاء'],
@@ -396,7 +398,7 @@
   function countUp(m, key) { if (animKey === key || matchMedia('(prefers-reduced-motion: reduce)').matches) return; animKey = key; $$('[data-cu]', m).forEach(b => { const to = +b.dataset.cu, dec = b.dataset.dec, t0 = performance.now(), D = 700; const f = now => { const k = Math.min(1, (now - t0) / D), v = to * (1 - Math.pow(1 - k, 3)); b.textContent = dec ? money(v) : big(v); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }); }
   function bindDash(m, key) {
     bindArea(m); countUp(m, key);
-    $$('[data-go]', m).forEach(b => b.onclick = e => { e.stopPropagation(); const g = b.dataset.go.split(':'), p = g[1]; if (g[0] === 'fg') { ui.waFG = ui.waFG === p ? 'all' : p; return redraw(); } if (g[0] === 'pm') { ui.waM = p; ui.waN = 0; ui.waTab = 'orders'; if (g[2]) ui.waP = { key: 'custom', from: g[2], to: g[3] }; } else if (g[0] === 'st') { ui.waT = p; ui.waN = 0; ui.waTab = 'orders'; if (g[2]) ui.waP = { key: 'custom', from: g[2], to: g[3] }; } else if (g[0] === 'sel') { if (boss()) { rq().scope = p; RP.key = ''; } } else if (g[0] === 'tab') ui.waTab = p; if (solo() && ui.waTab === 'orders') location.hash = 'wa'; else if (solo() && g[0] === 'tab') location.hash = { today: 'wa_today', cust: 'wa_cust', rep: 'wa_rep', com: 'wa_com' }[p] || 'wa'; else K.render(); });
+    $$('[data-go]', m).forEach(b => b.onclick = e => { e.stopPropagation(); const g = b.dataset.go.split(':'), p = g[1]; if (g[0] === 'fg') { ui.waFG = ui.waFG === p ? 'all' : p; return redraw(); } if (g[0] === 'pm') { ui.waM = p; ui.waN = 0; ui.waTab = 'orders'; if (g[2]) ui.waP = { key: 'custom', from: g[2], to: g[3] }; } else if (g[0] === 'st') { ui.waT = p; ui.waN = 0; ui.waTab = 'orders'; if (g[2]) ui.waP = { key: 'custom', from: g[2], to: g[3] }; } else if (g[0] === 'sel') { if (teamV()) { rq().scope = p; RP.key = ''; } } else if (g[0] === 'tab') ui.waTab = p; if (solo() && ui.waTab === 'orders') location.hash = 'wa'; else if (solo() && g[0] === 'tab') location.hash = { today: 'wa_today', cust: 'wa_cust', rep: 'wa_rep', com: 'wa_com' }[p] || 'wa'; else K.render(); });
     $$('[data-day]', m).forEach(b => b.onclick = () => openDay(b.dataset.day));
   }
   const dayLbl = d => { const x = new Date(d + 'T12:00'); return x.getDate() + ' ' + MNm[x.getMonth()]; };
@@ -488,10 +490,10 @@
 
   // ---------------- التقارير (لوحة) ----------------
   function repV() {
-    const r = rq(), p = perR(), scopes = boss() ? [['all', 'الكل: الموظفون والمتجر']].concat([...new Map(((CO.data || {}).sellers || []).map(s => [s.seller_id, s.seller]).concat((RP.team || []).filter(t => t.seller_id).map(t => [t.seller_id, t.seller])))]).concat([['store', 'المتجر الإلكتروني']]) : [];
-    const scope = boss() ? (scopes.some(s => s[0] === r.scope) ? r.scope : 'all') : me().id, pk = { key: r.pk || 'month', from: p.from, to: p.to };
-    const bar = '<div class="wdtop">' + periodBar('r', pk) + '<div class="wdtr">' + (boss() ? '<select id="wrS" class="wdsel">' + scopes.map(([k, l]) => '<option value="' + k + '"' + (scope === k ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select>' : '') + '<select id="wrSt" class="wdsel"><option value="">كل الحالات</option>' + Object.entries(ST).map(([k, l]) => '<option value="' + k + '"' + (r.st === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
-      (!boss() && me().wa_only ? '<button class="btn wdteam" id="waRT" data-tip="مبيعات الواتساب لكل الفريق + المتجر الإلكتروني المحتسب، للإرسال للإدارة">' + icon('send') + 'تقرير الإدارة</button>' : '') + '<button class="btn" id="waRX" data-tip="ملف إكسل بطلبات الفترة">' + icon('down') + '</button><button class="btn" id="waRP" data-tip="طباعة">' + icon('print') + '</button><button class="btn wdpri" id="waRF">' + icon('invoices') + 'تقرير PDF</button></div></div>';
+    const r = rq(), p = perR(), scopes = teamV() ? [['all', 'الكل: الموظفون والمتجر']].concat([...new Map((teamV() && !boss() ? RP.cur || [] : []).filter(o => o.seller_id).map(o => [o.seller_id, o.seller_name || K.staffName(o.seller_id) || 'موظف']).concat(((CO.data || {}).sellers || []).map(s => [s.seller_id, s.seller])).concat((RP.team || []).filter(t => t.seller_id).map(t => [t.seller_id, t.seller])))]).concat([['store', 'المتجر الإلكتروني']]) : [];
+    const scope = teamV() ? (scopes.some(s => s[0] === r.scope) ? r.scope : 'all') : me().id, pk = { key: r.pk || 'month', from: p.from, to: p.to };
+    const bar = '<div class="wdtop">' + periodBar('r', pk) + '<div class="wdtr">' + (teamV() ? '<select id="wrS" class="wdsel">' + scopes.map(([k, l]) => '<option value="' + k + '"' + (scope === k ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select>' : '') + '<select id="wrSt" class="wdsel"><option value="">كل الحالات</option>' + Object.entries(ST).map(([k, l]) => '<option value="' + k + '"' + (r.st === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
+      '<button class="btn" id="waRX" data-tip="ملف إكسل بطلبات الفترة">' + icon('down') + '</button><button class="btn" id="waRP" data-tip="طباعة">' + icon('print') + '</button><button class="btn wdpri" id="waRF">' + icon('invoices') + 'تقرير PDF</button></div></div>';
     if (RP.key !== p.from + '|' + p.to + '|' + me().id) RP.cur = null;
     if (!RP.cur) { loadRP(); return bar + (RP.err ? '<div class="wdc bad">' + esc(RP.err) + '</div>' : skel()); }
     const store = scope === 'all' || scope === 'store', so = scope === 'store', SD = RP.sd || [], sAmt = SD.reduce((a, d) => a + +d.amount, 0);
@@ -500,7 +502,7 @@
     const wa = sum(ok), tot = wa + (store ? sAmt : 0), S = series(ok, p.from, p.to, store ? SD : null), Sp = series(pv, q.from, q.to);
     const ck = o => (digits(String(o.phone || '')).replace(/\D/g, '').slice(-9)) || 'n:' + String(o.customer_name || '').trim().toLowerCase(), first = new Map((CU.list || []).map(c => [c.k, c.first]));
     const CM = new Map(); ok.forEach(o => { const k = ck(o), c = CM.get(k) || { name: o.customer_name || o.phone || '—', phone: o.phone, n: 0, a: 0, k }; c.n++; c.a += +o.amount; CM.set(k, c); }); const neu = [...CM.keys()].filter(k => first.get(k) >= p.from).length;
-    const ttl = so ? 'المتجر الإلكتروني' : scope === 'all' ? 'كل الفريق والمتجر' : scopeName(scope);
+    const ttl = so ? 'المتجر الإلكتروني' : scope === 'all' ? 'كل الفريق والمتجر' : ((scopes.find(x => x[0] === scope) || [])[1] || scopeName(scope));
     const head = '<div class="wdrh"><div><small>تقرير ' + esc(p.label) + '</small><h2>' + esc(ttl) + '</h2></div><div class="wdins">' + insights(ok, pv, S, CM, neu, store ? sAmt : 0).map(t => '<span>' + t + '</span>').join('') + '</div></div>';
     const k1 = '<div class="wdks">' + kpi({ hero: 1, label: 'إجمالي المبيعات', icon: 'cash', value: tot, unit: 'ر.س', delta: dlt(tot, sum(pv)), sub: 'عن الفترة اللي قبلها', spark: spark(S.vals, 160, 40), tip: store && sAmt ? 'منها المتجر ' + money(sAmt) + ' ر.س' : '' }) +
       kpi({ label: 'الطلبات', icon: 'invoices', value: ok.length, delta: dlt(ok.length, pv.length), sub: (O.length - ok.length) + ' ملغي أو مرتجع', spark: spark(S.D.map(d => ok.filter(o => o.day === d).length)) }) +
@@ -513,8 +515,8 @@
     const byPm = {}; ok.forEach(o => { const k = o.pay_method || 'none'; (byPm[k] = byPm[k] || [0, 0])[0] += +o.amount; byPm[k][1]++; });
     const pmParts = Object.entries(byPm).sort((a, b) => b[1][0] - a[1][0]).map(([k, v]) => ({ l: PM[k] || 'غير محددة', k, v: v[0], fmt: big(v[0]), go: 'pm:' + k + ':' + p.from + ':' + p.to })).concat(store && sAmt ? [{ l: 'المتجر الإلكتروني', v: sAmt, fmt: big(sAmt), c: 'var(--ink)' }] : []);
     const payC = card('طرق الدفع', 'cash', donut2(pmParts, big(tot), 'ر.س'), 'wdpay');
-    const T = (RP.team || []).filter(t => scope === 'all' || t.seller_id === scope || !boss()), t1 = T[0];
-    const teamC = T.length ? cardH('أبطال الفترة', 'leaders', '<span class="wdtag">' + icon('star') + (t1 ? esc(t1.seller.split(' ')[0]) + ' نجم الفترة' : '') + '</span>', '<div class="wdlead">' + T.map((t, i) => '<div class="' + (t.seller_id === me().id ? 'me ' : '') + (i === 0 ? 'first' : '') + '"' + (boss() && t.seller_id ? ' data-go="sel:' + t.seller_id + '" data-tip="عرض تقرير ' + esc(t.seller) + ' لحاله"' : '') + '><span class="r">' + (i === 0 ? icon('star') : i + 1) + '</span>' + K.avatar(st().staff.find(x => x.id === t.seller_id) || { full_name: t.seller }) + '<div><strong>' + esc(t.seller) + '</strong><small>' + esc(cheer(t.seller, i, i ? T[i - 1].sales - t.sales : 0)) + '</small><i><u style="--w:' + Math.max(3, t.sales * 100 / Math.max(1, t1.sales)) + '%"></u></i></div><b class="num">' + big(t.sales) + '<small>' + t.orders + ' طلب</small></b></div>').join('') + '</div>', 'wdteamc') : '';
+    const T = (RP.team || []).filter(t => scope === 'all' || t.seller_id === scope || !teamV()), t1 = T[0];
+    const teamC = T.length ? cardH('أبطال الفترة', 'leaders', '<span class="wdtag">' + icon('star') + (t1 ? esc(t1.seller.split(' ')[0]) + ' نجم الفترة' : '') + '</span>', '<div class="wdlead">' + T.map((t, i) => '<div class="' + (t.seller_id === me().id ? 'me ' : '') + (i === 0 ? 'first' : '') + '"' + (teamV() && t.seller_id ? ' data-go="sel:' + t.seller_id + '" data-tip="عرض تقرير ' + esc(t.seller) + ' لحاله"' : '') + '><span class="r">' + (i === 0 ? icon('star') : i + 1) + '</span>' + K.avatar(st().staff.find(x => x.id === t.seller_id) || { full_name: t.seller }) + '<div><strong>' + esc(t.seller) + '</strong><small>' + esc(cheer(t.seller, i, i ? T[i - 1].sales - t.sales : 0)) + '</small><i><u style="--w:' + Math.max(3, t.sales * 100 / Math.max(1, t1.sales)) + '%"></u></i></div><b class="num">' + big(t.sales) + '<small>' + t.orders + ' طلب</small></b></div>').join('') + '</div>', 'wdteamc') : '';
     const byD = {}; ok.forEach(o => { byD[o.day] = (byD[o.day] || 0) + +o.amount; });
     const heatC = cardH('أيام البيع', 'cal', '<span class="wdtag">' + bestDow(ok) + '</span>', heat(byD, p.from, p.to));
     const it = {}; ok.forEach(o => { const t = normItem(o.items); if (!t) return; (it[t] = it[t] || [0, 0])[0] += +o.amount; it[t][1]++; });
@@ -549,7 +551,7 @@
     $$('[data-cm]', m).forEach(b => b.onclick = () => { ui.waCM = b.dataset.cm; redraw(); });
     const dd = $('#wdDD', m); if (dd) dd.ontoggle = () => { ui.waDD = dd.open; };
     const rt = $('#waRT', m); if (rt) rt.onclick = async () => { rt.disabled = true; try { await openReport(perR(), 'all', ''); } finally { rt.disabled = false; } };
-    const rf = $('#waRF', m); if (rf) rf.onclick = async () => { rf.disabled = true; try { await openReport(perR(), boss() ? (rq().scope || 'all') : me().id, rq().st); } finally { rf.disabled = false; } };
+    const rf = $('#waRF', m); if (rf) rf.onclick = async () => { rf.disabled = true; try { await openReport(perR(), teamV() ? (rq().scope || 'all') : me().id, rq().st); } finally { rf.disabled = false; } };
     const rx = $('#waRX', m); if (rx) rx.onclick = () => exportCsv(RP.cur, perR());
     const rp = $('#waRP', m); if (rp) rp.onclick = () => window.print();
     bindDash(m, 'r' + RP.key + (rq().scope || '') + (rq().st || ''));
