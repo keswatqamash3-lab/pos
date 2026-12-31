@@ -2995,3 +2995,4 @@ html[data-theme=night] .pqtrace{background:conic-gradient(from var(--pqa),rgba(2
 @keyframes pplnSheen{0%{background-position:120% 0}55%,100%{background-position:-120% 0}}
 @media (prefers-reduced-motion:reduce){.ppln>header,.ppln>header::before{animation:none}}
 .ppln>header .pplc b{color:#fff}
+.pppt img.ppui{width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none;box-shadow:0 0 0 1px var(--line)}
