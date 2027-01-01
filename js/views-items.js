@@ -239,13 +239,14 @@
   }
 
   // ================= صفحة الصنف =================
-  // قارئ الباركود في صفحة المنتجات: أي مسح (حتى لو خانة البحث مو محددة) يفتح صفحة الصنف على طول
+  // قارئ الباركود: أي مسح في أي صفحة يفتح صفحة الصنف على طول، إلا الصفحات اللي للمسح فيها شغل خاص (الكاشير، التجهيز، الجرد، التحويل...)
+  const SCAN_OWN = new Set(['pos', 'prep', 'count', 'transfers', 'wa', 'zmatch', 'purchases', 'moves', 'quotes', 'rem', 'wait', 'prayer']);
   if (!window.__stScan) { window.__stScan = 1; let buf = '', t0 = 0, last = 0;
     document.addEventListener('keydown', e => {
-      if (App.view !== 'stock' || ui.ed || document.querySelector('.modal') || e.ctrlKey || e.metaKey || e.altKey) { buf = ''; return; }
-      const tg = e.target, typing = tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)); if (typing && tg.id !== 'stQ') { buf = ''; return; }
+      if (SCAN_OWN.has(App.view) || (App.view === 'stock' && ui.ed) || !document.querySelector('#nav a[data-v="stock"]') || document.querySelector('.modal') || e.ctrlKey || e.metaKey || e.altKey) { buf = ''; return; }
+      const tg = e.target, typing = tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)); const srch = typing && tg.tagName === 'INPUT' && (tg.id === 'stQ' || /بحث/.test(tg.placeholder || '')); if (typing && !srch) { buf = ''; return; }
       const now = Date.now(); if (now - last > 80) { buf = ''; t0 = now; } last = now;
-      if (e.key === 'Enter') { const v = buf; buf = ''; if (v.length < 4 || (now - t0) / v.length > 60) return; e.preventDefault(); const p = byCode(v); if (tg && tg.id === 'stQ') { tg.value = ''; ui.stQ = ''; clearTimeout(ui.sT); } if (p) { K.beep && K.beep(true); open(p); } else { K.beep && K.beep(false); toast('ما فيه صنف بهذا الباركود: ' + v, true); } return; }
+      if (e.key === 'Enter') { const v = buf; buf = ''; if (v.length < 4 || (now - t0) / v.length > 60) return; const p = byCode(v); if (srch && tg.id !== 'stQ') { if (!p) return; tg.value = ''; tg.dispatchEvent(new Event('input', { bubbles: true })); } e.preventDefault(); e.stopPropagation(); if (srch && tg.id === 'stQ') { tg.value = ''; ui.stQ = ''; clearTimeout(ui.sT); } if (p) { K.beep && K.beep(true); open(p); } else { K.beep && K.beep(false); toast('ما فيه صنف بهذا الباركود: ' + v, true); } return; }
       if (e.key.length === 1) buf += e.key;
     }, true);
   }
