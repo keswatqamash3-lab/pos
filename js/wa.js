@@ -270,11 +270,6 @@
     if (i === 0) return ['كفو يا ' + f + '! أنت متصدر المبيعات بهالفترة. شغل يبيّض الوجه، كمّل!', 'بيض الله وجهك يا ' + f + '، الصدارة لك. خلّ هالحماس معك.'][f.length % 2];
     const L = ['يا ' + f + '، الفرصة قدّامك، كمّل شغلك الحلو.', 'شد حيلك يا ' + f + '، كل طلب يقرّبك!', 'يا ' + f + '، خذها خطوة خطوة وبنفس هالهمة.'];
     return 'باقيلك ' + big(gap) + ' ر.س وتعادل اللي قبلك. ' + L[(i + f.length) % 3]; };
-  function donut(parts) {
-    const tot = parts.reduce((a, p) => a + p[1], 0) || 1, R = 46, C = 2 * Math.PI * R; let off = 0;
-    return '<svg viewBox="0 0 120 120" class="wbdn"><circle cx="60" cy="60" r="' + R + '" fill="none" stroke="#efe3dd" stroke-width="16"/>' + parts.map(p => { const l = p[1] / tot * C, s = '<circle cx="60" cy="60" r="' + R + '" fill="none" stroke="' + p[2] + '" stroke-width="16" stroke-dasharray="' + l + ' ' + (C - l) + '" stroke-dashoffset="' + (-off) + '" transform="rotate(-90 60 60)"><title>' + esc(p[0]) + ': ' + p[1] + '</title></circle>'; off += l; return s; }).join('') + '</svg>';
-  }
-  const DC = ['#8c6d60', '#c9a596', '#5e463c', '#dcc4b8', '#a3877b', '#ead9d1'];
 
   // ---------- تقرير الإدارة (PDF وواتساب) بنفس فكرة البرنامج القديم ----------
   const NN = v => '<span class="n">' + v + '</span>';

@@ -3,7 +3,6 @@
   'use strict';
   const { $, $$, esc, r2, money, sar, qtyf, dt, localDay, PAY, ROLE, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, inPeriod, periodOf, periodChips, branchSelect, toast, modal, run, icon, opt, payName, payMethods, swatch, exportBtn, bars, table, tr, render, Views } = K;
   const ui = App.ui;
-  const stockQ = (w, p) => (st().stock[w] || {})[p] || 0;
   const whOptions = (list, cur) => list.map(w => '<option value="' + w.id + '"' + (w.id === cur ? ' selected' : '') + '>' + esc(w.name) + '</option>').join('');
   const prodOptions = () => st().products.filter(p => p.active).map(p => '<option value="' + p.id + '">' + esc(p.name) + ' (' + esc(p.unit) + ')</option>').join('');
   const writableWh = () => { const r = me().role; if (r === 'admin') return st().warehouses; if (r === 'warehouse') return st().warehouses.filter(w => !w.branch_id || w.branch_id === me().branch_id); if (r === 'branch_manager') return st().warehouses.filter(w => w.branch_id === me().branch_id); return []; };
@@ -542,7 +541,6 @@
   // الشعار يتوسط لوحة بيضاء بنسبة البطاقة، عشان كل الشعارات تطلع بنفس المقاس
   const logoBlob = f => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const W = 480, H = 300, P = 10, k = Math.min((W - 2 * P) / i.width, (H - 2 * P) / i.height), w = i.width * k, h = i.height * k, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.imageSmoothingQuality = 'high'; g.drawImage(i, (W - w) / 2, (H - h) / 2, w, h); URL.revokeObjectURL(i.src); c.toBlob(b => b ? ok(b) : no(new Error('الصورة ما انقرت')), 'image/jpeg', 0.92); }; i.onerror = () => no(new Error('الصورة ما انقرت')); i.src = URL.createObjectURL(f); });
   function payBody() {
-    const K_ = { cash: 'نقد', card: 'بطاقة على جهاز الشبكة', wallet: 'محفظة إلكترونية', transfer: 'تحويل', installment: 'تقسيط' };
     const GR = [['cash', 'النقد'], ['card', 'البطاقات على جهاز الشبكة'], ['wallet', 'المحافظ الإلكترونية'], ['installment', 'التقسيط'], ['transfer', 'التحويل البنكي']], L = payMethods(true), on = L.filter(x => x.active).length;
     const acc = x => esc((st().accounts.find(a => a.code === x.account_code) || {}).name || x.account_code);
     return '<div class="pyhd"><p>الطرق المفعّلة تظهر للكاشير بهذا الترتيب. النظام يسجل الطريقة والمبلغ، والخصم نفسه يتم من جهاز الشبكة أو تطبيق المزود.</p><span class="pyct"><b class="num">' + on + '</b> من <span class="num">' + L.length + '</span> مفعّلة</span></div>' +

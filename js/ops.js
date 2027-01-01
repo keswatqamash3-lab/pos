@@ -353,7 +353,7 @@
   function canSwap() { const r = API.me() || {}; return r.role === 'admin' || r.role === 'warehouse' || !!r.wa_only; }
   function swapDlg(i) {
     const o = PR.o, it = o && (o.items || [])[i], p = it && it.product; if (!p) return;
-    const P = st().products || [], max = +it.qty || 1, pre = String(p.sku || '').slice(0, 2), ok = x => x && x.active !== false && x.sku && x.id !== p.id && !x.is_service;
+    const P = st().products || [], max = +it.qty || 1, pre = String(p.sku || '').slice(0, 2), ok = x => x && x.active !== false && x.sku && x.id !== p.id;
     const L = P.filter(ok).sort((a, b) => (String(b.sku).slice(0, 2) === pre) - (String(a.sku).slice(0, 2) === pre) || String(a.name).localeCompare(String(b.name), 'ar'));
     // البدائل مثل الكاشير: نفس خيارات البوكس اللي فيه هذا الصنف (السجاد أو الشراشف)، وإذا ما فيه، نفس نوعه
     // إذا كان شرشف في بوكس: كل الشراشف بأنواعها وألوانها (مربع ومفصل…). وإذا سجادة: كل نقشات السجاد

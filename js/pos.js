@@ -583,9 +583,6 @@
     const pair = new Map(); by.forEach(ids => { const a = [...ids]; if (a.length < 2 || a.length > 12) return; a.forEach(x => a.forEach(y => { if (x === y) return; let m = pair.get(x); if (!m) pair.set(x, m = new Map()); m.set(y, (m.get(y) || 0) + 1); })); });
     return ins = { key, cnt, pair };
   }
-  const kindOf = p => { const n = p.name || ''; if (/سجاد/.test(n)) return 'rug'; if (/جلال|جلباب|شرشف|شراشف|رداء صلاة|إسدال|اسدال/.test(n)) return 'robe'; if (/بطان|تول/.test(n) || p.category === 'بطانة وتول') return 'lining'; if (['أطقم الصلاة والسجاد', 'بوكسات هدايا'].includes(p.category)) return 'other'; return 'fabric'; };
-  const NEXT = { robe: 'rug', rug: 'robe', fabric: 'lining' };
-  const sellable = p => p && here(p) && +p.price > 0 && !(Array.isArray(p.kit) && p.kit.length && !p.kit_choice) && stockOf(p.id) > 0;
   // المفضلة: أكثر 8 أصناف انباعت في الفرع آخر 30 يوم
   function drawFavs() {
     const el = $('#favs'); if (!el) return; const I = insights();

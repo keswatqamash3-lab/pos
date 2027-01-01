@@ -19,7 +19,6 @@
   const lockedP = p => me().role === 'branch_manager' && p && PRAYER.has(p.category); K.prayerLocked = lockedP;
   K.inGroup = p => !ui.stG || (p && p.active && PRAYER.has(p.category));
   try { if (ui.stG == null) ui.stG = localStorage.getItem('kiswa-pos-stG') || ''; if (API.live && ui.stG === 'prayer') ui.stG = ''; } catch (e) { ui.stG = ''; }
-  const grpBar = () => { if (me().role === 'branch_manager') return ''; const n = st().products.filter(p => p.active && PRAYER.has(p.category)).length; return '<div class="grpbar" role="group" aria-label="المجموعة"><button data-g="" class="' + (ui.stG ? '' : 'on') + '">كل المخزون</button><button data-g="prayer" class="' + (ui.stG ? 'on' : '') + '">' + icon('rug') + 'مخزون منتجات الصلاة <span class="num">' + n + '</span></button></div>'; };
   const buyWh = () => me().role === 'accountant' ? st().warehouses.filter(w => w.active !== false) : writable();
   const qAt = (w, p) => +(st().stock[w] || {})[p] || 0;
   const isKit = p => !!(p && Array.isArray(p.kit) && p.kit.length);
@@ -223,7 +222,6 @@
   // لو نزل تحديث للبرنامج والمخزون كان مفتوح من قبل: يتحمل من جديد عشان يطلع التصميم الجديد
   let invVer = null; const invCheck = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => { const f = document.getElementById('invFrame'); if (!j || !j.v) return; if (invVer && invVer !== j.v && f && !f.classList.contains('on')) { invV = Date.now(); f.src = 'inv/?v=' + invV; } invVer = j.v; }).catch(() => { });
   invCheck(); setInterval(invCheck, 30000);
-  function invOpen() { invCheck(); const f = invFrame(); f.classList.add('on'); document.documentElement.classList.add('invon'); try { f.focus(); } catch (e) { /* */ } }
   function invClose() { const f = document.getElementById('invFrame'); if (f) f.classList.remove('on'); document.documentElement.classList.remove('invon'); }
   window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.kiswa === 'inv-close') { const f = document.getElementById('invFrame'); if (f && f.classList.contains('emb')) location.hash = '#stock'; else invClose(); } });
   // «منتجات الصلاة» تبويب داخل المخزون: نفس برنامج المخزون (محمّل من قبل)، يطلع في مكانه تحت التبويبات

@@ -7,7 +7,6 @@
   const prevYM = () => { const d = new Date(); const x = new Date(d.getFullYear(), d.getMonth() - 1, 15); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
   const KEY = 'kiswa-awards-seen';
   const seen = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } };
-  const short = n => (K.shortName ? K.shortName(n || '') : n || '');
   const first = n => String(n || '').trim().split(/\s+/)[0] || '';
 
   // نسخة التجربة: تُحسب من فواتيرها

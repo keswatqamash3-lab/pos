@@ -201,7 +201,6 @@
   const saveFile = f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
   async function downloadPDF(sale) { if (held(sale)) return; try { const f = await makePDF(sale, pdfSize(sale)); saveFile(f); toast('نزلت ' + pdfName(sale) + ' بصيغة PDF'); } catch (e) { toast('تعذر تجهيز ملف PDF، جرّب مرة ثانية', true); } }
   const waPhone = v => { let d = K.digits(v).replace(/\D/g, ''); if (/^05\d{8}$/.test(d)) d = '966' + d.slice(1); else if (/^5\d{8}$/.test(d)) d = '966' + d; return /^\d{10,15}$/.test(d) ? d : ''; };
-  const waNote = sale => { const p = parts(sale), s = p.s, br = p.br; return [(sale.kind === 'credit_note' ? 'إشعار دائن' : 'فاتورتك') + ' رقم ' + sale.no + ' من ' + (s.company_name || 'كسوة قماش') + (br.name ? '، ' + br.name : ''), 'المبلغ: ' + money(sale.total) + ' ر.س', br.address ? 'العنوان: ' + br.address : '', br.phone ? 'للتواصل: ' + br.phone : '', 'شكراً لزيارتكم'].filter(Boolean).join('\n'); };
   const custPhone = sale => sale.customer_phone || ((st().customers || []).find(c => c.id === sale.customer_id) || {}).phone || '';
   const shareWhatsApp = sale => !held(sale) && shareDoc({ title: 'إرسال الفاتورة بالواتساب', name: pdfName(sale), phone: custPhone(sale), anyone: true, pdfOnly: true, direct: window.API && API.live && st().settings.wa_ready ? sale : null, make: () => makePDF(sale, pdfSize(sale)) });
   // o.note: رسالة مكتوبة مع المحادثة. o.anyone: الرقم اختياري، وبدونه يختار المستلم من واتساب
@@ -245,5 +244,5 @@
     if (z && z.rejected && sale.buyer && !sale.zatca_error) run('zatca_sign', sale.id).then(() => { Object.assign(sale, st().sales.find(x => x.id === sale.id)); const b = $('.zkbar', m.el); if (b && sale.zatca_error) b.firstChild.insertAdjacentHTML('afterend', '<span class="small" dir="auto">' + esc(sale.zatca_error) + '</span>'); }).catch(() => { }); // سبب الرفض من الخادم
     return m;
   }
-  Object.assign(K, { labelsPDF, saveFile, canKP, quoteHTML, printQuote, downloadQuote, shareQuote, makeQuotePDF, zatcaState, zatcaBar, bindZatca, receiptHTML, paint, makeQR, barcode, printHTML, printReceipt, showReceipt, shareWhatsApp, shareDoc, saveFile, snap, buildPDF, fileName, makePDF, receiptActions: actions, bindActions });
+  Object.assign(K, { labelsPDF, canKP, quoteHTML, printQuote, downloadQuote, shareQuote, makeQuotePDF, zatcaState, zatcaBar, bindZatca, receiptHTML, paint, makeQR, barcode, printHTML, printReceipt, showReceipt, shareWhatsApp, shareDoc, saveFile, snap, buildPDF, fileName, makePDF, receiptActions: actions, bindActions });
 })();
