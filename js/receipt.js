@@ -188,6 +188,12 @@
     const x0 = n; put('xref\n0 ' + N + '\n0000000000 65535 f \n' + at.slice(1).map(v => String(v).padStart(10, '0') + ' 00000 n \n').join('') + 'trailer\n<</Size ' + N + '/Root 1 0 R/Info 3 0 R>>\nstartxref\n' + x0 + '\n%%EOF');
     return new File(out, fileName(title) + '.pdf', { type: 'application/pdf' });
   }
+  // ملصقات الباركود كملف PDF بمقاس الملصق بالضبط (كل ملصق صفحة)، ينفتح في عارض PDF ويطبع مثل أي ملف
+  async function labelsPDF(htmls, mm, name) {
+    const pages = []; const k = mm[0] > 100 ? 3 : 6;
+    for (let i = 0; i < htmls.length; i += 40) { const r = await snap(htmls.slice(i, i + 40).join(''), k); r.forEach(x => pages.push({ cv: x.cv, mm })); }
+    return buildPDF(pages, name);
+  }
   const pdfName = s => (s.kind === 'credit_note' ? 'إشعار دائن كسوة قماش ' : 'فاتورة كسوة قماش ') + s.no;
   const pdfSize = sale => sale.buyer || opt().paper === 'a4' ? 'a4' : '80';
   const saveFile = f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
@@ -237,5 +243,5 @@
     if (z && z.rejected && sale.buyer && !sale.zatca_error) run('zatca_sign', sale.id).then(() => { Object.assign(sale, st().sales.find(x => x.id === sale.id)); const b = $('.zkbar', m.el); if (b && sale.zatca_error) b.firstChild.insertAdjacentHTML('afterend', '<span class="small" dir="auto">' + esc(sale.zatca_error) + '</span>'); }).catch(() => { }); // سبب الرفض من الخادم
     return m;
   }
-  Object.assign(K, { canKP, quoteHTML, printQuote, downloadQuote, shareQuote, makeQuotePDF, zatcaState, zatcaBar, bindZatca, receiptHTML, paint, makeQR, barcode, printHTML, printReceipt, showReceipt, shareWhatsApp, shareDoc, saveFile, snap, buildPDF, fileName, makePDF, receiptActions: actions, bindActions });
+  Object.assign(K, { labelsPDF, saveFile, canKP, quoteHTML, printQuote, downloadQuote, shareQuote, makeQuotePDF, zatcaState, zatcaBar, bindZatca, receiptHTML, paint, makeQR, barcode, printHTML, printReceipt, showReceipt, shareWhatsApp, shareDoc, saveFile, snap, buildPDF, fileName, makePDF, receiptActions: actions, bindActions });
 })();
