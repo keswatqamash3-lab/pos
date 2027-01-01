@@ -108,19 +108,11 @@
   // الطباعة المباشرة: البرنامج مفتوح من اختصار Kiswa Cashier، والمتصفح يطبع على الطابعة الافتراضية بدون نافذة
   let KP = false; try { if (new URLSearchParams(location.search).has('kp')) localStorage.setItem('kiswa-kp', '1'); KP = localStorage.getItem('kiswa-kp') === '1'; } catch (e) { /* */ }
   const canKP = () => !KP && API.live && /Windows/.test(navigator.userAgent);
-  let CSS_CACHE = '';
-  function pageCSS() {
-    if (CSS_CACHE) return CSS_CACHE;
-    let out = '', ok = false;
-    for (const sh of document.styleSheets) {
-      let rules; try { rules = sh.cssRules; } catch (e) { continue; } // خطوط قوقل: من موقع ثاني، ما نحتاجها للفاتورة
-      if (!rules || !sh.href || new URL(sh.href).origin !== location.origin) { if (rules && !sh.href) { for (const r of rules) out += r.cssText + '\n'; } continue; }
-      const dir = sh.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
-      for (const r of rules) out += r.cssText.replace(/url\((['"]?)(?!data:|https?:|#|\/)([^'")]+)\1\)/g, (m, q, u) => 'url(' + q + new URL(u, dir).href + q + ')') + '\n';
-      if (/receipt\.css/.test(sh.href)) ok = true;
-    }
-    if (ok) CSS_CACHE = out;
-    return ok ? out : '';
+  function sheetText(href) {
+    const sh = [...document.styleSheets].find(x => x.href === href); if (!sh) return ''; let rules; try { rules = sh.cssRules; } catch (e) { return ''; }
+    const dir = href.replace(/[?#].*$/, '').replace(/[^/]*$/, ''); let out = '';
+    for (const r of rules) out += r.cssText.replace(/url\((['"]?)(?!data:|https?:|#|\/)([^'")]+)\1\)/g, (m, q, u) => 'url(' + q + new URL(u, dir).href + q + ')') + '\n';
+    return out;
   }
   async function printHTML(html, size, prep, title) {
     if (KP && (size === 'a4' || Array.isArray(size))) return toast('هذا الجهاز يطبع على طابعة الفواتير بس. نزّله PDF واطبعه من هناك', true);
@@ -128,10 +120,11 @@
     document.querySelectorAll('#printFrame').forEach(x => x.remove()); document.body.appendChild(f);
     const d = f.contentDocument; const base = document.baseURI.split(/[?#]/)[0];
     // التنسيق ينكتب داخل الإطار نفسه من الصفحة المفتوحة (مو روابط تتحمّل من جديد)، عشان لو النت بطيء في الفرع ما تطلع الفاتورة بدون تنسيق
-    const css = pageCSS();
-    d.open(); d.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><base href="' + esc(base) + '">' + (css ? '<style>' + css.replace(/<\/style/gi, '<\\/style') + '</style>' : [...document.querySelectorAll('link[rel=stylesheet]')].map(l => '<link rel="stylesheet" href="' + esc(l.href) + '">').join('')) + '<style>html,body{background:#fff!important;margin:0;height:auto}.rcp{margin:0!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>' + html + '</body></html>'); d.close();
+    d.open(); d.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><base href="' + esc(base) + '">' + [...document.querySelectorAll('link[rel=stylesheet]')].map(l => '<link rel="stylesheet" href="' + esc(l.href) + '">').join('') + '<style>html,body{background:#fff!important;margin:0;height:auto}.rcp{margin:0!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>' + html + '</body></html>'); d.close();
     if (prep) prep(d.body);
     await Promise.all([...d.querySelectorAll('link')].map(l => l.sheet ? 0 : new Promise(r => { l.onload = l.onerror = r; setTimeout(r, 3000); })));
+    // لو ملف تنسيق ما وصل (نت بطيء)، ننسخه من الصفحة المفتوحة بس هو، عشان ما تنطبع فاتورة بدون تنسيق
+    for (const l of d.querySelectorAll('link[rel=stylesheet]')) { let ok = false; try { ok = !!(l.sheet && l.sheet.cssRules.length); } catch (e) { ok = true; } if (ok) continue; const t = sheetText(l.href); if (t) { const x = d.createElement('style'); x.textContent = t; l.after(x); } }
     await Promise.all([...d.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 3000); }))); try { await d.fonts.ready; } catch (e) { /* قديم */ }
     const el = d.querySelector('.rcp'); const st_ = d.createElement('style');
     st_.textContent = Array.isArray(size) ? '@page{size:' + size[0] + 'mm ' + size[1] + 'mm;margin:0}' : size === 'a4' ? '@page{size:A4;margin:0}' : '@page{size:' + size + 'mm ' + Math.ceil(el.getBoundingClientRect().height / 96 * 25.4 + 2) + 'mm;margin:0}'; d.head.appendChild(st_);
