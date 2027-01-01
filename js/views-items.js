@@ -133,7 +133,7 @@
   };
   S.listBind = m => {
     const q = $('#stQ', m); q.oninput = () => { ui.stQ = q.value; ui.stN = 0; clearTimeout(ui.sT); ui.sT = setTimeout(() => { if (App.view !== 'stock' || ui.ed || ui.it) return; App.keepScroll = true; render(); const n = $('#stQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); };
-    q.onkeydown = e => { if (e.key !== 'Enter') return; const p = byCode(q.value); if (p) { clearTimeout(ui.sT); ui.stQ = ''; open(p); } };
+    q.onkeydown = e => { if (e.key !== 'Enter' || e.defaultPrevented) return; const p = byCode(q.value); if (p) { clearTimeout(ui.sT); ui.stQ = ''; open(p); } };
     const cm = $('#stCam', m); if (cm) cm.onclick = () => camScan(v => { const p = byCode(v); p ? open(p) : can('admin') ? edit(null, { barcode: v }) : toast('ما فيه صنف بهذا الباركود', true); });
     const mo = $('#stMore', m); if (mo) { mo.onclick = () => { ui.stN = (ui.stN || 60) + 120; App.keepScroll = true; render(); }; if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); mo.click(); } }, { rootMargin: '800px 0px' }); io.observe(mo); } }
     $$('[data-cc]', m).forEach(b => b.onclick = () => { ui.stN = 0; ui.stC = b.dataset.cc; App.keepScroll = true; render(); }); { const ce = $('#ccEd', m); if (ce) ce.onclick = catsDialog; const oe = $('#ordEd', m); if (oe) oe.onclick = orderDialog; } $('#stS', m).onchange = e => { ui.stS = e.target.value; App.keepScroll = true; render(); };
@@ -239,7 +239,17 @@
   }
 
   // ================= صفحة الصنف =================
-  function open(p) { if (!p || !p.id) return; ui.ed = null; ui.it = gid(p); ui.itMx = null; ui.itP = null; if (App.view !== 'stock') location.hash = 'stock'; else render(); focusPage(); }
+  // قارئ الباركود في صفحة المنتجات: أي مسح (حتى لو خانة البحث مو محددة) يفتح صفحة الصنف على طول
+  if (!window.__stScan) { window.__stScan = 1; let buf = '', t0 = 0, last = 0;
+    document.addEventListener('keydown', e => {
+      if (App.view !== 'stock' || ui.ed || document.querySelector('.modal') || e.ctrlKey || e.metaKey || e.altKey) { buf = ''; return; }
+      const tg = e.target, typing = tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)); if (typing && tg.id !== 'stQ') { buf = ''; return; }
+      const now = Date.now(); if (now - last > 80) { buf = ''; t0 = now; } last = now;
+      if (e.key === 'Enter') { const v = buf; buf = ''; if (v.length < 4 || (now - t0) / v.length > 60) return; e.preventDefault(); const p = byCode(v); if (tg && tg.id === 'stQ') { tg.value = ''; ui.stQ = ''; clearTimeout(ui.sT); } if (p) { K.beep && K.beep(true); open(p); } else { K.beep && K.beep(false); toast('ما فيه صنف بهذا الباركود: ' + v, true); } return; }
+      if (e.key.length === 1) buf += e.key;
+    }, true);
+  }
+  function open(p) { if (!p || !p.id) return; ui.stQ = ''; clearTimeout(ui.sT); ui.ed = null; ui.it = gid(p); ui.itMx = null; ui.itP = null; if (App.view !== 'stock') location.hash = 'stock'; else render(); focusPage(); }
   S.page = () => {
     const g = groupOf(ui.it); if (!g) { ui.it = null; return null; }
     const p = g.p, whs = visibleWarehouses(), wr = writable(), adm = can('admin'), sd = sold30(), v = g.v; const tot = r3(v.reduce((a, x) => a + qOf(x, 'all'), 0)), val = r2(v.reduce((a, x) => a + Math.max(0, qOf(x, 'all')) * x.cost, 0)), s30 = r3(v.reduce((a, x) => a + (sd.q[x.id] || 0), 0)), days = s30 > 0 ? Math.floor(Math.max(0, tot) / (s30 / 30)) : null;
