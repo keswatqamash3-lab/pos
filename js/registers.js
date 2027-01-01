@@ -57,16 +57,69 @@
         '<button class="rstaff" data-' + (adm ? 'as' : 'rg') + '="' + r.id + '">' + (l.length ? '<span class="avs">' + l.slice(0, 5).map(av).join('') + '</span><span>' + esc(l.slice(0, 2).map(s => short(s.full_name)).join('، ')) + (l.length > 2 ? ' و<span class="num">' + (l.length - 2) + '</span> غيرهم' : '') + '</span>' : '<span class="mute">ما انسند له موظفين</span>') + (adm ? '<span class="lnk">' + (l.length ? 'تعديل' : 'إسناد موظفين') + '</span>' : '') + '</button>' +
         (adm && sh ? '<div class="row"><button class="btn sm" data-mv="' + sh.id + '">حركة الدرج</button><button class="btn sm" data-z="' + sh.id + '">تقرير الوردية</button></div>' : may && !adm && r.active ? '<div class="row">' + (sh ? '<button class="btn pri sm" data-go="' + r.id + '">نقطة البيع</button><button class="btn sm" data-w="' + sh.id + '">استلام نقد</button><button class="btn sm" data-cl="' + sh.id + '">إقفال</button>' : '<button class="btn gold sm" data-open="' + r.id + '">فتح الكاشير</button>') + '</div>' : '') + '</div>';
     };
-    const closed = st().shifts.filter(s => s.status === 'closed' && seesBranch(s.branch_id)).sort((a, b) => b.closed_at < a.closed_at ? -1 : 1).slice(0, 40);
+    const closed = st().shifts.filter(s => s.status === 'closed' && seesBranch(s.branch_id)).sort((a, b) => b.closed_at < a.closed_at ? -1 : 1).slice(0, 120);
     return K.head('الكاشيرات', 'كل كاشير مرتبط بفرعه وموظفيه', (adm ? '<button class="btn pri" id="newRg">' + icon('plus') + 'كاشير جديد</button>' : '') + (op ? '<button class="btn" id="sgAll">' + icon('qr') + 'ورقة باركود الفاتورة</button>' : '')) +
       '<div class="grid g3"><div class="card kpi"><div class="l">مفتوح الآن</div><div class="v"><span class="num">' + open.length + '</span> <span class="small mute">من <span class="num">' + all.filter(r => r.active).length + '</span></span></div></div><div class="card kpi"><div class="l">مبيعات اليوم</div><div class="v">' + sar(net(T.filter(s => seesBranch(s.branch_id)))) + '</div></div><div class="card kpi"><div class="l">النقد في الأدراج المفتوحة</div><div class="v">' + sar(cash) + '</div></div></div>' +
+      sec('pos', 'الكاشيرات', '<span class="num">' + all.filter(r => r.active).length + '</span> كاشير في <span class="num">' + new Set(all.map(r => r.branch_id)).size + '</span> فروع، المفتوح الحين <span class="num">' + open.length + '</span>', '<span class="shlive' + (open.length ? '' : ' off') + '"><i></i>' + (open.length ? 'شغال' : 'كلها مقفلة') + '</span>') +
       '<div class="rgrid">' + (all.length ? all.map(card).join('') : '<div class="empty">ما فيه كاشيرات</div>') + '</div>' +
-      '<div class="card" style="margin-top:20px"><h2>الورديات المقفلة</h2>' + hist(closed, true) + '</div>';
+      hist(closed, true);
   };
-  function hist(l, wb) {
-    const H = ['الوردية'].concat(wb ? ['الفرع', 'الكاشير'] : [], ['فتحه', 'الإقفال', 'المبيعات', 'المتوقع', 'المعدود', 'الفرق']);
-    return table(H, l.map(sh => tr(['<b class="num">' + esc(sh.no) + '</b>'].concat(wb ? [esc(branchName(sh.branch_id)), esc(sh.register_name)] : [], [esc(short(staffName(sh.opened_by))), dt(sh.closed_at), '<span class="num">' + money((sh.totals || {}).sales_total) + '</span>', '<span class="num">' + money(sh.expected_cash) + '</span>', '<span class="num">' + money(sh.counted_cash) + '</span>', '<b class="num ' + (sh.cash_diff < 0 ? 'bad' : sh.cash_diff > 0 ? 'warn' : 'ok') + '">' + money(sh.cash_diff) + '</b>']), 'class="click" data-z="' + sh.id + '"', H)), { stack: true, empty: 'ما فيه ورديات مقفلة' });
+  // ---------- سجل الورديات المقفلة: بطاقات مجمّعة باليوم، فلتر حسب فرق الدرج، وتفاعل فيزيائي ----------
+  const BH = ['#4d7488', '#7a6896', '#5b8769', '#a07850', '#8d5b6b', '#4f6d99', '#7d8750', '#5d8a8a'];
+  const bHue = id => { const i = st().branches.findIndex(b => b.id === id); return BH[(i < 0 ? 0 : i) % BH.length]; };
+  const tm = t => t ? new Date(t).toLocaleTimeString('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit' }) : '';
+  const dayLbl = d => { const y = new Date(); y.setDate(y.getDate() - 1); if (d === K.today()) return 'اليوم'; if (d === K.localDay(y)) return 'أمس'; return new Date(d + 'T12:00:00').toLocaleDateString('ar-SA-u-nu-latn-ca-gregory', { weekday: 'long', day: 'numeric', month: 'long' }); };
+  const sec = (ic, t, sub, side) => '<div class="shsec"><span class="shsi">' + icon(ic) + '</span><div class="shst"><h2>' + t + '</h2>' + (sub ? '<p>' + sub + '</p>' : '') + '</div>' + (side || '') + '</div>';
+  const kindOf = x => +x.cash_diff < -0.004 ? 'short' : +x.cash_diff > 0.004 ? 'over' : 'ok';
+  const salesOf = x => +((x.totals || {}).sales_total) || 0;
+  let LOG = { l: [], wb: false };
+  function shRow(x, wb, mx, i) {
+    const k = kindOf(x), who = st().staff.find(z => z.id === x.opened_by) || { full_name: staffName(x.opened_by) || '—' }, v = salesOf(x), d = +x.cash_diff || 0;
+    return '<button class="shr k-' + k + '" data-z="' + x.id + '" style="--h:' + bHue(x.branch_id) + ';--i:' + i + '">' +
+      '<span class="shb"><span class="shbi">' + icon(wb ? 'pos' : 'shifts') + '</span><span class="shbt"><b>' + esc(wb ? branchName(x.branch_id) : 'وردية ' + x.no) + '</b><small>' + (wb ? esc(x.register_name || '') + '، ' : '') + '<span class="num">' + esc(wb ? x.no : dt(x.closed_at)) + '</span></small></span></span>' +
+      '<span class="shp">' + av(who) + '<span><b>' + esc(short(who.full_name || '—')) + '</b><small>من <bdi dir="rtl">' + tm(x.opened_at) + '</bdi> إلى <bdi dir="rtl">' + tm(x.closed_at) + '</bdi></small></span></span>' +
+      '<span class="shs"><small>المبيعات</small><b class="num">' + money(v) + '</b><i class="shbar"><i style="--w:' + Math.max(3, Math.round(v / mx * 100)) + '%"></i></i></span>' +
+      '<span class="shc"><span><small>المتوقع</small><b class="num">' + money(x.expected_cash) + '</b></span><span class="shcq" aria-hidden="true">' + icon(k === 'ok' ? 'check' : 'split') + '</span><span><small>المعدود</small><b class="num">' + money(x.counted_cash) + '</b></span></span>' +
+      '<span class="shd">' + (k === 'ok' ? icon('check') + '<b>مطابق</b>' : '<b class="num">' + (d > 0 ? '+' : '−') + money(Math.abs(d)) + '</b><small>' + (k === 'over' ? 'زيادة' : 'عجز') + '</small>') + '</span>' +
+      '<span class="sharr" aria-hidden="true">' + icon('back') + '</span></button>';
   }
+  function hist(all, wb) {
+    LOG = { l: all, wb };
+    const f = ui.shF || 'all', N = ui.shN || 15, cnt = { all: all.length, ok: 0, over: 0, short: 0 }; all.forEach(x => cnt[kindOf(x)]++);
+    const l = all.filter(x => f === 'all' || kindOf(x) === f), vis = l.slice(0, N), mx = Math.max(1, ...all.map(salesOf));
+    const tot = r2(all.reduce((a, x) => a + salesOf(x), 0)), dsum = r2(all.reduce((a, x) => a + (+x.cash_diff || 0), 0)), pct = all.length ? Math.round(cnt.ok / all.length * 100) : 100;
+    const F = [['all', 'الكل', 'list'], ['ok', 'مطابقة', 'check'], ['over', 'زيادة', 'up'], ['short', 'عجز', 'minus']];
+    const days = []; vis.forEach(x => { const d = K.localDay(x.closed_at), g = days[days.length - 1]; if (g && g.d === d) g.l.push(x); else days.push({ d, l: [x] }); });
+    let n = 0;
+    const body = vis.length ? days.map(g => { const gs = r2(g.l.reduce((a, x) => a + salesOf(x), 0)), gd = g.l.filter(x => kindOf(x) !== 'ok').length;
+      return '<div class="shday"><div class="shdh"><span class="shdd">' + icon('cal') + '<b>' + esc(dayLbl(g.d)) + '</b></span><span class="shdl"></span><span class="shdm"><span class="num">' + g.l.length + '</span> ' + (g.l.length > 2 && g.l.length < 11 ? 'ورديات' : 'وردية') + '، <b class="num">' + money(gs) + '</b> ر.س' + (gd ? '<em class="k-' + (g.l.some(x => kindOf(x) === 'short') ? 'short' : 'over') + '">' + '<span class="num">' + gd + '</span> فيها فرق</em>' : '') + '</span></div>' +
+        g.l.map(x => shRow(x, wb, mx, n++)).join('') + '</div>'; }).join('')
+      : '<div class="shempty">' + icon(f === 'short' ? 'check' : 'shifts') + '<b>' + (f === 'short' ? 'ما فيه ولا وردية فيها عجز' : f === 'over' ? 'ما فيه ولا وردية فيها زيادة' : 'ما فيه ورديات مقفلة للحين') + '</b></div>';
+    return '<section class="card shlog" id="shLog">' + sec('hist', wb ? 'سجل الورديات' : 'الورديات السابقة', 'كل وردية انقفلت: مبيعاتها، ونقد الدرج المتوقع والمعدود، والفرق. اضغط أي وردية تفتح تقريرها.') +
+      '<div class="shstat"><div class="shring" style="--p:' + pct + '"><b class="num">' + pct + '%</b><small>مطابقة</small></div>' +
+      '<div><span>' + icon('shifts') + 'الورديات</span><b class="num">' + all.length + '</b></div>' +
+      '<div><span>' + icon('invoices') + 'مبيعاتها</span><b class="num">' + money(tot) + '</b><i>ر.س</i></div>' +
+      '<div class="k-' + (dsum < 0 ? 'short' : dsum > 0 ? 'over' : 'ok') + '"><span>' + icon('cash') + 'صافي فرق الأدراج</span><b class="num">' + (dsum > 0 ? '+' : dsum < 0 ? '−' : '') + money(Math.abs(dsum)) + '</b><i>ر.س</i></div></div>' +
+      '<div class="shseg" role="tablist" aria-label="فلترة الورديات"><i class="shsg" aria-hidden="true"></i>' + F.map(x => '<button role="tab" aria-selected="' + (f === x[0]) + '" data-shf="' + x[0] + '" class="k-' + x[0] + (f === x[0] ? ' on' : '') + '">' + icon(x[2]) + '<span>' + x[1] + '</span><b class="num">' + cnt[x[0]] + '</b></button>').join('') + '</div>' +
+      '<div class="shlist">' + body + '</div>' + (l.length > N ? '<button class="shmore" id="shMore">' + icon('down') + 'عرض أقدم <span class="num">(' + Math.min(15, l.length - N) + ')</span></button>' : '') + '</section>';
+  }
+  // التفاعل: مؤشر الفلتر ينزلق، والبطاقة تميل مع المؤشر ويلحقها ضوء خفيف
+  let segAt = null;
+  function bindLog(m) {
+    const L = $('#shLog', m); if (!L) return;
+    const seg = $('.shseg', L), gl = $('.shsg', L), on = $('.shseg .on', L);
+    if (gl && on) { const to = { x: on.offsetLeft, w: on.offsetWidth }; const put = (p, an) => { gl.style.transition = an ? '' : 'none'; gl.style.transform = 'translateX(' + p.x + 'px)'; gl.style.width = p.w + 'px'; };
+      if (segAt && segAt.x !== to.x) { put(segAt); requestAnimationFrame(() => requestAnimationFrame(() => put(to, 1))); } else put(to); segAt = to; gl.classList.add('ok'); }
+    $$('[data-shf]', L).forEach(b => b.onclick = () => { if (ui.shF === b.dataset.shf) return; ui.shF = b.dataset.shf; ui.shN = 15; redraw(m, 1); });
+    const mo = $('#shMore', L); if (mo) mo.onclick = () => { ui.shN = (ui.shN || 15) + 15; redraw(m); };
+    $$('[data-z]', L).forEach(b => b.onclick = () => K.zReport(st().shifts.find(s => s.id === b.dataset.z)));
+    if (matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) $$('.shr', L).forEach(r => {
+      r.onpointermove = e => { const b = r.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height; r.style.setProperty('--mx', (x * 100).toFixed(1) + '%'); r.style.setProperty('--my', (y * 100).toFixed(1) + '%'); r.style.setProperty('--ry', ((x - .5) * 2.2).toFixed(2) + 'deg'); r.style.setProperty('--rx', ((.5 - y) * 3.2).toFixed(2) + 'deg'); };
+      r.onpointerleave = () => { r.style.setProperty('--rx', '0deg'); r.style.setProperty('--ry', '0deg'); };
+    });
+  }
+  function redraw(m, anim) { const L = $('#shLog', m); if (!L) return; const y = scrollY; L.outerHTML = hist(LOG.l, LOG.wb); const N = $('#shLog', m); if (anim) N.classList.add('re'); bindLog(m); scrollTo(0, y); }
+
 
   // ---------- صفحة الكاشير ----------
   function page(r) {
@@ -76,13 +129,14 @@
       '<div class="rpage"><div class="card"><div class="row between" style="margin-bottom:10px"><h2>موظفو الكاشير</h2>' + (adm ? '<div class="row"><button class="btn sm" data-as="' + r.id + '">إسناد موظفين</button><button class="btn sm pri" id="nwS">' + icon('plus') + 'موظف جديد</button></div>' : '') + '</div>' +
       (l.length ? table(H, l.map(s => { const x = mine(s); return tr(['<span class="row" style="flex-wrap:nowrap;gap:10px">' + av(s) + '<span><b>' + esc(s.full_name) + '</b>' + (API.live && !s.email ? '<br><span class="small mute">بدون حساب دخول</span>' : '') + '</span></span>', ROLE[s.role], '<span class="num">' + x.filter(z => z.kind === 'invoice').length + '</span>', '<b class="num">' + money(net(x)) + '</b>'].concat(adm ? ['<button class="btn sm ghost" data-un="' + s.id + '">إزالة</button>'] : []), '', H); }), { stack: true }) + (no.length ? '<p class="small mute" style="margin:10px 0 0">فواتير اليوم بدون بائع: <b class="num">' + no.filter(z => z.kind === 'invoice').length + '</b> بمبلغ <b class="num">' + money(net(no)) + '</b></p>' : '') : '<div class="empty">ما انسند موظفين لهذا الكاشير، فكل موظفي الفرع يقدرون يبيعون عليه.' + (adm ? ' اضغط «إسناد موظفين» أو أضف موظف جديد.' : '') + '</div>') + '</div>' +
       '<div class="card stack"><div class="row between"><h2>الوردية الحالية</h2>' + (sh ? '<span class="tag ok">مفتوح</span>' : '<span class="tag">مقفل</span>') + '</div>' + (sh ? '<div class="small mute"><span class="num">' + esc(sh.no) + '</span>، فتحه ' + esc(staffName(sh.opened_by)) + '<br>' + dt(sh.opened_at) + '</div>' + K.shiftTot(sh, API.shiftSummary(st(), sh)) + '<div class="row">' + (op && !adm ? '<button class="btn sm" data-w="' + sh.id + '">استلام نقد</button>' : '') + '<button class="btn sm" data-mv="' + sh.id + '">الحركة</button>' + (adm ? '<button class="btn sm" data-z="' + sh.id + '">تقرير الوردية</button>' : '<button class="btn sm" data-ex="' + sh.id + '">مصروف</button>') + (op && !adm ? '<button class="btn sm pri" style="flex:1 0 100%" data-cl="' + sh.id + '">إقفال الكاشير</button>' : '') + '</div>' : '<p class="mute" style="margin:0">' + (adm ? 'الكاشير مقفل. الفرع يفتحه من حسابه.' : 'افتح الكاشير عشان تبدأ البيع.') + '</p>') + '</div></div>' +
-      '<div class="card" style="margin-top:16px"><h2>الورديات السابقة</h2>' + hist(st().shifts.filter(s => s.register_id === r.id && s.status === 'closed').sort((a, b) => b.closed_at < a.closed_at ? -1 : 1).slice(0, 40)) + '</div>';
+      hist(st().shifts.filter(s => s.register_id === r.id && s.status === 'closed').sort((a, b) => b.closed_at < a.closed_at ? -1 : 1).slice(0, 120), false);
   }
   Views.shifts_bind = m => {
     const S = id => st().shifts.find(s => s.id === id), on = (a, f) => $$('[data-' + a + ']', m).forEach(b => b.onclick = () => f(b.dataset[a])), one = (id, f) => { const b = $(id, m); if (b) b.onclick = f; };
-    on('rg', id => { ui.rg = id; render(); window.scrollTo(0, 0); }); on('open', openShiftDialog); on('cl', id => K.closeShiftDialog(S(id))); on('w', id => K.cashMoveDialog(S(id), 'withdrawal')); on('mv', id => K.shiftDialog(S(id))); on('ex', id => K.expenseDialog(S(id))); on('z', id => K.zReport(S(id)));
+    on('rg', id => { ui.rg = id; ui.shF = null; ui.shN = null; render(); window.scrollTo(0, 0); }); on('open', openShiftDialog); on('cl', id => K.closeShiftDialog(S(id))); on('w', id => K.cashMoveDialog(S(id), 'withdrawal')); on('mv', id => K.shiftDialog(S(id))); on('ex', id => K.expenseDialog(S(id))); on('z', id => K.zReport(S(id)));
     on('go', id => { useReg(reg(id)); K.resetCart(); location.hash = 'pos'; }); on('as', id => assign(reg(id)));
-    one('#bk', () => { ui.rg = null; render(); }); one('#newRg', () => regDialog()); one('#sgAll', () => K.signDialog(visibleBranches().flatMap(b => regsOf(b.id)))); one('#sgOne', () => K.signDialog([reg(ui.rg)])); one('#edRg', () => regDialog(reg(ui.rg))); one('#nwS', () => K.staffDialog(null, reg(ui.rg)));
+    bindLog(m);
+    one('#bk', () => { ui.rg = null; ui.shF = null; ui.shN = null; render(); }); one('#newRg', () => regDialog()); one('#sgAll', () => K.signDialog(visibleBranches().flatMap(b => regsOf(b.id)))); one('#sgOne', () => K.signDialog([reg(ui.rg)])); one('#edRg', () => regDialog(reg(ui.rg))); one('#nwS', () => K.staffDialog(null, reg(ui.rg)));
     on('un', async id => { const r = reg(ui.rg); try { await run('set_register_staff', r.id, staffOf(r.id).map(s => s.id).filter(x => x !== id)); toast('انشال من ' + r.name); render(); } catch (e) { } });
   };
   document.addEventListener('click', e => { if (e.target.closest('#nav a[data-v="shifts"]') && App.view === 'shifts' && ui.rg) { ui.rg = null; render(); } });
