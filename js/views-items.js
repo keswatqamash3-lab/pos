@@ -241,25 +241,39 @@
   // ================= صفحة الصنف =================
   // قارئ الباركود: أي مسح في أي صفحة يفتح صفحة الصنف على طول، إلا الصفحات اللي للمسح فيها شغل خاص (الكاشير، التجهيز، الجرد، التحويل...)
   const SCAN_OWN = new Set(['pos', 'prep', 'count', 'transfers', 'wa', 'zmatch', 'purchases', 'moves', 'quotes', 'rem', 'wait', 'prayer']);
-  if (!window.__stScan) { window.__stScan = 1; let buf = '', t0 = 0, last = 0, idle = 0, inSrch = null;
+  // النص ناخذه من خانة (مو من أسماء الأزرار): كذا يوصل الكود زي ما كتبه الجهاز بالضبط، حتى حروف الكيبورد العربي اللي تطلع حرفين (لأ لإ لآ)
+  if (!window.__stScan) { window.__stScan = 1; let t0 = 0, last = 0, n = 0, start = 0, idle = 0;
+    const sink = document.createElement('input'); sink.id = 'scanSink'; sink.setAttribute('aria-hidden', 'true'); sink.tabIndex = -1; sink.autocomplete = 'off'; sink.setAttribute('inputmode', 'none');
+    sink.style.cssText = 'position:fixed;top:0;inset-inline-start:-500px;width:10px;height:10px;opacity:0;pointer-events:none'; document.body.appendChild(sink);
+    const done = () => { sink.value = ''; if (document.activeElement === sink) sink.blur(); };
     const hit = (v, tg, srch, e) => {
       const p = byCode(v); if (srch && tg.id !== 'stQ' && !p) return false;
       if (e) { e.preventDefault(); e.stopPropagation(); }
       if (srch) { tg.value = ''; if (tg.id === 'stQ') { ui.stQ = ''; clearTimeout(ui.sT); } else tg.dispatchEvent(new Event('input', { bubbles: true })); }
       if (p) { K.beep && K.beep(true); open(p); } else { K.beep && K.beep(false); toast('ما فيه صنف بهذا الباركود: ' + v, true); } return true;
     };
+    const blocked = e => SCAN_OWN.has(App.view) || (App.view === 'stock' && ui.ed) || !document.querySelector('#nav a[data-v="stock"]') || document.querySelector('.modal') || e.ctrlKey || e.metaKey || e.altKey;
+    const printable = k => k.length === 1 || /^[^\x00-\x7F]{1,3}$/.test(k);
     document.addEventListener('keydown', e => {
-      clearTimeout(idle);
-      if (SCAN_OWN.has(App.view) || (App.view === 'stock' && ui.ed) || !document.querySelector('#nav a[data-v="stock"]') || document.querySelector('.modal') || e.ctrlKey || e.metaKey || e.altKey) { buf = ''; return; }
-      const tg = e.target, typing = tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)), srch = typing && tg.tagName === 'INPUT' && (tg.id === 'stQ' || /بحث/.test(tg.placeholder || ''));
-      if (typing && !srch) { buf = ''; return; }
-      // خارج أي خانة: نقبل أي قارئ مهما كانت سرعته. داخل خانة بحث: لازم السرعة تكون سرعة قارئ (عشان الكتابة العادية ما تفتح صنف)
-      const now = Date.now(); if (now - last > (srch ? 100 : 400)) { buf = ''; t0 = now; } last = now;
-      if (e.key === 'Enter' || e.key === 'Tab') { const v = buf.trim(); buf = ''; if (v.length < 4) return; if (srch && (now - t0) / v.length > 70) return; hit(v, tg, srch, e); return; }
-      // في الكيبورد العربي بعض الحروف الكبيرة (T G B) تطلع حرفين (لإ لأ لآ)، فنقبلها بعد
-      if (e.key.length === 1 || /^[^\x00-\x7F]{2}$/.test(e.key)) { buf += e.key;
-        // قارئ ما يرسل Enter في الآخر: إذا وقف الإدخال والكود طويل وانكتب بسرعة قارئ، نعتبره مسح
-        const b0 = buf, s0 = t0; idle = setTimeout(() => { if (buf !== b0 || b0.length < 6 || (last - s0) / b0.length > 40) return; buf = ''; hit(b0.trim(), tg, srch && tg.isConnected, null); }, 250); }
+      clearTimeout(idle); if (blocked(e)) { if (document.activeElement === sink) done(); return; }
+      let tg = e.target; const now = Date.now();
+      const typing = tg && tg !== sink && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)), srch = typing && tg.tagName === 'INPUT' && (tg.id === 'stQ' || /بحث/.test(tg.placeholder || ''));
+      if (typing && !srch) return;
+      const fresh = now - last > (srch ? 100 : 400); last = now;
+      if (fresh) { t0 = now; n = 0; start = srch ? tg.value.length : 0; }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        if (tg === sink || !typing) { const v = sink.value.trim(); done(); if (v.length >= 4) hit(v, sink, false, e); return; }
+        const v = tg.value.slice(start).trim(); if (v.length < 4 || (now - t0) / Math.max(n, 1) > 70) return; hit(v, tg, true, e); return;
+      }
+      if (!printable(e.key)) return; n++;
+      // خارج أي خانة: نحوّل الكتابة لخانة مخفية عشان نلقط الكود كامل
+      if (!typing && tg !== sink) { sink.value = ''; sink.focus({ preventScroll: true }); tg = sink; }
+      // قارئ ما يرسل Enter في الآخر: إذا وقف الإدخال والكود طويل وانكتب بسرعة قارئ، نعتبره مسح
+      const s0 = t0, el = tg, sr = srch, st0 = start; idle = setTimeout(() => {
+        const v = (el === sink ? sink.value : el.value.slice(st0)).trim(), fast = n >= 6 && (last - s0) / n <= 40;
+        if (el === sink) { if (fast && v.length >= 6) { done(); hit(v, sink, false, null); } else done(); return; }
+        if (fast && v.length >= 6 && el.isConnected) hit(v, el, sr, null);
+      }, el === sink ? 300 : 250);
     }, true);
   }
   function open(p) { if (!p || !p.id) return; ui.stQ = ''; clearTimeout(ui.sT); ui.ed = null; ui.it = gid(p); ui.itMx = null; ui.itP = null; if (App.view !== 'stock') location.hash = 'stock'; else render(); focusPage(); }
