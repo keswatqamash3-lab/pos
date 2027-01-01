@@ -114,9 +114,7 @@
   // [الشاشة، الاسم، الصلاحيات، المجموعة]
   const NAV = [
     ['pos', 'نقطة البيع', ['admin', 'branch_manager', 'cashier'], ''],
-    ['dash', 'نظرة عامة', ['admin', 'accountant', 'branch_manager'], ''],
-    ['live', 'اللوحة المباشرة', ['admin', 'accountant'], ''],
-    ['boss', 'لوحة الشركاء', ['admin'], ''],
+    ['boss', 'اللوحة الرئيسية', ['admin', 'accountant', 'branch_manager'], ''],
     ['ai', 'المساعد الذكي', ['admin', 'accountant'], ''],
     ['mine', 'مبيعاتي وعمولتي', ['salesperson'], ''],
     ['invoices', 'الفواتير', ['admin', 'accountant', 'branch_manager', 'cashier', 'salesperson'], 'المبيعات'],
@@ -398,7 +396,7 @@
   }
   // رجوع والرئيسية: في كل صفحة ما عدا الصفحة الأولى. «رجوع» داخل صنف أو فاتورة يطلع للقائمة، وبعدها للصفحة اللي قبل
   const trail = [];
-  const homeView = () => { const l = allowed(); return (l.find(n => n[0] === (me().role === 'cashier' ? 'pos' : 'dash')) || l[0])[0]; };
+  const homeView = () => { const l = allowed(); return (l.find(n => n[0] === (me().role === 'cashier' ? 'pos' : 'boss')) || l[0])[0]; };
   const navBtns = (sub, cls) => App.view === homeView() && !sub ? '' : '<button class="' + (cls || 'btn bkb') + '" data-nav="back" title="رجوع"' + (cls ? ' aria-label="رجوع"' : '') + '>' + icon('goback') + (cls ? '' : '<span>رجوع</span>') + '</button><button class="' + (cls || 'btn icon hmb') + '" data-nav="home" title="الصفحة الرئيسية" aria-label="الصفحة الرئيسية">' + icon('home') + '</button>';
   function navBack() { const up = $('#main #bk') || $('#main #pc'); if (up) return up.click(); const l = allowed(); while (trail.length) { const v = trail[trail.length - 1]; if (v !== App.view && l.some(n => n[0] === v)) { location.hash = v; return; } trail.pop(); } navHome(); }
   function navHome() { trail.length = 0; App.fromHome = true; const h = homeView(); if (App.view === h) go(); else location.hash = h; }
@@ -496,7 +494,7 @@ document.body.className = ''; const art = artHTML();
   function allowed() {
     const m = me(), wa = k => k === 'wa' || k.startsWith('wa_');
     // موظف «واتساب فقط»: برنامج خاص فيه، صفحاته في القائمة: متابعتي اليوم، الطلبات، العملاء، التقارير، عمولتي
-    if (m.partner) return [['boss', 'لوحة الشركاء', [m.role], ''], ['ai', 'المساعد الذكي', [m.role], '']];
+    if (m.partner) return [['boss', 'اللوحة الرئيسية', [m.role], ''], ['ai', 'المساعد الذكي', [m.role], '']];
     if (m.wa_only) { const GR = { wa_today: 'مبيعات الواتساب', prep: 'مبيعات الواتساب', wa: 'مبيعات الواتساب', wa_follow: 'مبيعات الواتساب', wa_cust: 'مبيعات الواتساب', wa_reply: 'أدوات البيع', wa_calc: 'أدوات البيع', wa_rep: 'أدائي', wa_goal: 'أدائي', wa_com: 'أدائي', zmatch: 'أدوات البيع', mist: 'أدوات البيع' }; return Object.keys(GR).map(k => NAV.find(n => n[0] === k)).filter(Boolean).map(n => [n[0], n[0] === 'wa' ? 'الطلبات' : n[0] === 'prep' ? 'تجهيز طلبات المتجر' : n[1], n[2], GR[n[0]]]); }
     // مدير الفرع ما يشوف مبيعات الواتساب إلا إذا كان يبيع بالواتساب (wa_seller)
     return NAV.filter(n => n[2].includes(m.role) && (n[0] === 'wa' || !wa(n[0])) && !(m.role === 'branch_manager' && !m.wa_seller && wa(n[0])) && !(n[0] === 'ai' && m.role !== 'admin' && !m.partner));
@@ -526,7 +524,8 @@ let g = null;
   document.addEventListener('keydown', e => { const sd = $('#side'); if (e.key === 'Escape' && sd && sd.classList.contains('open')) sd.classList.remove('open'); });
   document.addEventListener('click', e => { const sd = $('#side'); if (sd && sd.classList.contains('open') && !e.target.closest('#side,#menuBtn,#posMenu')) sd.classList.remove('open'); });
   function go() {
-    const list = allowed(); const want = (location.hash || '').slice(1);
+    const list = allowed(); const w0 = (location.hash || '').slice(1), want = w0 === 'dash' || w0 === 'live' ? 'boss' : w0; // النظرة العامة واللوحة المباشرة صارت كلها في اللوحة الرئيسية
+    if (want !== w0) try { history.replaceState(null, '', '#boss'); } catch (e) { /* */ }
     const v = list.find(n => n[0] === want) ? want : homeView();
     if (App.view && App.view !== v && !App.fromHome) { if (trail[trail.length - 1] === v) trail.pop(); else { trail.push(App.view); if (trail.length > 30) trail.shift(); } } App.fromHome = false;
     App.view = v; document.body.classList.toggle('posmode', v === 'pos'); document.body.classList.toggle('wxpage', /^wa(_|$)/.test(v)); const tc = $('meta[name=theme-color]'); if (tc) tc.content = '#4b6d87';

@@ -143,6 +143,7 @@
       try { for (const i of $$('[data-b]', d.el)) { const v = String(i.value).replace(/[^\d.]/g, ''), br = L.find(x => x.id === i.dataset.b), nv = v ? +v : null; if ((+br.monthly_target || null) !== nv) await run('save_row', 'branches', { id: br.id, monthly_target: nv }); } d.close(); toast('انحفظت الأهداف'); K.render(); } catch (e) { b.disabled = false; }
     };
   }
+  K.targets = targets; K.peakGrid = peak; // تستخدمها اللوحة الرئيسية
   window.addEventListener('hashchange', () => { if (location.hash !== '#live' && ui.lvTv) { ui.lvTv = false; document.body.classList.remove('lvtv'); if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); } });
   // تحديث كل نص دقيقة عشان «آخر بيع قبل…» والساعة
   setInterval(() => { if (App.view === 'live' && !$('.modal')) { App.keepScroll = true; K.render(); } }, 30000);

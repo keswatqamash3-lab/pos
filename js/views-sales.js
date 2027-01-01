@@ -54,7 +54,7 @@
     const G = { z: ['reports', { rpT: 'z' }], sh: ['shifts', {}], low: ['stock', { stTab: 'items', stF: 'low' }], rep: ['reports', {}] };
     $$('[data-mg]', d.el).forEach(b => b.onclick = () => { const [v, k] = G[b.dataset.mg]; d.close(); Object.assign(ui, k); if (location.hash.slice(1) === v) render(); else location.hash = v; });
   }
-  K.morning = morning;
+  K.morning = morning; K.attention = attention;
 
   // البطاقات الحيّة: كل بطاقة ترسم رقمها الحقيقي (الحركة في motion.js)
   function widgets(p, list, inv, net, vat, dl, span) {
