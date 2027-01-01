@@ -3435,3 +3435,5 @@ html[data-theme=night] .ppwb{background:rgba(120,140,255,.14);color:#b9c4ff;bord
 html[data-theme=night] .ppchip{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.08)}
 html[data-theme=night] .ppchip.src.wa{background:rgba(37,211,102,.1)}html[data-theme=night] .ppchip.src.st{background:rgba(140,100,255,.1)}
 @media (max-width:600px){.ppchip{flex:1 1 calc(50% - 8px)}.ppchip.when{flex-basis:100%}}
+
+.ppw.old{opacity:.55;font-weight:500}
