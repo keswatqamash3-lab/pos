@@ -202,6 +202,7 @@
   let lazy = {};
   const LAZY = {
     async backup() { const r = await sb.rpc('backup_status'); if (r.error) throw fail(r.error); return r.data; },
+    async audit() { const r = await sb.from('audit_log').select('*').order('at', { ascending: false }).limit(400); if (r.error) throw fail(r.error); return r.data; },
     // أرصدة الحسابات + آخر القيود في الفترة
     async accounting(from, to) {
       const [bal, je] = await Promise.all([sb.rpc('account_balances', { p_from: from, p_to: to }),
