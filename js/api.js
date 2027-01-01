@@ -343,6 +343,18 @@
       if (error) throw fail(/fetch|network/i.test(error.message) ? error : 'الإيميل أو كلمة المرور غير صحيحة، أو الحساب ما فتحه المالك للحين');
       return enter(data.user);
     },
+    // نسيت كلمة المرور: رمز يوصل على الإيميل، وبعدها كلمة جديدة
+    async resetSend(email) {
+      const { error } = await sb.auth.resetPasswordForEmail(email);
+      if (error) throw fail(/rate|seconds|limit/i.test(error.message) ? 'طلبت رمز قبل شوي، انتظر دقيقة وجرب مرة ثانية' : /fetch|network/i.test(error.message) ? error : 'ما قدرنا نرسل الرمز، تأكد من الإيميل وجرب مرة ثانية');
+    },
+    async resetVerify(email, code, password) {
+      const v = await sb.auth.verifyOtp({ email, token: code, type: 'recovery' });
+      if (v.error) throw fail(/expired|invalid|token/i.test(v.error.message) ? 'الرمز غير صحيح أو انتهى، اطلب رمز جديد' : v.error);
+      const u = await sb.auth.updateUser({ password });
+      if (u.error) throw fail(/different|same/i.test(u.error.message) ? 'اختر كلمة مرور مختلفة عن القديمة' : /password/i.test(u.error.message) ? 'كلمة المرور ضعيفة، اختر كلمة أقوى' : u.error);
+      return enter(v.data.user);
+    },
     async signOut() { const k = ckey(); clearTimeout(saveT); leave(); await IDB.del(k); await sb.auth.signOut({ scope: 'local' }); },
     me: () => meRow,
     // المساعد الذكي

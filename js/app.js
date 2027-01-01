@@ -363,6 +363,26 @@
     return { el: m, close };
   }
   const busy = {};
+  // نسيت كلمة المرور: إيميل ← رمز على الإيميل ← كلمة جديدة ← يدخل على طول
+  function forgotDialog(em0) {
+    if (!API.resetSend) return toast('استرجاع كلمة المرور يشتغل في النظام الحقيقي', true);
+    const clean = v => String(v || '').normalize('NFKC').replace(/[\s\u00a0\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '').toLowerCase();
+    let email = clean(em0), wait = 0, tm = 0;
+    const d = modal('<div class="fgd"><h2>نسيت كلمة المرور</h2><div id="fg1" class="stack"><p class="mute" style="margin:0">اكتب إيميلك المسجل في البرنامج، ويوصلك رمز من 6 أرقام.</p><label class="f">الإيميل<input id="fge" type="email" dir="ltr" autocomplete="username" inputmode="email" value="' + esc(email) + '"></label><p class="bad small" id="fgx1" hidden></p><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="fgs">أرسل الرمز</button></div></div>' +
+      '<div id="fg2" class="stack" hidden><p class="mute" style="margin:0">أرسلنا رمز إلى <b dir="ltr" id="fgm"></b>. شيك البريد الوارد، وإذا ما لقيته شيك «غير المرغوب فيه» (Spam).</p><label class="f">الرمز<input id="fgc" inputmode="numeric" dir="ltr" autocomplete="one-time-code" maxlength="10" style="font-size:24px;letter-spacing:6px;text-align:center"></label><label class="f">كلمة المرور الجديدة (8 خانات أو أكثر)<input id="fgp" type="password" dir="ltr" autocomplete="new-password"></label><label class="f">أعد كتابتها<input id="fgp2" type="password" dir="ltr" autocomplete="new-password"></label><p class="bad small" id="fgx2" hidden></p><div class="row between"><button class="btn ghost" id="fgr">أرسل رمز جديد</button><button class="btn pri" id="fgv">تغيير كلمة المرور والدخول</button></div></div></div>', { noFocus: true });
+    const $d = q => d.el.querySelector(q), err = (n, t) => { const e = $d('#fgx' + n); e.textContent = t || ''; e.hidden = !t; };
+    const tick = () => { const r = $d('#fgr'); if (!r) return; const s = Math.max(0, Math.ceil((wait - Date.now()) / 1000)); r.disabled = s > 0; r.textContent = s > 0 ? 'رمز جديد بعد ' + s + ' ثانية' : 'أرسل رمز جديد'; if (s > 0) tm = setTimeout(tick, 1000); };
+    const send = async btn => { email = clean($d('#fge').value); $d('#fge').value = email; if (!/^[^@]+@[^@]+\.[^@]+$/.test(email)) return err(1, 'اكتب الإيميل كامل، مثل name@gmail.com'); err(1); err(2); btn.disabled = true; const t0 = btn.textContent; btn.textContent = 'جاري الإرسال…';
+      try { await API.resetSend(email); $d('#fgm').textContent = email; $d('#fg1').hidden = true; $d('#fg2').hidden = false; wait = Date.now() + 60000; clearTimeout(tm); tick(); setTimeout(() => $d('#fgc').focus(), 50); } catch (x) { err($d('#fg2').hidden ? 1 : 2, x.message); }
+      btn.disabled = false; if (btn.id === 'fgs') btn.textContent = t0; else tick(); };
+    $d('#fgs').onclick = e => send(e.currentTarget); $d('#fge').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); send($d('#fgs')); } };
+    $d('#fgr').onclick = e => send(e.currentTarget);
+    $d('#fgv').onclick = async e => { const b = e.currentTarget, c = digits($d('#fgc').value).replace(/\D/g, ''), p = $d('#fgp').value, p2 = $d('#fgp2').value;
+      if (c.length < 6) return err(2, 'اكتب الرمز اللي وصلك على الإيميل'); if (p.length < 8) return err(2, 'كلمة المرور لازم 8 خانات أو أكثر'); if (p !== p2) return err(2, 'كلمتين المرور مو متطابقة'); err(2);
+      b.disabled = true; b.textContent = 'جاري التغيير…';
+      try { await API.resetVerify(email, c, p); clearTimeout(tm); d.close(); toast('تغيّرت كلمة المرور ودخلت'); lastMail(email); start(); } catch (x) { err(2, x.message); b.disabled = false; b.textContent = 'تغيير كلمة المرور والدخول'; } };
+    if (email) $d('#fge').select && setTimeout(() => $d('#fge').focus(), 50);
+  }
   async function run(name, ...args) {
     // ضغطة مزدوجة على الحفظ ما تسجل العملية مرتين
     if (busy[name]) throw new Error('busy');
@@ -445,8 +465,9 @@
 document.body.className = ''; const art = artHTML();
     if (API.live) {
       const hr = new Date().getHours(), am = hr >= 4 && hr < 12, hi = am ? 'صبّحك <b>الله بالخير</b>' : 'مساك <b>الله بالخير</b>', say = pickSay(am);
-      root.innerHTML = '<div class="login lux">' + art + '<div class="pick lpick"><div class="lcard"><h1 class="lhi">' + hi + '</h1><p class="lsub">' + say + '</p><form id="lf" class="lform" novalidate><label class="lfld"><span>الإيميل</span><input id="le" name="email" type="email" dir="ltr" autocomplete="username" placeholder="name@gmail.com" required value="' + esc(lastMail()) + '"></label><label class="lfld"><span>كلمة المرور</span><span class="pwf"><input id="lp" name="password" type="password" dir="ltr" autocomplete="current-password" required>' + EYE() + '</span></label><div id="lerr" class="lerr" role="alert"' + (bootErr ? '' : ' hidden') + '>' + esc(bootErr) + '</div><button class="lbtn" id="lb">دخول</button></form><div class="lrule" aria-hidden="true"></div><p class="lforgot">نسيت كلمة المرور؟ المالك يعطيك كلمة جديدة من شاشة الموظفين.</p></div></div></div>';
+      root.innerHTML = '<div class="login lux">' + art + '<div class="pick lpick"><div class="lcard"><h1 class="lhi">' + hi + '</h1><p class="lsub">' + say + '</p><form id="lf" class="lform" novalidate><label class="lfld"><span>الإيميل</span><input id="le" name="email" type="email" dir="ltr" autocomplete="username" placeholder="name@gmail.com" required value="' + esc(lastMail()) + '"></label><label class="lfld"><span>كلمة المرور</span><span class="pwf"><input id="lp" name="password" type="password" dir="ltr" autocomplete="current-password" required>' + EYE() + '</span></label><div id="lerr" class="lerr" role="alert"' + (bootErr ? '' : ' hidden') + '>' + esc(bootErr) + '</div><button class="lbtn" id="lb">دخول</button></form><div class="lrule" aria-hidden="true"></div><p class="lforgot"><button type="button" class="lnk" id="lfg">نسيت كلمة المرور؟</button> يوصلك رمز على إيميلك. وإذا ما عندك إيميل في البرنامج، المالك يعطيك كلمة جديدة من شاشة الموظفين.</p></div></div></div>';
       if ($('#le').value) $('#lp').focus(); if (!bootErr) silentIn();
+      { const fg = $('#lfg'); if (fg) fg.onclick = () => forgotDialog(($('#le') || {}).value || ''); }
       $('#lf').onsubmit = async e => { e.preventDefault(); const b = $('#lb'), le0 = $('#lerr'), em = $('#le').value.normalize('NFKC').replace(/[\s\u00a0\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '').toLowerCase(), no = t => { le0.textContent = t; le0.hidden = false; };
         // الآيفون أحياناً يعبّي الإيميل ومعه مسافة أو حرف مخفي
         if (!/^[^@]+@[^@]+\.[^@]+$/.test(em)) return no('اكتب الإيميل كامل، مثل name@gmail.com'); if (!$('#lp').value) return no('اكتب كلمة المرور'); $('#le').value = em; le0.hidden = true; b.disabled = true; b.textContent = 'جاري الدخول…'; const pw = $('#lp').value; try { await API.signIn(em, pw); lastMail(em); keepPw(em, pw); start(); } catch (x) { const le = $('#lerr'); if (le) { le.textContent = x.message; le.hidden = false; } else toast(x.message, true); b.disabled = false; b.textContent = 'دخول'; } };
