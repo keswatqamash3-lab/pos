@@ -3391,3 +3391,21 @@ button.shr.fxr{cursor:pointer}
 .ppwa:hover{background:#d6f1e1}.ppwa:active{transform:scale(.97)}
 .ppwa svg{width:16px;height:16px}
 html[data-theme=night] .ppwa{background:rgba(37,211,102,.14);color:#7be2a5;border-color:rgba(37,211,102,.3)}
+
+/* تفاصيل الشحن في شاشة التجهيز */
+.ppsh{display:grid;gap:8px;margin-top:10px;max-width:620px}
+.ppad,.ppnote{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:rgba(15,23,42,.04)}
+.ppad svg,.ppnote svg{width:18px;height:18px;flex:none;margin-top:2px;opacity:.7}
+.ppad b{display:block;font-size:14px;font-weight:600;line-height:1.5}
+.ppad small,.ppnote small{display:block;font-size:12px;opacity:.7;margin-top:2px}
+.ppnote{background:#fff7e0;border:1px solid #f3dfa2}.ppnote b{display:block;font-size:14px;font-weight:700;color:#7a5a00}
+.ppdt{border-radius:12px;background:rgba(15,23,42,.03);padding:2px 12px}
+.ppdt summary{cursor:pointer;padding:8px 0;font-weight:600;font-size:13px;opacity:.8}
+.ppli,.ppsum{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px}
+.ppli li,.ppsum li{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:3px 0}
+.ppsum{border-top:1px dashed rgba(15,23,42,.15);padding-top:6px}
+.ppsum li:last-child{font-weight:700}
+.ppli em{font-style:normal;opacity:.6}
+html[data-theme=night] .ppad,html[data-theme=night] .ppdt{background:rgba(255,255,255,.05)}
+html[data-theme=night] .ppnote{background:rgba(243,200,80,.1);border-color:rgba(243,200,80,.3)}html[data-theme=night] .ppnote b{color:#f3d27a}
+.pphi:has(.ppsh){align-items:flex-start}
