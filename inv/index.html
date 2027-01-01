@@ -134,6 +134,8 @@ nav.tabs a.on{background:var(--roseS);color:var(--rose2)}
 .rqempty{text-align:center;color:var(--mut);padding:18px 8px;font-size:14px}
 @media (max-width:560px){.rqf .row2{grid-template-columns:1fr}.rqp{grid-template-columns:minmax(0,1fr) 72px}.rqp small{grid-column:1;grid-row:2}}
 </style>
+
+
 <header class="top">
  <div class="wrap">
   <button class="backpos" id="backPos" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>رجوع</span></button>
@@ -901,12 +903,20 @@ function settingsDlg(){
   else if(t.id==='sTry'){if(!sndOn)return toast('الأصوات مقفلة','warn');SND.tap();setTimeout(()=>SND.tap(),180);setTimeout(()=>SND.scan(),420);setTimeout(()=>SND.ok(),900)}};
 }
 $('#setBtn').onclick=settingsDlg;
+
+function svgWh(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-8h10v8M7 17h10"/></svg>'}
+function svgShop(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v10h16V10"/><path d="M3 10l2-6h14l2 6a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0z"/><path d="M10 20v-5h4v5"/></svg>'}
+function storeLow(id){const st=id?(C.bst[id]||{}):C.wst;return Object.values(S.products).filter(p=>id?(!p.branch||p.branch===id):!p.branch).filter(p=>(st[p.id]||0)<(p.min||0)).length}
+window.NSEL_IC={wh:svgWh(),shop:svgShop()};
+/* لمعة خفيفة تتبع المؤشر على البطاقات */
+document.addEventListener('pointermove',e=>{const c=e.target.closest?.('.store,.asr,.rqc');if(!c)return;const r=c.getBoundingClientRect();c.style.setProperty('--mx',((e.clientX-r.left)/r.width*100).toFixed(1)+'%');c.style.setProperty('--my',((e.clientY-r.top)/r.height*100).toFixed(1)+'%')},{passive:true});
 /* ===== طلبات التحويل بين المخازن ===== */
 const reqTarget=()=>ME.pos==='admin'?(LOC||''):ME.pos==='inv_keeper'?'':(ME.branch||'');
 function allStoresHtml(p){
  const list=storeOpts();if(list.length<2)return '';const tgt=reqTarget(),can=canReq();
- const rows=list.map(([id,n])=>{const v=Math.max(0,stAt(id,p.id)),me=id===tgt;return `<div class="asr${me?' me':''}"><span>${esc(n)}${me?' <small>(هنا)</small>':''}</span><b>${fmt(v)}</b>${can&&!me&&v>0?`<button type="button" class="btn sm" data-rqfrom="${esc(id)}">${reqAdmin()?'حوّل منه':'اطلب منه'}</button>`:'<i></i>'}</div>`}).join('');
- return `<div><h3 style="margin-bottom:10px">رصيد الصنف في كل المخازن</h3><div class="asl">${rows}</div>${can?`<p class="sm mut" style="margin:8px 0 0">تقدر تطلب في أي وقت، حتى لو الكمية عندك ما خلصت.</p>`:''}</div>`;
+ const vals=list.map(([id])=>Math.max(0,stAt(id,p.id))),mx=Math.max(1,...vals),tot=vals.reduce((a,v)=>a+v,0);
+ const rows=list.map(([id,n],i)=>{const v=vals[i],me=id===tgt,lo=v<(p.min||0);return `<div class="asr${me?' me':''}${v<=0?' zero':''}" style="--d:${i*40}ms"><span class="asic">${id?svgShop():svgWh()}</span><span class="asn"><b>${esc(n)}</b>${me?'<small class="ashere">هنا</small>':lo&&v>0?'<small class="aslo">تحت الحد</small>':v<=0?'<small class="aslo">نفد</small>':''}</span><span class="asq"><b>${fmt(v)}</b><em class="asbar"><i style="width:${v/mx*100}%"></i></em></span>${can&&!me&&v>0?`<button type="button" class="asb" data-rqfrom="${esc(id)}">${reqAdmin()?'حوّل منه':'اطلب منه'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h14M13 6l6 6-6 6"/></svg></button>`:'<span class="asb0"></span>'}</div>`}).join('');
+ return `<div class="ascard"><div class="ashd"><h3>رصيد الصنف في كل المخازن</h3><span class="astot"><b>${fmt(tot)}</b> قطعة في ${fmt(vals.filter(v=>v>0).length)} مخازن</span></div><div class="asl">${rows}</div>${can?`<p class="asnote">تقدر ${reqAdmin()?'تحوّل':'تطلب'} في أي وقت، حتى لو الكمية عندك ما خلصت.</p>`:''}</div>`;
 }
 
 const RQ={list:[],open:0};
@@ -1054,8 +1064,9 @@ function renderStores(){
  const box=$('#stores'),list=stores();
  if(isBranchUser()||!list.length){box.hidden=true;box.innerHTML='';return}
  box.hidden=false;
- const card=(id,name)=>{const x=storeTotals(id),on=(LOC||'')===id;return`<button class="store ${on?'on':''}" data-store="${esc(id)}"><span class="sn"><i></i>${esc(name)}</span><span class="sv">${fmt(x.t)} <small>قطعة</small></span><span class="sm">${fmt(x.n)} صنف</span><span class="go">${on?'المعروض الآن':'فتح هذا المخزون ←'}</span></button>`};
- box.innerHTML=card('','المخزون الرئيسي')+list.map(b=>card(b.id,'مخزون '+b.name)).join('');
+ const all=['',...list.map(b=>b.id)].reduce((a,id)=>a+storeTotals(id).t,0)||1;
+  const card=(id,name,i)=>{const x=storeTotals(id),on=(LOC||'')===id,lo=storeLow(id),sh=Math.round(x.t/all*100);return`<button class="store ${on?'on':''}" data-store="${esc(id)}" style="--d:${i*45}ms"><span class="stop"><span class="sic">${id?svgShop():svgWh()}</span>${on?'<span class="stag">المعروض الآن</span>':`<span class="shr">${sh}%</span>`}</span><span class="sn">${esc(name)}</span><span class="sv">${fmt(x.t)} <small>قطعة</small></span><span class="sbar" aria-hidden="true"><i style="width:${Math.max(2,sh)}%"></i></span><span class="sm">${fmt(x.n)} صنف${lo?` · <b class="slo">${fmt(lo)} تحت الحد</b>`:' · كلها فوق الحد'}</span>${on?'':'<span class="go">فتح هذا المخزون<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></span>'}</button>`};
+ box.innerHTML=card('','المستودع الرئيسي',0)+list.map((b,i)=>card(b.id,'مخزون '+b.name,i+1)).join('');
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-store]');if(!t)return;const id=t.dataset.store;if((LOC||'')!==id){setLoc(id);sound('soft')}});
 function renderHome(){
@@ -2279,7 +2290,7 @@ function renderLocBar(){
  if(isBranchUser()){bar.hidden=false;bar.innerHTML=`<div class="seg" role="group" aria-label="المخزون المعروض"><button data-loc="mine" class="${RO?'':'on'}">مخزون ${bn(ME.branch)}</button><button data-loc="wh" class="${RO?'on':''}">المستودع الرئيسي · اطلاع</button></div>${RO?'<span class="sm mut">عرض فقط — لا يمكن التعديل على المستودع</span>':''}`;return}
  const list=stores();
  if(list.length||LOC){bar.hidden=false;const ids=list.map(b=>b.id);if(LOC&&!ids.includes(LOC))ids.push(LOC);
-  bar.innerHTML=`<label class="lsel"><span class="lsl">المخزون المعروض</span><span class="lsw"><select id="locSel" aria-label="المخزون المعروض"><option value=""${LOC?'':' selected'}>المستودع الرئيسي · ${fmt(storeTotals('').t)} قطعة</option>${ids.map(id=>`<option value="${esc(id)}"${LOC===id?' selected':''}>مخزون ${bn(id)} · ${fmt(storeTotals(id).t)} قطعة</option>`).join('')}</select></span></label>`;$('#locSel').onchange=e=>{setLoc(e.target.value);sound('soft')};return}
+  bar.innerHTML=`<label class="lsel"><span class="lsl">المخزون المعروض</span><span class="lsw"><select id="locSel" aria-label="المخزون المعروض"><option value="" data-ic="wh" data-v="${storeTotals('').t}"${LOC?'':' selected'}>المستودع الرئيسي · ${fmt(storeTotals('').t)} قطعة</option>${ids.map(id=>`<option value="${esc(id)}" data-ic="shop" data-v="${storeTotals(id).t}"${LOC===id?' selected':''}>مخزون ${bn(id)} · ${fmt(storeTotals(id).t)} قطعة</option>`).join('')}</select></span></label>`;$('#locSel').onchange=e=>{setLoc(e.target.value);sound('soft')};return}
  bar.hidden=true;bar.innerHTML='';
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-loc],[data-brinv]');if(!t)return;
@@ -2595,6 +2606,80 @@ dialog::backdrop{background:rgb(var(--shc)/.32);backdrop-filter:blur(3px);-webki
 .mvmore{text-align:center}
 @media (max-width:820px){.mvk,.mvgh{grid-template-columns:auto 1fr auto;gap:10px}.mvmeta{grid-column:2/3;grid-row:2}.mvacts{grid-column:3/4;grid-row:2;justify-content:flex-end}.mvq{min-width:74px;padding:6px 10px}.mvq b{font-size:18px}.mvic{width:40px;height:40px}.mvnote{max-width:180px}}
 @media (prefers-reduced-motion:reduce){.mvk{animation:none}}
+</style>
+<style>
+/* ===== لمسة فيزيائية هادئة: البطاقات والقوائم ورصيد المخازن ===== */
+:root{--spring:cubic-bezier(.2,1.25,.35,1);--ease:cubic-bezier(.23,1,.32,1)}
+.stores{grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+
+.store{position:relative;overflow:hidden;gap:8px;padding:16px 18px 15px;border-radius:22px;border:1px solid var(--line);
+ background:radial-gradient(120% 90% at var(--mx,85%) var(--my,0%),var(--accS),transparent 60%),var(--card);
+ box-shadow:0 1px 0 rgb(255 255 255/.8) inset,0 1px 2px rgb(30 50 70/.06),0 8px 22px -14px rgb(30 50 70/.25);
+ transition:transform .35s var(--spring),box-shadow .3s var(--ease),border-color .25s;animation:stIn .5s var(--ease) both;animation-delay:var(--d,0ms)}
+.store:hover{transform:translateY(-3px);box-shadow:0 1px 0 rgb(255 255 255/.8) inset,0 2px 4px rgb(30 50 70/.06),0 18px 34px -18px rgb(30 50 70/.35)}
+.store:active{transform:translateY(0) scale(.975);transition-duration:.12s}
+.store.on{border-color:color-mix(in srgb,var(--acc) 55%,var(--line));background:radial-gradient(120% 100% at var(--mx,85%) var(--my,0%),color-mix(in srgb,var(--acc) 14%,transparent),transparent 65%),linear-gradient(165deg,var(--card),var(--accS))}
+.store .stop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.store .sic{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;color:var(--acc);background:var(--accS);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 14%,transparent);transition:transform .45s var(--spring)}
+.store .sic svg{width:20px;height:20px}
+.store:hover .sic{transform:rotate(-6deg) scale(1.06)}
+.store.on .sic{color:#fff;background:var(--grad);box-shadow:0 6px 14px -6px color-mix(in srgb,var(--acc) 70%,transparent)}
+.store .stag{font-size:11.5px;font-weight:700;color:var(--acc);background:var(--card);border:1px solid color-mix(in srgb,var(--acc) 30%,var(--line));padding:3px 9px;border-radius:999px}
+.store .shr{font-size:12px;font-weight:700;color:var(--mut);font-variant-numeric:tabular-nums}
+.store .sn{font-size:15px;font-weight:700;color:var(--ink);line-height:1.35}
+.store .sn i{display:none}
+.store .sv{font-size:30px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.store .sbar{display:block;height:6px;border-radius:6px;background:color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden}
+.store .sbar i{display:block;height:100%;border-radius:inherit;background:var(--grad);transform-origin:right;animation:barIn .9s var(--ease) both;animation-delay:calc(var(--d,0ms) + 150ms)}
+.store .sm{font-size:12.5px}.store .slo{color:var(--gold);font-weight:700}
+.store .go{display:inline-flex;align-items:center;gap:4px;font-size:13px}.store .go svg{width:15px;height:15px;transition:transform .35s var(--spring)}
+.store:hover .go svg{transform:translateX(-4px)}
+@keyframes stIn{from{opacity:0;transform:translateY(8px) scale(.985)}}
+@keyframes barIn{from{transform:scaleX(0)}}
+
+/* رصيد الصنف في كل المخازن */
+.ascard{display:grid;gap:12px;padding:16px;border-radius:22px;background:linear-gradient(170deg,var(--card),var(--bg));border:1px solid var(--line);box-shadow:0 1px 0 rgb(255 255 255/.9) inset}
+.ashd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ashd h3{margin:0;font-size:16px}
+.astot{font-size:12.5px;color:var(--mut)}.astot b{color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}
+.asl{display:grid;gap:8px}
+.asr{position:relative;display:grid;grid-template-columns:36px minmax(0,1fr) minmax(74px,.55fr) auto;gap:12px;align-items:center;padding:10px 12px;border-radius:16px;background:radial-gradient(130% 140% at var(--mx,100%) var(--my,50%),var(--accS),transparent 55%),var(--card);border:1px solid var(--line);
+ box-shadow:0 1px 2px rgb(30 50 70/.04);transition:transform .35s var(--spring),box-shadow .25s,border-color .2s;animation:stIn .45s var(--ease) both;animation-delay:var(--d,0ms)}
+.asr:hover{transform:translateY(-2px);box-shadow:0 12px 22px -16px rgb(30 50 70/.4)}
+.asr.me{border-color:color-mix(in srgb,var(--acc) 50%,var(--line));background:linear-gradient(160deg,var(--card),var(--accS));outline:none}
+.asr.zero{opacity:.62}
+.asic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:var(--acc);background:var(--accS)}
+.asr.me .asic{color:#fff;background:var(--grad)}
+.asic svg{width:18px;height:18px}
+.asn{display:grid;gap:2px;min-width:0}
+.asn b{font-size:14px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.asn small{justify-self:start;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px}
+.ashere{color:var(--acc);background:var(--card);border:1px solid color-mix(in srgb,var(--acc) 30%,var(--line))}
+.aslo{color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,transparent)}
+.asq{display:grid;gap:5px;justify-items:end}
+.asq b{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.01em;color:var(--ink)}
+.asbar{display:block;width:100%;height:5px;border-radius:5px;background:color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden}
+.asbar i{display:block;height:100%;border-radius:inherit;background:var(--grad);transform-origin:right;animation:barIn .8s var(--ease) both;animation-delay:calc(var(--d,0ms) + 120ms)}
+.asb{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;border-radius:12px;cursor:pointer;font:inherit;font-size:13px;font-weight:700;color:#fff;background:var(--grad);
+ box-shadow:0 1px 0 rgb(255 255 255/.25) inset,0 8px 16px -10px color-mix(in srgb,var(--acc) 80%,transparent);transition:transform .3s var(--spring),box-shadow .2s,filter .2s;white-space:nowrap}
+.asb svg{width:15px;height:15px;transform:scaleX(-1);transition:transform .35s var(--spring)}
+.asb:hover{filter:brightness(1.06);box-shadow:0 1px 0 rgb(255 255 255/.25) inset,0 12px 20px -10px color-mix(in srgb,var(--acc) 90%,transparent)}
+.asb:hover svg{transform:scaleX(-1) translateX(3px)}
+.asb:active{transform:scale(.95);transition-duration:.1s}
+.asb:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.asb0{width:104px}
+.asnote{margin:0;font-size:12.5px;color:var(--mut)}
+@media (max-width:560px){.asr{grid-template-columns:32px minmax(0,1fr) auto;gap:8px 10px}.asq{grid-column:2/4;grid-row:2;grid-template-columns:auto 1fr;align-items:center;justify-items:stretch;gap:10px}.asq b{font-size:16px}.asic{width:32px;height:32px}.asb{grid-column:3;grid-row:1}.asb0{display:none}}
+
+@media (max-width:640px){.stores{grid-template-columns:1fr 1fr;gap:10px}.store{padding:13px 13px 12px;border-radius:18px;gap:6px}.store .sic{width:32px;height:32px;border-radius:11px}.store .sic svg{width:17px;height:17px}.store .sn{font-size:13.5px}.store .sv{font-size:23px}.store .sm{font-size:11.5px}.store .go{font-size:12px}.store .stag{font-size:10.5px;padding:2px 7px;white-space:nowrap}.store .sv small{display:block;margin-top:2px}}
+/* طلبات التحويل: نفس الإحساس */
+.rqc{transition:transform .35s var(--spring),box-shadow .25s;animation:stIn .4s var(--ease) both;background:radial-gradient(120% 90% at var(--mx,90%) var(--my,0%),var(--accS),transparent 55%),var(--card)}
+.rqc:hover{transform:translateY(-2px);box-shadow:0 14px 26px -18px rgb(30 50 70/.45)}
+.rqp{transition:border-color .2s,background .2s,transform .3s var(--spring)}
+.rqp.on{transform:scale(1.01)}
+.icb.rqb{transition:transform .3s var(--spring),box-shadow .2s}.icb.rqb:active{transform:scale(.95)}
+.rqn{animation:rqPop .5s var(--spring)}@keyframes rqPop{from{transform:scale(0)}}
+@media (prefers-reduced-motion:reduce){.store,.asr,.rqc,.store .sbar i,.asbar i,.rqn{animation:none!important;transition:none!important}}
 </style>
 </body>
 </html>

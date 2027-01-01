@@ -44,3 +44,17 @@ select.nsx:hover{border-color:color-mix(in srgb,var(--brand,#4a6b87) 45%,var(--l
 .btn[data-csv]:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.nso,.nso.hero::after,.nspop.sheet{animation:none}.pkglide{transition:none}}
 .nso>.nsav,.nso>.nsic{flex:0 0 30px;width:30px}
+
+/* خيار غني: أيقونة + اسم وتفاصيل + شريط (قائمة المخازن مثلاً) */
+.nso.rich{min-height:58px;align-items:center}
+.nso .nsic2{width:34px;height:34px;flex:0 0 34px;border-radius:11px;background:color-mix(in srgb,var(--brand,var(--acc,#4a6b87)) 12%,var(--card,#fff));color:var(--brand,var(--acc,#4a6b87));transition:transform .4s cubic-bezier(.2,1.25,.35,1)}
+.nso .nsic2 svg{width:18px;height:18px}
+.nso.on .nsic2{color:#fff;background:linear-gradient(135deg,var(--brand,var(--acc,#4a6b87)),color-mix(in srgb,var(--brand,var(--acc,#4a6b87)) 70%,#000))}
+.nso.rich:hover .nsic2{transform:rotate(-6deg) scale(1.06)}
+.nsr{flex:1;min-width:0;display:grid;gap:2px}
+.nsr b{font-size:14.5px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.nsr small{font-size:12px;color:var(--mut,#5c6a76);font-variant-numeric:tabular-nums;font-weight:500}
+.nsbar{display:block;height:4px;margin-top:4px;border-radius:4px;background:color-mix(in srgb,var(--line,#dde4ea) 80%,transparent);overflow:hidden}
+.nsbar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--brand,var(--acc,#4a6b87)),color-mix(in srgb,var(--brand,var(--acc,#4a6b87)) 55%,#9bb8cf));transform-origin:right;animation:nsBar .7s cubic-bezier(.23,1,.32,1) both;animation-delay:calc(var(--i,0) * 28ms + 120ms)}
+@keyframes nsBar{from{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){.nsbar i{animation:none}}

@@ -55,8 +55,13 @@
     }
     // كل خيار بطاقة: «الكل» بطاقة بارزة، وباقي الخيارات بدائرة ملونة بأول حرف (أو شعار طريقة الدفع)
     function opt(o, k) { const on = o.selected, t = String(o.textContent || '').trim(), logo = window.K && K.payLogo && o.value && !sel.hasAttribute('data-nologo') ? K.payLogo(o.value, 'sm') : '', all = !o.value || /^(كل|الكل|جميع)\b/.test(t);
-      const lead = logo || (all ? '<span class="nsic">' + GRID + '</span>' : '<span class="nsav" style="--h:' + hue(o.value || t) + '">' + esc(t.replace(/^(فرع|طقم|سجادة|جلال)\s+/, '').replace(/^ال(?=\S{2})/, '').charAt(0) || '•') + '</span>');
-      return o.hidden ? '' : '<button type="button" role="option" class="nso' + (on ? ' on' : '') + (all && k === 0 ? ' hero' : '') + '" aria-selected="' + on + '" data-i="' + k + '" style="--i:' + Math.min(k, 14) + '"' + (o.disabled ? ' disabled' : '') + '>' + lead + '<span>' + esc(t) + '</span>' + TICK + '</button>'; }
+      const ic = o.dataset.ic && window.NSEL_IC && NSEL_IC[o.dataset.ic], rich = ic || o.dataset.v != null;
+      const lead = ic ? '<span class="nsic nsic2">' + ic + '</span>' : logo || (all ? '<span class="nsic">' + GRID + '</span>' : '<span class="nsav" style="--h:' + hue(o.value || t) + '">' + esc(t.replace(/^(فرع|طقم|سجادة|جلال)\s+/, '').replace(/^ال(?=\S{2})/, '').charAt(0) || '•') + '</span>');
+      // خيار فيه أيقونة أو رقم: سطرين (الاسم فوق والتفاصيل تحت) وشريط صغير بحجم الرقم
+      let body = '<span>' + esc(t) + '</span>';
+      if (rich) { const j = t.indexOf(' · '), a = j < 0 ? t : t.slice(0, j), b = j < 0 ? '' : t.slice(j + 3), mx = Math.max(1, ...[...sel.options].map(x => +x.dataset.v || 0));
+        body = '<span class="nsr"><b>' + esc(a) + '</b>' + (b ? '<small>' + esc(b) + '</small>' : '') + (o.dataset.v != null ? '<em class="nsbar"><i style="width:' + Math.round((+o.dataset.v || 0) / mx * 100) + '%"></i></em>' : '') + '</span>'; }
+      return o.hidden ? '' : '<button type="button" role="option" class="nso' + (on ? ' on' : '') + (rich ? ' rich' : '') + (all && k === 0 && !rich ? ' hero' : '') + '" aria-selected="' + on + '" data-i="' + k + '" style="--i:' + Math.min(k, 14) + '"' + (o.disabled ? ' disabled' : '') + '>' + lead + body + TICK + '</button>'; }
     const lb = sel.getAttribute('aria-label') || (sel.id && (document.querySelector('label[for="' + sel.id + '"]') || {}).textContent) || (sel.closest('label') && (sel.closest('label').querySelector('span,b,small') || {}).textContent) || '';
     pop.innerHTML = (lb && lb.trim().length < 40 ? '<div class="nsh">' + esc(lb.trim()) + '</div>' : '') + (h || '<div class="nsg">ما فيه خيارات</div>');
     (btn.closest('dialog') || document.body).appendChild(pop); place(btn, pop);
