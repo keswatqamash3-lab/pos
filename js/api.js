@@ -412,7 +412,12 @@
         if (r.error) throw fail(r.error); await sync().catch(() => { }); return r.data;
       }
       if (name === 'save_method') { const { error } = await sb.from('payment_methods').update(args[1]).eq('code', args[0]).select().single(); if (error) throw fail(error); await sync().catch(() => { }); return true; }
-      if (name === 'save_settings') { const { error } = await sb.from('settings').update(args[0]).eq('id', 1).select().single(); if (error) throw fail(error); await sync().catch(() => { }); return st.settings; }
+      if (name === 'save_settings') {
+        // نحفظ بس الخيارات اللي تغيّرت فعلاً فوق آخر نسخة في القاعدة، عشان جهاز عنده نسخة قديمة ما يرجّع إعداد غيّره غيره (مثل مقاس الطباعة)
+        const v = Object.assign({}, args[0]);
+        if (v.options) { const old = (st.settings && st.settings.options) || {}, ch = {}; for (const k of Object.keys(v.options)) if (JSON.stringify(v.options[k]) !== JSON.stringify(old[k])) ch[k] = v.options[k];
+          const cur = await sb.from('settings').select('options').eq('id', 1).single(); if (cur.error) throw fail(cur.error); v.options = Object.assign({}, cur.data.options || {}, ch); }
+        const { error } = await sb.from('settings').update(v).eq('id', 1).select().single(); if (error) throw fail(error); await sync().catch(() => { }); return st.settings; }
       let r;
       for (let i = 0; ; i++) {
         r = await sb.rpc(name, RPC[name](...args));
