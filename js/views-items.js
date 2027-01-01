@@ -241,13 +241,24 @@
   // ================= صفحة الصنف =================
   // قارئ الباركود: أي مسح في أي صفحة يفتح صفحة الصنف على طول، إلا الصفحات اللي للمسح فيها شغل خاص (الكاشير، التجهيز، الجرد، التحويل...)
   const SCAN_OWN = new Set(['pos', 'prep', 'count', 'transfers', 'wa', 'zmatch', 'purchases', 'moves', 'quotes', 'rem', 'wait', 'prayer']);
-  if (!window.__stScan) { window.__stScan = 1; let buf = '', t0 = 0, last = 0;
+  if (!window.__stScan) { window.__stScan = 1; let buf = '', t0 = 0, last = 0, idle = 0, inSrch = null;
+    const hit = (v, tg, srch, e) => {
+      const p = byCode(v); if (srch && tg.id !== 'stQ' && !p) return false;
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      if (srch) { tg.value = ''; if (tg.id === 'stQ') { ui.stQ = ''; clearTimeout(ui.sT); } else tg.dispatchEvent(new Event('input', { bubbles: true })); }
+      if (p) { K.beep && K.beep(true); open(p); } else { K.beep && K.beep(false); toast('ما فيه صنف بهذا الباركود: ' + v, true); } return true;
+    };
     document.addEventListener('keydown', e => {
+      clearTimeout(idle);
       if (SCAN_OWN.has(App.view) || (App.view === 'stock' && ui.ed) || !document.querySelector('#nav a[data-v="stock"]') || document.querySelector('.modal') || e.ctrlKey || e.metaKey || e.altKey) { buf = ''; return; }
-      const tg = e.target, typing = tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)); const srch = typing && tg.tagName === 'INPUT' && (tg.id === 'stQ' || /بحث/.test(tg.placeholder || '')); if (typing && !srch) { buf = ''; return; }
-      const now = Date.now(); if (now - last > 80) { buf = ''; t0 = now; } last = now;
-      if (e.key === 'Enter') { const v = buf; buf = ''; if (v.length < 4 || (now - t0) / v.length > 60) return; const p = byCode(v); if (srch && tg.id !== 'stQ') { if (!p) return; tg.value = ''; tg.dispatchEvent(new Event('input', { bubbles: true })); } e.preventDefault(); e.stopPropagation(); if (srch && tg.id === 'stQ') { tg.value = ''; ui.stQ = ''; clearTimeout(ui.sT); } if (p) { K.beep && K.beep(true); open(p); } else { K.beep && K.beep(false); toast('ما فيه صنف بهذا الباركود: ' + v, true); } return; }
-      if (e.key.length === 1) buf += e.key;
+      const tg = e.target, typing = tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)), srch = typing && tg.tagName === 'INPUT' && (tg.id === 'stQ' || /بحث/.test(tg.placeholder || ''));
+      if (typing && !srch) { buf = ''; return; }
+      // خارج أي خانة: نقبل أي قارئ مهما كانت سرعته. داخل خانة بحث: لازم السرعة تكون سرعة قارئ (عشان الكتابة العادية ما تفتح صنف)
+      const now = Date.now(); if (now - last > (srch ? 100 : 400)) { buf = ''; t0 = now; } last = now;
+      if (e.key === 'Enter' || e.key === 'Tab') { const v = buf.trim(); buf = ''; if (v.length < 4) return; if (srch && (now - t0) / v.length > 70) return; hit(v, tg, srch, e); return; }
+      if (e.key.length === 1) { buf += e.key;
+        // قارئ ما يرسل Enter في الآخر: إذا وقف الإدخال والكود طويل وانكتب بسرعة قارئ، نعتبره مسح
+        const b0 = buf, s0 = t0; idle = setTimeout(() => { if (buf !== b0 || b0.length < 6 || (last - s0) / b0.length > 40) return; buf = ''; hit(b0.trim(), tg, srch && tg.isConnected, null); }, 250); }
     }, true);
   }
   function open(p) { if (!p || !p.id) return; ui.stQ = ''; clearTimeout(ui.sT); ui.ed = null; ui.it = gid(p); ui.itMx = null; ui.itP = null; if (App.view !== 'stock') location.hash = 'stock'; else render(); focusPage(); }
