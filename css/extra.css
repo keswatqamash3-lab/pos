@@ -3383,3 +3383,11 @@ button.shr.fxr{cursor:pointer}
 .alc li span{color:var(--mute,#5c6a76);font-weight:600;min-width:7em}.alc li s{color:#b04540;text-decoration-color:rgb(176 69 64/.45);overflow-wrap:anywhere}.alc li i{font-style:normal;color:var(--mute,#5c6a76)}.alc li b{color:#2f7a55;overflow-wrap:anywhere}
 .alm{display:grid;justify-items:end;gap:2px;text-align:end}.alm b{font-size:13px}.alm small{color:var(--mute,#5c6a76);font-size:12px}
 @media (max-width:620px){.alr{grid-template-columns:32px minmax(0,1fr)}.ali{width:32px;height:32px}.alm{grid-column:2;justify-items:start;text-align:start;grid-auto-flow:column;gap:8px}}
+
+/* جوال عميل زد في شاشة التجهيز */
+.ppph{display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}
+.ppph>span{font-size:15px;font-weight:600;letter-spacing:.3px;color:var(--ink,#1f2937)}
+.ppwa{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#e8f7ee;color:#128c4a;font-weight:700;font-size:13px;text-decoration:none;border:1px solid #bfe8cf;transition:background .15s}
+.ppwa:hover{background:#d6f1e1}.ppwa:active{transform:scale(.97)}
+.ppwa svg{width:16px;height:16px}
+html[data-theme=night] .ppwa{background:rgba(37,211,102,.14);color:#7be2a5;border-color:rgba(37,211,102,.3)}
