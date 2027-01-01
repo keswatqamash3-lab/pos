@@ -3409,3 +3409,7 @@ html[data-theme=night] .ppwa{background:rgba(37,211,102,.14);color:#7be2a5;borde
 html[data-theme=night] .ppad,html[data-theme=night] .ppdt{background:rgba(255,255,255,.05)}
 html[data-theme=night] .ppnote{background:rgba(243,200,80,.1);border-color:rgba(243,200,80,.3)}html[data-theme=night] .ppnote b{color:#f3d27a}
 .pphi:has(.ppsh){align-items:flex-start}
+
+.ppwb{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#eef2ff;color:#3b4a8a;font-weight:700;font-size:13px;text-decoration:none;border:1px solid #d5dcf7}
+.ppwb:hover{background:#e2e8ff}.ppwb:active{transform:scale(.97)}.ppwb svg{width:16px;height:16px}
+html[data-theme=night] .ppwb{background:rgba(120,140,255,.14);color:#b9c4ff;border-color:rgba(120,140,255,.3)}
