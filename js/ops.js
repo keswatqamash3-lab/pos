@@ -121,7 +121,7 @@
   document.addEventListener('kiswa:zid', () => { PQ.at = 0; if (App.view === 'prep' && !PR.o) loadPQ(true); });
   const PR = { o: null, busy: false, err: '', got: {}, manual: {}, wrong: [], flash: null, start: null, done: false, list: null, lkey: '', saving: false };
   const camOK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-  const norm = s => String(s || '').trim().toUpperCase().replace(/\s+/g, '');
+  const norm = s => (K.kbFix ? K.kbFix(String(s || '')) : String(s || '')).trim().toUpperCase().replace(/\s+/g, '');
   const lineKey = (it, i) => i + ':' + (it.sku || '');
   function prepReset() { Object.assign(PR, { o: null, err: '', got: {}, manual: {}, wrong: [], flash: null, start: null, done: false, saving: false }); }
   // ربط زد المباشر (لو المالك ربطه من الإعدادات)

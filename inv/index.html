@@ -1131,7 +1131,8 @@ function updCommit(){
 function addToCart(pid,q){const i=cart.findIndex(l=>l.pid===pid);if(i>=0){cart[i].q+=q;const [l]=cart.splice(i,1);cart.unshift(l)}else cart.unshift({pid,q});renderScan();$('.line[data-i="0"]')?.classList.add('flash')}
 /* Arabic-layout letters typed by hand in the code box → the Latin key on the same place (Mac and PC Arabic) */
 const AR2EN={'ض':'Q','ص':'W','ث':'E','ق':'R','ف':'T','غ':'Y','ع':'U','ه':'I','خ':'O','ح':'P','ش':'A','س':'S','ي':'D','ب':'F','ل':'G','ا':'H','ت':'J','ن':'K','م':'L','ئ':'Z','ء':'X','ؤ':'C','ر':'V','ى':'N','ة':'M','٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'};
-function latinCode(raw){return String(raw||'').trim().replace(/[\u0600-\u06FF\u0660-\u0669]/g,c=>AR2EN[c]??c).toUpperCase()}
+const AR2EN_S={'َ':'Q','ً':'W','ُ':'E','ٌ':'R','إ':'Y','‘':'U','÷':'I','×':'O','؛':'P','ِ':'A','ٍ':'S',']':'D','[':'F','أ':'H','ـ':'J','،':'K','/':'L','~':'Z','ْ':'X','}':'C','{':'V','آ':'N','’':'M'};
+function latinCode(raw){let s=String(raw||'').trim();if(/[\u0600-\u06FF‘’÷×]/.test(s))s=s.replace(/لإ/g,'T').replace(/لأ/g,'G').replace(/لآ/g,'B').replace(/لا/g,'B').replace(/[^\s]/g,c=>AR2EN[c]??AR2EN_S[c]??c);return s.toUpperCase()}
 const codesOf=p=>[p.sku,...(Array.isArray(p.codes)?p.codes:[])].filter(Boolean).map(c=>latinCode(c).replace(/^0+(?=\d{8})/,''));
 function findCode(raw){const code=latinCode(raw),c2=code.replace(/^0+(?=\d{8})/,'');return prodList().find(p=>codesOf(p).some(c=>c===code||c===c2))||S.products[raw]}
 let sheetPid=null,sheetBump=null;

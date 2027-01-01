@@ -190,8 +190,13 @@
   // فهرس للأصناف: مع آلاف الأصناف البحث الخطي يبطّئ التقارير
   let pix = new Map(), pixA = null, pixN = -1;
   const prod = id => { const a = st().products; if (a !== pixA || a.length !== pixN) { pixA = a; pixN = a.length; pix = new Map(a.map((p, i) => [p.id, i])); } const p = a[pix.get(id)]; return p && p.id === id ? p : a.find(x => x.id === id) || {}; };
+  // لوحة المفاتيح على العربي: قارئ الباركود يكتب حروف الكود (مثل RG-THR-BG) كأنها أزرار، فتطلع حروف عربية (لأ-لإأٌ…). نرجّعها للحروف الإنجليزية
+  const KB = { 'ض': 'Q', 'ص': 'W', 'ث': 'E', 'ق': 'R', 'ف': 'T', 'غ': 'Y', 'ع': 'U', 'ه': 'I', 'خ': 'O', 'ح': 'P', 'ش': 'A', 'س': 'S', 'ي': 'D', 'ب': 'F', 'ل': 'G', 'ا': 'H', 'ت': 'J', 'ن': 'K', 'م': 'L', 'ئ': 'Z', 'ء': 'X', 'ؤ': 'C', 'ر': 'V', 'ى': 'N', 'ة': 'M',
+    'َ': 'Q', 'ً': 'W', 'ُ': 'E', 'ٌ': 'R', 'إ': 'Y', '‘': 'U', '÷': 'I', '×': 'O', '؛': 'P', 'ِ': 'A', 'ٍ': 'S', ']': 'D', '[': 'F', 'أ': 'H', 'ـ': 'J', '،': 'K', '/': 'L', '~': 'Z', 'ْ': 'X', '}': 'C', '{': 'V', 'آ': 'N', '’': 'M' };
+  const kbFix = v => { const s = String(v == null ? '' : v); if (!/[\u0600-\u06FF‘’÷×]/.test(s)) return s; return s.replace(/لإ/g, 'T').replace(/لأ/g, 'G').replace(/لآ/g, 'B').replace(/لا/g, 'B').replace(/[^\s]/g, c => KB[c] || c); };
   // البحث بالباركود: باركود الصنف أو رمزه أو باركوداته الإضافية، أو باركود «طقم + نقش سجادة» (يرجع الاختيار معه)
-  const codeHit = (v, ok) => { const s = String(v || '').trim(), sl = s.toLowerCase(); if (!s) return null; const L = st().products.filter(p => !ok || ok(p));
+  const codeHit = (v, ok) => { const h = codeHit1(v, ok); if (h) return h; const f = kbFix(String(v || '').trim()); return f !== String(v || '').trim() ? codeHit1(f, ok) || codeHit1(f.toLowerCase(), ok) : null; };
+  const codeHit1 = (v, ok) => { const s = String(v || '').trim(), sl = s.toLowerCase(); if (!s) return null; const L = st().products.filter(p => !ok || ok(p));
     let p = L.find(x => x.barcode === s || (x.sku || '').toLowerCase() === sl) || L.find(x => (x.alt_barcodes || []).includes(s)); if (p) return { p, ch: '' };
     for (const x of L) { const c = x.kit_choice && x.kit_choice.codes; if (c) for (const o in c) if (c[o] === s) return { p: x, ch: o }; } return null; };
   const visibleBranches = () => isGlobal() ? st().branches : st().branches.filter(b => b.id === me().branch_id);
@@ -645,7 +650,7 @@ let g = null;
   const normNo = raw => { const v = String(raw || '').trim().toUpperCase(), m = v.match(/^([A-Z][A-Z0-9]*)-0*(\d+)$/); if (!m) return v; const b = (st().branches || []).find(x => x.code === m[1]); return b && b.num ? String(b.num) + String(m[2]).padStart(4, '0') : v; };
   // ترتيب الفئات اللي يحدده المالك (الإعدادات)، والباقي بعدها
   const catRank = c => { const l = (opt().cats || []), i = l.indexOf(c); return i < 0 ? 1e6 : i; };
-  window.K = { codeHit, rangePicker, datePicker, dateField, payLogo, catTone, catRank, normNo, applyTheme, navBtns, $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, viewOnly, inPeriod, periodOf, periodName, periodChips, branchSelect, toast, modal, run, head, syncBtn, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, hue, catIcon, PAL, beep, csv, exportBtn, drawer, render, Views, langBtn };
+  window.K = { codeHit, kbFix, rangePicker, datePicker, dateField, payLogo, catTone, catRank, normNo, applyTheme, navBtns, $, $$, esc, r2, money, sar, qtyf, dt, dshort, localDay, today, ROLE, PAY, App, st, me, isGlobal, can, branchName, whName, staffName, prod, visibleBranches, seesBranch, visibleWarehouses, viewOnly, inPeriod, periodOf, periodName, periodChips, branchSelect, toast, modal, run, head, syncBtn, bars, table, tr, icon, digits, opt, payMethods, payName, swatch, hue, catIcon, PAL, beep, csv, exportBtn, drawer, render, Views, langBtn };
 
   document.addEventListener('DOMContentLoaded', async () => {
     API.onSignedOut = () => { $$('.modal').forEach(m => m.remove()); loginView(); };
