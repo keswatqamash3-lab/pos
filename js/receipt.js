@@ -189,9 +189,11 @@
     return new File(out, fileName(title) + '.pdf', { type: 'application/pdf' });
   }
   // ملصقات الباركود كملف PDF بمقاس الملصق بالضبط (كل ملصق صفحة)، ينفتح في عارض PDF ويطبع مثل أي ملف
+  // أبيض وأسود صافي: طابعات الملصقات الحرارية تطبع الرمادي نقط، فتطلع حواف الباركود مشرشرة
+  function bw(cv) { const x = cv.getContext('2d'), im = x.getImageData(0, 0, cv.width, cv.height), a = im.data; for (let i = 0; i < a.length; i += 4) { const v = (a[i] * 299 + a[i + 1] * 587 + a[i + 2] * 114) / 1000 < 150 ? 0 : 255; a[i] = a[i + 1] = a[i + 2] = v; a[i + 3] = 255; } x.putImageData(im, 0, 0); }
   async function labelsPDF(htmls, mm, name) {
     const pages = []; const k = mm[0] > 100 ? 3 : 6;
-    for (let i = 0; i < htmls.length; i += 40) { const r = await snap(htmls.slice(i, i + 40).join(''), k); r.forEach(x => pages.push({ cv: x.cv, mm })); }
+    for (let i = 0; i < htmls.length; i += 40) { const r = await snap(htmls.slice(i, i + 40).join(''), k); r.forEach(x => { bw(x.cv); pages.push({ cv: x.cv, mm }); }); }
     return buildPDF(pages, name);
   }
   const pdfName = s => (s.kind === 'credit_note' ? 'إشعار دائن كسوة قماش ' : 'فاتورة كسوة قماش ') + s.no;
