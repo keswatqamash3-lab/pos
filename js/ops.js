@@ -276,8 +276,9 @@
     const fl = PR.flash ? '<div class="ppfl ' + (PR.flash.bad ? 'bad' : 'ok') + '" role="alert"><b>' + esc(PR.flash.t) + '</b><span>' + esc(PR.flash.s) + '</span>' + (PR.flash.bad ? '<button class="btn sm" id="ppFX">فهمت، شلتها</button>' : '') + '</div>' : '';
     // القطع: شرايح أفقية، كل شريحة قطعة (ولو كثرت تصير شريط واحد)
     const pcsBar = x => x.q <= 12 ? '<span class="ppsg">' + Array.from({ length: x.q }, (_, i) => '<i' + (i < x.g ? ' class="on"' : '') + '></i>').join('') + '</span>' : '<span class="ppbar"><i style="width:' + Math.min(100, Math.round(x.g / x.q * 100)) + '%"></i></span>';
+    const sw = it => !!it.was && it.was !== it.sku; // «بدل» بس إذا الصنف تغيّر فعلاً
     const part = x => { const p = x.it.product, ok = x.g >= x.q;
-      return '<div class="pppt' + (ok ? ' ok' : x.g ? ' part' : '') + (x.it.was ? ' ppswr' : '') + '">' + thumb(p) + '<div class="ppt"><b>' + esc(p ? p.name : x.it.sku || 'صنف') + '</b>' + (x.it.was ? '<span class="ppwas">' + icon('sync') + '<span>بدل <s>' + esc(x.it.was_name || x.it.was) + '</s></span></span>' : '') + '<small>' + [p && p.color ? esc(p.color) : '', p && p.size ? 'مقاس ' + esc(p.size) : '', p && p.barcode ? '<span class="num" dir="ltr">' + esc(p.barcode) + '</span>' : ''].filter(Boolean).join('<em>·</em>') + '</small>' + pcsBar(x) + '</div>' +
+      return '<div class="pppt' + (ok ? ' ok' : x.g ? ' part' : '') + (sw(x.it) ? ' ppswr' : '') + '">' + thumb(p) + '<div class="ppt"><b>' + esc(p ? p.name : x.it.sku || 'صنف') + '</b>' + (sw(x.it) ? '<span class="ppwas">' + icon('sync') + '<span>بدل <s>' + esc(x.it.was_name || x.it.was) + '</s></span></span>' : '') + '<small>' + [p && p.color ? esc(p.color) : '', p && p.size ? 'مقاس ' + esc(p.size) : '', p && p.barcode ? '<span class="num" dir="ltr">' + esc(p.barcode) + '</span>' : ''].filter(Boolean).join('<em>·</em>') + '</small>' + pcsBar(x) + '</div>' +
         '<div class="ppq">' + (ok ? '<span class="ppck">' + icon('check') + '</span>' : '<b class="num">' + x.g + '</b><span>من ' + x.q + '</span>') + '</div>' +
         (x.g < x.q ? (p && p.barcode && (API.me() || {}).role !== 'admin' ? '<span class="ppneed">' + icon('scan') + 'لازم تنمسح</span>' : p ? '<button class="btn sm ghost ppman" data-ppm="' + esc(x.k) + '" title="بدون مسح">+ يدوي</button>' : '<button class="btn sm" data-ppm="' + esc(x.k) + '">تأكدت</button>') : '') +
         (PR.manual[x.k] ? '<span class="ppmn">' + PR.manual[x.k] + ' يدوي</span>' : '') + (canSwap() && p && p.sku && !o.cancelled ? '<button class="btn sm ppsw" data-ppsw="' + x.i + '" title="العميل غيّر هذا الصنف بصنف ثاني">' + icon('sync') + 'تغيير الصنف</button>' : '') + '</div>'; };
@@ -424,11 +425,11 @@
       sf.onsubmit = e => { e.preventDefault(); go(); };
       i.onkeydown = e => { if (e.key === 'Tab' && i.value.trim()) { e.preventDefault(); go(); } };
       i.oninput = () => { const now = performance.now(); ts.push(now); if (ts.length > 40) ts.shift(); clearTimeout(tmr);
-        const v = i.value.trim(); if (v.length < 8) return;
+        const v = i.value.trim(); if (v.length < 5) return; // أكواد السجاد قصيرة (RG-MHR = 6 حروف) والقارئ ما يضغط Enter
         // 1) الرقم كامل ومعروف (قطعة في الطلب أو أي منتج): نحسبه على طول، مهما كانت سرعة الجهاز
         const parts = splitScans(v); if (parts.length && parts.every(c => knownCode(c))) { tmr = setTimeout(go, 60); return; }
         // 2) دفعة سريعة (جهاز) أو رقم 13 خانة وقف عنده: نحسبه بعد لحظة حتى لو مو معروف (عشان ينبّه إنه غلط)
-        const k = Math.min(ts.length, v.length), fast = k >= 8 && (ts[ts.length - 1] - ts[ts.length - k]) / (k - 1) < 60;
+        const k = Math.min(ts.length, v.length), fast = k >= 5 && (ts[ts.length - 1] - ts[ts.length - k]) / (k - 1) < 60;
         if (fast) tmr = setTimeout(go, 160); else if (/^\d+$/.test(v) && v.length % 13 === 0) tmr = setTimeout(go, 700); };
       focusScan();
     }
