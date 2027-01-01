@@ -109,5 +109,8 @@ put('posZ', sh ? '<span class="kw"><span><b>الإقفال</b><small>مفتوح 
   K.navTiles = n => {
     let g = []; const end = () => { if (g.length % 2) g.slice().sort((a, b) => b.textContent.length - a.textContent.length)[0].classList.add('w'); g = []; };
     [...n.children].forEach(c => { if (c.matches('.gt')) end(); else if (c.matches('a')) { if (c.matches('.sell')) c.classList.add('w'); else g.push(c); } }); end(); n.classList.add('nvt');
+    // الأيقونة داخل شارة، والكلام في سطر مرتب، وترتيب لحركة الدخول
+    let i = 0; [...n.querySelectorAll('a')].forEach(a => { const v = a.querySelector(':scope>svg'); if (v) { const w = document.createElement('span'); w.className = 'nic'; v.replaceWith(w); w.append(v); } const t = a.querySelector(':scope>span:not(.nic)'); if (t) t.classList.add('nlb'); a.style.setProperty('--n', i++); });
+    n.classList.add('intro'); setTimeout(() => n.classList.remove('intro'), 1400);
   };
 })();
