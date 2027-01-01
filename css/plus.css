@@ -187,3 +187,38 @@
 #side .nvt a.w{min-height:46px!important;padding:7px 10px!important}#side .nvt a.w .nic{width:30px;height:30px}
 #side .nvt a.sell{min-height:48px!important}
 @media (max-height:820px){#side .nvt a:not(.w){min-height:44px!important;padding:6px 7px!important}#side .nvt a.w{min-height:40px!important;padding:5px 9px!important}#side .nvt a.w .nic{width:26px;height:26px}#side .nav.nvt{gap:5px}#side .nvt .gt{padding-top:6px!important}}
+/* ===== زر التحميل: دائرة تمتلي ونسبة وعلامة صح ===== */
+.fxon{overflow:hidden}
+.fxdl{--fa:color-mix(in srgb,var(--gold,#d9bd82) 45%,#f7e8c4);position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 12px;border-radius:inherit;background:linear-gradient(135deg,color-mix(in srgb,var(--brand,#34495c) 92%,#000),color-mix(in srgb,var(--brand,#34495c) 78%,#000));color:#fff;font:inherit;line-height:1.15;white-space:nowrap;pointer-events:none;animation:fxIn .32s cubic-bezier(.22,1.3,.36,1) both;box-shadow:inset 0 1px 0 #ffffff26}
+.fxdl.out{animation:fxOut .26s cubic-bezier(.4,0,1,1) both}
+@keyframes fxIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}@keyframes fxOut{to{opacity:0;transform:scale(.96)}}
+.fxc{position:relative;width:28px;height:28px;flex:none;display:grid;place-items:center}.fxdl.mini .fxc{width:24px;height:24px}
+.fxr{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}.fxr circle{fill:none;stroke-width:3.2}.fxr .t{stroke:#ffffff26}.fxr .p{stroke:var(--fa);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--fa) 60%,transparent))}
+.fxa,.fxk{position:relative;width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.fxa{animation:fxBob 1s ease-in-out infinite}@keyframes fxBob{50%{transform:translateY(2px)}}
+.fxk{position:absolute;opacity:0;transform:scale(.4);stroke:#2b210c;stroke-width:2.8;stroke-dasharray:22;stroke-dashoffset:22}
+.fxdl.ok .fxc{background:var(--fa);border-radius:50%;animation:fxPop .45s cubic-bezier(.22,1.6,.36,1)}.fxdl.ok .fxa{opacity:0}.fxdl.ok .fxr{opacity:0}
+.fxdl.ok .fxk{opacity:1;transform:none;stroke-dashoffset:0;transition:stroke-dashoffset .35s .08s cubic-bezier(.22,1,.36,1),transform .35s cubic-bezier(.22,1.6,.36,1),opacity .1s}
+@keyframes fxPop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:none}}
+.fxt{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}.fxt b{font-size:13px;font-weight:600}.fxt small{font-size:11px;color:#ffffffb3;font-variant-numeric:tabular-nums}
+.fxdl.ok .fxt small{visibility:hidden}
+
+/* ===== عجلة الأرقام ===== */
+.fxhide{color:transparent!important;caret-color:transparent}
+.fxdrum{position:absolute;z-index:4;overflow:hidden;pointer-events:none;display:block;-webkit-mask:linear-gradient(180deg,#0000,#000 30%,#000 70%,#0000);mask:linear-gradient(180deg,#0000,#000 30%,#000 70%,#0000);border-radius:inherit}
+.fxdrum.out{opacity:0;transition:opacity .16s}
+.fxds{display:flex;flex-direction:column;align-items:center;will-change:transform}
+.fxds i{display:grid;place-items:center;height:var(--h);width:100%;font-style:normal;font-variant-numeric:tabular-nums;opacity:.35;transform:scale(.86)}
+
+/* ===== بطاقة الحساب: صورة بنقطة متصل، وسطر الحالة يتبدل ===== */
+#side .who{display:flex;align-items:center;gap:10px}
+.wav{position:relative;flex:none;display:grid}.wav .av{box-shadow:0 0 0 2px color-mix(in srgb,var(--sk,#fff) 18%,transparent),0 6px 14px -6px #0009}
+.wdot{position:absolute;bottom:0;inset-inline-end:-1px;width:11px;height:11px;border-radius:50%;background:#7fcf9a;box-shadow:0 0 0 2.5px color-mix(in srgb,var(--brand,#34495c) 80%,#000)}
+.wdot::after{content:"";position:absolute;inset:0;border-radius:50%;background:#7fcf9a;animation:wdPing 2.4s cubic-bezier(0,0,.2,1) infinite}
+@keyframes wdPing{70%,100%{transform:scale(2.2);opacity:0}}
+#side .who .wn{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}#side .who .wn b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrot{position:relative;display:block;height:1.4em;overflow:hidden;font-size:12px;line-height:1.4}
+.wrot>span{position:absolute;inset:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transform:translateY(100%);animation:wstRot 9s cubic-bezier(.22,1,.36,1) infinite}
+.wrot>span:nth-child(2){animation-delay:3s}.wrot>span:nth-child(3){animation-delay:6s;color:#9fdcb3}
+@keyframes wstRot{0%{opacity:0;transform:translateY(100%)}5%,30%{opacity:1;transform:none}36%,100%{opacity:0;transform:translateY(-100%)}}
+@media (prefers-reduced-motion:reduce){.fxa,.wdot::after{animation:none}.wrot>span{animation:none}.wrot>span:first-child{opacity:1;transform:none}}

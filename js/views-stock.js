@@ -289,8 +289,8 @@
       // ملف PDF بمقاس الملصق ينفتح في تبويب جديد ويطبع من هناك (أضمن من الطباعة من داخل الصفحة مع طابعات الملصقات)
       const w = window.open('', '_blank'); if (w) w.document.write('<p dir="rtl" style="font:16px sans-serif;padding:24px">جاري تجهيز الملصقات…</p>');
       const b = $('#ok', d.el); b.disabled = true;
-      try { const f = await K.labelsPDF(a4 ? [] .concat(chunk(l, 24).map(g => '<div class="labs sheet">' + g.map(p => one(p, 'a4')).join('') + '</div>')) : html, a4 ? [210, 297] : LB[S.value], 'ملصقات باركود ' + l.length); const u = URL.createObjectURL(f); if (w && !w.closed) w.location.href = u; else K.saveFile(f); toast('انفتح ملف الملصقات'); }
-      catch (e) { if (w) w.close(); toast('تعذر تجهيز الملصقات، جرّب مرة ثانية', true); } finally { b.disabled = false; } };
+      try { const f = await K.labelsPDF(a4 ? [] .concat(chunk(l, 24).map(g => '<div class="labs sheet">' + g.map(p => one(p, 'a4')).join('') + '</div>')) : html, a4 ? [210, 297] : LB[S.value], 'ملصقات باركود ' + l.length); const u = URL.createObjectURL(f); if (w && !w.closed) { w.location.href = u; if (window.KFx) KFx.dlDone(); } else K.saveFile(f); toast('انفتح ملف الملصقات'); }
+      catch (e) { if (window.KFx) KFx.dlCancel(); if (w) w.close(); toast('تعذر تجهيز الملصقات، جرّب مرة ثانية', true); } finally { b.disabled = false; } };
     $('#lpd', d.el).onclick = () => { const n = N(); const l = rows.flatMap((r, i) => Array(n[i]).fill(r.p)); if (!l.length) return toast('حدد عدد الملصقات', true); K.printHTML('<div class="labs ' + (S.value === 'a4' ? 'sheet' : '') + '">' + l.map(p => one(p, S.value)).join('') + '</div>', S.value === 'a4' ? 'a4' : LB[S.value]); };
   }
 
