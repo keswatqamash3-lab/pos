@@ -3413,3 +3413,25 @@ html[data-theme=night] .ppnote{background:rgba(243,200,80,.1);border-color:rgba(
 .ppwb{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#eef2ff;color:#3b4a8a;font-weight:700;font-size:13px;text-decoration:none;border:1px solid #d5dcf7}
 .ppwb:hover{background:#e2e8ff}.ppwb:active{transform:scale(.97)}.ppwb svg{width:16px;height:16px}
 html[data-theme=night] .ppwb{background:rgba(120,140,255,.14);color:#b9c4ff;border-color:rgba(120,140,255,.3)}
+
+/* بطاقة تفاصيل الطلب في التجهيز */
+.ppmeta{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.ppchip{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:12px;background:#fff;border:1px solid rgba(15,23,42,.08);box-shadow:0 1px 2px rgba(15,23,42,.04);min-height:44px}
+.ppchip>span{display:flex;flex-direction:column;line-height:1.25}
+.ppchip small{font-size:11px;opacity:.6;font-weight:500}
+.ppchip b{font-size:13.5px;font-weight:700}.ppchip b em{font-style:normal;font-size:11px;opacity:.6}
+.ppchip svg{width:18px;height:18px;opacity:.75}
+.ppchip .zidimg{width:22px;height:22px;border-radius:6px}
+.ppchip .pyl{width:34px;height:22px}
+.ppchip.src.wa{background:#eefaf3;border-color:#cdeedb}.ppchip.src.wa svg{color:#1a9a55;opacity:1}
+.ppchip.src.st{background:#f4f0ff;border-color:#e2d8fb}
+.ppchip.amt b{font-size:15px}
+.ppst{font-style:normal;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;margin-inline-start:2px}
+.ppst.ok{background:#e3f6ea;color:#147a43}.ppst.no{background:#fdecea;color:#b3261e}
+.ppcu{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.ppcu .av,.ppcu .avatar{width:38px;height:38px}
+.ppcn{display:flex;flex-direction:column;line-height:1.3;margin-inline-end:6px}.ppcn small{font-size:11px;opacity:.6}.ppcn b{font-size:15px}
+.ppcu .ppph{margin-top:0}
+html[data-theme=night] .ppchip{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.08)}
+html[data-theme=night] .ppchip.src.wa{background:rgba(37,211,102,.1)}html[data-theme=night] .ppchip.src.st{background:rgba(140,100,255,.1)}
+@media (max-width:600px){.ppchip{flex:1 1 calc(50% - 8px)}.ppchip.when{flex-basis:100%}}
