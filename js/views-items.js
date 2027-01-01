@@ -256,7 +256,8 @@
       // خارج أي خانة: نقبل أي قارئ مهما كانت سرعته. داخل خانة بحث: لازم السرعة تكون سرعة قارئ (عشان الكتابة العادية ما تفتح صنف)
       const now = Date.now(); if (now - last > (srch ? 100 : 400)) { buf = ''; t0 = now; } last = now;
       if (e.key === 'Enter' || e.key === 'Tab') { const v = buf.trim(); buf = ''; if (v.length < 4) return; if (srch && (now - t0) / v.length > 70) return; hit(v, tg, srch, e); return; }
-      if (e.key.length === 1) { buf += e.key;
+      // في الكيبورد العربي بعض الحروف الكبيرة (T G B) تطلع حرفين (لإ لأ لآ)، فنقبلها بعد
+      if (e.key.length === 1 || /^[^\x00-\x7F]{2}$/.test(e.key)) { buf += e.key;
         // قارئ ما يرسل Enter في الآخر: إذا وقف الإدخال والكود طويل وانكتب بسرعة قارئ، نعتبره مسح
         const b0 = buf, s0 = t0; idle = setTimeout(() => { if (buf !== b0 || b0.length < 6 || (last - s0) / b0.length > 40) return; buf = ''; hit(b0.trim(), tg, srch && tg.isConnected, null); }, 250); }
     }, true);
