@@ -58,6 +58,6 @@ select.nsx:hover{border-color:color-mix(in srgb,var(--brand,#4a6b87) 45%,var(--l
 .nsbar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--brand,var(--acc,#4a6b87)),color-mix(in srgb,var(--brand,var(--acc,#4a6b87)) 55%,#9bb8cf));transform-origin:right;animation:nsBar .7s cubic-bezier(.23,1,.32,1) both;animation-delay:calc(var(--i,0) * 28ms + 120ms)}
 @keyframes nsBar{from{transform:scaleX(0)}}
 @media (prefers-reduced-motion:reduce){.nsbar i{animation:none}}
-.nso .nsic2[style]{color:#fff;background:linear-gradient(145deg,hsl(var(--sh) 42% 58%),hsl(var(--sh) 40% 42%));box-shadow:0 6px 12px -8px hsl(var(--sh) 45% 30%/.7)}
-.nsbar[style]{background:hsl(var(--sh) 28% 90%)}
-.nsbar[style] i{background:linear-gradient(90deg,hsl(var(--sh) 42% 48%),hsl(var(--sh) 45% 66%))}
+.nso .nsic2[style]{color:#fff;background:linear-gradient(145deg,hsl(var(--sh) 23% 60%),hsl(var(--sh) 22% 48%));box-shadow:0 6px 12px -8px hsl(var(--sh) 25% 36%/.7)}
+.nsbar[style]{background:hsl(var(--sh) 15% 90%)}
+.nsbar[style] i{background:linear-gradient(90deg,hsl(var(--sh) 23% 54%),hsl(var(--sh) 25% 66%))}

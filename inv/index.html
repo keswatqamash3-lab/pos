@@ -2692,60 +2692,60 @@ dialog::backdrop{background:rgb(var(--shc)/.32);backdrop-filter:blur(3px);-webki
 /* ===== ألوان هادئة لكل مخزن + رسومات ===== */
 .stores{perspective:1200px}
 .sstrip{grid-column:1/-1;display:grid;gap:12px;padding:18px 20px;border-radius:24px;border:1px solid var(--line);
- background:radial-gradient(90% 140% at 100% 0%,hsl(212 60% 92%/.9),transparent 60%),radial-gradient(70% 120% at 0% 100%,hsl(168 45% 92%/.8),transparent 60%),var(--card);
+ background:radial-gradient(90% 140% at 100% 0%,hsl(212 33% 92%/.9),transparent 60%),radial-gradient(70% 120% at 0% 100%,hsl(168 25% 92%/.8),transparent 60%),var(--card);
  box-shadow:0 1px 0 rgb(255 255 255/.9) inset,0 10px 30px -22px rgb(30 50 70/.45);animation:stIn .5s var(--ease) both}
 .ssh{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
 .ssl{display:block;font-size:13px;color:var(--mut);font-weight:600;margin-bottom:2px}
-.sst{font-size:34px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;background:linear-gradient(135deg,hsl(212 40% 30%),hsl(200 35% 45%));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sst{font-size:34px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;background:linear-gradient(135deg,hsl(212 22% 36%),hsl(200 19% 51%));-webkit-background-clip:text;background-clip:text;color:transparent}
 .sst small{font-size:14px;font-weight:600;-webkit-text-fill-color:var(--mut)}
-.ssn{font-size:12.5px;font-weight:700;color:hsl(212 30% 40%);background:hsl(212 50% 95%);padding:5px 12px;border-radius:999px}
-.ssbar{display:flex;gap:3px;height:16px;border-radius:10px;overflow:hidden;background:hsl(212 20% 92%)}
-.ssbar i{display:block;min-width:6px;background:linear-gradient(180deg,hsl(var(--h) 45% 62%),hsl(var(--h) 40% 50%));cursor:pointer;transform-origin:right;animation:barIn .9s var(--ease) both;animation-delay:var(--d);transition:filter .2s,transform .3s var(--spring)}
+.ssn{font-size:12.5px;font-weight:700;color:hsl(212 16% 46%);background:hsl(212 28% 95%);padding:5px 12px;border-radius:999px}
+.ssbar{display:flex;gap:3px;height:16px;border-radius:10px;overflow:hidden;background:hsl(212 11% 92%)}
+.ssbar i{display:block;min-width:6px;background:linear-gradient(180deg,hsl(var(--h) 25% 62%),hsl(var(--h) 22% 56%));cursor:pointer;transform-origin:right;animation:barIn .9s var(--ease) both;animation-delay:var(--d);transition:filter .2s,transform .3s var(--spring)}
 .ssbar i:hover{filter:brightness(1.12) saturate(1.15);transform:scaleY(1.18)}
 .sslg{display:flex;flex-wrap:wrap;gap:6px 14px}
 .sslg span{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink)}
-.sslg span i{width:9px;height:9px;border-radius:3px;background:hsl(var(--h) 42% 55%)}
+.sslg span i{width:9px;height:9px;border-radius:3px;background:hsl(var(--h) 23% 60%)}
 .sslg b{color:var(--mut);font-weight:600;font-variant-numeric:tabular-nums}
 
 .store{--h:212;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transform-style:preserve-3d;
- border-color:hsl(var(--h) 30% 86%);
- background:radial-gradient(70% 80% at var(--mx,90%) var(--my,0%),hsl(var(--h) 70% 96%/.95),transparent 60%),linear-gradient(160deg,hsl(var(--h) 45% 98.5%),hsl(var(--h) 38% 94%));
- box-shadow:0 1px 0 rgb(255 255 255/.9) inset,0 1px 2px hsl(var(--h) 30% 30%/.06),0 14px 30px -20px hsl(var(--h) 40% 25%/.45)}
-.store::before{content:"";position:absolute;width:160px;height:160px;border-radius:50%;inset-inline-start:-50px;bottom:-70px;background:radial-gradient(circle,hsl(var(--h) 55% 80%/.55),transparent 65%);pointer-events:none;transition:transform .6s var(--spring)}
-.store::after{content:"";position:absolute;width:70px;height:70px;border-radius:22px;inset-inline-start:22%;top:-34px;transform:rotate(25deg);background:hsl(var(--h) 50% 88%/.45);pointer-events:none;transition:transform .6s var(--spring)}
-.store:hover{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-4px);box-shadow:0 1px 0 rgb(255 255 255/.9) inset,0 2px 4px hsl(var(--h) 30% 30%/.06),0 26px 44px -24px hsl(var(--h) 45% 25%/.55)}
+ border-color:hsl(var(--h) 16% 86%);
+ background:radial-gradient(70% 80% at var(--mx,90%) var(--my,0%),hsl(var(--h) 38% 96%/.95),transparent 60%),linear-gradient(160deg,hsl(var(--h) 25% 98.5%),hsl(var(--h) 21% 94%));
+ box-shadow:0 1px 0 rgb(255 255 255/.9) inset,0 1px 2px hsl(var(--h) 16% 36%/.06),0 14px 30px -20px hsl(var(--h) 22% 31%/.45)}
+.store::before{content:"";position:absolute;width:160px;height:160px;border-radius:50%;inset-inline-start:-50px;bottom:-70px;background:radial-gradient(circle,hsl(var(--h) 30% 84%/.4),transparent 65%);pointer-events:none;transition:transform .6s var(--spring)}
+.store::after{content:"";position:absolute;width:70px;height:70px;border-radius:22px;inset-inline-start:22%;top:-34px;transform:rotate(25deg);background:hsl(var(--h) 28% 88%/.45);pointer-events:none;transition:transform .6s var(--spring)}
+.store:hover{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-4px);box-shadow:0 1px 0 rgb(255 255 255/.9) inset,0 2px 4px hsl(var(--h) 16% 36%/.06),0 26px 44px -24px hsl(var(--h) 25% 31%/.55)}
 .store:hover::before{transform:translate(14px,-10px) scale(1.12)}
 .store:hover::after{transform:rotate(40deg) translateY(8px)}
 .store:active{transform:perspective(900px) scale(.975)}
 .store>*{position:relative;z-index:1}
-.store .sic{width:42px;height:42px;border-radius:14px;color:#fff;background:linear-gradient(145deg,hsl(var(--h) 42% 58%),hsl(var(--h) 40% 42%));box-shadow:0 1px 0 rgb(255 255 255/.35) inset,0 8px 16px -8px hsl(var(--h) 45% 30%/.7)}
+.store .sic{width:42px;height:42px;border-radius:14px;color:#fff;background:linear-gradient(145deg,hsl(var(--h) 23% 60%),hsl(var(--h) 22% 48%));box-shadow:0 1px 0 rgb(255 255 255/.35) inset,0 8px 16px -8px hsl(var(--h) 25% 36%/.7)}
 .store .sic svg{width:21px;height:21px}
-.store.on{border-color:hsl(var(--h) 40% 62%);background:radial-gradient(80% 90% at var(--mx,90%) var(--my,0%),hsl(var(--h) 70% 94%),transparent 60%),linear-gradient(160deg,hsl(var(--h) 55% 96%),hsl(var(--h) 45% 89%))}
-.store.on .sic{background:linear-gradient(145deg,hsl(var(--h) 45% 52%),hsl(var(--h) 45% 36%))}
-.store .stag{color:hsl(var(--h) 40% 32%);border-color:hsl(var(--h) 35% 75%);background:hsl(var(--h) 60% 97%)}
+.store.on{border-color:hsl(var(--h) 22% 62%);background:radial-gradient(80% 90% at var(--mx,90%) var(--my,0%),hsl(var(--h) 38% 94%),transparent 60%),linear-gradient(160deg,hsl(var(--h) 30% 96%),hsl(var(--h) 25% 89%))}
+.store.on .sic{background:linear-gradient(145deg,hsl(var(--h) 25% 58%),hsl(var(--h) 25% 42%))}
+.store .stag{color:hsl(var(--h) 22% 38%);border-color:hsl(var(--h) 19% 75%);background:hsl(var(--h) 33% 97%)}
 .store .stop{gap:8px}
 .store .sgauge{position:relative;width:44px;height:44px;display:grid;place-items:center;margin-inline-start:auto}
-.store .sgauge b{position:absolute;font-size:10.5px;font-weight:800;color:hsl(var(--h) 35% 30%);font-variant-numeric:tabular-nums}
+.store .sgauge b{position:absolute;font-size:10.5px;font-weight:800;color:hsl(var(--h) 19% 36%);font-variant-numeric:tabular-nums}
 .sring{width:44px;height:44px;transform:rotate(-90deg)}
 .sring circle{fill:none;stroke-width:4.5;stroke-linecap:round}
-.sring .rt{stroke:hsl(var(--h) 30% 88%)}
-.sring .rf{stroke:hsl(var(--h) 42% 50%);animation:ringIn 1.1s var(--ease) both;animation-delay:calc(var(--d,0ms) + 200ms)}
+.sring .rt{stroke:hsl(var(--h) 16% 88%)}
+.sring .rf{stroke:hsl(var(--h) 23% 56%);animation:ringIn 1.1s var(--ease) both;animation-delay:calc(var(--d,0ms) + 200ms)}
 @keyframes ringIn{from{stroke-dasharray:0 200}}
-.store .sv{color:hsl(var(--h) 35% 22%)}
-.store .sbar{background:hsl(var(--h) 30% 88%)}
-.store .sbar i{background:linear-gradient(90deg,hsl(var(--h) 42% 48%),hsl(var(--h) 45% 66%))}
-.store .go{color:hsl(var(--h) 40% 36%)}
+.store .sv{color:hsl(var(--h) 19% 28%)}
+.store .sbar{background:hsl(var(--h) 16% 88%)}
+.store .sbar i{background:linear-gradient(90deg,hsl(var(--h) 23% 54%),hsl(var(--h) 25% 66%))}
+.store .go{color:hsl(var(--h) 22% 42%)}
 @media (max-width:640px){.sstrip{padding:14px;border-radius:20px}.sst{font-size:27px}.store .sgauge,.sring{width:36px;height:36px}.store .sgauge b{font-size:9px}.store .sic{width:34px;height:34px;border-radius:12px}}
 
 /* صفوف المخازن داخل الصنف بنفس لون كل مخزن */
-.asr{--h:212;border-color:hsl(var(--h) 28% 88%);background:radial-gradient(120% 140% at var(--mx,100%) var(--my,50%),hsl(var(--h) 60% 96%),transparent 60%),linear-gradient(160deg,hsl(var(--h) 40% 99%),hsl(var(--h) 35% 96%))}
-.asic{color:#fff;background:linear-gradient(145deg,hsl(var(--h) 42% 58%),hsl(var(--h) 40% 42%));box-shadow:0 6px 12px -8px hsl(var(--h) 45% 30%/.7)}
-.asr.me{border-color:hsl(var(--h) 40% 62%);background:linear-gradient(160deg,hsl(var(--h) 55% 96%),hsl(var(--h) 45% 90%))}
-.asr.me .asic{background:linear-gradient(145deg,hsl(var(--h) 45% 52%),hsl(var(--h) 45% 36%))}
-.asq b{color:hsl(var(--h) 35% 24%)}
-.asbar{background:hsl(var(--h) 28% 88%)}
-.asbar i{background:linear-gradient(90deg,hsl(var(--h) 42% 48%),hsl(var(--h) 45% 66%))}
-.ascard{background:radial-gradient(80% 60% at 100% 0%,hsl(212 60% 95%),transparent 60%),linear-gradient(170deg,var(--card),var(--bg))}
+.asr{--h:212;border-color:hsl(var(--h) 15% 88%);background:radial-gradient(120% 140% at var(--mx,100%) var(--my,50%),hsl(var(--h) 33% 96%),transparent 60%),linear-gradient(160deg,hsl(var(--h) 22% 99%),hsl(var(--h) 19% 96%))}
+.asic{color:#fff;background:linear-gradient(145deg,hsl(var(--h) 23% 60%),hsl(var(--h) 22% 48%));box-shadow:0 6px 12px -8px hsl(var(--h) 25% 36%/.7)}
+.asr.me{border-color:hsl(var(--h) 22% 62%);background:linear-gradient(160deg,hsl(var(--h) 30% 96%),hsl(var(--h) 25% 90%))}
+.asr.me .asic{background:linear-gradient(145deg,hsl(var(--h) 25% 58%),hsl(var(--h) 25% 42%))}
+.asq b{color:hsl(var(--h) 19% 30%)}
+.asbar{background:hsl(var(--h) 15% 88%)}
+.asbar i{background:linear-gradient(90deg,hsl(var(--h) 23% 54%),hsl(var(--h) 25% 66%))}
+.ascard{background:radial-gradient(80% 60% at 100% 0%,hsl(212 33% 95%),transparent 60%),linear-gradient(170deg,var(--card),var(--bg))}
 </style>
 </body>
 </html>
