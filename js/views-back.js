@@ -376,32 +376,75 @@
     }
     const acc = code => st().accounts.find(a => a.code === code) || { name: code };
     const sum = (ls, code) => { let d = 0, c = 0; ls.forEach(l => { if (l.account_code === code) { d += +l.debit; c += +l.credit; } }); return [r2(d), r2(c)]; };
+    const fx = K.fx, T = { asset: 'أصول', liability: 'التزامات', equity: 'حقوق ملكية', revenue: 'إيرادات', expense: 'مصروفات' };
+    const TI = { asset: 'wallet', liability: 'note', equity: 'key', revenue: 'up', expense: 'expenses' }, TC = { asset: '#4d7488', liability: '#a07850', equity: '#7a6896', revenue: '#4f8a63', expense: '#a65a5a' };
+    const M = v => '<b class="num">' + money(v) + '</b>', csv = h => '<div hidden>' + h + '</div>';
+    const tile = (ic, c) => '<span class="shbi" style="--h:' + c + '">' + icon(ic) + '</span>';
     let body = '';
     if (tab === 'tb') {
       const rows = st().accounts.filter(a => a.parent_code).map(a => { const [d, c] = sum(allLines, a.code); return [a, d, c]; }).filter(r => r[1] || r[2]);
-      const td = r2(rows.reduce((x, r) => x + r[1], 0)), tc = r2(rows.reduce((x, r) => x + r[2], 0));
-      body = '<p class="mute small">الأرصدة التراكمية حتى ' + esc(p.to) + '</p>' + table(['الحساب', 'مدين', 'دائن', 'الرصيد'], rows.map(([a, d, c]) => tr(['<span class="num small mute">' + a.code + '</span> ' + esc(a.name), '<span class="num">' + money(d) + '</span>', '<span class="num">' + money(c) + '</span>', '<b class="num">' + money(Math.abs(d - c)) + '</b> <span class="small mute">' + (d >= c ? 'مدين' : 'دائن') + '</span>'])), { foot: '<tfoot><tr><td>الإجمالي ' + (Math.abs(td - tc) < 0.01 ? '<span class="tag ok">متوازن</span>' : '<span class="tag bad">غير متوازن</span>') + '</td><td class="num">' + money(td) + '</td><td class="num">' + money(tc) + '</td><td></td></tr></tfoot>' });
+      const td = r2(rows.reduce((x, r) => x + r[1], 0)), tc = r2(rows.reduce((x, r) => x + r[2], 0)), ok = Math.abs(td - tc) < 0.01, mx = Math.max(1, ...rows.map(r => Math.max(r[1], r[2])));
+      const grp = Object.keys(T).map(t => [t, rows.filter(r => r[0].type === t)]).filter(g => g[1].length);
+      body = fx.sec('acc', 'ميزان المراجعة', 'الأرصدة التراكمية لكل حساب حتى <bdi class="num">' + esc(p.to) + '</bdi>. المدين لازم يساوي الدائن.', '<span class="shlive' + (ok ? '' : ' bad') + '"><i></i>' + (ok ? 'متوازن' : 'غير متوازن') + '</span>') +
+        '<div class="shstat">' + fx.ring(ok ? 100 : Math.min(td, tc) / Math.max(td, tc, 1) * 100, ok ? 'متوازن' : 'توازن', ok ? 'ok' : 'short') + fx.stat('up', 'إجمالي المدين', money(td), 'ر.س') + fx.stat('down', 'إجمالي الدائن', money(tc), 'ر.س') + fx.stat('list', 'الحسابات المتحركة', rows.length, 'حساب') + '</div>' +
+        (rows.length ? '<div class="shlist">' + grp.map(([t, l], gi) => { const gd = r2(l.reduce((x, r) => x + r[1] - r[2], 0));
+          return fx.day(TI[t], T[t], '<span class="num">' + l.length + '</span> حساب، الصافي <b class="num">' + money(Math.abs(gd)) + '</b> ' + (gd >= 0 ? 'مدين' : 'دائن'), l.map(([a, d, c], i) => { const b = r2(d - c), k = Math.abs(b) < 0.005 ? 'ok' : b > 0 ? 'dr' : 'cr';
+            return '<div class="shr fxr fxtb k-' + k + '" style="--h:' + TC[t] + ';--i:' + (gi * 4 + i) + '"><span class="shb">' + tile(TI[t], TC[t]) + '<span class="shbt"><b>' + esc(a.name) + '</b><small>حساب <span class="num">' + esc(a.code) + '</span></small></span></span>' +
+              '<span class="fxv"><small>مدين</small>' + M(d) + '<i class="shbar"><i style="--w:' + Math.max(d ? 3 : 0, d / mx * 100).toFixed(1) + '%"></i></i></span>' +
+              '<span class="fxv cr"><small>دائن</small>' + M(c) + '<i class="shbar"><i style="--w:' + Math.max(c ? 3 : 0, c / mx * 100).toFixed(1) + '%"></i></i></span>' +
+              '<span class="shd">' + (k === 'ok' ? icon('check') + '<b>صفر</b>' : '<b class="num">' + money(Math.abs(b)) + '</b><small>' + (k === 'dr' ? 'مدين' : 'دائن') + '</small>') + '</span></div>'; }).join('')); }).join('') +
+          '<div class="fxtot' + (ok ? '' : ' bad') + '"><span>' + icon(ok ? 'check' : 'odd') + '<b>الإجمالي</b>' + (ok ? 'المدين يساوي الدائن' : 'فيه فرق <b class="num">' + money(Math.abs(td - tc)) + '</b>') + '</span><span><small>مدين</small>' + M(td) + '</span><span><small>دائن</small>' + M(tc) + '</span></div></div>'
+          : '<div class="shempty">' + icon('acc') + '<b>ما فيه حركة على الحسابات حتى هالتاريخ</b></div>') +
+        csv(table(['الحساب', 'مدين', 'دائن', 'الرصيد'], rows.map(([a, d, c]) => tr([a.code + ' ' + esc(a.name), money(d), money(c), money(Math.abs(d - c)) + ' ' + (d >= c ? 'مدين' : 'دائن')]))));
     } else if (tab === 'pl') {
       const bal = code => { const [d, c] = sum(lines, code); return r2(c - d); };
       const rev = bal('4100'), ret = -bal('4200'), cogs = -bal('5100'); const exps = st().accounts.filter(a => a.parent_code === '5300').map(a => [a.name, -bal(a.code)]).filter(x => x[1]); const diff = -bal('5400');
-      const gross = r2(rev - ret - cogs); const opex = r2(exps.reduce((a, x) => a + x[1], 0) + diff);
-      const R = (l, v, b) => tr([b ? '<b>' + l + '</b>' : l, (b ? '<b>' : '') + '<span class="num">' + money(v) + '</span>' + (b ? '</b>' : '')]);
-      body = table(['البند', 'المبلغ'], [R('المبيعات', rev), R('مردودات المبيعات', -ret), R('صافي المبيعات', rev - ret, 1), R('تكلفة البضاعة المباعة', -cogs), R('مجمل الربح', gross, 1)].concat(exps.map(x => R(x[0], -x[1]))).concat([R('فروقات الكاشير', -diff), R('صافي الربح', gross - opex, 1)]));
+      const netS = r2(rev - ret), gross = r2(netS - cogs), opex = r2(exps.reduce((a, x) => a + x[1], 0) + diff), np = r2(gross - opex), base = Math.max(1, Math.abs(rev));
+      const L = [['المبيعات', rev, 'up'], ['مردودات المبيعات', -ret, 'ret'], ['صافي المبيعات', netS, 'invoices', '=', 1], ['تكلفة البضاعة المباعة', -cogs, 'stock'], ['مجمل الربح', gross, 'percent', '=', 1]].concat(exps.map(x => [x[0], -x[1], 'expenses'])).concat([['فروقات الكاشير', -diff, 'odd'], ['صافي الربح', np, 'star', '=', 2]]).map(x => x[3] ? x : [x[0], x[1], x[2], x[1] < 0 || (x[1] === 0 && x[2] !== 'up') ? '−' : '+']);
+      body = fx.sec('reports', 'قائمة الدخل', 'من <bdi class="num">' + esc(p.from) + '</bdi> إلى <bdi class="num">' + esc(p.to) + '</bdi>. تنزل من المبيعات لين صافي الربح.') +
+        '<div class="shstat">' + fx.ring(netS > 0 ? np / netS * 100 : 0, 'هامش صافي', np >= 0 ? 'ok' : 'short') + fx.stat('invoices', 'صافي المبيعات', money(netS), 'ر.س') + fx.stat('percent', 'مجمل الربح', money(gross), 'ر.س', gross >= 0 ? 'ok' : 'short') + fx.stat('star', 'صافي الربح', money(np), 'ر.س', np >= 0 ? 'ok' : 'short') + '</div>' +
+        '<div class="fxpl">' + L.map((x, i) => { const v = x[1], t = x[4], k = t ? (v >= 0 ? 'ok' : 'short') : v < 0 ? 'neg' : 'pos';
+          return '<div class="shr fxr fxpr' + (t ? ' tot t' + t : '') + ' k-' + k + '" style="--i:' + i + ';--h:' + (t ? 'var(--brand)' : v < 0 ? '#a65a5a' : '#4f8a63') + '"><span class="fxop">' + x[3] + '</span><span class="shb">' + tile(x[2], t ? 'var(--brand)' : v < 0 ? '#a65a5a' : '#4f8a63') + '<span class="shbt"><b>' + esc(x[0]) + '</b>' + (t ? '<small><span class="num">' + (netS ? Math.round(v / (netS || 1) * 100) : 0) + '%</span> من صافي المبيعات</small>' : '') + '</span></span>' +
+            '<span class="fxv"><i class="shbar"><i style="--w:' + Math.min(100, Math.max(v ? 2 : 0, Math.abs(v) / base * 100)).toFixed(1) + '%"></i></i></span><span class="fxam">' + M(t ? v : Math.abs(v)) + '<i>ر.س</i></span></div>'; }).join('') + '</div>' +
+        csv(table(['البند', 'المبلغ'], L.map(x => tr([esc(x[0]), money(x[1])]))));
     } else if (tab === 'vat') {
-      const [od, oc] = sum(lines, '2200'), [id, ic] = sum(lines, '1300'); const out = r2(oc - od), inp = r2(id - ic);
-      body = '<div class="grid g3"><div class="card kpi"><div class="l">ضريبة المخرجات (المبيعات)</div><div class="v">' + sar(out) + '</div></div><div class="card kpi"><div class="l">ضريبة المدخلات (المشتريات والمصروفات)</div><div class="v">' + sar(inp) + '</div></div><div class="card kpi hero"><div class="l">' + (out >= inp ? 'المستحق للهيئة' : 'رصيد مسترد') + '</div><div class="v">' + sar(Math.abs(out - inp)) + '</div></div></div><p class="mute small">للفترة من ' + esc(p.from) + ' إلى ' + esc(p.to) + '. هذا ملخص مساعد، والإقرار نفسه يرفعه المحاسب في بوابة الهيئة.</p>';
+      const [od, oc] = sum(lines, '2200'), [id, ic] = sum(lines, '1300'); const out = r2(oc - od), inp = r2(id - ic), due = r2(out - inp), mx = Math.max(1, out, inp);
+      body = fx.sec('percent', 'ملخص الضريبة', 'ضريبة القيمة المضافة من <bdi class="num">' + esc(p.from) + '</bdi> إلى <bdi class="num">' + esc(p.to) + '</bdi>.') +
+        '<div class="fxvat"><div class="fxvc k-out"><span class="shbi" style="--h:#4f8a63">' + icon('invoices') + '</span><small>ضريبة المخرجات</small><b class="num">' + money(out) + '</b><em>على المبيعات</em><i class="shbar"><i style="--w:' + (out / mx * 100).toFixed(1) + '%"></i></i></div>' +
+        '<div class="fxvop">−</div><div class="fxvc k-in"><span class="shbi" style="--h:#4d7488">' + icon('purchases') + '</span><small>ضريبة المدخلات</small><b class="num">' + money(inp) + '</b><em>المشتريات والمصروفات</em><i class="shbar"><i style="--w:' + (inp / mx * 100).toFixed(1) + '%"></i></i></div>' +
+        '<div class="fxvop">=</div><div class="fxvc hero' + (due < 0 ? ' k-back' : '') + '"><span class="shbi">' + icon(due >= 0 ? 'bank' : 'wallet') + '</span><small>' + (due >= 0 ? 'المستحق للهيئة' : 'رصيد مسترد') + '</small><b class="num">' + money(Math.abs(due)) + '</b><em>ر.س</em></div></div>' +
+        '<div class="fxnote">' + icon('note') + '<span>هذا ملخص يساعدك، والإقرار نفسه يرفعه المحاسب في بوابة الهيئة.</span></div>' +
+        csv(table(['البند', 'المبلغ'], [tr(['ضريبة المخرجات', money(out)]), tr(['ضريبة المدخلات', money(inp)]), tr([due >= 0 ? 'المستحق للهيئة' : 'رصيد مسترد', money(Math.abs(due))])]));
     } else if (tab === 'je') {
-      const list = ents.slice().reverse().slice(0, 150);
-      body = list.map(e => { const ls = linesOf(e); return '<details class="card" style="margin-bottom:8px;padding:10px 14px"><summary class="row between" style="cursor:pointer"><span><b class="num">' + esc(e.no) + '</b> · ' + esc(e.memo || '') + '</span><span class="small mute">' + esc(e.date) + ' · ' + esc(e.branch_id ? branchName(e.branch_id) : 'الإدارة') + '</span></summary>' + table(['الحساب', 'مدين', 'دائن'], ls.map(l => tr([esc(l.account_code + ' ' + acc(l.account_code).name), l.debit ? '<span class="num">' + money(l.debit) + '</span>' : '', l.credit ? '<span class="num">' + money(l.credit) + '</span>' : '']))) + '</details>'; }).join('') || '<div class="empty">ما فيه قيود</div>';
+      const all = ents.slice().reverse().slice(0, 300), N = ui.jeN || 20, vis = all.slice(0, N), days = [];
+      vis.forEach(e => { const g = days[days.length - 1]; if (g && g.d === e.date) g.l.push(e); else days.push({ d: e.date, l: [e] }); });
+      const amt = e => r2(linesOf(e).reduce((a, l) => a + (+l.debit || 0), 0)); let n = 0;
+      body = fx.sec('note', 'القيود اليومية', 'كل قيد انسجل في الفترة. اضغط القيد يفتح لك حساباته.', '<span class="shlive"><i></i><span class="num">' + all.length + '</span> قيد</span>') +
+        (vis.length ? '<div class="shlist">' + days.map(g => fx.day('cal', esc(fx.dayLbl(g.d)), '<span class="num">' + g.l.length + '</span> قيد، <b class="num">' + money(r2(g.l.reduce((a, e) => a + amt(e), 0))) + '</b> ر.س', g.l.map(e => { const ls = linesOf(e), c = e.branch_id ? fx.hue(e.branch_id) : 'var(--brand)';
+          return '<div class="fxje"><button class="shr fxr fxjr" data-je="' + e.id + '" aria-expanded="false" style="--h:' + c + ';--i:' + (n++) + '"><span class="shb">' + tile('note', c) + '<span class="shbt"><b>' + esc(e.memo || 'قيد') + '</b><small>قيد <span class="num">' + esc(e.no) + '</span>، ' + esc(e.branch_id ? branchName(e.branch_id) : 'الإدارة') + '</small></span></span><span class="fxjn"><span class="num">' + ls.length + '</span> حسابات</span><span class="fxam">' + M(amt(e)) + '<i>ر.س</i></span><span class="sharr fxch" aria-hidden="true">' + '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>' + '</span></button>' +
+            '<div class="fxjl" hidden>' + ls.map(l => '<div class="fxjli ' + (+l.debit ? 'dr' : 'cr') + '"><span class="fxjs">' + (+l.debit ? 'مدين' : 'دائن') + '</span><span class="fxjc"><span class="num">' + esc(l.account_code) + '</span> ' + esc(acc(l.account_code).name) + '</span><b class="num">' + money(+l.debit || +l.credit) + '</b></div>').join('') + '</div></div>'; }).join(''))).join('') + '</div>' +
+          (all.length > N ? '<button class="shmore" id="jeMore">' + '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>' + 'عرض أقدم <span class="num">(' + Math.min(20, all.length - N) + ')</span></button>' : '') : '<div class="shempty">' + icon('note') + '<b>ما فيه قيود في هذي الفترة</b></div>') +
+        csv(all.map(e => table(['القيد', 'الحساب', 'مدين', 'دائن'], linesOf(e).map(l => tr([esc(e.no + ' ' + (e.memo || '')), esc(l.account_code + ' ' + acc(l.account_code).name), l.debit ? money(l.debit) : '', l.credit ? money(l.credit) : ''])))).join(''));
     } else {
-      const T = { asset: 'أصول', liability: 'التزامات', equity: 'حقوق ملكية', revenue: 'إيرادات', expense: 'مصروفات' };
-      body = table(['الرمز', 'الحساب', 'النوع'], st().accounts.map(a => tr(['<span class="num">' + a.code + '</span>', (a.parent_code ? '' : '<b>') + esc(a.name) + (a.parent_code ? '' : '</b>'), T[a.type]])));
+      const roots = st().accounts.filter(a => !a.parent_code), q = (ui.coaQ || '').trim();
+      const kids = r => st().accounts.filter(a => a.parent_code === r.code);
+      body = fx.sec('list', 'دليل الحسابات', 'شجرة الحسابات اللي تنبني عليها القيود. <span class="num">' + st().accounts.length + '</span> حساب.', '<label class="fxq">' + icon('search') + '<input id="coaQ" placeholder="ابحث برقم أو اسم الحساب" value="' + esc(q) + '" autocomplete="off"></label>') +
+        '<div class="shstat fxcoa">' + Object.keys(T).map(t => '<div class="fxct" style="--h:' + TC[t] + '"><span>' + icon(TI[t]) + T[t] + '</span><b class="num">' + st().accounts.filter(a => a.type === t).length + '</b><i>حساب</i></div>').join('') + '</div>' +
+        '<div class="shlist" id="coaL">' + roots.map((r, gi) => fx.day(TI[r.type] || 'list', '<span class="num">' + esc(r.code) + '</span> ' + esc(r.name), '<span class="fxtp" style="--h:' + TC[r.type] + '">' + (T[r.type] || '') + '</span>', kids(r).map((a, i) => '<div class="shr fxr fxca" data-q="' + esc((a.code + ' ' + a.name).toLowerCase()) + '" style="--h:' + TC[a.type] + ';--i:' + (gi * 3 + i) + '"><span class="fxcode num">' + esc(a.code) + '</span><span class="shb"><span class="shbt"><b>' + esc(a.name) + '</b><small>تحت ' + esc(r.name) + '</small></span></span><span class="fxtp">' + T[a.type] + '</span></div>').join(''))).join('') + '</div><p class="shempty" id="coaE" hidden>' + icon('search') + '<b>ما فيه حساب بهالاسم</b></p>' +
+        csv(table(['الرمز', 'الحساب', 'النوع'], st().accounts.map(a => tr([a.code, esc(a.name), T[a.type]]))));
     }
     if (note && tab !== 'coa') body = note;
-    const TABS = [['tb', 'ميزان المراجعة'], ['pl', 'قائمة الدخل'], ['vat', 'ملخص الضريبة'], ['je', 'القيود اليومية'], ['coa', 'دليل الحسابات']];
-    return K.head('المحاسبة', '', exportBtn('المحاسبة')) + periodChips(p, np => { ui.acP = np; render(); }, 1) + '<div class="tabs" style="margin-top:10px">' + TABS.map(([k, l]) => '<button data-t="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div><div class="card">' + body + '</div>';
+    const TABS = [['tb', 'ميزان المراجعة', 'acc'], ['pl', 'قائمة الدخل', 'reports'], ['vat', 'ملخص الضريبة', 'percent'], ['je', 'القيود اليومية', 'note'], ['coa', 'دليل الحسابات', 'list']];
+    return K.head('المحاسبة', '', exportBtn('المحاسبة')) + periodChips(p, np => { ui.acP = np; ui.jeN = 0; render(); }, 1) + '<div class="fxtabs">' + fx.seg(TABS, tab, 't', 'أقسام المحاسبة') + '</div><section class="card shlog fxac">' + body + '</section>';
   };
-  Views.accounting_bind = m => $$('[data-t]', m).forEach(b => b.onclick = () => { ui.acTab = b.dataset.t; render(); });
+  Views.accounting_bind = m => {
+    $$('[data-t]', m).forEach(b => b.onclick = () => { if (ui.acTab === b.dataset.t) return; ui.acTab = b.dataset.t; App.keepScroll = true; render(); });
+    K.fx.glide($('.fxtabs .shseg', m), 'ac'); K.fx.tilt(m);
+    $$('[data-je]', m).forEach(b => b.onclick = () => { const l = b.nextElementSibling, o = l.hidden; l.hidden = !o; b.setAttribute('aria-expanded', o); b.parentNode.classList.toggle('open', o); });
+    const mo = $('#jeMore', m); if (mo) mo.onclick = () => { ui.jeN = (ui.jeN || 20) + 20; App.keepScroll = true; render(); };
+    const q = $('#coaQ', m); if (q) q.oninput = () => { ui.coaQ = q.value; const t = q.value.trim().toLowerCase(); let n = 0; $$('.fxca', m).forEach(r => { const on = !t || r.dataset.q.includes(t); r.hidden = !on; if (on) n++; }); $$('#coaL .shday', m).forEach(d => { d.hidden = !!t && !$$('.fxca:not([hidden])', d).length; }); $('#coaE', m).hidden = !!n; };
+    if (q && q.value) q.oninput();
+  };
 
   // ================= الإعدادات =================
   Views.settings = () => {

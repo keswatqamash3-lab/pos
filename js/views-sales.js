@@ -225,10 +225,29 @@
     const byCat = {}; list.forEach(e => byCat[cat(e.category_id)] = r2((byCat[cat(e.category_id)] || 0) + +e.amount));
     const tot = r2(list.reduce((a, e) => a + +e.amount, 0));
     const H = ['الرقم', 'التاريخ', 'الفرع', 'البند', 'المبلغ', 'الضريبة', 'الدفع', 'ملاحظة'];
-    const canAdd = can('accountant', 'branch_manager'), own = can('admin');
-    return K.head('المصروفات', 'الإجمالي ' + money(tot) + ' ر.س', canAdd ? '<button class="btn pri" id="addEx">مصروف جديد</button>' + K.exportBtn('المصروفات') : own ? K.exportBtn('المصروفات') : '<a class="btn pri" href="#pos">مصروف من الدرج</a>') + periodChips(p, np => { ui.exP = np; render(); }) +
-      '<div class="grid g2" style="margin-top:12px"><div class="card"><h2>حسب البند</h2><div style="margin-top:10px">' + bars(Object.entries(byCat).sort((a, b) => b[1] - a[1]), 'g') + '</div></div><div class="card kpi"><div class="l">إجمالي المصروفات</div><div class="v">' + sar(tot) + '</div><div class="small mute">منها ضريبة مدخلات ' + money(list.reduce((a, e) => a + +e.vat, 0)) + ' ر.س</div></div></div>' +
-      '<div class="card" style="margin-top:14px">' + table(H, list.map(e => tr(['<b class="num">' + esc(e.no) + '</b>', esc(e.date), esc(e.branch_id ? branchName(e.branch_id) : 'الإدارة'), esc(cat(e.category_id)), sar(e.amount), '<span class="num">' + money(e.vat) + '</span>', (e.shift_id ? 'من الدرج' : payName(e.pay_method)), esc(e.note || '')], '', H)), { stack: true, empty: 'ما فيه مصروفات في هذي الفترة' }) + '</div>';
+    const canAdd = can('accountant', 'branch_manager'), own = can('admin'), fx = K.fx, vat = r2(list.reduce((a, e) => a + +e.vat, 0));
+    const src = e => e.shift_id ? 'drawer' : 'admin', f = ui.exF || 'all', cnt = { all: list.length, drawer: 0, admin: 0 }; list.forEach(e => cnt[src(e)]++);
+    const fl = list.filter(e => f === 'all' || src(e) === f), N = ui.exN || 20, vis = fl.slice(0, N), mx = Math.max(1, ...list.map(e => +e.amount));
+    const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]), CH = ['#4d7488', '#a07850', '#7a6896', '#5b8769', '#a65a5a', '#4f6d99', '#7d8750', '#5d8a8a'];
+    const chue = n => CH[Math.max(0, st().expense_categories.findIndex(c => c.name === n)) % CH.length];
+    const days = []; vis.forEach(e => { const g = days[days.length - 1]; if (g && g.d === e.date) g.l.push(e); else days.push({ d: e.date, l: [e] }); });
+    let n = 0;
+    const row = e => { const c = cat(e.category_id) || 'بدون بند', h = chue(c);
+      return '<div class="shr fxr fxex" style="--h:' + h + ';--i:' + (n++) + '"><span class="shb"><span class="shbi">' + icon('expenses') + '</span><span class="shbt"><b>' + esc(c) + '</b><small><span class="num">' + esc(e.no) + '</span>' + (e.note ? '، ' + esc(e.note) : '') + '</small></span></span>' +
+        '<span class="fxbr">' + icon(e.branch_id ? 'pos' : 'acc') + '<span>' + esc(e.branch_id ? branchName(e.branch_id) : 'الإدارة') + '</span></span>' +
+        '<span class="fxpay ' + (e.shift_id ? 'dw' : '') + '">' + icon(e.shift_id ? 'cash' : e.pay_method === 'bank' ? 'bank' : e.pay_method === 'cash' ? 'cash' : 'card') + (e.shift_id ? 'من الدرج' : esc(payName(e.pay_method))) + '</span>' +
+        '<span class="fxv"><b class="num">' + money(e.amount) + '</b><i class="shbar"><i style="--w:' + Math.max(3, e.amount / mx * 100).toFixed(1) + '%"></i></i>' + (+e.vat ? '<small>ضريبة <span class="num">' + money(e.vat) + '</span></small>' : '<small>بدون ضريبة</small>') + '</span></div>'; };
+    return K.head('المصروفات', 'الإجمالي ' + money(tot) + ' ر.س', canAdd ? '<button class="btn pri" id="addEx">' + icon('plus') + 'مصروف جديد</button>' + K.exportBtn('المصروفات') : own ? K.exportBtn('المصروفات') : '<a class="btn pri" href="#pos">مصروف من الدرج</a>') + periodChips(p, np => { ui.exP = np; ui.exN = 0; render(); }) +
+      '<section class="card shlog fxexp">' + fx.sec('expenses', 'المصروفات', 'كل مصروف انصرف في الفترة، من أدراج الكاشير أو من الإدارة.', '<span class="shlive"><i></i><span class="num">' + list.length + '</span> مصروف</span>') +
+      '<div class="shstat">' + fx.ring(tot > 0 && cats.length ? cats[0][1] / tot * 100 : 0, cats.length ? esc(cats[0][0]) : 'لا شيء', 'ok') + fx.stat('expenses', 'إجمالي المصروفات', money(tot), 'ر.س', tot ? 'short' : '') + fx.stat('percent', 'ضريبة المدخلات', money(vat), 'ر.س') + fx.stat('cash', 'من أدراج الكاشير', money(r2(list.filter(e => e.shift_id).reduce((a, e) => a + +e.amount, 0))), 'ر.س') + '</div>' +
+      (cats.length ? '<div class="fxcats">' + cats.map(([k, v], i) => '<div class="fxcat" style="--h:' + chue(k) + ';--i:' + i + ';--w:' + (v / cats[0][1] * 100).toFixed(1) + '%"><span class="shbi">' + icon('tag') + '</span><span class="fxcn"><b>' + esc(k) + '</b><i class="shbar"><i></i></i></span><span class="fxcv"><b class="num">' + money(v) + '</b><small><span class="num">' + (v / tot * 100).toFixed(0) + '%</span></small></span></div>').join('') + '</div>' : '') +
+      fx.seg([['all', 'الكل', 'list', cnt.all], ['drawer', 'من الدرج', 'cash', cnt.drawer, 'over'], ['admin', 'من الإدارة', 'acc', cnt.admin, 'ok']], f, 'exf', 'مصدر المصروف') +
+      (vis.length ? '<div class="shlist">' + days.map(g => fx.day('cal', esc(fx.dayLbl(g.d)), '<span class="num">' + g.l.length + '</span> مصروف، <b class="num">' + money(r2(g.l.reduce((a, e) => a + +e.amount, 0))) + '</b> ر.س', g.l.map(row).join(''))).join('') + '</div>' +
+        (fl.length > N ? '<button class="shmore" id="exMore">' + '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>' + 'عرض أقدم <span class="num">(' + Math.min(20, fl.length - N) + ')</span></button>' : '') : '<div class="shempty">' + icon('expenses') + '<b>ما فيه مصروفات في هذي الفترة</b></div>') + '</section>' +
+      '<div hidden>' + table(H, list.map(e => tr(['<b class="num">' + esc(e.no) + '</b>', esc(e.date), esc(e.branch_id ? branchName(e.branch_id) : 'الإدارة'), esc(cat(e.category_id)), money(e.amount), money(e.vat), (e.shift_id ? 'من الدرج' : payName(e.pay_method)), esc(e.note || '')], '', H))) + '</div>';
   };
-  Views.expenses_bind = m => { const b = $('#addEx', m); if (b) b.onclick = () => expenseDialog(null); };
+  Views.expenses_bind = m => { const b = $('#addEx', m); if (b) b.onclick = () => expenseDialog(null);
+    $$('[data-exf]', m).forEach(x => x.onclick = () => { if (ui.exF === x.dataset.exf) return; ui.exF = x.dataset.exf; ui.exN = 0; App.keepScroll = true; render(); });
+    const mo = $('#exMore', m); if (mo) mo.onclick = () => { ui.exN = (ui.exN || 20) + 20; App.keepScroll = true; render(); };
+    K.fx.glide($('.fxexp .shseg', m), 'ex'); K.fx.tilt(m); };
 })();

@@ -101,7 +101,7 @@
       '<div><span>' + icon('invoices') + 'مبيعاتها</span><b class="num">' + money(tot) + '</b><i>ر.س</i></div>' +
       '<div class="k-' + (dsum < 0 ? 'short' : dsum > 0 ? 'over' : 'ok') + '"><span>' + icon('cash') + 'صافي فرق الأدراج</span><b class="num">' + (dsum > 0 ? '+' : dsum < 0 ? '−' : '') + money(Math.abs(dsum)) + '</b><i>ر.س</i></div></div>' +
       '<div class="shseg" role="tablist" aria-label="فلترة الورديات"><i class="shsg" aria-hidden="true"></i>' + F.map(x => '<button role="tab" aria-selected="' + (f === x[0]) + '" data-shf="' + x[0] + '" class="k-' + x[0] + (f === x[0] ? ' on' : '') + '">' + icon(x[2]) + '<span>' + x[1] + '</span><b class="num">' + cnt[x[0]] + '</b></button>').join('') + '</div>' +
-      '<div class="shlist">' + body + '</div>' + (l.length > N ? '<button class="shmore" id="shMore">' + icon('down') + 'عرض أقدم <span class="num">(' + Math.min(15, l.length - N) + ')</span></button>' : '') + '</section>';
+      '<div class="shlist">' + body + '</div>' + (l.length > N ? '<button class="shmore" id="shMore">' + '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>' + 'عرض أقدم <span class="num">(' + Math.min(15, l.length - N) + ')</span></button>' : '') + '</section>';
   }
   // التفاعل: مؤشر الفلتر ينزلق، والبطاقة تميل مع المؤشر ويلحقها ضوء خفيف
   let segAt = null;
@@ -118,6 +118,21 @@
       r.onpointerleave = () => { r.style.setProperty('--rx', '0deg'); r.style.setProperty('--ry', '0deg'); };
     });
   }
+  // أدوات التصميم المشتركة (المالية والمصروفات تستخدمها)
+  const GL = {};
+  const fx = {
+    sec,
+    stat: (ic, l, v, unit, k) => '<div class="' + (k ? 'k-' + k : '') + '"><span>' + icon(ic) + l + '</span><b class="num">' + v + '</b>' + (unit ? '<i>' + unit + '</i>' : '') + '</div>',
+    ring: (p, l, k) => '<div class="shring' + (k ? ' k-' + k : '') + '" style="--p:' + Math.max(0, Math.min(100, p)) + '" dir="ltr"><b class="num' + (Math.abs(Math.round(p)) >= 100 && Math.round(p) !== 100 ? ' sm' : '') + '">' + Math.round(p) + '%</b><small>' + l + '</small></div>',
+    seg: (items, cur, attr, lbl) => '<div class="shseg" role="tablist"' + (lbl ? ' aria-label="' + esc(lbl) + '"' : '') + '><i class="shsg" aria-hidden="true"></i>' + items.map(x => '<button role="tab" aria-selected="' + (cur === x[0]) + '" data-' + attr + '="' + x[0] + '" class="k-' + (x[4] || x[0]) + (cur === x[0] ? ' on' : '') + '">' + (x[2] ? icon(x[2]) : '') + '<span>' + x[1] + '</span>' + (x[3] != null ? '<b class="num">' + x[3] + '</b>' : '') + '</button>').join('') + '</div>',
+    day: (ic, t, meta, inner) => '<div class="shday"><div class="shdh"><span class="shdd">' + icon(ic) + '<b>' + t + '</b></span><span class="shdl"></span><span class="shdm">' + (meta || '') + '</span></div>' + inner + '</div>',
+    glide(seg, id) { const gl = seg && seg.querySelector('.shsg'), on = seg && seg.querySelector('.on'); if (!gl || !on) return; const to = { x: on.offsetLeft, w: on.offsetWidth }, put = (p, an) => { gl.style.transition = an ? '' : 'none'; gl.style.transform = 'translateX(' + p.x + 'px)'; gl.style.width = p.w + 'px'; }; const at = GL[id]; if (at && at.x !== to.x) { put(at); requestAnimationFrame(() => requestAnimationFrame(() => put(to, 1))); } else put(to); GL[id] = to; gl.classList.add('ok'); },
+    tilt(root) { if (!root || !matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) return; $$('.shr', root).forEach(r => {
+      r.onpointermove = e => { const b = r.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height; r.style.setProperty('--mx', (x * 100).toFixed(1) + '%'); r.style.setProperty('--my', (y * 100).toFixed(1) + '%'); r.style.setProperty('--ry', ((x - .5) * 2.2).toFixed(2) + 'deg'); r.style.setProperty('--rx', ((.5 - y) * 3.2).toFixed(2) + 'deg'); };
+      r.onpointerleave = () => { r.style.setProperty('--rx', '0deg'); r.style.setProperty('--ry', '0deg'); }; }); },
+    dayLbl, hue: bHue
+  };
+  K.fx = fx;
   function redraw(m, anim) { const L = $('#shLog', m); if (!L) return; const y = scrollY; L.outerHTML = hist(LOG.l, LOG.wb); const N = $('#shLog', m); if (anim) N.classList.add('re'); bindLog(m); scrollTo(0, y); }
 
 
