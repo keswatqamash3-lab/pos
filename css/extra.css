@@ -3478,3 +3478,5 @@ html[data-theme=night] .ppchip.src.wa{background:rgba(37,211,102,.1)}html[data-t
 .lkeep input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--brand);cursor:pointer}
 .lkeep span{display:flex;flex-direction:column;gap:3px;line-height:1.4}.lkeep b{font-weight:500;font-size:14px;color:var(--ink)}.lkeep small{font-size:12px;color:var(--mute)}
 .lkeep:has(input:checked){border-color:color-mix(in srgb,var(--brand) 45%,var(--line2));background:color-mix(in srgb,var(--brand) 7%,var(--card))}
+/* كلمة مرور الدخول: مخفية بدون ما يتعرف عليها المتصفح ويعبيها من المحفوظ */
+.pwmask{-webkit-text-security:disc;text-security:disc;font-family:Readex,Tahoma,sans-serif}.pwmask.show{-webkit-text-security:none;text-security:none}
