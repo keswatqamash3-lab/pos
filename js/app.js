@@ -440,6 +440,12 @@
   document.addEventListener('click', async e => { if (!(e.target.closest && e.target.closest('.inst'))) return; if (!askInstall) return installHelp(); const p = askInstall; askInstall = null; p.prompt(); await p.userChoice; });
   const LASTM = 'kiswa-pos-last-email', lastMail = v => { try { if (v) localStorage.setItem(LASTM, v); return localStorage.getItem(LASTM) || ''; } catch (e) { return ''; } };
   let bootErr = '';
+  // الجهاز الخاص: المالك والمحاسب يبقون مسجلين فيه بس. في باقي الأجهزة كلمة المرور مع كل دخول، وما تنحفظ في المتصفح
+  const TRUST = 'kiswa-trusted', SENS = r => r === 'admin' || r === 'accountant';
+  const trustL = () => { try { return JSON.parse(localStorage.getItem(TRUST) || '[]'); } catch (e) { return []; } };
+  const trusted = k => !!k && trustL().includes(String(k).toLowerCase());
+  const setTrust = (keys, on) => { try { const L = trustL().filter(x => !keys.includes(x)); if (on) L.push(...keys); localStorage.setItem(TRUST, JSON.stringify(L)); } catch (e) { /* */ } };
+  const shared = () => !!me() && SENS(me().role) && !trusted(me().id);
   // لوحة الدخول: قماش حرير يتموّج (نفس صفحة روابط كسوة قماش) والشعار ينكتب عليه
   function artHTML() {
     return '<div class="art lart"><canvas class="silkc" aria-hidden="true"></canvas><div class="lhead"><div class="lh1"><img src="img/logo.png" width="596" height="136" alt="كسوة قماش"><canvas class="ink" aria-hidden="true"></canvas></div><div class="lmw" role="img" aria-label="كسوة قماش"><div class="lmark lmx" aria-hidden="true"></div><div class="lmark" aria-hidden="true"></div></div><p class="ltag">الخامة أساس الفخامة</p></div><div class="lorn" aria-hidden="true"></div><div class="ldust" aria-hidden="true"><i style="--x:8%;--s:19.0s;--w:3px;--dl:-2.0s"></i><i style="--x:19%;--s:24.0s;--w:2px;--dl:-9.0s"></i><i style="--x:31%;--s:21.0s;--w:3px;--dl:-15.0s"></i><i style="--x:44%;--s:27.0s;--w:2px;--dl:-4.0s"></i><i style="--x:57%;--s:22.0s;--w:3px;--dl:-12.0s"></i><i style="--x:68%;--s:26.0s;--w:2px;--dl:-7.0s"></i><i style="--x:79%;--s:20.0s;--w:3px;--dl:-17.0s"></i><i style="--x:91%;--s:25.0s;--w:2px;--dl:-11.0s"></i><i style="--x:13%;--s:29.0s;--w:2px;--dl:-20.0s"></i><i style="--x:73%;--s:31.0s;--w:2px;--dl:-24.0s"></i></div><div class="lvig" aria-hidden="true"></div></div>';
@@ -447,10 +453,10 @@
   function artBind() { const a = document.querySelector('.lart'); if (a && window.KSilk && !matchMedia('(max-width:760px)').matches) try { window.KSilk(a); } catch (e) { } }
   // كروم: يحفظ كلمة المرور بشكل مضمون بعد الدخول، ويدخل تلقائي لو انتهت الجلسة (إلا إذا ضغط «خروج» بنفسه)
   function keepPw(id, password) { try { if (window.PasswordCredential && navigator.credentials) navigator.credentials.store(new PasswordCredential({ id, password, name: id })).catch(() => { }); } catch (e) { /* */ } }
-  let silentTried = false;
+  let silentTried = false, silentAuto = false;
   async function silentIn() {
     if (silentTried || !window.PasswordCredential || !navigator.credentials) return; silentTried = true;
-    try { const c = await navigator.credentials.get({ password: true, mediation: 'silent' }); if (!c || !c.password || !$('#lf')) return; $('#le').value = c.id; $('#lp').value = c.password; $('#lf').requestSubmit(); } catch (e) { /* */ }
+    try { const c = await navigator.credentials.get({ password: true, mediation: 'silent' }); if (!c || !c.password || !$('#lf')) return; $('#le').value = c.id; $('#lp').value = c.password; silentAuto = true; $('#lf').requestSubmit(); } catch (e) { /* */ }
   }
   // عبارات الترحيب بلهجتنا (القصيمية الشعبية): للصبح وللمسا ولكل وقت، وما تتكرر نفس العبارة مرتين ورا بعض
   const SAY_AM = ['صبّحك الله بالخير والعافية، والرزق جايك يمشي', 'يا هلا بك من صبح، قل بسم الله وتوكّل', 'الله يجعل يومك أوله خير وتاليه فرج', 'صباحك عسل يالغالي، شدّ حيلك والله يعينك', 'الرزق للي يبكّر، والله يبارك في بكورك', 'الصبح فاتحة خير، والله يكتب لك البركة بكل بيعة', 'عساك صحيت على خير، اليوم يومك إن شاء الله', 'يا مرحبا ترحيبة المطر، الله يجعل يومك زين', 'بكّرت والله يبكّر لك بالخير، ويالله على بركة الله'];
@@ -468,12 +474,14 @@
 document.body.className = ''; const art = artHTML();
     if (API.live) {
       const hr = new Date().getHours(), am = hr >= 4 && hr < 12, hi = am ? 'صبّحك <b>الله بالخير</b>' : 'مساك <b>الله بالخير</b>', say = pickSay(am);
-      root.innerHTML = '<div class="login lux">' + art + '<div class="pick lpick"><div class="lcard"><h1 class="lhi">' + hi + '</h1><p class="lsub">' + say + '</p><form id="lf" class="lform" novalidate><label class="lfld"><span>الإيميل</span><input id="le" name="email" type="email" dir="ltr" autocomplete="username" placeholder="name@gmail.com" required value="' + esc(lastMail()) + '"></label><label class="lfld"><span>كلمة المرور</span><span class="pwf"><input id="lp" name="password" type="password" dir="ltr" autocomplete="current-password" required>' + EYE() + '</span></label><div id="lerr" class="lerr" role="alert"' + (bootErr ? '' : ' hidden') + '>' + esc(bootErr) + '</div><button class="lbtn" id="lb">دخول</button></form><div class="lrule" aria-hidden="true"></div><p class="lforgot"><button type="button" class="lnk" id="lfg">نسيت كلمة المرور؟</button> يوصلك رمز على إيميلك. وإذا ما عندك إيميل في البرنامج، المالك يعطيك كلمة جديدة من شاشة الموظفين.</p></div></div></div>';
+      root.innerHTML = '<div class="login lux">' + art + '<div class="pick lpick"><div class="lcard"><h1 class="lhi">' + hi + '</h1><p class="lsub">' + say + '</p><form id="lf" class="lform" novalidate><label class="lfld"><span>الإيميل</span><input id="le" name="email" type="email" dir="ltr" autocomplete="username" placeholder="name@gmail.com" required value="' + esc(lastMail()) + '"></label><label class="lfld"><span>كلمة المرور</span><span class="pwf"><input id="lp" name="password" type="password" dir="ltr" autocomplete="current-password" required>' + EYE() + '</span></label><label class="lkeep"><input type="checkbox" id="lk"' + (trusted(lastMail()) ? ' checked' : '') + '><span><b>جهازي الخاص، خلّني مسجّل دخول</b><small>لا تختارها في جهاز المحل أو جهاز أحد ثاني</small></span></label><div id="lerr" class="lerr" role="alert"' + (bootErr ? '' : ' hidden') + '>' + esc(bootErr) + '</div><button class="lbtn" id="lb">دخول</button></form><div class="lrule" aria-hidden="true"></div><p class="lforgot"><button type="button" class="lnk" id="lfg">نسيت كلمة المرور؟</button> يوصلك رمز على إيميلك. وإذا ما عندك إيميل في البرنامج، المالك يعطيك كلمة جديدة من شاشة الموظفين.</p></div></div></div>';
       if ($('#le').value) $('#lp').focus(); if (!bootErr) silentIn();
       { const fg = $('#lfg'); if (fg) fg.onclick = () => forgotDialog(($('#le') || {}).value || ''); }
       $('#lf').onsubmit = async e => { e.preventDefault(); const b = $('#lb'), le0 = $('#lerr'), em = $('#le').value.normalize('NFKC').replace(/[\s\u00a0\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '').toLowerCase(), no = t => { le0.textContent = t; le0.hidden = false; };
         // الآيفون أحياناً يعبّي الإيميل ومعه مسافة أو حرف مخفي
-        if (!/^[^@]+@[^@]+\.[^@]+$/.test(em)) return no('اكتب الإيميل كامل، مثل name@gmail.com'); if (!$('#lp').value) return no('اكتب كلمة المرور'); $('#le').value = em; le0.hidden = true; b.disabled = true; b.textContent = 'جاري الدخول…'; const pw = $('#lp').value; try { await API.signIn(em, pw); lastMail(em); keepPw(em, pw); start(); } catch (x) { const le = $('#lerr'); if (le) { le.textContent = x.message; le.hidden = false; } else toast(x.message, true); b.disabled = false; b.textContent = 'دخول'; } };
+        if (!/^[^@]+@[^@]+\.[^@]+$/.test(em)) return no('اكتب الإيميل كامل، مثل name@gmail.com'); if (!$('#lp').value) return no('اكتب كلمة المرور'); $('#le').value = em; le0.hidden = true; b.disabled = true; b.textContent = 'جاري الدخول…'; const pw = $('#lp').value, auto = silentAuto; silentAuto = false; try { await API.signIn(em, pw); lastMail(em); const kp = !!($('#lk') || {}).checked, sens = SENS(me().role);
+          if (auto && sens && !trusted(me().id)) { await API.signOut(); $('#lp').value = ''; b.disabled = false; b.textContent = 'دخول'; return no('هذا الجهاز مو جهازك الخاص، اكتب كلمة المرور بنفسك'); }
+          if (!auto) setTrust([em, me().id], kp); API.keepSession(!sens || trusted(me().id)); if (!sens || trusted(me().id)) keepPw(em, pw); lastAct = Date.now(); start(); } catch (x) { const le = $('#lerr'); if (le) { le.textContent = x.message; le.hidden = false; } else toast(x.message, true); b.disabled = false; b.textContent = 'دخول'; } };
       return;
     }
     const groups = ['admin', 'accountant', 'warehouse', 'branch_manager', 'cashier', 'salesperson'];
@@ -574,6 +582,9 @@ let g = null;
     w.addEventListener('keydown', e => { if (e.key === 'Escape') e.stopPropagation(); }, true);
     b.onclick = async () => { b.disabled = true; try { await API.ackNotice(n.id); } catch (e) { b.disabled = false; return toast('ما انحفظ، تأكد من الإنترنت وجرب مرة ثانية', true); } if (n.promo) { try { localStorage.setItem('kiswa-dchint', String(n.promo.pct)); localStorage.setItem('kiswa-dctour', String(n.promo.pct)); } catch (e) { /* */ } } w.classList.add('out'); setTimeout(() => { w.remove(); if (L[i + 1]) return showNotice(L, i + 1); if (n.promo) { if (App.view === 'pos') { render(); setTimeout(() => K.discTour && K.discTour(), 350); } } }, 260); };
   }
+  let lastAct = Date.now();
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true, capture: true }));
+  setInterval(async () => { if (!API.live || !shared() || Date.now() - lastAct < 20 * 60e3) return; lastAct = Date.now(); silentTried = true; $$('.modal').forEach(m => m.remove()); try { await API.signOut(); } catch (e) { /* */ } location.hash = ''; loginView(); toast('انقفل حسابك بعد 20 دقيقة بدون استخدام، لأن هذا الجهاز مو جهازك الخاص'); }, 30e3);
   async function start() {
     if (!me()) return loginView();
     App.ui = Object.assign(App.ui, { posBranch: null, posQ: '', posCat: '' });
@@ -654,6 +665,7 @@ let g = null;
   document.addEventListener('DOMContentLoaded', async () => {
     API.onSignedOut = () => { $$('.modal').forEach(m => m.remove()); loginView(); };
     try { await API.init(); } catch (e) { bootErr = /ساعة الجهاز/.test(e.message) ? e.message : 'تعذر الاتصال: ' + e.message; }
+    if (API.live && shared() && !API.tabSession()) { silentTried = true; try { await API.signOut(); } catch (e) { /* */ } }
     start();
   });
 })();

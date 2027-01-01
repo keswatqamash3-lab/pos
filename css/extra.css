@@ -3473,3 +3473,8 @@ html[data-theme=night] .ppchip.src.wa{background:rgba(37,211,102,.1)}html[data-t
 .bx-pk .pkg i{background:color-mix(in srgb,var(--bx-brand) calc(var(--k) * 100%),var(--bx-sunk))}
 @media (max-width:1100px){.bx-ops{grid-template-columns:1fr 1fr}.bx-goal{grid-column:1/-1}}
 @media (max-width:700px){.bx-ops{grid-template-columns:1fr}.bx-gw{gap:14px}.bx-rw.lg{width:108px;height:108px}.bx-rw.lg svg{width:108px;height:108px}.bx-act{width:100%}.bx-act .bx-seg{flex:1}}
+/* الدخول: جهازي الخاص */
+.lkeep{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--ink) 3%,var(--card));border:1px solid var(--line2);cursor:pointer;font-family:Readex,Tahoma,sans-serif}
+.lkeep input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--brand);cursor:pointer}
+.lkeep span{display:flex;flex-direction:column;gap:3px;line-height:1.4}.lkeep b{font-weight:500;font-size:14px;color:var(--ink)}.lkeep small{font-size:12px;color:var(--mute)}
+.lkeep:has(input:checked){border-color:color-mix(in srgb,var(--brand) 45%,var(--line2));background:color-mix(in srgb,var(--brand) 7%,var(--card))}

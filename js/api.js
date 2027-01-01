@@ -42,6 +42,7 @@
     async taskDone(id, n) { const me = DemoEngine.user(), L = Demo._tk(), t = L.find(x => x.id === id); if (t && !t.done_at) { t.done_at = new Date().toISOString(); t.done_by = me.id; t.done_note = (n || '').trim() || null; Demo._tkSave(L); } },
     async taskDel(id) { Demo._tkSave(Demo._tk().filter(x => x.id !== id)); },
     async signIn(id) { return DemoEngine.setUser(id); },
+    keepSession() { }, tabSession: () => true,
     async signOut() { DemoEngine.setUser(null); },
     me: () => DemoEngine.user(),
     async call(name, ...args) { if (name === 'scan_invoice') await new Promise(r => setTimeout(r, 1500)); return DemoEngine.call(name, ...args); },
@@ -329,10 +330,18 @@
     meRow = data; lazy = {}; await loadAll(); listen(); return meRow;
   }
   function leave() { gen++; clearTimeout(saveT); meRow = null; st = null; marks = {}; lazy = {}; custAt = 0; unlisten(); }
+  const SOK = 'kiswa-session-tab';
   const Live = {
     live: true,
     async init() {
-      sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
+      // الجلسة: على الجهاز الخاص تنحفظ دايم، وعلى الأجهزة المشتركة (للمالك والمحاسب) تنحفظ في هالنافذة بس وتروح لما يتسكر المتصفح
+      const SO = () => { try { return localStorage.getItem(SOK) === '1'; } catch (e) { return false; } };
+      const store = {
+        getItem: k => { try { const v = sessionStorage.getItem(k); return v != null ? v : localStorage.getItem(k); } catch (e) { return null; } },
+        setItem: (k, v) => { try { if (SO()) { sessionStorage.setItem(k, v); localStorage.removeItem(k); } else { localStorage.setItem(k, v); sessionStorage.removeItem(k); } } catch (e) { /* */ } },
+        removeItem: k => { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (e) { /* */ } }
+      };
+      sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { storage: store } });
       sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && meRow) { leave(); if (Live.onSignedOut) Live.onSignedOut(); } });
       const { data } = await sb.auth.getSession();
       if (data.session) await enter(data.session.user);
@@ -356,6 +365,9 @@
       if (u.error) throw fail(/different|same/i.test(u.error.message) ? 'اختر كلمة مرور مختلفة عن القديمة' : /password/i.test(u.error.message) ? 'كلمة المرور ضعيفة، اختر كلمة أقوى' : u.error);
       return enter(v.data.user);
     },
+    // persist=true: الجلسة تبقى بعد قفل المتصفح. false: تنحفظ في النافذة بس
+    keepSession(persist) { try { if (persist) localStorage.removeItem(SOK); else localStorage.setItem(SOK, '1'); const [from, to] = persist ? [sessionStorage, localStorage] : [localStorage, sessionStorage]; Object.keys(from).filter(k => /^sb-/.test(k)).forEach(k => { to.setItem(k, from.getItem(k)); from.removeItem(k); }); } catch (e) { /* */ } },
+    tabSession() { try { return Object.keys(sessionStorage).some(k => /^sb-.*auth-token/.test(k)); } catch (e) { return false; } },
     async signOut() { const k = ckey(); clearTimeout(saveT); leave(); await IDB.del(k); await sb.auth.signOut({ scope: 'local' }); },
     me: () => meRow,
     // المساعد الذكي
