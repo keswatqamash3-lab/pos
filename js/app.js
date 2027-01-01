@@ -126,14 +126,14 @@
     ['wa', 'مبيعات الواتساب', ['admin', 'accountant', 'branch_manager', 'salesperson'], 'المبيعات'],
     ['wa_follow', 'المتابعة', ['admin', 'accountant', 'branch_manager', 'salesperson'], 'المبيعات'], ['wa_reply', 'الردود الجاهزة', ['admin', 'accountant', 'branch_manager', 'salesperson'], 'المبيعات'], ['wa_calc', 'حاسبة الطلب', ['admin', 'accountant', 'branch_manager', 'salesperson'], 'المبيعات'], ['wa_goal', 'أهدافي', ['admin', 'accountant', 'branch_manager', 'salesperson'], 'المبيعات'],
     ['wa_today', 'متابعتي اليوم', ['admin', 'accountant', 'branch_manager', 'salesperson'], 'المبيعات'], ['wa_cust', 'العملاء', ['admin', 'accountant', 'branch_manager', 'salesperson'], 'المبيعات'], ['wa_rep', 'التقارير', ['admin', 'accountant', 'branch_manager', 'salesperson'], 'المبيعات'], ['wa_com', 'عمولتي', ['admin', 'accountant', 'branch_manager', 'salesperson'], 'المبيعات'],
-    ['zmatch', 'مطابقة الواتساب وزد', ['admin', 'accountant', 'branch_manager'], 'المبيعات'],
-    ['prep', 'تجهيز الطلبات', ['admin', 'branch_manager', 'warehouse'], 'المبيعات'],
+    ['zmatch', 'مطابقة الواتساب وزد', ['admin', 'accountant'], 'المبيعات'],
+    ['prep', 'تجهيز الطلبات', ['admin', 'warehouse'], 'المبيعات'],
     ['wait', 'قائمة الانتظار', ['admin', 'accountant', 'branch_manager', 'cashier', 'salesperson'], 'المبيعات'],
     ['loyal', 'الولاء والرصيد', ['admin', 'accountant'], 'المبيعات'],
     ['shifts', 'الكاشيرات', ['admin', 'accountant', 'branch_manager', 'cashier'], 'المبيعات'],
     ['reports', 'التقارير', ['admin', 'accountant', 'branch_manager', 'cashier'], 'المبيعات'],
     ['stock', 'المنتجات', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المخزون والمشتريات'],
-    ['prayer', 'منتجات الصلاة', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المخزون والمشتريات'],
+    ['prayer', 'منتجات الصلاة', ['admin', 'accountant', 'warehouse'], 'المخزون والمشتريات'],
     ['stockwatch', 'تنبيهات المخزون', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المخزون والمشتريات'],
     ['cats', 'إدارة الفئات', ['admin'], 'المخزون والمشتريات'],
     ['moves', 'السندات المخزنية', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المخزون والمشتريات'],
@@ -493,7 +493,8 @@ document.body.className = ''; const art = artHTML();
     // موظف «واتساب فقط»: برنامج خاص فيه، صفحاته في القائمة: متابعتي اليوم، الطلبات، العملاء، التقارير، عمولتي
     if (m.partner) return [['boss', 'لوحة الشركاء', [m.role], '']];
     if (m.wa_only) { const GR = { wa_today: 'مبيعات الواتساب', prep: 'مبيعات الواتساب', wa: 'مبيعات الواتساب', wa_follow: 'مبيعات الواتساب', wa_cust: 'مبيعات الواتساب', wa_reply: 'أدوات البيع', wa_calc: 'أدوات البيع', wa_rep: 'أدائي', wa_goal: 'أدائي', wa_com: 'أدائي', zmatch: 'أدوات البيع', mist: 'أدوات البيع' }; return Object.keys(GR).map(k => NAV.find(n => n[0] === k)).filter(Boolean).map(n => [n[0], n[0] === 'wa' ? 'الطلبات' : n[0] === 'prep' ? 'تجهيز طلبات المتجر' : n[1], n[2], GR[n[0]]]); }
-    return NAV.filter(n => n[2].includes(m.role) && (n[0] === 'wa' || !wa(n[0])));
+    // مدير الفرع ما يشوف مبيعات الواتساب إلا إذا كان يبيع بالواتساب (wa_seller)
+    return NAV.filter(n => n[2].includes(m.role) && (n[0] === 'wa' || !wa(n[0])) && !(m.role === 'branch_manager' && !m.wa_seller && wa(n[0])));
   }
   function shell() {
     const root = $('#root');

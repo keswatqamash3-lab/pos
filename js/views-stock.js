@@ -15,9 +15,11 @@
   const writable = () => { const r = me().role, a = st().warehouses.filter(w => w.active !== false); return r === 'admin' ? a : r === 'warehouse' ? a.filter(w => !w.branch_id || w.branch_id === me().branch_id) : r === 'branch_manager' ? a.filter(w => w.branch_id === me().branch_id) : []; };
   // خانة «مخزون منتجات الصلاة»: وصول سريع للسجاد والأطقم والشراشف داخل نفس المخزون
   const PRAYER = new Set(['أطقم الصلاة والسجاد', 'منتجات الصلاة', 'سجاد', 'أطقم صلاة', 'شراشف صلاة']);
+  // مدير الفرع ما يعدّل أطقم الصلاة والسجاد (والقاعدة تمنعه بعد)
+  const lockedP = p => me().role === 'branch_manager' && p && PRAYER.has(p.category); K.prayerLocked = lockedP;
   K.inGroup = p => !ui.stG || (p && p.active && PRAYER.has(p.category));
   try { if (ui.stG == null) ui.stG = localStorage.getItem('kiswa-pos-stG') || ''; if (API.live && ui.stG === 'prayer') ui.stG = ''; } catch (e) { ui.stG = ''; }
-  const grpBar = () => { const n = st().products.filter(p => p.active && PRAYER.has(p.category)).length; return '<div class="grpbar" role="group" aria-label="المجموعة"><button data-g="" class="' + (ui.stG ? '' : 'on') + '">كل المخزون</button><button data-g="prayer" class="' + (ui.stG ? 'on' : '') + '">' + icon('rug') + 'مخزون منتجات الصلاة <span class="num">' + n + '</span></button></div>'; };
+  const grpBar = () => { if (me().role === 'branch_manager') return ''; const n = st().products.filter(p => p.active && PRAYER.has(p.category)).length; return '<div class="grpbar" role="group" aria-label="المجموعة"><button data-g="" class="' + (ui.stG ? '' : 'on') + '">كل المخزون</button><button data-g="prayer" class="' + (ui.stG ? 'on' : '') + '">' + icon('rug') + 'مخزون منتجات الصلاة <span class="num">' + n + '</span></button></div>'; };
   const buyWh = () => me().role === 'accountant' ? st().warehouses.filter(w => w.active !== false) : writable();
   const qAt = (w, p) => +(st().stock[w] || {})[p] || 0;
   const isKit = p => !!(p && Array.isArray(p.kit) && p.kit.length);
@@ -263,6 +265,7 @@
   const byCode = v => { const h = K.codeHit(digits(v).trim()); return h ? h.p : null; };
 
   function qtyDialog(p, wid, done) {
+    if (lockedP(p)) return toast('أطقم الصلاة والسجاد ما تتعدّل كمياتها من حساب مدير الفرع', true);
     const cur = qAt(wid, p.id); let mode = 'add';
     const R = { add: ['كمية إضافية', 'تصحيح كمية'], out: ['تالف', 'عينة', 'استخدام داخلي', 'تصحيح كمية'], set: ['جرد'] };
     const d = modal('<h2>تعديل كمية ' + esc(p.name) + '</h2><p class="mute" style="margin:0">' + esc(whName(wid)) + '، الموجود الآن <b class="num">' + qtyf(cur) + '</b> ' + esc(p.unit) + '</p><div class="seg" id="sg"><button data-m="add">إضافة</button><button data-m="out">خصم</button><button data-m="set">تحديد الكمية الفعلية</button></div><label class="f"><span id="ql"></span><input id="qv" inputmode="decimal" dir="ltr"></label><label class="f">السبب<input id="qn" list="qr"><datalist id="qr"></datalist></label><div class="chg"><span>الكمية بعد التعديل</span><span class="num" id="qa"></span></div><p class="small mute" style="margin:0">البضاعة المشتراة تدخل من فاتورة شراء عشان ينحسب رأس المال والمورد.</p><div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="ok">حفظ</button></div>');
@@ -287,7 +290,7 @@
   // ---------- الجرد ----------
   const countWh = () => { const w = writable(); if (!ui.cnt || !w.some(x => x.id === ui.cnt.w)) ui.cnt = { w: (w.find(x => x.id === ui.stW) || w[0]).id, q: {} }; return ui.cnt.w; };
   function countBody() {
-    const w = countWh(), c = ui.cnt; const list = st().products.filter(p => (p.active || qAt(w, p.id)) && K.inGroup(p)); const H = ['الصنف', 'في النظام', 'العدد الفعلي', 'الفرق'];
+    const w = countWh(), c = ui.cnt; const list = st().products.filter(p => (p.active || qAt(w, p.id)) && K.inGroup(p) && !lockedP(p)); const H = ['الصنف', 'في النظام', 'العدد الفعلي', 'الفرق'];
     return '<div class="card"><div class="row between"><div class="filters" style="flex:1"><div class="find">' + icon('scan') + '<input id="cq" placeholder="امسح الباركود: كل مسحة تزيد العدد واحد" autocomplete="off"></div></div><span id="cs" class="mute"></span><button class="btn pri" id="cok">حفظ الجرد</button></div><p class="small mute">اكتب العدد الفعلي للأصناف اللي عدّيتها فقط. الفارغ ما يتغير.</p>' + table(H, list.map(p => tr(['<span class="row" style="flex-wrap:nowrap">' + thumb(p, 36) + '<b>' + esc(p.name) + '</b></span>', '<span class="num">' + qtyf(qAt(w, p.id)) + '</span> ' + esc(p.unit), '<input data-c="' + p.id + '" inputmode="decimal" dir="ltr" style="width:110px" value="' + (c.q[p.id] == null ? '' : c.q[p.id]) + '">', '<b class="num" data-d="' + p.id + '"></b>'], 'data-row="' + p.id + '"', H)), { stack: true }) + '</div>';
   }
   function bindCount(m) {
