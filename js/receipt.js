@@ -108,12 +108,28 @@
   // الطباعة المباشرة: البرنامج مفتوح من اختصار Kiswa Cashier، والمتصفح يطبع على الطابعة الافتراضية بدون نافذة
   let KP = false; try { if (new URLSearchParams(location.search).has('kp')) localStorage.setItem('kiswa-kp', '1'); KP = localStorage.getItem('kiswa-kp') === '1'; } catch (e) { /* */ }
   const canKP = () => !KP && API.live && /Windows/.test(navigator.userAgent);
+  let CSS_CACHE = '';
+  function pageCSS() {
+    if (CSS_CACHE) return CSS_CACHE;
+    let out = '', ok = false;
+    for (const sh of document.styleSheets) {
+      let rules; try { rules = sh.cssRules; } catch (e) { continue; } // خطوط قوقل: من موقع ثاني، ما نحتاجها للفاتورة
+      if (!rules || !sh.href || new URL(sh.href).origin !== location.origin) { if (rules && !sh.href) { for (const r of rules) out += r.cssText + '\n'; } continue; }
+      const dir = sh.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
+      for (const r of rules) out += r.cssText.replace(/url\((['"]?)(?!data:|https?:|#|\/)([^'")]+)\1\)/g, (m, q, u) => 'url(' + q + new URL(u, dir).href + q + ')') + '\n';
+      if (/receipt\.css/.test(sh.href)) ok = true;
+    }
+    if (ok) CSS_CACHE = out;
+    return ok ? out : '';
+  }
   async function printHTML(html, size, prep, title) {
     if (KP && (size === 'a4' || Array.isArray(size))) return toast('هذا الجهاز يطبع على طابعة الفواتير بس. نزّله PDF واطبعه من هناك', true);
     const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;inset-inline-start:-9999px;top:0;width:820px;height:1200px;border:0'; f.setAttribute('aria-hidden', 'true'); f.id = 'printFrame';
     document.querySelectorAll('#printFrame').forEach(x => x.remove()); document.body.appendChild(f);
     const d = f.contentDocument; const base = document.baseURI.split(/[?#]/)[0];
-    d.open(); d.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><base href="' + esc(base) + '">' + [...document.querySelectorAll('link[rel=stylesheet]')].map(l => '<link rel="stylesheet" href="' + esc(l.href) + '">').join('') + '<style>html,body{background:#fff!important;margin:0;height:auto}.rcp{margin:0!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>' + html + '</body></html>'); d.close();
+    // التنسيق ينكتب داخل الإطار نفسه من الصفحة المفتوحة (مو روابط تتحمّل من جديد)، عشان لو النت بطيء في الفرع ما تطلع الفاتورة بدون تنسيق
+    const css = pageCSS();
+    d.open(); d.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><base href="' + esc(base) + '">' + (css ? '<style>' + css.replace(/<\/style/gi, '<\\/style') + '</style>' : [...document.querySelectorAll('link[rel=stylesheet]')].map(l => '<link rel="stylesheet" href="' + esc(l.href) + '">').join('')) + '<style>html,body{background:#fff!important;margin:0;height:auto}.rcp{margin:0!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>' + html + '</body></html>'); d.close();
     if (prep) prep(d.body);
     await Promise.all([...d.querySelectorAll('link')].map(l => l.sheet ? 0 : new Promise(r => { l.onload = l.onerror = r; setTimeout(r, 3000); })));
     await Promise.all([...d.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 3000); }))); try { await d.fonts.ready; } catch (e) { /* قديم */ }
