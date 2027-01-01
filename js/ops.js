@@ -280,7 +280,7 @@
       return '<div class="pppt' + (ok ? ' ok' : x.g ? ' part' : '') + (x.it.was ? ' ppswr' : '') + '">' + thumb(p) + '<div class="ppt"><b>' + esc(p ? p.name : x.it.sku || 'صنف') + '</b>' + (x.it.was ? '<span class="ppwas">' + icon('sync') + '<span>بدل <s>' + esc(x.it.was_name || x.it.was) + '</s></span></span>' : '') + '<small>' + [p && p.color ? esc(p.color) : '', p && p.size ? 'مقاس ' + esc(p.size) : '', p && p.barcode ? '<span class="num" dir="ltr">' + esc(p.barcode) + '</span>' : ''].filter(Boolean).join('<em>·</em>') + '</small>' + pcsBar(x) + '</div>' +
         '<div class="ppq">' + (ok ? '<span class="ppck">' + icon('check') + '</span>' : '<b class="num">' + x.g + '</b><span>من ' + x.q + '</span>') + '</div>' +
         (x.g < x.q ? (p && p.barcode && (API.me() || {}).role !== 'admin' ? '<span class="ppneed">' + icon('scan') + 'لازم تنمسح</span>' : p ? '<button class="btn sm ghost ppman" data-ppm="' + esc(x.k) + '" title="بدون مسح">+ يدوي</button>' : '<button class="btn sm" data-ppm="' + esc(x.k) + '">تأكدت</button>') : '') +
-        (PR.manual[x.k] ? '<span class="ppmn">' + PR.manual[x.k] + ' يدوي</span>' : '') + (canSwap() && p && p.sku && !o.cancelled ? '<button class="btn sm ghost ppsw" data-ppsw="' + x.i + '" title="العميل غيّر هذا الصنف بصنف ثاني">' + icon('sync') + 'استبدال</button>' : '') + '</div>'; };
+        (PR.manual[x.k] ? '<span class="ppmn">' + PR.manual[x.k] + ' يدوي</span>' : '') + (canSwap() && p && p.sku && !o.cancelled ? '<button class="btn sm ppsw" data-ppsw="' + x.i + '" title="العميل غيّر هذا الصنف بصنف ثاني">' + icon('sync') + 'تغيير الصنف</button>' : '') + '</div>'; };
     // نفس سطور الطلب في زد بالضبط (اسم المنتج والكمية والسعر)، وتحت كل سطر القطع اللي تنمسح
     const LN = (o.lines && o.lines.length ? o.lines : [...new Set(N.map(x => x.it.line))].map(l => ({ line: l, name: (N.find(x => x.it.line === l) || {}).it.title, qty: 1 })));
     const rows = LN.map((ln, li) => { const P = N.filter(x => +x.it.line === +ln.line); if (!P.length) return '';
@@ -352,17 +352,29 @@
   function canSwap() { const r = API.me() || {}; return r.role === 'admin' || r.role === 'warehouse' || !!r.wa_only; }
   function swapDlg(i) {
     const o = PR.o, it = o && (o.items || [])[i], p = it && it.product; if (!p) return;
-    const max = +it.qty || 1, pre = String(p.sku || '').slice(0, 2), L = (st().products || []).filter(x => x.active !== false && x.sku && x.id !== p.id && !x.is_service)
-      .sort((a, b) => (String(b.sku).slice(0, 2) === pre) - (String(a.sku).slice(0, 2) === pre) || String(a.name).localeCompare(String(b.name), 'ar'));
-    let sel = null;
-    const d = modal('<div><h2>استبدال صنف في الطلب <span class="num">#' + esc(o.code) + '</span></h2><p class="mute small" style="margin:4px 0 0">يرجع <b>' + esc(p.name) + '</b> للمخزون وينخصم بداله الصنف اللي تختاره، وينكتب السجل على الطلب وفي المخزون.</p></div>' +
-      '<label class="fld"><span>الصنف الجديد</span><input id="swQ" placeholder="ابحث بالاسم أو الباركود" autocomplete="off"></label><div class="swl" id="swL"></div>' +
+    const P = st().products || [], max = +it.qty || 1, pre = String(p.sku || '').slice(0, 2), ok = x => x && x.active !== false && x.sku && x.id !== p.id && !x.is_service;
+    const L = P.filter(ok).sort((a, b) => (String(b.sku).slice(0, 2) === pre) - (String(a.sku).slice(0, 2) === pre) || String(a.name).localeCompare(String(b.name), 'ar'));
+    // البدائل مثل الكاشير: نفس خيارات البوكس اللي فيه هذا الصنف (السجاد أو الشراشف)، وإذا ما فيه، نفس نوعه
+    const grp = new Set(); P.forEach(b => { const c = b.kit_choice; if (!c) return; [c.options, c.robes].forEach(l => { if (Array.isArray(l) && l.map(String).includes(String(p.id))) l.forEach(x => grp.add(String(x))); }); });
+    let A = [...grp].map(id => P.find(x => String(x.id) === id)).filter(x => ok(x) && !(Array.isArray(x.kit) && x.kit.length));
+    if (!A.length) A = L.filter(x => String(x.sku).slice(0, 2) === pre && (!p.category_id || x.category_id === p.category_id)).slice(0, 12);
+    const wh = (st().warehouses || []).find(w => !w.branch_id) || (st().warehouses || [])[0], S = wh && K.avail ? K.avail(wh.id) : {}, left = x => Math.max(0, Math.floor(+(S || {})[x.id] || 0));
+    const img = (x, c) => x.image_url ? '<img src="' + esc(x.image_url) + '" alt="" loading="lazy"' + (c ? ' class="' + c + '"' : '') + '>' : K.swatch ? K.swatch(x, '', c ? 'width:100%;height:100%;border-radius:14px' : 'width:40px;height:40px;border-radius:10px') : '<span class="ppni">' + icon('stock') + '</span>';
+    let sel = null, man = !A.length;
+    const d = modal('<div class="sw2h"><div><h2>تغيير الصنف في الطلب <span class="num">#' + esc(o.code) + '</span></h2><p class="mute small">العميل طلب يغيّر. اختر البديل، والقديم يرجع للمخزون وينخصم الجديد بداله.</p></div><button class="btn sm ghost" data-close>إغلاق</button></div>' +
+      '<div class="sw2now">' + '<span class="sw2im">' + img(p, 'sw2i') + '</span><div><small>الصنف الحالي</small><b>' + esc(p.name) + '</b></div>' + icon('sync') + '<div class="sw2to" id="swTo"><small>البديل</small><b>اختر من تحت</b></div></div>' +
+      '<div class="sw2tabs" role="tablist"><button type="button" data-tab="a" class="' + (man ? '' : 'on') + '"' + (A.length ? '' : ' hidden') + '>' + icon('stock') + 'البدائل <span class="num">' + A.length + '</span></button><button type="button" data-tab="m" class="' + (man ? 'on' : '') + '">' + icon('search') + 'تغيير يدوي</button></div>' +
+      '<div id="swA" class="chg sw2g"' + (man ? ' hidden' : '') + '>' + A.map(x => { const n = left(x); return '<button type="button" class="chc' + (n ? '' : ' out') + '" data-sw="' + esc(x.id) + '"><span class="sw2ph">' + img(x, 'sw2i') + '</span><b>' + esc(x.name) + '</b><span class="small ' + (n ? 'mute' : 'bad') + '">' + (n ? 'متوفر ' + n : 'غير متوفر') + '</span></button>'; }).join('') + '</div>' +
+      '<div id="swM"' + (man ? '' : ' hidden') + '><label class="fld"><span>ابحث عن أي صنف</span><input id="swQ" placeholder="ابحث بالاسم أو الباركود" autocomplete="off"></label><div class="swl" id="swL"></div></div>' +
       '<div class="two"><label class="fld"><span>الكمية (من ' + max + ')</span><input id="swN" inputmode="numeric" dir="ltr" value="' + max + '"></label><label class="fld"><span>السبب</span><input id="swR" placeholder="مثال: العميلة غيّرت السجادة" value="العميل طلب يغيّر"></label></div>' +
-      '<div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="swOK" disabled>' + icon('sync') + 'استبدال</button></div>', { noFocus: true });
+      '<div class="row end"><button class="btn" data-close>إلغاء</button><button class="btn pri" id="swOK" disabled>' + icon('sync') + 'تغيير الصنف</button></div>', { wide: true, noFocus: true });
+    const pick = x => { sel = x; $('#swOK', d.el).disabled = !x; $('#swTo', d.el).innerHTML = x ? '<small>البديل</small><b>' + esc(x.name) + '</b>' : '<small>البديل</small><b>اختر من تحت</b>'; $('#swTo', d.el).classList.toggle('on', !!x); $$('[data-sw]', d.el).forEach(b => b.classList.toggle('on', !!x && b.dataset.sw === String(x.id))); };
     const list = () => { const q = $('#swQ', d.el).value.trim().toLowerCase(), R = L.filter(x => !q || String(x.name).toLowerCase().includes(q) || [x.barcode, x.sku].concat(x.alt_barcodes || []).filter(Boolean).some(c => String(c).toLowerCase().includes(q))).slice(0, 40);
-      $('#swL', d.el).innerHTML = R.length ? R.map(x => '<button type="button" class="swi' + (sel && sel.id === x.id ? ' on' : '') + '" data-sw="' + esc(x.id) + '">' + (x.image_url ? '<img src="' + esc(x.image_url) + '" alt="" loading="lazy">' : '<span class="ppni">' + icon('stock') + '</span>') + '<span><b>' + esc(x.name) + '</b><small class="num" dir="ltr">' + esc(x.barcode || x.sku) + '</small></span></button>').join('') : '<p class="mute small">ما فيه صنف بهالاسم</p>';
-      $$('[data-sw]', d.el).forEach(b => b.onclick = () => { sel = L.find(x => x.id === b.dataset.sw); $('#swOK', d.el).disabled = false; list(); }); };
-    $('#swQ', d.el).oninput = list; list(); setTimeout(() => $('#swQ', d.el).focus(), 30);
+      $('#swL', d.el).innerHTML = R.length ? R.map(x => '<button type="button" class="swi' + (sel && sel.id === x.id ? ' on' : '') + '" data-sw="' + esc(x.id) + '">' + img(x) + '<span><b>' + esc(x.name) + '</b><small class="num" dir="ltr">' + esc(x.barcode || x.sku) + '</small></span><em class="small ' + (left(x) ? 'mute' : 'bad') + '">' + (left(x) ? 'متوفر ' + left(x) : 'غير متوفر') + '</em></button>').join('') : '<p class="mute small">ما فيه صنف بهالاسم</p>';
+      bindSel(); };
+    const bindSel = () => $$('[data-sw]', d.el).forEach(b => b.onclick = () => pick(P.find(x => String(x.id) === b.dataset.sw)));
+    $$('[data-tab]', d.el).forEach(b => b.onclick = () => { man = b.dataset.tab === 'm'; $$('[data-tab]', d.el).forEach(x => x.classList.toggle('on', x === b)); $('#swA', d.el).hidden = man; $('#swM', d.el).hidden = !man; if (man) { list(); setTimeout(() => $('#swQ', d.el).focus(), 30); } });
+    $('#swQ', d.el).oninput = list; bindSel(); if (man) { list(); setTimeout(() => $('#swQ', d.el).focus(), 30); }
     $('#swOK', d.el).onclick = async () => {
       const n = +K.digits($('#swN', d.el).value.trim() || '0'); if (!sel) return toast('اختر الصنف الجديد', true); if (!(n >= 1 && n <= max && n === Math.floor(n))) return toast('الكمية من 1 إلى ' + max, true);
       const b = $('#swOK', d.el); b.disabled = true;
