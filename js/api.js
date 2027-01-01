@@ -201,6 +201,7 @@
 
   let lazy = {};
   const LAZY = {
+    async backup() { const r = await sb.rpc('backup_status'); if (r.error) throw fail(r.error); return r.data; },
     // أرصدة الحسابات + آخر القيود في الفترة
     async accounting(from, to) {
       const [bal, je] = await Promise.all([sb.rpc('account_balances', { p_from: from, p_to: to }),
@@ -229,6 +230,7 @@
   };
 
   const RPC = {
+    backup_key_new: () => ({}),
     open_register: (r, o) => ({ p_register_id: r, p_opening_cash: o }),
     save_register: p => ({ p_payload: p }),
     delete_register: id => ({ p_register_id: id }),
@@ -373,7 +375,7 @@
     // سجل تعديلات الأسعار (آخر 400)
     async priceLog() { const r = await sb.from('price_changes').select('*').order('at', { ascending: false }).limit(400); if (r.error) throw fail(r.error); return r.data; },
     // قراءة فقط من القاعدة بدون مزامنة بعدها
-    async ask(name, ...args) { if (name === 'zid_api') return fn(args[0].action, args[0], 'zid-api'); if (name === 'zid_inv') return fn('inv', { code: args[0] }, 'zid-inv'); const r = await sb.rpc(name, RPC[name](...args)); if (r.error) throw fail(r.error); return r.data; },
+    async ask(name, ...args) { if (name === 'zid_api') return fn(args[0].action, args[0], 'zid-api'); if (name === 'zid_inv') return fn('inv', { code: args[0] }, 'zid-inv'); if (name === 'backup_key_new') { const r = await sb.rpc(name); if (r.error) throw fail(r.error); lazy = {}; return r.data; } const r = await sb.rpc(name, RPC[name](...args)); if (r.error) throw fail(r.error); return r.data; },
     async zidNew(since) { const r = await sb.from('zid_orders').select('code, status, at, created_at, cancelled, lines, unmatched').gt('created_at', since).order('created_at', { ascending: true }).limit(20); if (r.error) throw fail(r.error); return r.data; },
     async zidLast() { const r = await sb.from('zid_orders').select('created_at').order('created_at', { ascending: false }).limit(1); if (r.error) throw fail(r.error); return r.data[0] ? r.data[0].created_at : null; },
     setupOwner: v => fn('setup_owner', v),

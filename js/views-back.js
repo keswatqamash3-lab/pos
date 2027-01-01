@@ -466,6 +466,8 @@
       body = aiBody();
     } else if (tab === 'wa') {
       body = waBody();
+    } else if (tab === 'bak') {
+      body = bakBody();
     } else if (tab === 'pay') {
       body = payBody();
     } else if (tab === 'inv') {
@@ -482,8 +484,8 @@
       const cur = opt().theme || 'blue', TH = [['blue', 'الأزرق الكلاسيكي', 'هوية كسوة قماش الأصلية', '#eff3f6', '#4a6b87', '#fdfeff', '#4a6b87'], ['silk', 'بيج حريري', 'بيج دافئ وبني شوكولاتة، نفس قماش صفحة الدخول', '#f4ebe2', '#3d2c24', '#fffaf5', '#3d2c24'], ['graphite', 'أبيض وجرافيت', 'أبيض نظيف وأسود فاخر، على طريقة الماركات العالمية', '#f5f5f7', '#1d1d1f', '#ffffff', '#1d1d1f'], ['night', 'ليلي وذهبي', 'داكن مريح للعين بلمسة ذهب', '#121519', '#0e1114', '#1b1f24', '#c8a96a'], ['ivory', 'عاجي وكحلي', 'دافي وراقي، كحلي مع خيط ذهبي', '#f6f3ed', '#22304a', '#fffdf9', '#22304a'], ['sage', 'زيتي هادي', 'أخضر زيتي هادي مثل الأقمشة الطبيعية', '#f3f4f0', '#45523f', '#ffffff', '#45523f']];
       body = '<h2 style="margin-top:0">شكل البرنامج</h2><p class="mute" style="margin-top:-4px">يتغير على كل الأجهزة والفروع. تقدر تغيره متى ما بغيت.</p><div class="thg">' + TH.map(([k, n, d, b, h, c, a]) => '<button class="thc' + (k === cur ? ' on' : '') + '" data-th="' + k + '" style="--b:' + b + ';--h:' + h + ';--c:' + c + ';--a:' + a + '"><span class="mk"><span class="h"></span><span class="g">' + '<i></i>'.repeat(6) + '</span><span class="ct"><u></u></span></span><b>' + n + (k === cur ? ' <span class="tag ok" style="margin:0;font-size:11.5px">المستخدم</span>' : '') + '</b><span>' + d + '</span></button>').join('') + '</div>';
     }
-    const TABS = [['co', 'المنشأة'], ['br', 'الفروع'], ['pay', 'طرق الدفع'], ['inv', 'الفاتورة والكاشير'], ['ai', 'الذكاء الاصطناعي'], ['wa', 'واتساب الأعمال'], ['zatca', 'هيئة الزكاة'], ['zid', 'ربط زد'], ['look', 'المظهر']];
-    const TI = { zid: ['zid', 'حالة طلبات زد من التجهيز'], co: ['settings', 'الاسم والرقم الضريبي والعنوان الوطني'], br: ['pos', 'الفروع والمستودعات اللي معها'], pay: ['card', 'الطرق اللي تظهر للكاشير'], inv: ['print', 'شكل الفاتورة والطباعة'], ai: ['spark', 'قراءة فواتير الشراء بالصور'], wa: ['wa', 'إرسال الفواتير للعملاء'], zatca: ['check', 'الربط الرسمي للفواتير'], look: ['eye', 'ألوان البرنامج'] };
+    const TABS = [['co', 'المنشأة'], ['br', 'الفروع'], ['pay', 'طرق الدفع'], ['inv', 'الفاتورة والكاشير'], ['ai', 'الذكاء الاصطناعي'], ['wa', 'واتساب الأعمال'], ['bak', 'النسخ الاحتياطي'], ['zatca', 'هيئة الزكاة'], ['zid', 'ربط زد'], ['look', 'المظهر']];
+    const TI = { zid: ['zid', 'حالة طلبات زد من التجهيز'], co: ['settings', 'الاسم والرقم الضريبي والعنوان الوطني'], br: ['pos', 'الفروع والمستودعات اللي معها'], pay: ['card', 'الطرق اللي تظهر للكاشير'], inv: ['print', 'شكل الفاتورة والطباعة'], ai: ['spark', 'قراءة فواتير الشراء بالصور'], wa: ['wa', 'إرسال الفواتير للعملاء'], bak: ['sync', 'نسخة كل ليلة على Google Drive'], zatca: ['check', 'الربط الرسمي للفواتير'], look: ['eye', 'ألوان البرنامج'] };
     const cur = TABS.find(t => t[0] === tab) || TABS[0];
     return K.head('الإعدادات') + '<div class="stl"><nav class="stnv" aria-label="أقسام الإعدادات">' + TABS.map(([k, l]) => '<button data-t="' + k + '" class="' + (tab === k ? 'on' : '') + '"' + (tab === k ? ' aria-current="page"' : '') + '><span class="sti">' + icon(TI[k][0]) + '</span><span class="stt"><b>' + l + '</b><small>' + TI[k][1] + '</small></span></button>').join('') + '</nav><div class="stm"><header class="sth"><span class="sti">' + icon(TI[cur[0]][0]) + '</span><div><h2>' + cur[1] + '</h2><p>' + TI[cur[0]][1] + '</p></div></header><div class="card stbody st-' + tab + '">' + body + '</div></div></div>';
   };
@@ -564,6 +566,29 @@
     const on = st().settings.ai_ready, z = API.lazy('ai', [], () => { const k = $('#aik'), v = k && k.value, f = k && k === document.activeElement; render(); const n = $('#aik'); if (n && v) n.value = v; if (n && f) n.focus(); }), d = z.data; // لا تمسح مفتاحاً لصقه المالك قبل وصول الأرقام
     return '<div class="stack" style="max-width:640px"><div class="row"><span class="tag ' + (on ? 'ok' : 'warn') + '">' + (on ? 'مفعّلة' : 'غير مفعّلة') + '</span><b>الذكاء الاصطناعي: المساعد الذكي وقراءة فواتير الموردين</b></div><p class="mute" style="margin:0">القراءة تتم بنموذج Claude من شركة Anthropic، وصورة الفاتورة ترسل لهم للقراءة. تحتاج مفتاح API من حسابك، والتكلفة تنخصم من رصيد حسابك عندهم حسب الاستخدام.</p><ol style="margin:0"><li>افتح <a href="https://platform.claude.com" target="_blank" rel="noopener">platform.claude.com</a> وسجّل حساب.</li><li>اشحن رصيداً من صفحة Billing، وحدد سقفاً شهرياً.</li><li>من API Keys أنشئ مفتاحاً وانسخه.</li><li>الصقه هنا واضغط حفظ.</li></ol><form id="aif" class="stack"><label class="f">مفتاح API<input id="aik" type="password" autocomplete="off" dir="ltr" placeholder="sk-ant-..."></label><div class="row"><button class="btn pri">' + (on ? 'تغيير المفتاح' : 'حفظ وتفعيل') + '</button>' + (on ? '<button class="btn ghost danger" type="button" id="aix">إيقاف القراءة</button>' : '') + '</div></form><p class="small mute" style="margin:0">المفتاح ينحفظ مشفراً في الخادم، وما يظهر لأي أحد بعد الحفظ.</p>' + (d ? '<p style="margin:0">آخر 30 يوم: <b class="num">' + d.n + '</b> فاتورة مقروءة، بتكلفة تقريبية <b class="num">' + d.usd.toFixed(2) + '</b> دولار.</p>' : '') + '</div>';
   }
+  // ---------- النسخ الاحتياطي على Google Drive ----------
+  function bakBody() {
+    if (!API.live) return '<p>في النظام الحقيقي تنحفظ نسخة كاملة من البيانات كل ليلة في Google Drive حقك.</p>';
+    const z = API.lazy('backup', [], render), d = z.data || {};
+    if (z.loading) return '<div class="empty">جاري التحميل…</div>'; if (z.error) return '<div class="empty bad">' + esc(z.error) + '</div>';
+    const lo = d.last_ok, lf = d.last_fail, mb = b => b ? (b / 1048576).toFixed(1) + ' ميجا' : '—';
+    const fresh = lo && Date.now() - new Date(lo.at).getTime() < 26 * 3600e3, bad = lf && (!lo || lf.at > lo.at);
+    const st2 = !d.has_key ? ['warn', 'غير مفعّل'] : fresh && !bad ? ['ok', 'شغّال'] : lo ? ['bad', 'آخر نسخة متأخرة'] : ['warn', 'بانتظار أول نسخة'];
+    const rec = (d.recent || []).filter(r => r.kind === 'saved');
+    return '<div class="stack" style="max-width:720px"><div class="row"><span class="tag ' + st2[0] + '">' + st2[1] + '</span><b>نسخة كاملة من البيانات كل ليلة على Google Drive حقك</b></div>' +
+      '<div class="grid g3"><div class="card kpi"><div class="l">آخر نسخة محفوظة</div><div class="v" style="font-size:18px">' + (lo ? esc(dt(lo.at)) : '—') + '</div></div><div class="card kpi"><div class="l">حجمها</div><div class="v" style="font-size:18px">' + (lo ? mb(lo.bytes) : '—') + '</div></div><div class="card kpi"><div class="l">السجلات</div><div class="v" style="font-size:18px"><span class="num">' + (lo && lo.rows ? Number(lo.rows).toLocaleString('en') : '—') + '</span></div></div></div>' +
+      (bad ? '<div class="zkbar bad"><b>آخر محاولة فشلت</b><span>' + esc(dt(lf.at)) + ': ' + esc(lf.error || 'بدون تفاصيل') + '</span></div>' : '') +
+      '<p class="mute" style="margin:0">سكربت جوجل في حسابك يسحب النسخة كل ليلة الساعة 3 الفجر ويحفظها في مجلد «نسخ كسوة قماش الاحتياطية»: آخر 30 نسخة يومية ونسخة لكل شهر لين سنة، ومعها الصور والمرفقات. إذا ما انحفظت نسخة، يوصلك تنبيه الساعة 8 الصبح.</p>' +
+      '<div class="row"><button class="btn ' + (d.has_key ? '' : 'pri') + '" id="bakNew">' + icon('key') + (d.has_key ? 'إنشاء مفتاح جديد' : 'إنشاء مفتاح النسخ') + '</button>' + (d.key_at ? '<span class="small mute">المفتاح الحالي من ' + esc(dt(d.key_at)) + '</span>' : '') + '</div>' +
+      (rec.length ? '<div class="card" style="padding:12px 14px"><b>آخر النسخ</b>' + rec.slice(0, 7).map(r => '<div class="row between small" style="padding:6px 0;border-top:1px solid var(--line)"><span>' + esc(dt(r.at)) + '</span><span class="' + (r.ok ? 'ok' : 'bad') + '">' + (r.ok ? mb(r.bytes) + (r.files ? '، ' + r.files + ' ملف جديد' : '') : 'فشلت') + '</span></div>').join('') + '</div>' : '') + '</div>';
+  }
+  function bakKey() {
+    const c = modal('<h2>مفتاح النسخ الاحتياطي</h2><p class="mute" style="margin:0">المفتاح الجديد يوقف المفتاح القديم على طول، ولازم تحطه في سكربت جوجل بدل القديم. تكمل؟</p><div class="row end"><button class="btn" data-close>رجوع</button><button class="btn pri" id="y">أنشئ المفتاح</button></div>', { noFocus: true });
+    $('#y', c.el).onclick = async () => { let k; try { k = await run('backup_key_new'); } catch (e) { return; } c.close(); render();
+      const d = modal('<h2>انسخ المفتاح الحين</h2><p class="mute" style="margin:0">يطلع مرة وحدة بس. الصقه في سكربت جوجل (خصائص السكربت، باسم <b dir="ltr">BACKUP_KEY</b>)، ولا ترسله لأحد.</p><input id="bk" readonly dir="ltr" style="font-family:monospace;font-size:13px" value="' + esc(k) + '"><div class="row end"><button class="btn" data-close>تم</button><button class="btn pri" id="cp">' + icon('check') + 'نسخ المفتاح</button></div>', { noFocus: true });
+      $('#cp', d.el).onclick = async () => { try { await navigator.clipboard.writeText(k); toast('انسخ المفتاح'); } catch (e) { const i = $('#bk', d.el); i.select(); document.execCommand('copy'); toast('انسخ المفتاح'); } };
+      d.el.addEventListener('close', () => { k = ''; }); };
+  }
   function waBody() {
     if (!API.live) return '<p>في النسخة الحقيقية يتفعل هنا ربط واتساب للأعمال، والفاتورة تنرسل PDF على رقم العميل مباشرة.</p>';
     const s = st().settings, on = s.wa_ready;
@@ -588,6 +613,7 @@
     if (f) f.onsubmit = async e => { e.preventDefault(); const v = {}; new FormData(f).forEach((x, k) => v[k] = x); v.allow_negative_stock = !!f.allow_negative_stock.checked; v.cashier_max_discount_pct = +v.cashier_max_discount_pct || 0; ['vat_number', 'cr_number', 'building_no', 'postal_code', 'additional_no', 'phone', 'short_address'].forEach(k => v[k] = K.digits(v[k] || '').replace(/\s/g, '').toUpperCase()); if (!/^3\d{13}3$/.test(v.vat_number)) return toast('الرقم الضريبي لازم 15 رقم يبدأ وينتهي بـ 3', true); if (!v.company_name.trim()) return toast('اكتب اسم المنشأة', true); try { await run('save_settings', v); toast('انحفظت الإعدادات'); } catch (x) { } };
     const af = $('#aif', m); if (af) af.onsubmit = async e => { e.preventDefault(); const k = $('#aik', m); if (!k.value.trim()) return toast('الصق المفتاح أولاً', true); try { await run('ai_key', k.value.trim()); toast('تفعلت قراءة الفواتير'); render(); } catch (x) { } };
     const wf = $('#waf', m); if (wf) wf.onsubmit = async e => { e.preventDefault(); const v = { phone_id: K.digits($('#wpi', m).value).replace(/\D/g, ''), token: $('#wtk', m).value.trim(), template: $('#wtp', m).value.trim(), lang: $('#wlg', m).value.trim() || 'ar' }; if (!v.phone_id || !v.token) return toast('الصق معرّف الرقم ورمز الوصول', true); const bt = $('button.pri', wf); bt.disabled = true; try { const r = await run('wa_config', v); toast('تفعل الإرسال المباشر من ' + (r.number || 'رقم المنشأة')); render(); } catch (x) { bt.disabled = false; } };
+    const bk = $('#bakNew', m); if (bk) bk.onclick = () => bakKey();
     const wx = $('#wax', m); if (wx) wx.onclick = async () => { try { await run('wa_config', null); toast('توقف الإرسال المباشر وانحذف الرمز'); render(); } catch (x) { } };
     const ax = $('#aix', m); if (ax) ax.onclick = async () => { try { await run('ai_key', null); toast('توقفت القراءة وانحذف المفتاح'); render(); } catch (x) { } };
     $$('[data-br]', m).forEach(r => { r.onclick = () => branchDialog(st().branches.find(b => b.id === r.dataset.br)); r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); r.click(); } }; });
