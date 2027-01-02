@@ -252,79 +252,59 @@
 .tft{animation:tfTx .4s .15s cubic-bezier(.22,1,.36,1) both}@keyframes tfTx{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
 .tfx.calm,.tfx.calm *{animation-duration:.01s!important;animation-delay:0s!important}
 @media (max-width:820px){.tfx{bottom:calc(84px + env(safe-area-inset-bottom))}}
-/* ===== تجربة: صفحة الدخول «المصباح» ===== */
-.lamp{--lc:#ffd9a6;--lg:#f2b35e;--ls1:#2a2420;--ls2:#3a322b;position:relative;min-height:100vh;min-height:100dvh;overflow:hidden;overflow:clip;background:radial-gradient(120% 90% at 30% 20%,#1a1714,#0b0a09 60%,#060505);color:#f4eee6;isolation:isolate;font-family:Readex,Tahoma,sans-serif}
-.lamp.on{--ls1:color-mix(in srgb,var(--lc) 70%,#8a5a2a);--ls2:color-mix(in srgb,var(--lc) 92%,#fff)}
+/* ===== تجربة: صفحة الدخول «المصباح» (صورة حقيقية) ===== */
+.lamp{--lc:#ffd9a6;--lg:#e9b26a;--ox:72%;position:relative;min-height:100vh;min-height:100dvh;overflow:hidden;overflow:clip;background:#050403;color:#f4eee6;isolation:isolate;font-family:Readex,Tahoma,sans-serif}
 .lamp *{box-sizing:border-box}
-/* وهج الغرفة */
-.lpglow{position:absolute;inset:0;z-index:-1;opacity:0;transition:opacity 1s cubic-bezier(.22,1,.36,1);background:radial-gradient(60% 55% at var(--gx,72%) 30%,color-mix(in srgb,var(--lc) 26%,transparent),transparent 70%),radial-gradient(40% 30% at 30% 80%,color-mix(in srgb,var(--lg) 12%,transparent),transparent 70%)}
-[dir=ltr] .lpglow{--gx:28%}
-.lamp.on .lpglow{opacity:1}
-.lpfloor{position:absolute;left:0;right:0;bottom:-40px;height:160px;z-index:-1;opacity:0;transition:opacity 1.2s;background:radial-gradient(50% 60% at var(--fx,74%) 0%,color-mix(in srgb,var(--lc) 22%,transparent),transparent 70%)}
-[dir=ltr] .lpfloor{--fx:26%}.lamp.on .lpfloor{opacity:1}.lpfloor{-webkit-mask:linear-gradient(transparent,#000 45%);mask:linear-gradient(transparent,#000 45%)}
-/* غبار يلمع في النور */
-.lpdust{position:absolute;inset:0;z-index:0;pointer-events:none}
-.lpdust i{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);border-radius:50%;background:var(--lc);box-shadow:0 0 8px var(--lc);opacity:0;transition:opacity 1.4s;animation:lpFloat var(--d) ease-in-out infinite alternate}
-.lamp.on .lpdust i{opacity:var(--o)}
-@keyframes lpFloat{to{transform:translate(18px,-34px)}}
-/* المسرح: المصباح على جنب والبطاقة في النص */
-.lpstage{position:relative;z-index:1;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(220px,34%) 1fr;align-items:center;padding:24px clamp(16px,5vw,80px)}
-.lplamp{position:relative;height:min(78vh,620px);display:flex;justify-content:center;align-items:flex-end}
-.lpsvg{height:100%;width:auto;overflow:visible;filter:drop-shadow(0 30px 40px #000c)}
-.lppl path{stroke:#00000029;stroke-width:1.2}.lamp.on .lppl path{stroke:color-mix(in srgb,var(--lg) 45%,transparent)}
-.lprim{stroke:#c9a45e99;stroke-width:2}
-.lpshade{transition:filter .6s}.lamp.on .lpshade{filter:drop-shadow(0 0 22px color-mix(in srgb,var(--lc) 70%,transparent))}
-.lpbulb{opacity:0;transition:opacity .5s}.lamp.on .lpbulb{opacity:1}
-.lpshade,.lppl path{transition:fill .6s,stroke .6s}
-/* شعاع النور تحت الغطا */
-.lpbeam{position:absolute;top:calc(21% - 2px);left:50%;width:min(140vw,1100px);height:min(95vh,900px);transform:translateX(-50%);transform-origin:top center;pointer-events:none;opacity:0;transition:opacity .9s cubic-bezier(.22,1,.36,1);background:radial-gradient(70% 60% at 50% 0%,color-mix(in srgb,var(--lc) 34%,transparent),transparent 70%);clip-path:polygon(44% 0,56% 0,100% 100%,0 100%)}
-.lamp.on .lpbeam{opacity:1;animation:lpFlick 1.2s steps(1) 1}
-@keyframes lpFlick{0%{opacity:0}8%{opacity:.8}12%{opacity:.2}20%{opacity:1}26%{opacity:.5}32%,100%{opacity:1}}
-/* الحبل */
-.lpcord{position:absolute;top:21%;will-change:transform;inset-inline-start:calc(50% + 34px);display:flex;flex-direction:column;align-items:center;transition:transform .5s cubic-bezier(.34,1.8,.5,1);z-index:2}
-[dir=rtl] .lpcord{inset-inline-start:auto;inset-inline-end:calc(50% + 34px)}
-.lpline{width:2px;height:110px;background:repeating-linear-gradient(180deg,#c9a45e 0 3px,#6d5327 3px 5px)}
-.lpbead{width:22px;height:22px;margin-top:-2px;border-radius:50%;border:0;padding:0;cursor:grab;touch-action:none;background:radial-gradient(circle at 35% 30%,#f6dca4,#a47a35 70%);box-shadow:0 4px 10px #000a,0 0 0 6px transparent;transition:box-shadow .3s}
-.lpbead:active{cursor:grabbing}.lpbead:focus-visible{outline:2px solid var(--lc);outline-offset:4px}
-.lpbead{position:relative}
-.lpbead::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:1px solid #f6dca44d;opacity:0;pointer-events:none}
-.lamp.off .lpbead::after{animation:lpPulse 2.2s ease-out infinite}
-@keyframes lpPulse{0%{opacity:.9;transform:scale(.7)}100%{opacity:0;transform:scale(1.5)}}
-.lpcord.lpnudge{animation:lpNudge 1.6s ease-in-out 2}
-@keyframes lpNudge{0%,100%{transform:none}20%{transform:translateY(10px)}35%{transform:translateY(-3px)}50%{transform:translateY(0)}}
-.lpcord.boing{animation:lpBoing .6s cubic-bezier(.34,1.8,.5,1)}
-@keyframes lpBoing{0%{transform:translateY(26px)}55%{transform:translateY(-6px)}100%{transform:none}}
-.lphint{position:absolute;top:calc(100% - 20px);left:calc(100% + 12px);direction:rtl;display:flex;align-items:center;gap:6px;margin:0;white-space:nowrap;font-size:12.5px;letter-spacing:.2px;color:#f4eee699;transition:opacity .6s;pointer-events:none}
-.lphint svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;animation:lpArrow 1.4s ease-in-out infinite}
-@keyframes lpArrow{50%{transform:translateY(5px)}}
+.lpscene{position:absolute;inset:0;z-index:0;transition:opacity 1.2s ease}
+.lamp.wait .lpscene{opacity:0}
+.lpimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--ox) 50%;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.lpon,.lpcon{opacity:0;transition:opacity .7s cubic-bezier(.22,1,.36,1)}
+.lamp.on .lpon,.lamp.on .lpcon{opacity:1;animation:lpFlick .9s linear 1}
+.lamp.off .lpon,.lamp.off .lpcon{transition-duration:.35s}
+@keyframes lpFlick{0%{opacity:0}7%{opacity:.75}11%{opacity:.15}19%{opacity:.95}25%{opacity:.55}33%,100%{opacity:1}}
+.lpchain{position:absolute;inset:0;transition:transform .45s cubic-bezier(.34,1.7,.5,1)}
+.lpchain.boing{animation:lpBoing .6s cubic-bezier(.34,1.7,.5,1)}
+@keyframes lpBoing{0%{transform:translateY(22px)}55%{transform:translateY(-4px)}100%{transform:none}}
+.lamp.nudge .lpchain{animation:lpNudge 1.8s ease-in-out 2}
+@keyframes lpNudge{0%,100%{transform:none}18%{transform:translateY(7px)}32%{transform:translateY(-2px)}46%{transform:none}}
+/* زر شفاف فوق حبّة السلسلة */
+.lpbead{position:absolute;width:54px;height:76px;margin:-47px 0 0 -27px;border:0;padding:0;background:none;border-radius:28px;cursor:grab;touch-action:none;z-index:2}
+.lpbead:active{cursor:grabbing}
+.lpbead:focus-visible{outline:2px solid #ffd9a680;outline-offset:2px}
+.lpbead::after{content:"";position:absolute;left:50%;top:62%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:1px solid #f6dca45c;opacity:0;pointer-events:none}
+.lamp.off .lpbead::after{animation:lpPulse 2.4s ease-out 1s infinite}
+@keyframes lpPulse{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(1.7)}}
+.lphint{position:absolute;top:50%;left:calc(100% + 4px);transform:translateY(-10%);white-space:nowrap;font-size:12.5px;color:#f4eee6b3;text-shadow:0 1px 8px #000;transition:opacity .6s;pointer-events:none}
 .lamp.on .lphint{opacity:0}
+.lpvig{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(120% 90% at var(--ox) 40%,transparent 45%,#0000008c 100%)}
 /* البطاقة الزجاجية */
-.lpcard{display:flex;justify-content:center;align-items:center}
-.lamp .lcard{width:min(420px,100%);padding:30px 28px 24px;border-radius:28px;color:#f7f1e9;background:linear-gradient(160deg,color-mix(in srgb,var(--lc) 12%,#ffffff0d),#ffffff06 60%);border:1px solid color-mix(in srgb,var(--lc) 26%,#ffffff1a);box-shadow:0 40px 80px -30px #000,inset 0 1px 0 #ffffff24,0 0 80px -30px color-mix(in srgb,var(--lc) 60%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.3);backdrop-filter:blur(20px) saturate(1.3);opacity:0;transform:translateY(22px) scale(.97);filter:blur(8px);transition:opacity .8s .25s cubic-bezier(.22,1,.36,1),transform .8s .25s cubic-bezier(.22,1,.36,1),filter .8s .25s,border-color .6s,background .6s;animation:none!important}
+.lpcard{position:relative;z-index:3;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:flex-end;padding:24px clamp(20px,6vw,110px);pointer-events:none}
+.lpcard>*{pointer-events:auto}
+.lamp .lcard{width:min(420px,100%);padding:30px 28px 24px;border-radius:26px;color:#f7f1e9;background:linear-gradient(160deg,#ffd9a61a,#ffffff08 60%);border:1px solid #ffe3bb30;box-shadow:0 40px 80px -30px #000,inset 0 1px 0 #ffffff24;-webkit-backdrop-filter:blur(22px) saturate(1.25);backdrop-filter:blur(22px) saturate(1.25);opacity:0;transform:translateY(22px) scale(.97);filter:blur(8px);transition:opacity .9s .45s cubic-bezier(.22,1,.36,1),transform .9s .45s cubic-bezier(.22,1,.36,1),filter .9s .45s;animation:none!important}
 .lamp.on .lcard{opacity:1;transform:none;filter:none}
-.lamp.off .lcard{transition-delay:0s;transition-duration:.45s}
+.lamp.off .lcard{transition-delay:0s;transition-duration:.4s}
 .lplogo{display:flex;margin-bottom:14px}.lplogo img{height:30px;width:auto;filter:brightness(0) invert(1);opacity:.85}
 .lamp .lcard>*{animation:none!important;opacity:1!important}
-.lamp .lhi{font:300 30px/1.35 Readex,Tahoma,sans-serif;color:#fff;margin:0}.lamp .lhi em{display:block;font-style:normal;font-weight:500;color:var(--lc);transition:color .6s}
+.lamp .lhi{font:300 30px/1.35 Readex,Tahoma,sans-serif;color:#fff;margin:0}.lamp .lhi em{display:block;font-style:normal;font-weight:500;color:var(--lc)}
 .lamp .lsub{color:#f4eee6a8;margin:6px 0 18px}
 .lamp .lfld{color:#f4eee6b0}
-.lamp .lfld input{background:#0000004d;border-color:#ffffff1f;color:#fff;box-shadow:inset 0 1px 2px #0006}
+.lamp .lfld input{background:#0000005c;border-color:#ffffff1f;color:#fff;box-shadow:inset 0 1px 2px #0006}
 .lamp .lfld input::placeholder{color:#ffffff59}
 .lamp .lfld input:hover{border-color:#ffffff38}
-.lamp .lfld input:focus{border-color:color-mix(in srgb,var(--lc) 70%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--lc) 18%,transparent)}
+.lamp .lfld input:focus{border-color:#ffd9a6b3;box-shadow:0 0 0 4px #ffd9a62e}
 .lamp .lfld .eye{color:#ffffff99}.lamp .lfld .eye:hover{background:#ffffff14;color:#fff}
 .lamp .lkeep{background:#ffffff0a;border-color:#ffffff1a}.lamp .lkeep b{color:#fff}.lamp .lkeep small{color:#ffffff80}.lamp .lkeep input{accent-color:var(--lg)}
-.lamp .lkeep:has(input:checked){background:color-mix(in srgb,var(--lc) 12%,transparent);border-color:color-mix(in srgb,var(--lc) 40%,transparent)}
-.lamp .lbtn{background:linear-gradient(180deg,var(--lc),var(--lg));color:#2b1e10;font-weight:600;box-shadow:0 16px 34px -14px color-mix(in srgb,var(--lg) 80%,#000),inset 0 1px 0 #fff8;transition:background .6s,transform .2s}
+.lamp .lkeep:has(input:checked){background:#ffd9a61f;border-color:#ffd9a666}
+.lamp .lbtn{background:linear-gradient(180deg,var(--lc),var(--lg));color:#2b1e10;font-weight:600;box-shadow:0 16px 34px -14px #e9b26acc,inset 0 1px 0 #fff8}
 .lamp .lrule{background:linear-gradient(90deg,#0000,#ffffff26,#0000)}
 .lamp .lforgot{color:#ffffff80}.lamp .lforgot .lnk{color:var(--lc)}
 .lamp .lerr{background:#5a1f1f80;color:#ffd6d6;border-color:#ff9b9b40}
 @media (max-width:820px){
- .lpstage{grid-template-columns:1fr;grid-template-rows:auto 1fr;align-items:start;padding:10px 14px 18px}
- .lplamp{height:min(34vh,260px);justify-content:center;transition:height .8s cubic-bezier(.22,1,.36,1),margin .8s cubic-bezier(.22,1,.36,1)}
- .lamp.off .lplamp{height:min(58vh,460px);margin-top:10vh}
- .lpcord{top:20%}.lpline{height:64px}
- .lamp .lcard{padding:24px 20px 20px;border-radius:24px}
+ .lpcard{align-items:flex-end;justify-content:center;padding:12px 12px calc(14px + env(safe-area-inset-bottom))}
+ .lamp .lcard{padding:22px 20px 18px;border-radius:24px;background:linear-gradient(160deg,#2a2118cc,#120e0ad9)}
  .lamp .lhi{font-size:24px}
+ .lpscene{bottom:-14%}
+ .lamp.on .lpscene{transform:translateY(-11%);transition:opacity 1.2s ease,transform 1s .2s cubic-bezier(.22,1,.36,1)}
+ .lpscene{transition:opacity 1.2s ease,transform .6s cubic-bezier(.22,1,.36,1)}
 }
 @media (prefers-reduced-motion:reduce){.lamp *{animation:none!important;transition-duration:.01s!important}}
