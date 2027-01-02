@@ -74,4 +74,20 @@
     an.onfinish = () => setTimeout(() => { d.classList.add('out'); el.classList.remove('fxhide'); setTimeout(() => d.remove(), 180); }, 160);
   }
   window.KFx.drum = drum;
+
+  // ---------- حركة الحذف: ورقة تطيح في السلة، الغطا ينقفل، وتصير علامة صح ----------
+  const BIN = '<svg class="tbin" viewBox="0 0 40 40" aria-hidden="true">' +
+    '<g class="tbs"><rect x="14" y="3" width="12" height="15" rx="2.2"/><path d="M17 8h6M17 11.5h6M17 15h3.5"/></g>' +
+    '<g class="tbl"><path d="M10 14.5h20"/><path d="M17 14.5v-2a1.5 1.5 0 0 1 1.5-1.5h3a1.5 1.5 0 0 1 1.5 1.5v2"/></g>' +
+    '<path class="tbb" d="M12.5 17.5l1.6 15.2a2.5 2.5 0 0 0 2.5 2.3h6.8a2.5 2.5 0 0 0 2.5-2.3l1.6-15.2"/><path class="tbb tbr" d="M17.5 21.5v9M22.5 21.5v9"/>' +
+    '<i></i></svg>';
+  function trash(msg) {
+    document.querySelectorAll('.tfx,.toast').forEach(x => x.remove());
+    const t = document.createElement('div'); t.className = 'tfx' + (calm.matches ? ' calm' : ''); t.setAttribute('role', 'status');
+    const m = String(msg || 'انحذف'), i = m.indexOf(' · '), head = i > 0 ? m.slice(0, i) : m, sub = i > 0 ? m.slice(i + 3) : 'تم الحذف';
+    t.innerHTML = '<span class="tfc">' + BIN + '<svg class="tck" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg><em></em><em></em><em></em></span><span class="tft"><b></b><small></small></span>';
+    t.querySelector('b').textContent = head; t.querySelector('small').textContent = sub;
+    document.body.appendChild(t); setTimeout(() => t.classList.add('out'), 3000); setTimeout(() => t.remove(), 3400); return t;
+  }
+  window.KFx.trash = trash;
 })();

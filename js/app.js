@@ -349,6 +349,8 @@
 
   // ---------- رسائل ونوافذ ----------
   function toast(msg, bad) {
+    // الحذف له حركة خاصة: ورقة تطيح في السلة
+    if (!bad && window.KFx && KFx.trash && /^(انحذف|انحذفت|انشال|انشالت)( |$)/.test(String(msg))) return KFx.trash(msg);
     $$('.toast').forEach(x => x.remove());
     const t = document.createElement('div'); t.className = 'toast' + (bad ? ' bad' : ''); t.setAttribute('role', 'status'); t.textContent = msg; if (!bad && window.KMotion) t.insertAdjacentHTML('afterbegin', KMotion.badge(String(msg)));
     document.body.appendChild(t); setTimeout(() => t.remove(), bad ? 4500 : 3200); return t;
