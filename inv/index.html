@@ -373,7 +373,7 @@ details.more summary::before{content:"+";margin-inline-end:8px;font-size:18px}de
 <style>
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
 .tools input{flex:1 1 220px;width:auto}
-.prods{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.prods{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}.prod.addcard{display:grid;place-content:center;justify-items:center;gap:8px;min-height:260px;padding:20px;text-align:center;background:color-mix(in srgb,var(--card) 60%,transparent);border:2px dashed var(--line);box-shadow:none;color:var(--ink)}.prod.addcard:hover{border-color:var(--g2,var(--gold));background:var(--card)}.prod.addcard .adi{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--grad,var(--gold));color:#fff;box-shadow:var(--sh2);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}.prod.addcard:hover .adi{transform:rotate(90deg) scale(1.06)}.prod.addcard .adi svg{width:30px;height:30px}.prod.addcard b{font-size:17px}.prod.addcard small{color:var(--mut,#888);font-size:13px}@media(max-width:600px){.prod.addcard{min-height:170px}}
 .prod{padding:0;overflow:hidden;cursor:pointer;text-align:start;display:grid;border:1px solid var(--line);background:var(--card);border-radius:var(--r);box-shadow:var(--sh1);transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
 .prod:hover{transform:translateY(-3px);box-shadow:var(--sh2)}.prod:active{transform:scale(.98)}
 .tex{height:64px;position:relative;display:block}.tex.has{height:170px;background:var(--bg2)}.tex.has::after{display:none}.tex img{width:100%;height:100%;object-fit:cover;display:block}
@@ -1133,7 +1133,12 @@ function renderStock(){
  $('#prods').innerHTML=ps.map(p=>{const n=C.st[p.id]||0,[cls,lab]=status(p),pct=Math.min(100,Math.max(0,n)/Math.max(1,(p.min||1)*3)*100);
   return`<button class="prod" data-pid="${esc(p.id)}"><span class="tex${imgSrc(p)?' has':''}" style="background:${fab(p)}">${pimg(p)}</span><span class="bdy"><span class="nm">${esc(nmP(p))}</span><span class="row"><span><span class="n ${cls}">${fmt(n)}</span> <span class="sm mut">قطعة</span></span><span class="sm ${cls}">${lab} · الحد ${fmt(p.min)}</span></span><span class="meter"><i style="width:${pct}%;background:${cls==='st-ok'?'var(--sage)':cls==='st-low'?'var(--gold)':'var(--bad)'}"></i></span><span class="bc"><svg data-bc="${esc(p.sku)}"></svg></span></span></button>`}).join('')||'<p class="empty">لا نتائج</p>';
  drawBarcodes($('#prods'),{height:42,fontSize:12,width:1.6});
+ if(canAddHere()&&!q&&!catF)$('#prods').insertAdjacentHTML('afterbegin',`<button class="prod addcard" data-newprod><span class="adi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><b>إضافة منتج</b><small>منتج خاص بـ${esc(bName(LOC))}، بصورته وسعره</small></button>`);
 }
+/* بطاقة «إضافة منتج» في مخزون الفرع المسموح له يضيف أصنافه (فرع النرجس) */
+const ADD_BR=new Set(['b2']);
+function canAddHere(){return !!LOC&&!RO&&ME.role!=='keeper'&&ADD_BR.has(LOC)&&(isAdmin||LOC===ME.branch)}
+document.addEventListener('click',e=>{if(e.target.closest('[data-newprod]'))prodForm()});
 function drawBarcodes(root,o={}){if(typeof JsBarcode!=='function')return;root.querySelectorAll('svg[data-bc]').forEach(s=>{try{JsBarcode(s,s.dataset.bc,{format:'CODE128',height:60,width:2,fontSize:14,margin:6,background:'#ffffff',lineColor:'#2b1d1c',font:'monospace',...o})}catch{}})}
 /* ===== scan + cart ===== */
 let op='out',brSel='',cart=[],quick=false;
