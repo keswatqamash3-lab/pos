@@ -319,3 +319,6 @@
  .chm{max-width:86%}
 }
 @media (prefers-reduced-motion:reduce){.chimgph,.chrdot{animation:none}}
+
+/* تنبيه التحديث: فوق خانة الكتابة في الشات، وفوق شريط الفاتورة في كاشير الجوال */
+.chatmode .upd{bottom:calc(96px + env(safe-area-inset-bottom))}@media (max-width:820px){.posmode .upd{bottom:calc(96px + env(safe-area-inset-bottom))}.upd{max-width:calc(100vw - 24px);font-size:14px;gap:10px;padding:8px 8px 8px 14px}}

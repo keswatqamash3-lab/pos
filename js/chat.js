@@ -267,5 +267,7 @@
   setInterval(() => { if (App.view === 'chat' && C.room && !document.hidden) loadMsgs(true); pollUnread(); }, 45e3);
   setTimeout(pollUnread, 4000);
   K.chatBadge = paintBadge;
-  window.addEventListener('hashchange', () => setTimeout(paintBadge, 80));
+  const mode = () => document.body.classList.toggle('chatmode', App.view === 'chat');
+  window.addEventListener('hashchange', () => setTimeout(() => { paintBadge(); mode(); }, 80));
+  const _cv = Views.chat; Views.chat = () => { setTimeout(mode); return _cv(); };
 })();

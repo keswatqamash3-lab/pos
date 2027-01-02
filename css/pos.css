@@ -82,7 +82,7 @@
 .paybtn:not(:disabled){background-color:#456580}.btn.pri{background-color:#4a6b87}.paydlg>.paybtn:not(:disabled){background-color:#266a51}
 @media (max-width:1500px) and (min-width:821px){.cat svg{display:none}}
 
-.posmode .upd{top:126px}
+.posmode .upd{top:auto}
 .prod b{line-height:1.65;padding-bottom:2px}
 @media (max-width:1340px){.ptools .fbtn span{display:none}.cat{padding-inline:10px}}
 
@@ -102,7 +102,7 @@
 .key:hover{background:#ffffff24}.key:active{transform:scale(.97);background:#ffffff29}.key span{display:flex;align-items:center;gap:7px}.key i{font-style:normal;background:#ecdcb6;color:#33270f;border-radius:99px;min-width:21px;text-align:center;font-size:12.5px;font-weight:600;line-height:21px;padding:0 5px}.key i[hidden]{display:none}
 .key.gold{background:#ecdcb6;color:#2e220a;font-weight:600;padding-inline:26px}.key.gold svg{color:#2e220a}.key.gold:hover{background:#f5ead0}
 .phead :is(.key,.hbtn,.regb,.syncb):focus-visible{outline:2.5px solid #f5e8c8;outline-offset:2px}
-.posmode .upd{top:122px}
+.posmode .upd{top:auto}
 /* البحث تحت الأقسام، ومعه الفلترة وحجم البطاقات */
 .pleft .cats{flex:none;-webkit-mask:none;mask:none;padding-inline-end:2px}
 .ptools .find{position:relative;flex:1;min-width:0}.ptools .find input{width:100%;min-height:52px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-size:16px;padding-inline:58px 14px;box-shadow:0 6px 16px -14px #32465a;transition:border-color .15s,box-shadow .15s}.ptools .find input::placeholder{color:#6b7d8c}
@@ -121,7 +121,7 @@
 @media (max-width:1400px){.pclk{display:none}.phead .wordmark{width:128px}.dock{gap:6px}}
 @media (max-width:1240px){.phead{gap:8px;padding-inline:14px}.pme span:not(.av){display:none}.phead .wordmark{width:124px;margin-inline:2px 4px}.key{min-width:78px;padding-inline:8px;font-size:13.5px}.phead .regb{padding-inline:12px}}
 @media (max-width:1100px){.phead .wordmark{display:none}.key{min-width:68px;padding-inline:5px;font-size:12.5px}.key svg{width:24px;height:24px}}
-@media (max-width:820px){.phead{flex-wrap:wrap;gap:10px;padding:12px 10px 13px;min-height:0}.pme{display:none}.phead .regb{flex:1 1 150px;max-width:none}.dock{order:9;flex:1 0 100%;gap:2px}.key{flex:1 1 0;min-width:0;gap:4px;min-height:62px;padding:5px 2px;font-size:11.5px;border-radius:14px}.key.gold{flex-direction:row;flex:2 1 0;font-size:14px;gap:8px}.key i{position:absolute;top:2px;inset-inline-start:calc(50% + 6px);min-width:18px;line-height:18px;font-size:11px}.posmode .upd{top:68px}.ptools .find{flex:1 0 100%}}
+@media (max-width:820px){.phead{flex-wrap:wrap;gap:10px;padding:12px 10px 13px;min-height:0}.pme{display:none}.phead .regb{flex:1 1 150px;max-width:none}.dock{order:9;flex:1 0 100%;gap:2px}.key{flex:1 1 0;min-width:0;gap:4px;min-height:62px;padding:5px 2px;font-size:11.5px;border-radius:14px}.key.gold{flex-direction:row;flex:2 1 0;font-size:14px;gap:8px}.key i{position:absolute;top:2px;inset-inline-start:calc(50% + 6px);min-width:18px;line-height:18px;font-size:11px}.posmode .upd{top:auto}.ptools .find{flex:1 0 100%}}
 .cart .sellers{flex-wrap:wrap;gap:7px}.cart .sellers>.small{margin-inline-end:3px}.cart .sl{display:contents}.cart .sl button{min-height:38px;padding-block:3px}
 .catw{position:relative;flex:none;min-width:0}.cgo{position:absolute;top:2px;z-index:2;inset-inline-start:0;width:40px;height:46px;border:0;border-radius:12px;background:#fdfeff;color:var(--brand);font-size:26px;line-height:1;cursor:pointer;box-shadow:0 0 0 1px var(--line),-14px 0 16px 4px #eef2f5}.cgo:not(.n){transform:scaleX(-1)}.cgo.n{inset-inline:auto 0;box-shadow:0 0 0 1px var(--line),14px 0 16px 4px #eef2f5}.cgo:hover{background:var(--sel)}
 .prod.dup .cd{display:block}.prod.dup .cd{font-size:12px;direction:rtl;margin-top:-4px}
