@@ -60,12 +60,20 @@
           return { me: u.id, admin: adm, rooms, people: staff().filter(x => x.id !== u.id).map(x => ({ id: x.id, name: x.full_name, photo: x.photo_url, role: x.role, branch: ((S().branches || []).find(b => b.id === x.branch_id) || {}).name })) };
         },
         async dm(id) { const d = load(), u = me(), [a, b] = [u.id, id].sort(); let r = d.rooms.find(x => x.kind === 'dm' && x.a === a && x.b === b); if (!r) { r = { id: 'dm-' + a + '-' + b, kind: 'dm', a, b }; d.rooms.push(r); save(d); } return r.id; },
-        async msgs(room, before) { const d = load(), nm = id => staff().find(x => x.id === id) || {}; return d.msgs.filter(m => m.room_id === room && (!before || m.id < before)).slice(-60).map(m => Object.assign({}, m, { sender: nm(m.sender_id).full_name, photo: nm(m.sender_id).photo_url, body: m.deleted ? null : m.body, path: m.deleted ? null : m.path })); },
+        async msgs(room, before) { const d = load(), u = me().id, nm = id => staff().find(x => x.id === id) || {};
+          return d.msgs.filter(m => m.room_id === room && (!before || m.id < before)).slice(-60).map(m => { const q = m.reply_to && d.msgs.find(x => x.id === m.reply_to), R = m.reacts || {}, g = {};
+            Object.keys(R).forEach(k => { const e = R[k]; g[e] = g[e] || { e, n: 0, mine: false, who: [] }; g[e].n++; if (k === u) g[e].mine = true; g[e].who.push(nm(k).full_name); });
+            return Object.assign({}, m, { sender: nm(m.sender_id).full_name, photo: nm(m.sender_id).photo_url, body: m.deleted ? null : m.body, path: m.deleted ? null : m.path,
+              reply: q ? { id: q.id, sender: nm(q.sender_id).full_name, sender_id: q.sender_id, kind: q.kind, deleted: q.deleted, body: q.deleted ? null : (q.body || '').slice(0, 140), name: q.name } : null,
+              reacts: Object.values(g).length ? Object.values(g).map(x => Object.assign(x, { who: x.who.join('، ') })) : null }); }); },
         async send(p) { const d = load(), u = me(), r = d.rooms.find(x => x.id === p.room); if (!r || !member(r, u.id)) throw { userMessage: 'ما تقدر تكتب في هالمحادثة' }; if ((p.kind || 'text') === 'text' && !(p.body || '').trim()) throw { userMessage: 'اكتب رسالة' };
-          const m = { id: ++d.n, room_id: r.id, sender_id: u.id, kind: p.kind || 'text', body: (p.body || '').trim() || null, path: p.path || null, name: p.name || null, size: p.size || null, dur: p.dur || null, created_at: new Date().toISOString(), deleted: false };
+          const m = { id: ++d.n, room_id: r.id, sender_id: u.id, reply_to: p.reply || null, kind: p.kind || 'text', body: (p.body || '').trim() || null, path: p.path || null, name: p.name || null, size: p.size || null, dur: p.dur || null, created_at: new Date().toISOString(), deleted: false };
           d.msgs.push(m); r.last_at = m.created_at; r.last_by = u.id; r.last_text = m.kind === 'image' ? '📷 صورة' : m.kind === 'voice' ? '🎤 رسالة صوتية' : m.kind === 'file' ? '📎 ' + (m.name || 'ملف') : m.body; d.reads[r.id + '|' + u.id] = m.id; save(d);
           setTimeout(() => document.dispatchEvent(new CustomEvent('kiswa:chat', { detail: r.id })), 50); return { id: m.id, created_at: m.created_at }; },
         async read(room, last) { const d = load(), k = room + '|' + me().id; d.reads[k] = Math.max(d.reads[k] || 0, last || 0); save(d); },
+        async react(id, e) { const d = load(), m = d.msgs.find(x => x.id === id); if (!m) return; m.reacts = m.reacts || {}; const u = me().id; if (m.reacts[u] === e) delete m.reacts[u]; else m.reacts[u] = e; save(d); setTimeout(() => document.dispatchEvent(new CustomEvent('kiswa:chat', { detail: m.room_id })), 30); },
+        async seen(room) { const d = load(), u = me(), r = d.rooms.find(x => x.id === room); if (!r) return []; return staff().filter(x => x.id !== u.id && member(r, x.id)).map(x => ({ id: x.id, name: x.full_name, last: d.reads[room + '|' + x.id] || 0 })); },
+        async typing() { },
         async unread() { const d = load(), u = me(); ensure(d); return d.rooms.filter(r => member(r, u.id)).reduce((a, r) => a + unread(d, r, u.id), 0); },
         async del(id) { const d = load(), m = d.msgs.find(x => x.id === id && x.sender_id === me().id); if (!m) throw { userMessage: 'ما تقدر تحذف هالرسالة' }; m.deleted = true; save(d); setTimeout(() => document.dispatchEvent(new CustomEvent('kiswa:chat', { detail: m.room_id })), 50); },
         async upload(room, blob, ext) { const k = room + '/' + Math.random().toString(36).slice(2) + '.' + ext; files[k] = URL.createObjectURL(blob); return k; },
@@ -219,7 +227,7 @@
   async function listen() {
     unlisten(); const { data } = await sb.auth.getSession(); if (!data.session || !meRow) return; sb.realtime.setAuth(data.session.access_token);
     const c = chan = sb.channel('kiswa', { config: { private: true } });
-    c.on('broadcast', { event: 'change' }, m => { const p = m.payload || {}; if (!p.t) return; if (p.t === 'zid_orders') { if (Live.onZid) setTimeout(() => Live.onZid(), 600); setTimeout(() => document.dispatchEvent(new Event('kiswa:zid')), 400); } if (/^wa_/.test(p.t)) { if (Live.onWa) Live.onWa(p.t); return; } if (p.t === 'chat') { document.dispatchEvent(new CustomEvent('kiswa:chat', { detail: p.r })); return; } if (/^prep_/.test(p.t)) { document.dispatchEvent(new Event('kiswa:prep')); return; } dirty.add(p.t); if (p.d) gone.add(p.t); clearTimeout(wait); wait = setTimeout(flush, 200 + Math.random() * 200); });
+    c.on('broadcast', { event: 'change' }, m => { const p = m.payload || {}; if (!p.t) return; if (p.t === 'zid_orders') { if (Live.onZid) setTimeout(() => Live.onZid(), 600); setTimeout(() => document.dispatchEvent(new Event('kiswa:zid')), 400); } if (/^wa_/.test(p.t)) { if (Live.onWa) Live.onWa(p.t); return; } if (p.t === 'chat') { document.dispatchEvent(new CustomEvent('kiswa:chat', { detail: p.r })); return; } if (p.t === 'chat_seen' || p.t === 'chat_typing') { document.dispatchEvent(new CustomEvent('kiswa:chatx', { detail: p })); return; } if (/^prep_/.test(p.t)) { document.dispatchEvent(new Event('kiswa:prep')); return; } dirty.add(p.t); if (p.d) gone.add(p.t); clearTimeout(wait); wait = setTimeout(flush, 200 + Math.random() * 200); });
     let was = false;
     c.subscribe(s => {
       if (c !== chan) return; if (s === 'SUBSCRIBED') { link(true); if (was) Live.onRemote && Live.onRemote(sync()); was = true; return; }
@@ -371,6 +379,7 @@
         list: () => rpc('chat_list'), dm: id => rpc('chat_dm', { p_staff: id }), unread: () => rpc('chat_unread'),
         msgs: (room, before) => rpc('chat_msgs', { p_room: room, p_before: before || null, p_limit: 60 }),
         send: p => rpc('chat_send', { p }), read: (room, last) => rpc('chat_read', { p_room: room, p_last: last }), del: id => rpc('chat_del', { p_id: id }),
+        react: (id, e) => rpc('chat_react', { p_id: id, p_emoji: e }), seen: room => rpc('chat_seen', { p_room: room }), typing: room => rpc('chat_typing', { p_room: room }),
         async upload(room, blob, ext, type) {
           const name = room + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + '.' + ext;
           const { error } = await sb.storage.from('chat').upload(name, blob, { contentType: type || blob.type || 'application/octet-stream' });
