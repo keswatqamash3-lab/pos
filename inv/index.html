@@ -1656,7 +1656,7 @@ function prodForm(id,pre={}){
  const b=openDlg(p?'تعديل الصنف':'صنف جديد',`<form id="pf" style="display:grid;gap:12px">${canImg?`<div class="phrow"><div class="phbox" id="phBox">${imgSrc(p)?pimg(p):'صورة المنتج'}</div><div class="phact"><label class="btn" for="phIn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>${imgSrc(p)?'تغيير الصورة':'إضافة صورة'}</label><input type="file" id="phIn" accept="image/*" hidden><button type="button" class="btn dg" id="phRm" ${imgSrc(p)?'':'hidden'}>إزالة الصورة</button><span class="sm mut">صوّر المنتج أو اختر صورة من الجوال</span></div></div>`:''}<label class="fld"><span>اسم الصنف (عربي)</span><input name="name" required maxlength="80" value="${esc(p?.name||pre.name||'')}"></label><div class="row2"><label class="fld"><span>الاسم بالإنجليزية</span><input name="name_en" maxlength="80" dir="ltr" lang="en" value="${esc(p?.name_en||'')}"></label><label class="fld"><span>الاسم بالبنغالية</span><input name="name_bn" maxlength="80" lang="bn" value="${esc(p?.name_bn||'')}"></label></div><label hidden></label>
  <div class="two"><label class="fld"><span>الفئة</span><select name="cat">${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${p?.cat===k?'selected':''}>${v}</option>`).join('')}</select></label><label class="fld"><span>اللون</span><select name="color">${Object.entries(COL).map(([k,v])=>`<option value="${k}" ${p?.color===k?'selected':''}>${v.n}</option>`).join('')}</select></label></div>
  <div class="two"><label class="fld"><span>كود الباركود</span><input name="sku" required maxlength="24" dir="ltr" pattern="[A-Za-z0-9\\-]+" value="${esc(p?.sku||'')}" placeholder="يُولَّد تلقائياً"></label><label class="fld"><span>الحد الأدنى للتنبيه</span><input name="min" type="number" min="0" value="${p?.min??10}"></label></div>
- <label class="fld"><span>سعر البيع (ريال)</span><input name="price" type="number" min="0" step="0.01" inputmode="decimal" dir="ltr" value="${p?.price??''}" placeholder="0"><small class="sm mut">السعر اللي يطلع في الكاشير</small></label>
+ <div class="${p?'':'two'}"><label class="fld"><span>سعر البيع (ريال)</span><input name="price" type="number" min="0" step="0.01" inputmode="decimal" dir="ltr" value="${p?.price??''}" placeholder="0"><small class="sm mut">السعر اللي يطلع في الكاشير</small></label>${p?'':`<label class="fld"><span>الكمية الموجودة الحين</span><input name="qty" type="number" min="0" step="1" inputmode="numeric" dir="ltr" placeholder="0"><small class="sm mut">تنضاف لمخزون ${esc(LOC?bName(LOC):'المستودع الرئيسي')} على طول</small></label>`}</div>
  <div class="acts">${p?'<button type="button" class="btn dg" id="pdel">حذف الصنف</button>':''}<button class="btn pri">${p?'حفظ التعديلات':'إضافة الصنف'}</button></div></form>`);
  {const fm=b.querySelector('#pf');const tE={en:!!p?.name_en,bn:!!p?.name_bn};
   fm.name_en.addEventListener('input',()=>tE.en=!!fm.name_en.value.trim());fm.name_bn.addEventListener('input',()=>tE.bn=!!fm.name_bn.value.trim());
@@ -1669,7 +1669,10 @@ function prodForm(id,pre={}){
   if(Object.values(S.products).some(x=>String(x.sku||'').toUpperCase()===sku&&x.id!==p?.id)){sound('err');toast('هذا الكود مستخدم لصنف آخر','err');return}
   const o={name:String(f.get('name')).trim(),name_en:String(f.get('name_en')||'').trim()||null,name_bn:String(f.get('name_bn')||'').trim()||null,cat:f.get('cat'),color:f.get('color'),sku,min:Math.max(0,+f.get('min')||0),price:String(f.get('price')??'').trim()===''?null:Math.max(0,+f.get('price')||0),ord:p?.ord??(prodList().length+1),img:rm?'':(p?.img||''),imgData:rm?'':(p?.imgData||'')};
   const bt=e.target.querySelector('button.pri');bt.disabled=true;
-  try{if(pend){Object.assign(o,await storeImage(pend))}if(p?.branch)o.branch=p.branch;else if(!p&&LOC)o.branch=LOC;await put('products',p?.id||'p'+uid(),o);if(p?.img&&p.img!==o.img)sbRemove(p.img);dlg.close();sound('ok');toast('تم الحفظ','ok')}catch{sound('err');toast(pend?'تعذر حفظ الصورة':'تعذر الحفظ','err');bt.disabled=false}};
+  try{if(pend){Object.assign(o,await storeImage(pend))}if(p?.branch)o.branch=p.branch;else if(!p&&LOC)o.branch=LOC;const nid=await put('products',p?.id||'p'+uid(),o);if(p?.img&&p.img!==o.img)sbRemove(p.img);
+   const qn=p?0:Math.max(0,Math.round(+f.get('qty')||0));let qOk=true;
+   if(qn>0){try{await put('moves',uid(),{t:LOC?'badj':'in',pid:nid,q:qn,b:LOC||'',note:'رصيد أول إضافة للصنف',v:'OPENING',by:me,at:Date.now()})}catch{qOk=false}}
+   dlg.close();if(qOk){sound('ok');toast(qn>0?`انضاف الصنف وكميته ${fmt(qn)}`:'تم الحفظ','ok')}else{sound('err');toast('انضاف الصنف، بس الكمية ما انحفظت. أضفها من «رصيد افتتاحي»','err')}}catch{sound('err');toast(pend?'تعذر حفظ الصورة':'تعذر الحفظ','err');bt.disabled=false}};
  b.querySelector('#phIn')?.addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;pend=f;rm=false;const u=URL.createObjectURL(f);b.querySelector('#phBox').innerHTML=`<img alt="" src="${u}">`;b.querySelector('#phRm').hidden=false});
  b.querySelector('#phRm')?.addEventListener('click',()=>{pend=null;rm=true;b.querySelector('#phBox').textContent='صورة المنتج';b.querySelector('#phRm').hidden=true});
  b.querySelector('#pdel')?.addEventListener('click',async()=>{const has=S.moves.some(m=>m.pid===p.id);if(await confirmDlg('حذف الصنف',has?`للصنف «${p.name}» حركات مسجلة ستبقى في السجل باسم «صنف محذوف». متأكد؟`:`حذف «${p.name}»؟`,'حذف')){await del('products',p.id);dlg.close();sound('ok');toast('تم الحذف')}});
@@ -2426,7 +2429,7 @@ async function put(col,id,obj){
   if(r.error){toast(errMsg(r.error),'err');throw r.error}
   if(col==='products'&&r.data?.id&&r.data.id!==id){dropRow(col,id);row.id=r.data.id}
   if(col==='moves')row.by=row.by||me;
-  applyRow(col,row);refresh();pullSoon()}
+  applyRow(col,row);refresh();pullSoon();return row.id}
  finally{pending--;if(!pending)setSync('on','تم الحفظ والمزامنة')}
 }
 async function del(col,id){
