@@ -20,7 +20,7 @@ self.addEventListener('notificationclick', e => {
   const d = e.notification.data || {}, url = new URL('./' + (d.url || '#prep'), self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
     const c = cs.find(x => x.url.startsWith(self.registration.scope));
-    if (c) { c.postMessage({ t: 'kiswa-open', code: d.code || null }); return c.focus(); }
+    if (c) { c.postMessage({ t: 'kiswa-open', code: d.code || null, url: d.url || null }); return c.focus(); }
     return self.clients.openWindow(url);
   }));
 });

@@ -41,6 +41,37 @@
     async taskAdd(b, t, n, d) { const me = DemoEngine.user(); if (!['admin', 'branch_manager'].includes(me.role)) throw { userMessage: 'إرسال المهام للمالك ومدير الفرع فقط' }; if (!(t || '').trim()) throw { userMessage: 'اكتب المهمة' }; const L = Demo._tk(), bs = b ? [b] : DemoEngine.state().branches.map(x => x.id); bs.forEach(id => L.push({ id: 't' + Math.random().toString(36).slice(2), branch_id: id, title: t.trim(), note: (n || '').trim() || null, due: d || null, created_by: me.id, created_at: new Date().toISOString(), done_at: null })); Demo._tkSave(L); return bs.length; },
     async taskDone(id, n) { const me = DemoEngine.user(), L = Demo._tk(), t = L.find(x => x.id === id); if (t && !t.done_at) { t.done_at = new Date().toISOString(); t.done_by = me.id; t.done_note = (n || '').trim() || null; Demo._tkSave(L); } },
     async taskDel(id) { Demo._tkSave(Demo._tk().filter(x => x.id !== id)); },
+    // شات تجريبي يعيش في ذاكرة الجهاز
+    chat: (() => {
+      const K_ = 'demo-chat', load = () => { try { return JSON.parse(localStorage.getItem(K_)) || { rooms: [], msgs: [], reads: {}, n: 0 }; } catch (e) { return { rooms: [], msgs: [], reads: {}, n: 0 }; } }, save = d => localStorage.setItem(K_, JSON.stringify(d));
+      const S = () => DemoEngine.state(), me = () => DemoEngine.user(), staff = () => (S().staff || []).filter(x => x.active !== false);
+      const member = (r, id) => { const s = staff().find(x => x.id === id); if (!s) return false; return r.kind === 'all' || (r.kind === 'branch' && (s.branch_id === r.branch_id || s.role === 'admin')) || (r.kind === 'dm' && [r.a, r.b].includes(id)); };
+      const ensure = d => { if (!d.rooms.some(r => r.kind === 'all')) d.rooms.push({ id: 'all', kind: 'all' }); (S().branches || []).forEach(b => { if (!d.rooms.some(r => r.kind === 'branch' && r.branch_id === b.id)) d.rooms.push({ id: 'b-' + b.id, kind: 'branch', branch_id: b.id }); }); };
+      const unread = (d, r, id) => d.msgs.filter(m => m.room_id === r.id && !m.deleted && m.sender_id !== id && m.id > (d.reads[r.id + '|' + id] || 0)).length;
+      const files = {};
+      return {
+        async list() {
+          const d = load(), u = me(), adm = u.role === 'admin'; ensure(d); save(d); const nm = id => (staff().find(x => x.id === id) || {}).full_name || '';
+          const rooms = d.rooms.filter(r => r.kind === 'all' || (r.kind === 'branch' && (adm || r.branch_id === u.branch_id)) || (r.kind === 'dm' && ([r.a, r.b].includes(u.id) || (adm && r.last_at)))).map(r => {
+            const o = r.kind === 'dm' ? (r.a === u.id ? r.b : r.a) : null, os = staff().find(x => x.id === o) || {};
+            return Object.assign({}, r, { title: r.kind === 'all' ? 'كل الموظفين' : r.kind === 'branch' ? ((S().branches || []).find(b => b.id === r.branch_id) || {}).name : os.full_name, pair: r.kind === 'dm' && ![r.a, r.b].includes(u.id) ? nm(r.a) + ' و ' + nm(r.b) : null,
+              photo: os.photo_url || null, other: o, member: member(r, u.id), unread: unread(d, r, u.id), last_by_name: nm(r.last_by), ord: r.kind === 'all' ? 0 : r.kind === 'branch' ? 1 : 2 });
+          }).filter(x => x.member || x.last_at || x.kind !== 'dm').sort((x, y) => (y.last_at || '').localeCompare(x.last_at || '') || x.ord - y.ord);
+          return { me: u.id, admin: adm, rooms, people: staff().filter(x => x.id !== u.id).map(x => ({ id: x.id, name: x.full_name, photo: x.photo_url, role: x.role, branch: ((S().branches || []).find(b => b.id === x.branch_id) || {}).name })) };
+        },
+        async dm(id) { const d = load(), u = me(), [a, b] = [u.id, id].sort(); let r = d.rooms.find(x => x.kind === 'dm' && x.a === a && x.b === b); if (!r) { r = { id: 'dm-' + a + '-' + b, kind: 'dm', a, b }; d.rooms.push(r); save(d); } return r.id; },
+        async msgs(room, before) { const d = load(), nm = id => staff().find(x => x.id === id) || {}; return d.msgs.filter(m => m.room_id === room && (!before || m.id < before)).slice(-60).map(m => Object.assign({}, m, { sender: nm(m.sender_id).full_name, photo: nm(m.sender_id).photo_url, body: m.deleted ? null : m.body, path: m.deleted ? null : m.path })); },
+        async send(p) { const d = load(), u = me(), r = d.rooms.find(x => x.id === p.room); if (!r || !member(r, u.id)) throw { userMessage: 'ما تقدر تكتب في هالمحادثة' }; if ((p.kind || 'text') === 'text' && !(p.body || '').trim()) throw { userMessage: 'اكتب رسالة' };
+          const m = { id: ++d.n, room_id: r.id, sender_id: u.id, kind: p.kind || 'text', body: (p.body || '').trim() || null, path: p.path || null, name: p.name || null, size: p.size || null, dur: p.dur || null, created_at: new Date().toISOString(), deleted: false };
+          d.msgs.push(m); r.last_at = m.created_at; r.last_by = u.id; r.last_text = m.kind === 'image' ? '📷 صورة' : m.kind === 'voice' ? '🎤 رسالة صوتية' : m.kind === 'file' ? '📎 ' + (m.name || 'ملف') : m.body; d.reads[r.id + '|' + u.id] = m.id; save(d);
+          setTimeout(() => document.dispatchEvent(new CustomEvent('kiswa:chat', { detail: r.id })), 50); return { id: m.id, created_at: m.created_at }; },
+        async read(room, last) { const d = load(), k = room + '|' + me().id; d.reads[k] = Math.max(d.reads[k] || 0, last || 0); save(d); },
+        async unread() { const d = load(), u = me(); ensure(d); return d.rooms.filter(r => member(r, u.id)).reduce((a, r) => a + unread(d, r, u.id), 0); },
+        async del(id) { const d = load(), m = d.msgs.find(x => x.id === id && x.sender_id === me().id); if (!m) throw { userMessage: 'ما تقدر تحذف هالرسالة' }; m.deleted = true; save(d); setTimeout(() => document.dispatchEvent(new CustomEvent('kiswa:chat', { detail: m.room_id })), 50); },
+        async upload(room, blob, ext) { const k = room + '/' + Math.random().toString(36).slice(2) + '.' + ext; files[k] = URL.createObjectURL(blob); return k; },
+        async url(p) { if (!files[p]) throw { userMessage: 'ملفات نسخة التجربة ما تنحفظ بعد تحديث الصفحة' }; return files[p]; },
+      };
+    })(),
     async signIn(id) { return DemoEngine.setUser(id); },
     keepSession() { }, tabSession: () => true,
     async signOut() { DemoEngine.setUser(null); },
@@ -188,7 +219,7 @@
   async function listen() {
     unlisten(); const { data } = await sb.auth.getSession(); if (!data.session || !meRow) return; sb.realtime.setAuth(data.session.access_token);
     const c = chan = sb.channel('kiswa', { config: { private: true } });
-    c.on('broadcast', { event: 'change' }, m => { const p = m.payload || {}; if (!p.t) return; if (p.t === 'zid_orders') { if (Live.onZid) setTimeout(() => Live.onZid(), 600); setTimeout(() => document.dispatchEvent(new Event('kiswa:zid')), 400); } if (/^wa_/.test(p.t)) { if (Live.onWa) Live.onWa(p.t); return; } if (/^prep_/.test(p.t)) { document.dispatchEvent(new Event('kiswa:prep')); return; } dirty.add(p.t); if (p.d) gone.add(p.t); clearTimeout(wait); wait = setTimeout(flush, 200 + Math.random() * 200); });
+    c.on('broadcast', { event: 'change' }, m => { const p = m.payload || {}; if (!p.t) return; if (p.t === 'zid_orders') { if (Live.onZid) setTimeout(() => Live.onZid(), 600); setTimeout(() => document.dispatchEvent(new Event('kiswa:zid')), 400); } if (/^wa_/.test(p.t)) { if (Live.onWa) Live.onWa(p.t); return; } if (p.t === 'chat') { document.dispatchEvent(new CustomEvent('kiswa:chat', { detail: p.r })); return; } if (/^prep_/.test(p.t)) { document.dispatchEvent(new Event('kiswa:prep')); return; } dirty.add(p.t); if (p.d) gone.add(p.t); clearTimeout(wait); wait = setTimeout(flush, 200 + Math.random() * 200); });
     let was = false;
     c.subscribe(s => {
       if (c !== chan) return; if (s === 'SUBSCRIBED') { link(true); if (was) Live.onRemote && Live.onRemote(sync()); was = true; return; }
@@ -333,6 +364,21 @@
   const SOK = 'kiswa-session-tab';
   const Live = {
     live: true,
+    // شات الموظفين
+    chat: (() => {
+      const rpc = async (n, a) => { const r = await sb.rpc(n, a); if (r.error) throw fail(r.error); return r.data; };
+      return {
+        list: () => rpc('chat_list'), dm: id => rpc('chat_dm', { p_staff: id }), unread: () => rpc('chat_unread'),
+        msgs: (room, before) => rpc('chat_msgs', { p_room: room, p_before: before || null, p_limit: 60 }),
+        send: p => rpc('chat_send', { p }), read: (room, last) => rpc('chat_read', { p_room: room, p_last: last }), del: id => rpc('chat_del', { p_id: id }),
+        async upload(room, blob, ext, type) {
+          const name = room + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + '.' + ext;
+          const { error } = await sb.storage.from('chat').upload(name, blob, { contentType: type || blob.type || 'application/octet-stream' });
+          if (error) throw fail(/size|large/i.test(error.message) ? 'الملف كبير، الحد 25 ميجا' : /policy|denied/i.test(error.message) ? 'ما تقدر ترسل في هالمحادثة' : error); return name;
+        },
+        async url(p) { const { data, error } = await sb.storage.from('chat').createSignedUrl(p, 3600); if (error) throw fail(error); return data.signedUrl; },
+      };
+    })(),
     async init() {
       // الجلسة: على الجهاز الخاص تنحفظ دايم، وعلى الأجهزة المشتركة (للمالك والمحاسب) تنحفظ في هالنافذة بس وتروح لما يتسكر المتصفح
       const SO = () => { try { return localStorage.getItem(SOK) === '1'; } catch (e) { return false; } };

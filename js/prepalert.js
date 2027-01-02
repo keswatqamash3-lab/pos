@@ -35,7 +35,7 @@
     const n = list.length + inbox.filter(h => h.role === 'in' || h.role === 'admin').length;
     document.querySelectorAll('[data-v=prep]').forEach(a => { let b = a.querySelector('.prbg'); if (!n) { if (b) b.remove(); return; } if (!b) { b = document.createElement('b'); b.className = 'prbg num'; a.appendChild(b); } b.textContent = n > 9 ? '9+' : n; });
     const mb = document.getElementById('menuBtn'); if (mb) { let d = mb.querySelector('.prbg'); if (!n) { if (d) d.remove(); } else { if (!d) { d = document.createElement('b'); d.className = 'prbg dot num'; mb.appendChild(d); } d.textContent = n > 9 ? '9+' : n; } }
-    try { if (n && navigator.setAppBadge) navigator.setAppBadge(n).catch(() => { }); } catch (e) { /* */ }
+    if (window.K) K.prepBadge = n; try { const t = n + ((window.K && K.chatN) || 0); if (t && navigator.setAppBadge) navigator.setAppBadge(t).catch(() => { }); } catch (e) { /* */ }
     document.title = (n ? '(' + n + ') ' : '') + document.title.replace(/^\(\d+\+?\) /, '');
     if (window.K) K.prepMine = list;
     chip();
@@ -191,7 +191,7 @@
     // يرن كل دقيقة لين يفتح الطلب (وبعد «بعدين» يرجع بعد ٥ دقايق)
     setInterval(() => { if (!ok() || !fresh.length) { rings = 0; return; } if (Date.now() < snooze || (location.hash === '#prep' && !document.hidden)) return; if (rings >= 15) return; rings++;
       if (!document.getElementById('prA')) pop(true); else { beep(); const b = document.getElementById('prA'); b.classList.remove('pra-in'); void b.offsetWidth; b.classList.add('pra-in'); } }, 60000);
-    if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { const d = e.data || {}; if (d.t === 'kiswa-push') check(); if (d.t === 'kiswa-open') { window.focus(); if (d.code) go(d.code); else location.hash = 'prep'; } });
+    if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { const d = e.data || {}; if (d.t === 'kiswa-push') check(); if (d.t === 'kiswa-open') { window.focus(); if (d.url && /^#chat/.test(d.url)) location.hash = d.url.slice(1); else if (d.code) go(d.code); else location.hash = 'prep'; } });
     let pw = false; setInterval(() => { if (!pw && ok()) { pw = true; pushSync(); } if (!me()) pw = false; }, 3000);
     setInterval(() => { if (ok()) check(); else if (uid && !me()) { uid = null; list = []; fresh = []; shut(); badge(); } }, 45000);
     let was = false; setInterval(() => { const on = ok(); if (on && !was) check(); if (on && list.length && (!document.querySelector('[data-v=prep] .prbg') || (document.getElementById('menuBtn') && !document.querySelector('#menuBtn .prbg')))) badge(); was = on; }, 2000);

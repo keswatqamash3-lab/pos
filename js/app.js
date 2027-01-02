@@ -90,6 +90,12 @@
     star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
     tasks: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="m8 9 1.6 1.6L12.5 7.8"/><path d="M14.5 9h2"/><path d="m8 15 1.6 1.6 2.9-2.8"/><path d="M14.5 15h2"/>',
     bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+    chat: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/>',
+    send: '<path d="M21 3 10.5 13.5"/><path d="M21 3 14.5 21l-4-7.5L3 9.5z"/>',
+    play: '<path d="M8 5.5v13l10-6.5z"/>',
+    pause: '<path d="M8 5h3v14H8zM13 5h3v14h-3z"/>',
+    file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
+    users: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5"/>',
     tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
     price: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -115,6 +121,7 @@
   const NAV = [
     ['pos', 'نقطة البيع', ['admin', 'branch_manager', 'cashier'], ''],
     ['boss', 'اللوحة الرئيسية', ['admin', 'accountant', 'branch_manager'], ''],
+    ['chat', 'المحادثات', ['admin', 'accountant', 'branch_manager', 'cashier', 'salesperson', 'warehouse'], ''],
     ['ai', 'المساعد الذكي', ['admin', 'accountant'], ''],
     ['mine', 'مبيعاتي وعمولتي', ['salesperson'], ''],
     ['invoices', 'الفواتير', ['admin', 'accountant', 'branch_manager', 'cashier', 'salesperson'], 'المبيعات'],
@@ -504,8 +511,8 @@ document.body.className = ''; const art = artHTML();
   function allowed() {
     const m = me(), wa = k => k === 'wa' || k.startsWith('wa_');
     // موظف «واتساب فقط»: برنامج خاص فيه، صفحاته في القائمة: متابعتي اليوم، الطلبات، العملاء، التقارير، عمولتي
-    if (m.partner) return [['boss', 'اللوحة الرئيسية', [m.role], ''], ['ai', 'المساعد الذكي', [m.role], '']];
-    if (m.wa_only) { const GR = { wa_today: 'مبيعات الواتساب', prep: 'مبيعات الواتساب', wa: 'مبيعات الواتساب', wa_follow: 'مبيعات الواتساب', wa_cust: 'مبيعات الواتساب', wa_reply: 'أدوات البيع', wa_calc: 'أدوات البيع', wa_rep: 'أدائي', wa_goal: 'أدائي', wa_com: 'أدائي', zmatch: 'أدوات البيع', mist: 'أدوات البيع' }; return Object.keys(GR).map(k => NAV.find(n => n[0] === k)).filter(Boolean).map(n => [n[0], n[0] === 'wa' ? 'الطلبات' : n[0] === 'prep' ? 'تجهيز طلبات المتجر' : n[1], n[2], GR[n[0]]]); }
+    if (m.partner) return [['boss', 'اللوحة الرئيسية', [m.role], ''], ['chat', 'المحادثات', [m.role], ''], ['ai', 'المساعد الذكي', [m.role], '']];
+    if (m.wa_only) { const GR = { wa_today: 'مبيعات الواتساب', prep: 'مبيعات الواتساب', wa: 'مبيعات الواتساب', wa_follow: 'مبيعات الواتساب', wa_cust: 'مبيعات الواتساب', wa_reply: 'أدوات البيع', wa_calc: 'أدوات البيع', wa_rep: 'أدائي', wa_goal: 'أدائي', wa_com: 'أدائي', zmatch: 'أدوات البيع', mist: 'أدوات البيع' }; return [['chat', 'المحادثات', [m.role], '']].concat(Object.keys(GR).map(k => NAV.find(n => n[0] === k)).filter(Boolean).map(n => [n[0], n[0] === 'wa' ? 'الطلبات' : n[0] === 'prep' ? 'تجهيز طلبات المتجر' : n[1], n[2], GR[n[0]]])); }
     // مدير الفرع ما يشوف مبيعات الواتساب إلا إذا كان يبيع بالواتساب (wa_seller)
     return NAV.filter(n => n[2].includes(m.role) && (n[0] === 'wa' || !wa(n[0])) && !(m.role === 'branch_manager' && !m.wa_seller && wa(n[0])) && !(n[0] === 'ai' && m.role !== 'admin' && !m.partner));
   }
@@ -534,7 +541,7 @@ let g = null;
   document.addEventListener('keydown', e => { const sd = $('#side'); if (e.key === 'Escape' && sd && sd.classList.contains('open')) sd.classList.remove('open'); });
   document.addEventListener('click', e => { const sd = $('#side'); if (sd && sd.classList.contains('open') && !e.target.closest('#side,#menuBtn,#posMenu')) sd.classList.remove('open'); });
   function go() {
-    const list = allowed(); const w0 = (location.hash || '').slice(1), want = w0 === 'dash' || w0 === 'live' ? 'boss' : w0; // النظرة العامة واللوحة المباشرة صارت كلها في اللوحة الرئيسية
+    const list = allowed(); let w0 = (location.hash || '').slice(1); if (/^chat\/./.test(w0)) { App.chatRoom = w0.slice(5); w0 = 'chat'; try { history.replaceState(null, '', '#chat'); } catch (e) { /* */ } } const want = w0 === 'dash' || w0 === 'live' ? 'boss' : w0; // النظرة العامة واللوحة المباشرة صارت كلها في اللوحة الرئيسية
     if (want !== w0) try { history.replaceState(null, '', '#boss'); } catch (e) { /* */ }
     const v = list.find(n => n[0] === want) ? want : homeView();
     if (App.view && App.view !== v && !App.fromHome) { if (trail[trail.length - 1] === v) trail.pop(); else { trail.push(App.view); if (trail.length > 30) trail.shift(); } } App.fromHome = false;
