@@ -1137,6 +1137,9 @@ function renderStock(){
 }
 /* بطاقة «إضافة منتج» في مخزون الفرع المسموح له يضيف أصنافه (فرع النرجس) */
 const ADD_BR=new Set(['b2']);
+function checkNewProd(){let t=0;try{t=+localStorage.getItem('inv-newprod')||0}catch{}if(!t||Date.now()-t>120000||!S.ready.products||S.cacheOnly)return;try{localStorage.removeItem('inv-newprod')}catch{}
+ if(location.hash!=='#stock')location.hash='stock';setTimeout(()=>{if(canAddHere())prodForm();else{sound('err');toast('إضافة الأصناف لفرع النرجس والمالك بس','err')}},350)}
+addEventListener('storage',e=>{if(e.key==='inv-newprod'&&e.newValue)checkNewProd()});setInterval(checkNewProd,1500);
 function canAddHere(){return !!LOC&&!RO&&ME.role!=='keeper'&&ADD_BR.has(LOC)&&(isAdmin||LOC===ME.branch)}
 document.addEventListener('click',e=>{if(e.target.closest('[data-newprod]'))prodForm()});
 function drawBarcodes(root,o={}){if(typeof JsBarcode!=='function')return;root.querySelectorAll('svg[data-bc]').forEach(s=>{try{JsBarcode(s,s.dataset.bc,{format:'CODE128',height:60,width:2,fontSize:14,margin:6,background:'#ffffff',lineColor:'#2b1d1c',font:'monospace',...o})}catch{}})}

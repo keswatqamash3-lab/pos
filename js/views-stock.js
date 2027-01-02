@@ -119,7 +119,8 @@
     }
     const TB = [['items', 'الأصناف']].concat(whs.length > 1 ? [['all', 'توزيع الفروع']] : []);
     if (pg !== 'stock') return K.head(pg === 'count' ? 'جرد مخزون' : 'السندات المخزنية', '', pg === 'moves' ? exportBtn('السندات المخزنية') : '') + '<div class="stnav">' + (pg === 'count' ? prayBtn() : '') + '<span class="sp"></span>' + whSel(whs, tab) + '</div>' + body;
-    return K.head('المنتجات', '', (adm ? '<button class="btn pri" id="newPr">' + icon('plus') + 'صنف جديد</button><button class="btn" id="stIm">استيراد من إكسل</button><button class="btn" id="stBp">' + icon('percent') + 'تعديل الأسعار</button>' : '') + exportBtn('المخزون') + '<button class="btn" id="stLb">' + icon('scan') + 'طباعة باركود</button>' + (API.live && can('admin', 'accountant', 'branch_manager') ? '<button class="btn" id="stPl">' + icon('percent') + 'سجل الأسعار</button>' : '') + (buyWh().length ? '<button class="btn" id="stBuy">' + icon('purchases') + 'فاتورة شراء</button>' : '')) +
+    if (!adm && me().role === 'branch_manager' && API.live && K.invAdd == null && API.invMe) { K.invAdd = false; API.invMe().then(d => { K.invAdd = !!(d && d.ro === false && d.branch); if (K.invAdd && App.view === 'stock') render(); }).catch(() => { K.invAdd = null; }); }
+    return K.head('المنتجات', '', (!adm && K.invAdd ? '<button class="btn pri" id="bmNew">' + icon('plus') + 'إضافة منتج</button>' : '') + (adm ? '<button class="btn pri" id="newPr">' + icon('plus') + 'صنف جديد</button><button class="btn" id="stIm">استيراد من إكسل</button><button class="btn" id="stBp">' + icon('percent') + 'تعديل الأسعار</button>' : '') + exportBtn('المخزون') + '<button class="btn" id="stLb">' + icon('scan') + 'طباعة باركود</button>' + (API.live && can('admin', 'accountant', 'branch_manager') ? '<button class="btn" id="stPl">' + icon('percent') + 'سجل الأسعار</button>' : '') + (buyWh().length ? '<button class="btn" id="stBuy">' + icon('purchases') + 'فاتورة شراء</button>' : '')) +
       '<div class="stnav">' + (TB.length > 1 ? '<div class="tabs">' + TB.map(([k, l]) => '<button data-t="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' : '') + '<span class="sp"></span>' + whSel(whs, tab) + '</div>' + body;
   };
 
@@ -257,7 +258,7 @@
     const W = $('#stW', m); if (W) W.onchange = () => { if (ui.stTab === 'count') { ui.cnt = { w: W.value, q: {} }; } else ui.stW = W.value; render(); };
     if ((ui.stTab || 'items') === 'items') K.stock.listBind(m);
     $$('[data-pr]', m).forEach(r => r.onclick = () => K.productSheet(prod(r.dataset.pr)));
-    const on = (id, f) => { const b = $(id, m); if (b) b.onclick = f; }; on('#newPr', () => K.stock.edit()); on('#stIm', () => K.stock.importDialog()); on('#stBp', () => K.stock.bulkPrice()); on('#stBuy', () => newPurchase()); on('#stPl', () => K.priceLog()); on('#stLb', () => labelsDialog(st().products.filter(p => p.active && p.barcode && K.inGroup(p) && (!ui.stC || p.category === ui.stC) && (!ui.stQ || hit(p, ui.stQ))).map(p => ({ p, n: 1 }))));
+    const on = (id, f) => { const b = $(id, m); if (b) b.onclick = f; }; on('#newPr', () => K.stock.edit()); on('#bmNew', () => { try { localStorage.setItem('inv-newprod', String(Date.now())); } catch (e) { /* */ } location.hash = '#prayer'; }); on('#stIm', () => K.stock.importDialog()); on('#stBp', () => K.stock.bulkPrice()); on('#stBuy', () => newPurchase()); on('#stPl', () => K.priceLog()); on('#stLb', () => labelsDialog(st().products.filter(p => p.active && p.barcode && K.inGroup(p) && (!ui.stC || p.category === ui.stC) && (!ui.stQ || hit(p, ui.stQ))).map(p => ({ p, n: 1 }))));
     if (ui.stTab === 'count') bindCount(m);
   };
   const byCode = v => { const h = K.codeHit(digits(v).trim()); return h ? h.p : null; };

@@ -138,7 +138,7 @@
     ['shifts', 'الكاشيرات', ['admin', 'accountant', 'branch_manager', 'cashier'], 'المبيعات'],
     ['reports', 'التقارير', ['admin', 'accountant', 'branch_manager', 'cashier'], 'المبيعات'],
     ['stock', 'المنتجات', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المخزون والمشتريات'],
-    ['prayer', 'منتجات الصلاة', ['admin', 'accountant', 'warehouse'], 'المخزون والمشتريات'],
+    ['prayer', 'منتجات الصلاة', ['admin', 'accountant', 'warehouse', 'branch_manager'], 'المخزون والمشتريات'],
     ['stockwatch', 'تنبيهات المخزون', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المخزون والمشتريات'],
     ['cats', 'إدارة الفئات', ['admin'], 'المخزون والمشتريات'],
     ['moves', 'السندات المخزنية', ['admin', 'accountant', 'branch_manager', 'warehouse'], 'المخزون والمشتريات'],

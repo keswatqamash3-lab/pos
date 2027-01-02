@@ -372,6 +372,7 @@
   const SOK = 'kiswa-session-tab';
   const Live = {
     live: true,
+    invMe: async () => { const r = await sb.rpc('inv_me'); if (r.error) throw fail(r.error); return r.data; },
     // شات الموظفين
     chat: (() => {
       const rpc = async (n, a) => { const r = await sb.rpc(n, a); if (r.error) throw fail(r.error); return r.data; };
