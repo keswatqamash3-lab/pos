@@ -52,6 +52,35 @@ input:focus,select:focus,textarea:focus{border-color:var(--rose);box-shadow:0 0 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="../css/nsel.css">
+<style id="posglass">
+/* المظهر الزجاجي من البرنامج الرئيسي (الإعدادات ← المظهر ← زجاجي): نفس الخلفية والزجاج والألوان بالضبط */
+:root[data-skin=kiswa][data-pos=glass]{--bg:#eceef1;--bg2:rgba(255,255,255,.4);--card:rgba(255,255,255,.46);--ink:#1f2329;--mut:#5d636c;--line:rgba(255,255,255,.6);--fb:rgba(60,66,76,.18);--acc:#2f3339;--accS:rgba(255,255,255,.55);--accB:rgba(60,66,76,.18);--g1:#6a6f77;--g2:#4a4f57;--g3:#2c3036;--glA:rgba(255,255,255,.45);--glB:rgba(255,255,255,.35);--shc:25 30 40;--rpc:40 44 52;--inC:#2b7459;--inS:rgba(43,116,89,.12);--inT:#2b7459;--bad:#b04540;--badS:rgba(176,69,64,.12);--gold:#8a6a32;--goldS:rgba(250,243,228,.6);--sIn:#6a6f77;--sOut:#2f3339;--sRet:#8a6a32;
+ --smoke:linear-gradient(150deg,rgba(92,96,104,.52),rgba(40,43,49,.6) 55%,rgba(28,30,35,.66));
+ --rim:inset 1.5px 1.5px 0 rgba(255,255,255,.9),inset -1px -1px 0 rgba(255,255,255,.35);
+ --sh1:var(--rim),0 18px 40px -24px rgba(25,30,40,.4),0 2px 6px -3px rgba(25,30,40,.12);--sh2:var(--sh1);
+ --grad:linear-gradient(150deg,#4a4f57,#24272c);
+ --dAcc:#2f3339;--dG1:#8e939b;--dG2:#50555d;--dG3:#2f3339}
+:root[data-pos=glass] body{background:
+ radial-gradient(44vw 44vw at 88% 6%,rgba(178,206,232,.75),#0000 70%),
+ radial-gradient(40vw 40vw at 6% 30%,rgba(236,206,196,.7),#0000 70%),
+ radial-gradient(46vw 46vw at 70% 96%,rgba(210,200,232,.62),#0000 70%),
+ radial-gradient(34vw 34vw at 18% 100%,rgba(196,224,214,.6),#0000 70%),
+ linear-gradient(160deg,#f3f1ee,#e8ebef)!important;background-attachment:fixed!important}
+:root[data-pos=glass] :is(.card,.hs,.store,.vcard,.vc,.prod,.rtabs,nav.tabs .bar,.sid,.step,.ops,.mvlist,.mvk,.rqc,.rqp,.setrow,.skin,.after,.hsr,dialog,.locbar .seg,.pick button,.presets button,.qrow button,.chip,.pill,.icb,.mini,.backpos,.vpdf,.btn:not(.pri)){background-color:transparent!important;background-image:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,.24))!important;border-color:rgba(255,255,255,.55)!important;box-shadow:var(--sh1)!important;-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8)}
+:root[data-pos=glass] :is(.btn:not(.pri),.chip,.pill,.icb,.mini,.backpos,.vpdf,.pick button,.presets button,.qrow button){box-shadow:inset 1px 1px 0 rgba(255,255,255,.85),0 4px 12px -8px rgba(25,30,40,.3)!important;-webkit-backdrop-filter:blur(12px) saturate(1.6);backdrop-filter:blur(12px) saturate(1.6)}
+:root[data-pos=glass] dialog{background-image:linear-gradient(145deg,rgba(255,255,255,.82),rgba(255,255,255,.58))!important}
+:root[data-pos=glass] :is(input,select,textarea){background:rgba(255,255,255,.55)!important;border-color:rgba(60,66,76,.14)!important;box-shadow:inset 0 1px 2px rgba(25,30,40,.08)}
+:root[data-pos=glass] :is(input,select,textarea):focus{background:rgba(255,255,255,.85)!important}
+:root[data-pos=glass] .top{background:rgba(255,255,255,.35)!important;border-bottom-color:rgba(255,255,255,.55)!important}
+/* المختار والأزرار الأساسية: زجاج مدخّن رمادي بدون أزرق، مثل البرنامج */
+:root[data-pos=glass] :is(nav.tabs a.on,.rtabs button.on,.rctl .rtabs button.on,.seg button.on,.chip.on,.pill.on,.sops button.on){background:var(--smoke)!important;color:#fff!important;box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.35),0 10px 22px -14px rgba(15,18,24,.6)!important}
+:root[data-pos=glass] :is(nav.tabs a.on,.rtabs button.on) :is(svg,.ic){color:#fff}
+:root[data-pos=glass] .btn.pri{background:var(--smoke)!important;color:#fff!important;border:1px solid rgba(255,255,255,.28)!important;box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.35),0 12px 24px -14px rgba(15,18,24,.6)!important;-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6)}
+:root[data-pos=glass] .store.on{border-color:rgba(255,255,255,.9)!important;box-shadow:0 0 0 2px #2f333966,var(--sh1)!important}
+:root[data-pos=glass] nav.tabs a.scan .ic{background:var(--smoke);border-color:transparent}
+:root[data-pos=glass] .toast div{background:rgba(255,255,255,.75)!important;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+@media (prefers-reduced-transparency:reduce){:root[data-pos=glass]{--card:#f6f7f9}}
+</style>
 </head>
 <body>
 
