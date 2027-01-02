@@ -545,7 +545,7 @@ let g = null;
     render();
   }
   // شكل البرنامج من الإعدادات ← المظهر
-  const THEMES = { blue: '#4b6d87', glass: '#e9eef2', silk: '#3d2c24', graphite: '#1d1d1f', night: '#0e1114', ivory: '#22304a', sage: '#45523f' };
+  const THEMES = { blue: '#4b6d87', glass: '#eceef1', silk: '#3d2c24', graphite: '#1d1d1f', night: '#0e1114', ivory: '#22304a', sage: '#45523f' };
   function applyTheme(t) { t = THEMES[t] ? t : THEMES[(opt() || {}).theme] ? opt().theme : 'blue'; const h = document.documentElement; if (h.getAttribute('data-theme') !== t) h.setAttribute('data-theme', t); try { localStorage.setItem('kiswa-theme', t); } catch (e) { /* */ } const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = THEMES[t]; }
   async function render() {
     const main = $('#main'); try { applyTheme(); } catch (e) { /* */ } if (!main) return;
